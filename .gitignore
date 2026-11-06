@@ -1,3 +1,6 @@
 __pycache__/
 marketplace.db
 static/uploads/*
+.env
+.env.*
+!.env.example
