@@ -1,343 +1,571 @@
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Promotions & Campaigns Manager | BizHub Market</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
-    <style>
-        :root {
-            --nav: #0b192c;
-            --accent: #f59e0b;
-            --bg: #f4f7fb;
-            --text: #172033;
-            --muted: #64748b;
-            --border: #dbe3ed;
-            --danger: #ef4444;
-            --success: #10B981;
-        }
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BizHub Market - Promotions & Campaigns | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
 
-         /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Promotions & Campaigns">
+<meta property="og:description" content="Discover the latest promotions and campaigns on BizHub Market.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--nav:#0b192c;--accent:#f59e0b;--bg:#f4f7fb;--text:#172033;--muted:#64748b;--border:#dbe3ed;--danger:#ef4444;--success:#10B981}
+:root.night-theme, .night-theme body { --bg-abyssal:#15202B !important; --bg-light:#15202B !important; --bg-card:#1E2732 !important; --text-main:#F7F9F9 !important; --text-muted:#8899A6 !important; --border-color:#38444D !important; --primary:#1D9BF0 !important; --nav:#1E2732 !important;}
+.night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell { background-color:var(--bg-card) !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+*{box-sizing:border-box} 
+html { width:100%; max-width:100%; overflow-x:hidden; height:100%; } 
+body { font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--text);margin:0;padding:106px 12px 30px 12px !important;overflow-x:hidden;width:100%;box-sizing:border-box;position:relative;letter-spacing:-0.01em}
 
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        * { box-sizing: border-box; }
-        html { height:100%; }
-        body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 106px 0 30px 0 !important; overflow-x:hidden; }
-        
-        /* 🚀 FIXED STICKY HEADER - FITS PHONE WITHOUT SPACES */
-        .top { background: #131921; color: #fff; padding: 12px 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: fixed !important; top:0; left:0; right:0; width:100%; z-index:10000; box-shadow:0 2px 12px rgba(0,0,0,.25); border-bottom:2px solid #febd69; box-sizing:border-box; }
-        .brand { font-size: 20px; font-weight: 900; color: #fff; text-decoration: none; white-space:nowrap; }
-        .brand span { color: #ff9900; }
-        .nav { background: #232f3e; display: flex; gap: 2px; overflow-x:auto; overflow-y:hidden; white-space: nowrap; padding: 0 8px; position: fixed !important; top:48px; left:0; right:0; width:100%; z-index:9999; box-shadow:0 2px 8px rgba(0,0,0,.15); scrollbar-width:none; -webkit-overflow-scrolling:touch; box-sizing:border-box; }
-        .nav::-webkit-scrollbar { display:none; }
-        .nav a { color: #fff; padding: 11px 10px; font-weight: 700; font-size: 12px; text-decoration: none; white-space:nowrap; flex-shrink:0; }
-        .nav a:hover { background: rgba(255, 255, 255, 0.1); }
-        @media(max-width:480px){ .top{padding:10px 12px; gap:8px;} .brand{font-size:18px;} .nav{top:44px; padding:0 6px;} .nav a{font-size:11px; padding:10px 8px;} }
+/* FIXED PROPER HEADER & MOBILE SCREEN FIT */
+.top{background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);color:#fff;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;position:fixed !important;top:0;left:0;right:0;width:100%;z-index:10000;box-shadow:0 2px 12px rgba(0,0,0,.25);border-bottom:2px solid #febd69;box-sizing:border-box}
+.brand{font-size:20px;font-weight:900;color:#fff;text-decoration:none;white-space:nowrap;letter-spacing:-0.02em}.brand span{color:#ff9900}
+.nav{background:rgba(35,47,62,0.94);backdrop-filter:saturate(180%) blur(16px);display:flex;gap:2px;overflow-x:auto;white-space:nowrap;padding:0 8px;position:fixed !important;top:48px;left:0;right:0;width:100%;z-index:9999;box-shadow:0 2px 8px rgba(0,0,0,.15);scrollbar-width:none;-webkit-overflow-scrolling:touch;box-sizing:border-box;border-top:1px solid rgba(255,255,255,0.06)}
+.nav::-webkit-scrollbar{display:none}
+.nav a{color:#fff;padding:11px 10px;font-weight:700;font-size:12px;text-decoration:none;white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;border-radius:8px}
+.nav a:hover{background:rgba(255,255,255,0.08)}
+@media(max-width:480px){.top{padding:10px 12px}.brand{font-size:18px}.nav{top:44px;padding:0 6px}.nav a{font-size:11px;padding:10px 8px}}
+/* GLASSMORPHIC EMOJI - SAME AS BELL */
+.emoji-glass{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;border-radius:11px;
+  background:rgba(255,255,255,0.78);
+  backdrop-filter:saturate(180%) blur(16px);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  border:1px solid rgba(0,0,0,0.06);
+  box-shadow:0 2px 10px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+  font-size:15px;line-height:1;flex-shrink:0;transition:all 0.2s;
+}
+.emoji-glass.sm{width:28px;height:28px;border-radius:9px;font-size:13px}
+.emoji-glass.xs{width:22px;height:22px;border-radius:7px;font-size:11px}
+.emoji-glass.lg{width:40px;height:40px;border-radius:12px;font-size:18px}
+.night-theme .emoji-glass{background:rgba(30,39,50,0.75);border-color:rgba(255,255,255,0.12)}
+.bell-glass{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;border-radius:11px;
+  background:rgba(255,255,255,0.72);backdrop-filter:saturate(180%) blur(16px);
+  border:1px solid rgba(0,0,0,0.06);
+}
+.bell-glass svg{width:16px;height:16px;stroke:#111827;fill:none;stroke-width:1.8}
 
-        .wrap { max-width: 1100px; margin: auto; display: grid; grid-template-columns: 1fr; gap: 24px; }
-        @media(min-width: 768px) { .wrap { grid-template-columns: 1fr 1fr; } }
-        
-        .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.04); border: 1px solid #e5e7eb; height: fit-content; }
-        h2, h3 { margin-top: 0; font-weight: 800; color: var(--nav); }
-        
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; color: #334155; }
-        .form-control { width: 100%; padding: 10px 14px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; transition: border-color 0.2s; }
-        .form-control:focus { border-color: var(--accent); }
-        
-        .submit-btn { width: 100%; padding: 12px; background: var(--nav); color: white; border: none; border-radius: 6px; font-weight: 700; font-size: 14px; cursor: pointer; text-transform: uppercase; letter-spacing: 0.3px; transition: opacity 0.2s; }
-        .submit-btn:hover { opacity: 0.9; }
-        
-        .promo-log-item { padding: 14px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; background: #fafafa; position: relative; }
-        .badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; margin-bottom: 6px; }
-        .badge-live { background: #D1FAE5; color: #065F46; }
-        .badge-expired { background: #F3F4F6; color: #374151; }
-        .btn-delete-history { background: none; border: none; color: var(--danger); font-size: 12px; font-weight: 700; cursor: pointer; padding: 0; margin-top: 8px; text-decoration: underline; }
-    </style>
+.wrap{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:20px;width:100%;box-sizing:border-box}
+@media(min-width:768px){.wrap{grid-template-columns:1fr 1fr}}
+.card{background:rgba(255,255,255,0.86);backdrop-filter:saturate(180%) blur(16px);-webkit-backdrop-filter:saturate(180%) blur(16px);padding:22px;border-radius:16px;box-shadow:0 4px 16px rgba(0,0,0,0.06);border:1px solid rgba(0,0,0,0.06);width:100%;box-sizing:border-box;overflow:hidden}
+h2,h3{margin-top:0;font-weight:900;letter-spacing:-0.02em;color:var(--nav);display:flex;align-items:center;gap:8px}
+.form-group{margin-bottom:14px}
+.form-group label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-bottom:5px;color:#334155}
+.form-control{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:10px;font-size:14px;outline:none;background:rgba(255,255,255,0.9);font-family:'Inter',sans-serif;box-sizing:border-box}
+.form-control:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,158,11,0.12)}
+.submit-btn{width:100%;padding:12px;background:#0b192c;color:white;border:none;border-radius:12px;font-weight:800;font-size:13px;cursor:pointer;text-transform:uppercase;letter-spacing:0.03em;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 4px 12px rgba(11,25,44,0.18);transition:all 0.2s}
+.submit-btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(11,25,44,0.22)}
+.promo-log-item{padding:14px;border:1px solid rgba(219,227,237,0.8);border-radius:12px;margin-bottom:12px;background:rgba(250,250,250,0.8);box-sizing:border-box}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;padding:4px 8px;border-radius:20px;text-transform:uppercase;margin-bottom:6px}
+.badge-live{background:#D1FAE5;color:#065F46;border:1px solid #A7F3D0}
+.badge-expired{background:#F3F4F6;color:#374151;border:1px solid #E5E7EB}
+.btn-delete-history{background:none;border:none;color:var(--danger);font-size:12px;font-weight:700;cursor:pointer;padding:0;margin-top:8px;text-decoration:underline;display:inline-flex;align-items:center;gap:4px}
+.sponsor-btn{width:100%;margin-top:10px;padding:13px;border:1px solid rgba(245,158,11,.55);border-radius:12px;background:linear-gradient(135deg,rgba(255,251,235,.95),rgba(254,243,199,.9));backdrop-filter:blur(14px);color:#7c2d12;font-weight:900;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .2s}
+.sponsor-btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(245,158,11,.22)}
+.sponsor-hint{margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--muted);text-align:center}
+.badge-featured{background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#111;border:1px solid #FCD34D}
+.sponsor-modal{display:none;position:fixed;inset:0;z-index:100600;background:rgba(9,15,25,.6);backdrop-filter:blur(10px);align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto}
+.sponsor-modal.open{display:flex}
+.sponsor-panel{width:min(100%,460px);margin:auto;background:rgba(255,255,255,.94);backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(255,255,255,.7);border-radius:20px;box-shadow:0 24px 70px rgba(2,6,23,.35);padding:22px;color:#172033}
+.sponsor-panel h3{margin:0 0 6px;font-size:18px;font-weight:900;color:#7c2d12;display:flex;align-items:center;gap:8px}
+.sponsor-panel p{margin:0 0 14px;font-size:13px;line-height:1.55;color:#475569}
+.sponsor-price{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:linear-gradient(135deg,#FFFBEB,#FEF3C7);border:1px solid #FDE68A;margin-bottom:14px}
+.sponsor-price strong{font-size:20px;font-weight:900;color:#92400E}
+.sponsor-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sponsor-actions button{flex:1 1 140px;padding:12px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#334155}
+.sponsor-actions .go{border:0;background:#0b192c;color:#fff;box-shadow:0 6px 18px rgba(11,25,44,.22)}
+.sponsor-status{font-size:12px;font-weight:700;margin-top:10px;min-height:16px}
+/* Glassmorphic ambient orbs */
+.bh-orb-layer{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bh-orb{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.9),rgba(245,158,11,.38) 42%,rgba(245,158,11,0) 70%);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 0 40px rgba(255,255,255,.55),0 24px 70px rgba(245,158,11,.22);backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);opacity:.55}
+.bh-orb-a{width:280px;height:280px;top:110px;right:-90px}
+.bh-orb-b{width:200px;height:200px;bottom:70px;left:-70px;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.85),rgba(29,155,240,.3) 42%,rgba(29,155,240,0) 70%);box-shadow:inset 0 0 40px rgba(255,255,255,.5),0 24px 70px rgba(29,155,240,.18)}
+.night-theme .bh-orb{opacity:.35;border-color:rgba(255,255,255,.18)}
+body > .card,body > footer{position:relative;z-index:1}
+@media(max-width:480px){.bh-orb-a{width:200px;height:200px;top:90px;right:-80px}.bh-orb-b{width:150px;height:150px;bottom:50px;left:-60px}}
+</style>
+{% include "_glass_emoji_assets.html" %}
 </head>
 <body>
+<div class="bh-orb-layer" aria-hidden="true"><span class="bh-orb bh-orb-a"></span><span class="bh-orb bh-orb-b"></span></div>
 
-<header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:12px;color:#cbd5e1">Your Local Market, Unified Online</div></header>
-   <!-- 📌 STICKY NAVIGATION BAR -->
-    <nav class="nav">
-        <a href="{{ url_for('home') }}">☰ Marketplace</a>
-        <a href="{{ url_for('all_stores') }}">All Stores</a>
-        <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
-        <a href="{{ url_for('favorites') }}">Favorites</a>
-        <a href="{{ url_for('features') }}">🎯 Features</a>
-        <a href="{{ url_for('order_history') }}">Orders</a>
-        <a href="{{ url_for('settings') }}">Your Account</a>
-        <a href="{{ url_for('notifications') }}">🔔Biz Alerts</a>
-    </nav>
+<header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🌐</span> Your Local Market, Unified Online</div></header>
+<nav class="nav">
+<a href="{{ url_for('home') }}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">☰</span> Marketplace</a>
+<a href="{{ url_for('all_stores') }}">All Stores</a>
+<a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
+<a href="{{ url_for('favorites') }}">Favorites</a>
+<a href="{{ url_for('features') }}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🎯</span> Features</a>
+<a href="{{ url_for('order_history') }}">Orders</a>
+<a href="{{ url_for('settings') }}">Your Account</a>
+<a href="{{ url_for('notifications') }}"><span class="bell-glass" style="width:22px;height:22px"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> BizHub Alerts</a>
+</nav>
+
 <div class="wrap">
-    <!-- 👑 LAYER 2: STREAMLINED ACTION FORM CARD ENGINE -->
-    <div class="card">
-        <h2>📣 Launch Promotion Ad Campaign</h2>
-        <p style="font-size:13px; color:var(--muted); margin-top:-5px; margin-bottom:20px;">
-            Set up flash sales or create a brand new deal layout. Media assets auto-sync directly.
-        </p>
+<div class="card">
+<h2><span class="emoji-glass">📣</span> Launch Promotion Ad Campaign</h2>
+<p style="font-size:13px;color:var(--muted);margin-top:-2px;margin-bottom:18px;line-height:1.4">
+Set up flash sales or create a brand new deal layout. Media assets auto-sync directly.
+</p>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;margin-bottom:16px;border:1px solid #e7c75a;border-radius:12px;background:#fff9df">
+  <span style="font-size:13px;font-weight:700;color:#573f00">Want to demonstrate products live instead of creating a deal?</span>
+  <a href="{{ url_for('live_studio') }}" class="submit-btn" style="width:auto;text-decoration:none;background:#9A6B00">🔴 Go Live / Create a Spark</a>
+</div>
 
-        {% if promo_error %}
-            <div style="background-color: #FEF2F2; color: #991B1B; border: 1px solid #FCA5A5; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-weight: 700; font-size: 13px;">
-                ⚠️ {{ promo_error }}
-            </div>
-        {% endif %}
+{% if promo_error %}
+<div style="background-color:rgba(254,242,242,0.9);backdrop-filter:blur(8px);color:#991B1B;border:1px solid #FCA5A5;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">⚠</span> {{ promo_error }}</div>
+{% endif %}
 
-        {% if saved %}
-            <div style="background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; padding: 12px; border-radius: 6px; margin-bottom: 15px; font-weight: 700; font-size: 13px;">
-                ✅ Success: Your promotion campaign has been launched live! visit Today's deals to view full promo card
-            </div>
-        {% endif %}
+{% if saved %}
+<div style="background-color:rgba(236,253,245,0.9);backdrop-filter:blur(8px);color:#065F46;border:1px solid #A7F3D0;padding:12px;border-radius:10px;margin-bottom:15px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">✅</span> Success: Your promotion campaign has been launched live! visit Today's deals to view full promo card</div>
+{% endif %}
 
-        <form method="POST" action="/promotions" enctype="multipart/form-data">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div id="promotionStatus" role="status" aria-live="polite" style="display:none;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:700;font-size:13px"></div>
+<form id="promotionForm" method="POST" action="/promotions" enctype="multipart/form-data">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
-            <div class="form-group">
-                <label>Promotion Campaign Banner Title:</label>
-                <input type="text" name="title" class="form-control" placeholder="e.g. Special Weekend Lightning Sale!" required>
-            </div>
+<div class="form-group">
+<label>Promotion Campaign Banner Title:</label>
+<input type="text" name="title" class="form-control" placeholder="e.g. Special Weekend Lightning Sale!" required>
+</div>
 
-            <div class="form-group">
-                <label>Campaign Description / Caption:</label>
-                <input type="text" name="description" class="form-control" placeholder="e.g. Massive discounts on select warehouse stocks!">
-            </div>
+<div class="form-group">
+<label>Campaign Description / Caption:</label>
+<input type="text" name="description" class="form-control" placeholder="e.g. Massive discounts on select warehouse stocks!">
+</div>
 
-            <div class="form-group">
-                <label>Promo Method Setup:</label>
-                <select name="product_mode" class="form-control" onchange="document.getElementById('existingGroup').style.display = (this.value == 'existing') ? 'block' : 'none'; document.getElementById('newProductGroup').style.display = (this.value == 'new') ? 'block' : 'none';">
-                    <option value="existing">{% if is_fast_food %}Choose an already published meal{% else %}Choose an already published product{% endif %}</option>
-                    <option value="new">{% if is_fast_food %}Add a new meal to promote{% else %}Add a new product to promote{% endif %}</option>
-                </select>
-            </div>
+<div class="form-group">
+<label><span class="emoji-glass xs">⚙️</span> Promo Method Setup:</label>
+<select name="product_mode" class="form-control" onchange="document.getElementById('existingGroup').style.display = (this.value == 'existing') ? 'block' : 'none'; document.getElementById('newProductGroup').style.display = (this.value == 'new') ? 'block' : 'none';">
+<option value="existing">{% if is_fast_food %}Choose an already published meal{% else %}Choose an already published product{% endif %}</option>
+<option value="new">{% if is_fast_food %}Add a new meal to promote{% else %}Add a new product to promote{% endif %}</option>
+</select>
+</div>
 
-            <!-- CHOOSE EXISTING SOURCE ITEM -->
-            <div id="existingGroup" class="form-group">
-                <label>{% if is_fast_food %}Select Active Menu Meal:{% else %}Select Catalog Product:{% endif %}</label>
-                <select name="product_id" class="form-control">
-                    <option value="">--- Select Option ---</option>
-                    {% for product in products %}
-                        <option value="{{ product.id }}">{{ product.title }} (GH₵ {{ "%.2f"|format(product.price) }})</option>
-                    {% endfor %}
-                </select>
-            </div>
+<div id="existingGroup" class="form-group">
+<label>Select Catalog Product:</label>
+<select name="product_id" class="form-control">
+<option value="">--- Select Option ---</option>
+{% for product in products %}
+<option value="{{ product.id }}">{{ product.title }} (GH₵ {{ "%.2f"|format(product.price) }})</option>
+{% endfor %}
+</select>
+</div>
 
-            <!-- STREAMLINED NEW ITEM BUFFER PACK (ZERO DOUBLE UPLOADS) -->
-            <div id="newProductGroup" class="form-group" style="display: none; border-left: 3px solid var(--accent); padding-left: 15px; margin-top: 15px;">
-         <!-- 👑 RESTORED HIGH-DENSITY CATEGORY ROUTING FIELD SET -->
-        <h4>🆕 {% if is_fast_food %}New Fast Food Meal Parameters:{% else %}New Product Parameters:{% endif %}</h4>
+<div id="newProductGroup" class="form-group" style="display:none;border-left:3px solid var(--accent);padding-left:15px;margin-top:15px;background:rgba(255,251,235,0.4);border-radius:0 10px 10px 0;padding-top:12px;padding-bottom:12px">
+<h4 style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:900;margin:0 0 12px 0"><span class="emoji-glass sm">🆕</span> {% if is_fast_food %}New Fast Food Meal Parameters:{% else %}New Product Parameters:{% endif %}</h4>
 
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">{% if is_fast_food %}Meal / Drink Title Name:{% else %}Product Title / Name:{% endif %}</label>
-            <input type="text" name="new_product_title" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1;" placeholder="e.g. Jollof Rice Special, Casual Sneakers">
-        </div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label>{% if is_fast_food %}Meal / Drink Title Name:{% else %}Product Title / Name:{% endif %}</label>
+<input type="text" name="new_product_title" class="form-control" placeholder="e.g. Jollof Rice Special, Casual Sneakers">
+</div>
 
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Regular Retail Base Price (GH₵):</label>
-            <input type="number" step="0.01" name="new_product_price" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1;" placeholder="0.00">
-        </div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label>Regular Retail Base Price (GH₵):</label>
+<input type="number" step="0.01" name="new_product_price" id="newProductPrice" class="form-control" placeholder="0.00">
+</div>
 
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Physical Hub Location:</label>
-            <input type="text" name="new_product_location" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1;" value="{{ vendor.business_location or '' }}">
-        </div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label><span class="emoji-glass xs">📍</span> Physical Hub Location:</label>
+<input type="text" name="new_product_location" class="form-control" value="{{ vendor.business_location or '' }}">
+</div>
 
-        <!-- 🍟 UBER EATS SYSTEM SPECIFIC MENU SELECTION FIELDS (EXCLUSIVE TO KITCHENS) -->
-        {% if is_fast_food %}
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Menu List Category Section:</label>
-            <select name="menu_type" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1; background:white; font-size:14px;">
-                <option value="Main Dishes">🍛 Main Dishes</option>
-                <option value="Sides">🍟 Sides & Appetizers</option>
-                <option value="Drinks">🥤 Beverages & Drinks</option>
-                <option value="Desserts">🍰 Desserts & Sweets</option>
-            </select>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Accompaniments (Served With):</label>
-            <input type="text" name="served_with" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1;" placeholder="e.g. Fried Plantain, Coleslaw, Chilled Shito">
-        </div>
-        {% else %}
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Product Category:</label>
-            <select name="new_product_category" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1; background:white;">
-                {% for cat in product_categories if cat != 'Fast Food' %}
-                    <option value="{{ cat }}">{{ cat }}</option>
-                {% endfor %}
-            </select>
-        </div>
-        {% endif %}
+{% if is_fast_food %}
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label><span class="emoji-glass xs">🍛</span> Menu List Category Section:</label>
+<select name="menu_type" class="form-control">
+<option value="Main Dishes">🍛 Main Dishes</option>
+<option value="Sides">🍟 Sides & Appetizers</option>
+<option value="Drinks">🥤 Beverages & Drinks</option>
+<option value="Desserts">🍰 Desserts & Sweets</option>
+</select>
+</div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label>Accompaniments (Served With):</label>
+<input type="text" name="served_with" class="form-control" placeholder="e.g. Fried Plantain, Coleslaw, Chilled Shito">
+</div>
+{% else %}
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label>Product Category:</label>
+<select name="new_product_category" class="form-control">
+{% for cat in product_categories if cat != 'Fast Food' %}
+<option value="{{ cat }}">{{ cat }}</option>
+{% endfor %}
+</select>
+</div>
+{% endif %}
 
-        <div style="display:flex; flex-direction:column; gap:4px; margin-bottom: 12px;">
-            <label style="font-size:12px; font-weight:700;">Description / Specification Log:</label>
-            <textarea name="new_product_description" rows="3" style="width:100%; padding:10px; border-radius:6px; border:1px solid #CBD5E1; font-family:inherit;" placeholder="Describe promo deal contents..."></textarea>
-        </div>
+<div style="display:flex;flex-direction:column;gap:4px;margin-bottom:12px">
+<label>Description / Specification Log:</label>
+<textarea name="new_product_description" rows="3" class="form-control" placeholder="Describe promo deal contents..."></textarea>
+</div>
 
-                
-                <!-- 📸 SINGLE PRIMARY MEDIA INTAKE BUFFER WITH LIVE 'X' CLEAR BUTTONS -->
-                <div style="background: #F8FAFC; padding: 14px; border-radius: 8px; border: 1px dashed var(--border); margin-bottom: 12px;">
-                    <b style="font-size: 12px; display: block; margin-bottom: 6px; color: var(--nav);">📸 Core Product Media Asset (Required):</b>
-                    
-                    <div style="margin-bottom: 10px; position: relative;">
-                        <label style="display:block; font-size:11px; margin-bottom:4px; font-weight: 700;">Upload Cover Image:</label>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <input type="file" id="promoProductImgInput" name="new_product_image" class="form-control" style="padding:4px; flex: 1;" onchange="if(this.value) document.getElementById('clearImgBtn').style.display='inline-block';">
-                            <button type="button" id="clearImgBtn" style="display: none; background: #EF4444; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="document.getElementById('promoProductImgInput').value=''; this.style.display='none';" aria-label="Cancel image selection">✕ Cancel</button>
-                        </div>
-                    </div>
-                    
-                    <div style="position: relative;">
-                        <label style="display:block; font-size:11px; margin-bottom:4px; font-weight: 700;">OR Upload Showcase Video (Max 20s):</label>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <input type="file" id="promoProductVidInput" name="new_product_video" class="form-control" style="padding:4px; flex: 1;" onchange="if(this.value) document.getElementById('clearVidBtn').style.display='inline-block';">
-                            <button type="button" id="clearVidBtn" style="display: none; background: #EF4444; color: white; border: none; padding: 8px 12px; border-radius: 4px; font-weight: bold; cursor: pointer;" onclick="document.getElementById('promoProductVidInput').value=''; this.style.display='none';" aria-label="Cancel video selection">✕ Cancel</button>
-                        </div>
-                    </div>
-                </div>
-            </div>
+<div style="background:rgba(248,250,252,0.8);backdrop-filter:blur(10px);padding:14px;border-radius:10px;border:1px dashed var(--border);margin-bottom:12px">
+<b style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:6px;color:var(--nav)"><span class="emoji-glass xs">📸</span> Core Product Media Asset (Required):</b>
+<div style="margin-bottom:10px;position:relative">
+<label style="display:block;font-size:11px;margin-bottom:4px;font-weight:700">Upload Cover Image:</label>
+<div style="display:flex;align-items:center;gap:8px">
+<input type="file" id="promoProductImgInput" name="new_product_image" class="form-control" style="padding:4px;flex:1" onchange="if(this.value) document.getElementById('clearImgBtn').style.display='inline-block';">
+<button type="button" id="clearImgBtn" style="display:none;background:#EF4444;color:white;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer" onclick="document.getElementById('promoProductImgInput').value=''; this.style.display='none';">✕ Cancel</button>
+</div>
+</div>
+<div style="position:relative">
+<label style="display:block;font-size:11px;margin-bottom:4px;font-weight:700">OR Upload Showcase Video (Max 20s · MP4/WebM/MOV · 12 MB):</label>
+<div style="display:flex;align-items:center;gap:8px">
+<input type="file" id="promoProductVidInput" name="new_product_video" class="form-control" style="padding:4px;flex:1" data-bh-trim="new_product_video" data-bh-trim-max="20" data-bh-trim-status="newProductVideoStatus" data-bh-trim-clear="clearVidBtn" data-bh-trim-audio="keep" onchange="if(this.value) document.getElementById('clearVidBtn').style.display='inline-block';">
+<button type="button" id="clearVidBtn" style="display:none;background:#EF4444;color:white;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer" onclick="bhClearVideo('promoProductVidInput'); this.style.display='none';">✕ Cancel</button>
+</div>
+<input type="hidden" name="new_product_video_trim_start" id="newProductVideoTrimStart" value="">
+<input type="hidden" name="new_product_video_trim_end" id="newProductVideoTrimEnd" value="">
+<input type="hidden" name="new_product_video_duration" id="newProductVideoDuration" value="">
+<span id="newProductVideoStatus" class="bh-video-status" role="status" aria-live="polite"></span>
+</div>
+</div>
+</div>
 
-            <div class="form-grid-pricing" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                <div class="form-group">
-                    <label>Original Value (GH₵):</label>
-                    <input type="number" step="0.01" name="main_price" class="form-control" placeholder="e.g. 100" required>
-                </div>
-                <div class="form-group">
-                    <label>Discount Percentage (%):</label>
-                    <input type="number" step="0.1" name="discount" class="form-control" placeholder="e.g. 20" min="0" max="100" required>
-                </div>
-            </div>
+<div class="form-grid-pricing" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div class="form-group">
+<label>Original Value (GH₵):</label>
+<input type="number" step="0.01" name="main_price" id="mainPrice" class="form-control" placeholder="e.g. 100" required>
+</div>
+<div class="form-group">
+<label>Discount Percentage (%):</label>
+<input type="number" step="0.1" name="discount" class="form-control" placeholder="e.g. 20" min="0" max="100" required>
+</div>
+</div>
 
-            <!-- 👑 ITEM QUANTITY BOX (GENERAL VENDORS ONLY) -->
-            {% if not is_fast_food %}
-                <div class="form-group" style="margin-top: 5px;">
-                    <label style="color: #CC0C39; font-weight: 800;">📦 Flash Deal Promo Allocation Quantity:</label>
-                    <input type="number" name="promo_stock_quantity" class="form-control" placeholder="How many items are available at this promo cost?" min="1" required>
-                    <small style="display:block; color:var(--muted); margin-top:2px;">Specifies item stock units allowed under this markdown pricing scheme.</small>
-                </div>
-            {% endif %}
+{% if not is_fast_food %}
+<div class="form-group" style="margin-top:5px">
+<label style="color:#CC0C39;font-weight:800;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">📦</span> Flash Deal Promo Allocation Quantity:</label>
+<input type="number" name="promo_stock_quantity" class="form-control" placeholder="How many items are available at this promo cost?" min="1" required>
+<small style="display:block;color:var(--muted);margin-top:2px;font-size:11px">Specifies item stock units allowed under this markdown pricing scheme.</small>
+</div>
+{% endif %}
 
-            <!-- 🎬 SHORT 30-SECOND AD SHOWCASE DISPATCHER -->
-            <div style="background: #FFFDF9; border: 1px solid #FCD34D; border-radius: 8px; padding: 14px; margin-top: 15px; margin-bottom: 20px;">
-                <b style="font-size: 13px; display: block; margin-bottom: 4px; color: #B45309;">🎵 Short Promo Ad Video Advertisement (Optional):</b>
-                <p style="margin: 0 0 10px 0; font-size: 11px; color: var(--muted); line-height: 1.4;">Add an optional cinematic 30-second campaign video commercial to slide across Today's Deals modules.</p>
-                <input type="file" name="promo_video" class="form-control" style="padding: 4px; background: white;">
-            </div>
+<div style="background:rgba(255,253,249,0.8);backdrop-filter:blur(12px);border:1px solid #FCD34D;border-radius:12px;padding:14px;margin-top:15px;margin-bottom:20px">
+<b style="font-size:13px;display:flex;align-items:center;gap:6px;margin-bottom:4px;color:#B45309"><span class="emoji-glass xs">🎵</span> Short Promo Ad Video Advertisement (Optional):</b>
+<p style="margin:0 0 10px 0;font-size:11px;color:var(--muted);line-height:1.4">Add an optional cinematic 20-second campaign video commercial to slide across Today's Deals modules. MP4/WebM/MOV · max 12 MB · large clips are compressed on your device.</p>
+<div style="display:flex;align-items:center;gap:8px">
+<input type="file" id="promoAdVideoInput" name="promo_video" class="form-control" style="padding:4px;background:white;flex:1" data-bh-trim="promo_video" data-bh-trim-max="20" data-bh-trim-status="promoVideoStatus" data-bh-trim-clear="clearPromoVidBtn" data-bh-trim-audio="keep" onchange="if(this.value) document.getElementById('clearPromoVidBtn').style.display='inline-block';">
+<button type="button" id="clearPromoVidBtn" style="display:none;background:#EF4444;color:white;border:none;padding:8px 12px;border-radius:8px;font-weight:bold;cursor:pointer" onclick="bhClearVideo('promoAdVideoInput'); this.style.display='none';">✕ Cancel</button>
+</div>
+<input type="hidden" name="promo_video_trim_start" id="promoVideoTrimStart" value="">
+<input type="hidden" name="promo_video_trim_end" id="promoVideoTrimEnd" value="">
+<input type="hidden" name="promo_video_duration" id="promoVideoDuration" value="">
+<span id="promoVideoStatus" class="bh-video-status" role="status" aria-live="polite"></span>
+</div>
 
-            <div class="form-grid-pricing" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px;">
-                <div class="form-group">
-                    <label>Starts At Schedule:</label>
-                    <input type="datetime-local" name="starts_at" class="form-control" required>
-                </div>
-                <div class="form-group">
-                    <label>Ends At Schedule:</label>
-                    <input type="datetime-local" name="ends_at" class="form-control" required>
-                </div>
-            </div>
+<div class="form-grid-pricing" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px">
+<div class="form-group">
+<label>Starts At Schedule:</label>
+<input type="datetime-local" name="starts_at" class="form-control" required>
+</div>
+<div class="form-group">
+<label>Ends At Schedule:</label>
+<input type="datetime-local" name="ends_at" class="form-control" required>
+</div>
+</div>
 
-            <button type="submit" class="submit-btn" id="launchPromoBtn" onclick="this.disabled=true; this.textContent='Launching...'; this.closest('form').submit();">🚀 Launch Dynamic Promotion Campaign</button>
-        </form>
-    </div>
+<button type="submit" class="submit-btn" id="launchPromoBtn"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🚀</span> Launch Dynamic Promotion Campaign</button>
+<button type="button" class="sponsor-btn" id="sponsorPromoBtn" onclick="openSponsorModal()">⭐ Sponsor this product — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
+<p class="sponsor-hint">Promote this item/dish in Featured BizHub Brands to boost its reach. Pay GH₵{{ "%.0f"|format(sponsor_price|default(40)) }} by MoMo or card for {{ sponsor_days|default(30) }} days of priority placement.</p>
+</form>
+</div>
 
-    <!-- 👑 LAYER 3: CAMPAIGN STATEMENT LOGS REGISTRY -->
-    <div class="card" style="flex-grow: 1;">
-        <h3>📋 Historical Promotions Log</h3>
-        <p style="font-size:13px; color:var(--muted); margin-top:-5px; margin-bottom:20px;">
-            Review and track the real-time status of your active, pending, or expired marketing campaigns.
-        </p>
+<div class="card" style="flex-grow:1">
+<h3><span class="emoji-glass">📋</span> Historical Promotions Log</h3>
+<p style="font-size:13px;color:var(--muted);margin-top:-5px;margin-bottom:20px">Review and track the real-time status of your active, pending, or expired marketing campaigns.</p>
 
-        <div style="display: flex; flex-direction: column; gap: 12px;">
-            {% for promo in promotions %}
-                <div class="promo-log-item">
-                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;">
-                        <div>
-                            {% if promo.is_live %}
-                                <span class="badge badge-live">● Live & Broadcasting</span>
-                            {% else %}
-                                <span class="badge badge-expired">○ Offline / Inactive</span>
-                            {% endif %}
-                            <b style="display: block; font-size: 15px; color: var(--nav); margin-top: 2px;">{{ promo.title }}</b>
-                        </div>
-                        <span style="font-size: 16px; font-weight: 800; color: #CC0C39; background: #FEF2F2; padding: 4px 8px; border-radius: 4px;">
-                            -{{ promo.discount }}% OFF
-                        </span>
-                    </div>
+<div style="display:flex;flex-direction:column;gap:12px">
+{% for promo in promotions %}
+<div class="promo-log-item">
+<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+<div>
+{% if promo.is_live %}
+<span class="badge badge-live"><span style="width:6px;height:6px;background:#065F46;border-radius:50%;display:inline-block"></span> Live & Broadcasting</span>
+{% else %}
+<span class="badge badge-expired">○ Offline / Inactive</span>
+{% endif %}
+<b style="display:block;font-size:15px;color:var(--nav);margin-top:2px">{{ promo.title }}</b>
+</div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+<span style="font-size:16px;font-weight:900;color:#CC0C39;background:rgba(254,242,242,0.9);padding:4px 8px;border-radius:8px">-{{ promo.discount }}% OFF</span>
+{% if promo.is_featured %}<span class="badge badge-featured">⭐ Featured</span>{% endif %}
+</div>
+</div>
 
-                    <div style="font-size: 13px; margin-top: 10px; color: var(--text-main); line-height: 1.5;">
-                        {% if promo.product_title %}
-                            📦 <b>Linked Item:</b> {{ promo.product_title }}<br>
-                        {% endif %}
-                        💰 <b>Pricing Structure:</b> GH₵ {{ "%.2f"|format(promo.promo_price) }} <span style="font-size:11px; color:var(--muted); text-decoration:line-through;">(Retail: GH₵ {{ "%.2f"|format(promo.main_price) }})</span><br>
-                        ⏱️ <b>Schedule Bounds:</b> <span style="font-size:11px; color:#475569;">{{ promo.starts_at }} to {{ promo.ends_at }}</span>
-                    </div>
+<div style="font-size:13px;margin-top:10px;color:var(--text);line-height:1.6">
+{% if promo.product_title %}
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="emoji-glass xs">📦</span> <b>Linked Item:</b> {{ promo.product_title }}</div>
+{% endif %}
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="emoji-glass xs">💰</span> <b>Pricing:</b> GH₵ {{ "%.2f"|format(promo.promo_price) }} <span style="font-size:11px;color:var(--muted);text-decoration:line-through">(Retail: GH₵ {{ "%.2f"|format(promo.main_price) }})</span></div>
+<div style="display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">⏱</span> <b>Schedule:</b> <span style="font-size:11px;color:#475569">{{ promo.starts_at }} to {{ promo.ends_at }}</span></div>
+</div>
 
-                    {% if promo.active == 1 %}
-                        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); display: flex; gap: 15px; align-items: center;">
-                            <form method="POST" action="/promotions/{{ promo.id }}/deactivate" style="margin:0;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" style="background:none; border:none; color:#C2410C; font-size:12px; font-weight:700; cursor:pointer; padding:0; text-decoration:underline;">
-                                    🛑 Deactivate Campaign
-                                </button>
-                            </form>
-                            
-                            <form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn-delete-history">
-                                    🗑️ Erase Log Records
-                                </button>
-                            </form>
-                        </div>
-                    {% else %}
-                        <div style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);">
-                            <form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <button type="submit" class="btn-delete-history">
-                                    🗑️ Clear Stale History Log
-                                </button>
-                            </form>
-                        </div>
-                    {% endif %}
-                </div>
-            {% else %}
-                <div style="padding: 40px; text-align: center; color: var(--muted); border: 2px dashed var(--border); border-radius: 8px;">
-                     You haven't configured or uploaded any commercial promotional campaigns yet.
-                </div>
-            {% endfor %}
-        </div>
-    </div>
+{% if promo.active == 1 %}
+<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:15px;align-items:center">
+<form method="POST" action="/promotions/{{ promo.id }}/deactivate" style="margin:0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" style="background:none;border:none;color:#C2410C;font-size:12px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🛑</span> Deactivate Campaign</button>
+</form>
+{% if not promo.is_featured %}
+<button type="button" onclick="sponsorExistingPromotion({{ promo.id }})" style="background:none;border:none;color:#B45309;font-size:12px;font-weight:900;cursor:pointer;padding:0;text-decoration:underline;display:flex;align-items:center;gap:4px">⭐ Sponsor this promotion</button>
+{% endif %}
+<form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="btn-delete-history"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🗑</span> Erase Log Records</button>
+</form>
+</div>
+{% else %}
+<div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
+<form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<button type="submit" class="btn-delete-history"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🗑</span> Clear Stale History Log</button>
+</form>
+</div>
+{% endif %}
+</div>
+{% else %}
+<div style="padding:40px;text-align:center;color:var(--muted);border:1px dashed var(--border);border-radius:12px;background:rgba(255,255,255,0.6);display:flex;flex-direction:column;align-items:center;gap:8px"><span class="emoji-glass lg">📦</span> You haven't configured any promotional campaigns yet.</div>
+{% endfor %}
+</div>
+</div>
 
 </div>
 
-<footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--border); text-align: center; color: var(--muted); font-size: 13px; font-weight: 600;">
-        © 2026 BizHub Marketplace · Manage Promotions· A Product Of The TOZOTS Company
-</footer>
+<div class="sponsor-modal" id="sponsorModal" aria-hidden="true" onclick="if(event.target===this)closeSponsorModal()">
+  <section class="sponsor-panel" role="dialog" aria-modal="true" aria-labelledby="sponsorTitle">
+    <h3 id="sponsorTitle">⭐ Sponsor this product</h3>
+    <p>Promote this item/dish in <b>Featured BizHub Brands</b> to boost its reach. Your campaign is published first, then it is featured on the homepage, in the marketplace feed and on the Featured Products page.</p>
+    <div class="sponsor-price"><span style="font-size:12px;font-weight:800;color:#92400E">Featured for {{ sponsor_days|default(30) }} days</span><strong>GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }}</strong></div>
+    <div class="sponsor-actions">
+      <button type="button" onclick="closeSponsorModal()">Not now</button>
+      <button type="button" class="go" id="sponsorContinueBtn" onclick="continueWithSponsor()">Continue with Sponsor (GH₵{{ "%.0f"|format(sponsor_price|default(40)) }})</button>
+    </div>
+    <div class="sponsor-status" id="sponsorStatus" role="status" aria-live="polite"></div>
+  </section>
+</div>
 
+<footer style="margin-top:40px;padding:20px 0;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:12px;font-weight:600;max-width:100vw;box-sizing:border-box">© <span class="bh-year">2026</span> BizHub Market · Manage Promotions · Tozots Enterprise</footer>
+<script>
+(function(){
+  var form = document.getElementById('promotionForm');
+  var launchBtn = document.getElementById('launchPromoBtn');
+  var status = document.getElementById('promotionStatus');
+  var sponsorModal = document.getElementById('sponsorModal');
+  var sponsorStatus = document.getElementById('sponsorStatus');
+  var csrf = {{ csrf_token|tojson }};
+
+  /* ===== FIX #1: auto-fill "Original Value (GH₵)" from "Regular Retail Base Price (GH₵)" =====
+     Typing a Regular Retail Base Price mirrors it into Original Value, but the vendor can
+     still override Original Value by typing in it directly. Switching Promo Method back to
+     "existing" clears any auto-filled value so no stale price is left behind. */
+  var newProductPriceInput = document.getElementById('newProductPrice');
+  var mainPriceInput = document.getElementById('mainPrice');
+  var productModeSelect = form.querySelector('select[name="product_mode"]');
+  var mainPriceManuallyEdited = false;
+
+  function syncMainPriceFromBasePrice(){
+    if(!newProductPriceInput || !mainPriceInput) return;
+    if(mainPriceManuallyEdited) return;                 // vendor overrode it — leave it alone
+    var base = newProductPriceInput.value;
+    mainPriceInput.value = (base === '' || base === null) ? '' : base;
+  }
+
+  if(newProductPriceInput){
+    newProductPriceInput.addEventListener('input', syncMainPriceFromBasePrice);
+    newProductPriceInput.addEventListener('change', syncMainPriceFromBasePrice);
+  }
+  if(mainPriceInput){
+    mainPriceInput.addEventListener('input', function(){ mainPriceManuallyEdited = true; });
+  }
+  if(productModeSelect){
+    productModeSelect.addEventListener('change', function(){
+      if(this.value === 'existing'){
+        if(!mainPriceManuallyEdited && mainPriceInput){ mainPriceInput.value = ''; }  // drop stale auto-fill
+        mainPriceManuallyEdited = false;
+      } else {
+        mainPriceManuallyEdited = false;
+        syncMainPriceFromBasePrice();
+      }
+    });
+  }
+
+  function showStatus(kind, message){
+    status.style.display = 'block';
+    if(kind === 'error'){
+      status.style.background = '#fef2f2';
+      status.style.color = '#991b1b';
+      status.style.border = '1px solid #fecaca';
+    } else if(kind === 'success'){
+      status.style.background = '#ecfdf5';
+      status.style.color = '#065f46';
+      status.style.border = '1px solid #a7f3d0';
+    } else {
+      status.style.background = '#eff6ff';
+      status.style.color = '#1e3a8a';
+      status.style.border = '1px solid #bfdbfe';
+    }
+    status.textContent = message;
+  }
+
+  async function publishPromotion(sponsorAfter){
+    var original = launchBtn.innerHTML;
+    launchBtn.disabled = true;
+    launchBtn.textContent = sponsorAfter ? 'Publishing and preparing checkout…' : 'Launching Campaign…';
+    showStatus('info', sponsorAfter ? 'Publishing your campaign, then opening secure Paystack checkout…' : 'Publishing your promotion live to Today’s Deals…');
+    try{
+      var response = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}
+      });
+      var data = await response.json().catch(function(){ return {}; });
+      if(!response.ok || data.success === false){
+        throw new Error(data.error || 'The promotion could not be published.');
+      }
+      if(sponsorAfter){
+        if(!data.promotion_id){ throw new Error('The campaign was published but could not be sponsored. Open the campaign and try again.'); }
+        showStatus('info', 'Campaign published. Opening Paystack checkout…');
+        var sponsorResponse = await fetch('/sponsor/initialize', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json','X-CSRF-Token':csrf,'Accept':'application/json'},
+          body: JSON.stringify({promotion_id: data.promotion_id, product_id: data.product_id})
+        });
+        var sponsorData = await sponsorResponse.json().catch(function(){ return {}; });
+        if(!sponsorResponse.ok || sponsorData.success === false){
+          throw new Error(sponsorData.error || 'Could not start the sponsorship payment.');
+        }
+        window.location.href = sponsorData.authorization_url;
+        return;
+      }
+      showStatus('success', data.message || '✨ Success! Promotion published live.');
+      setTimeout(function(){ window.location.reload(); }, 900);
+    }catch(error){
+      showStatus('error', error.message || 'Network error. Please try again.');
+      launchBtn.disabled = false;
+      launchBtn.innerHTML = original;
+    }
+  }
+
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+    publishPromotion(false);
+  });
+
+  window.openSponsorModal = function(){
+    if(!form.reportValidity()) return;
+    sponsorStatus.textContent = '';
+    sponsorModal.classList.add('open');
+    sponsorModal.setAttribute('aria-hidden','false');
+  };
+  window.closeSponsorModal = function(){
+    sponsorModal.classList.remove('open');
+    sponsorModal.setAttribute('aria-hidden','true');
+  };
+  window.sponsorExistingPromotion = async function(promotionId){
+    showStatus('info', 'Opening secure Paystack checkout…');
+    try{
+      var response = await fetch('/sponsor/initialize', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json','X-CSRF-Token':csrf,'Accept':'application/json'},
+        body: JSON.stringify({promotion_id: promotionId})
+      });
+      var data = await response.json().catch(function(){ return {}; });
+      if(!response.ok || data.success === false){
+        throw new Error(data.error || 'Could not start the sponsorship payment.');
+      }
+      window.location.href = data.authorization_url;
+    }catch(error){
+      showStatus('error', error.message || 'Could not start the sponsorship payment.');
+    }
+  };
+  window.continueWithSponsor = function(){
+    var button = document.getElementById('sponsorContinueBtn');
+    button.disabled = true;
+    sponsorStatus.textContent = 'Starting secure Paystack checkout…';
+    closeSponsorModal();
+    publishPromotion(true).finally(function(){ button.disabled = false; });
+  };
+})();
+</script>
+{% include "_video_trim_modal.html" %}
+<script>document.querySelectorAll('.bh-year').forEach(function(el){el.textContent=new Date().getFullYear();});</script>
 </body>
 </html>

@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en" {% if app_theme == 'night' %}class="night-theme"{% endif %}>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BizHub Market - {{ product['title'] }} | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - {{ product['title'] }} | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BizHub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
+<style>
+:root{
+  --bg:#F3F4F6; --card:#FFFFFF; --text:#0F172A; --muted:#64748B; --border:#E5E7EB;
+  --navy:#0B192C; --navy-2:#132A45; --navy-3:#1E3A5F;
+  --gold:#F59E0B; --gold-2:#FBBF24; --emerald:#059669;
+  --pink:#EC4899; --indigo:#4F46E5;
+  --shadow:0 12px 34px -22px rgba(15,23,42,.45);
+  --soft:#F8FAFC;
+}
+html.night-theme{
+  --bg:#0B1220; --card:#111827; --text:#F8FAFC; --muted:#94A3B8; --border:#263244;
+  --soft:#0F172A; --shadow:0 12px 34px -18px rgba(0,0,0,.85);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Optimistic","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+img,video{max-width:100%}
+button{font-family:inherit}
+
+/* ── Header ─────────────────────────────────────────────────── */
+.bhpd-header{position:sticky;top:0;z-index:60;background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 60%,var(--navy-3) 100%);border-bottom:1px solid rgba(251,191,36,.35);box-shadow:0 10px 28px -18px rgba(0,0,0,.75)}
+.bhpd-header-in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
+.bhpd-brand{display:flex;align-items:center;gap:9px;text-decoration:none;flex:0 0 auto}
+.bhpd-brand-mark{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#0B192C;font-weight:900;font-size:14px;box-shadow:0 6px 16px -6px rgba(245,158,11,.9)}
+.bhpd-brand-text{color:#fff;font-size:18px;font-weight:900;letter-spacing:-.4px;line-height:1}
+.bhpd-brand-text em{font-style:normal;color:var(--gold-2)}
+.bhpd-brand-text small{display:block;font-size:9px;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:rgba(226,232,240,.62);margin-top:3px}
+.bhpd-search{flex:1 1 auto;display:flex;align-items:center;min-width:0;background:#fff;border-radius:999px;overflow:hidden;border:2px solid transparent;transition:border-color .16s ease}
+.bhpd-search:focus-within{border-color:var(--gold-2)}
+.bhpd-search input{flex:1 1 auto;min-width:0;border:0;outline:0;padding:9px 14px;font-size:13px;color:#0F172A;background:transparent}
+.bhpd-search button{flex:0 0 auto;border:0;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#0B192C;font-size:14px;font-weight:900;padding:9px 16px;cursor:pointer}
+.bhpd-head-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.bhpd-store-link{display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:12px;font-weight:800;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);white-space:nowrap}
+.bhpd-store-link:hover{background:rgba(255,255,255,.18)}
+.bhpd-cart-btn{position:relative;display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.14);color:#fff;font-size:12px;font-weight:900;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.bhpd-cart-btn:hover{background:rgba(251,191,36,.26)}
+.bhpd-cart-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:var(--gold-2);color:#0B192C;font-size:11px;font-weight:900}
+@media(max-width:720px){
+  .bhpd-search{display:none}
+  .bhpd-brand-text small{display:none}
+  .bhpd-store-link span{display:none}
+}
+
+/* ── Breadcrumb ─────────────────────────────────────────────── */
+.bhpd-crumbs{max-width:1280px;margin:0 auto;padding:12px 16px 0;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:600}
+.bhpd-crumbs a{text-decoration:none;color:var(--muted)}
+.bhpd-crumbs a:hover{color:var(--indigo)}
+.bhpd-crumbs .sep{opacity:.55}
+.bhpd-crumbs .now{color:var(--text);font-weight:800;max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.bhpd-main{max-width:1280px;margin:0 auto;padding:14px 16px 46px}
+.bhpd-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.06fr) 332px;gap:16px;align-items:start}
+@media(max-width:1080px){
+  .bhpd-grid{grid-template-columns:minmax(0,1fr) 310px}
+  .bhpd-media-card{grid-column:1/-1;position:static}
+}
+@media(max-width:780px){
+  .bhpd-grid{grid-template-columns:1fr}
+  .bhpd-buy{position:static}
+}
+
+/* ── Media card ─────────────────────────────────────────────── */
+.bhpd-media-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px;box-shadow:var(--shadow);position:sticky;top:74px}
+.bhpd-stage{position:relative;background:var(--soft);border-radius:12px;overflow:hidden;min-height:330px;display:grid;place-items:center}
+.bhpd-stage img,.bhpd-stage video{width:100%;height:100%;max-height:470px;object-fit:contain;display:block;background:#000}
+.bhpd-stage img{cursor:zoom-in;background:var(--soft)}
+.bhpd-stage-empty{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:700;padding:60px 10px}
+.bhpd-stage-empty span:first-child{font-size:44px}
+.bhpd-thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.bhpd-thumb{position:relative;flex:0 0 62px;width:62px;height:62px;padding:0;border-radius:10px;border:2px solid var(--border);background:var(--soft);overflow:hidden;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease}
+.bhpd-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bhpd-thumb.is-active{border-color:var(--indigo);box-shadow:0 0 0 3px rgba(79,70,229,.18)}
+.bhpd-thumb-play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(11,25,44,.42);color:#fff;font-size:14px}
+.bhpd-media-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:10.5px;color:var(--muted);font-weight:700}
+.bhpd-media-foot .dot{width:5px;height:5px;border-radius:50%;background:var(--emerald);display:inline-block;margin-right:5px}
+
+/* ── Info column ────────────────────────────────────────────── */
+.bhpd-info{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:var(--shadow);min-width:0}
+.bhpd-eyebrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.bhpd-chip{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:var(--soft);border:1px solid var(--border);color:var(--muted)}
+.bhpd-chip.is-promo{background:#FEE2E2;border-color:#FCA5A5;color:#B91C1C}
+.bhpd-chip.is-super{background:#FFF4C2;border-color:#D4AF37;color:#755400}
+.bhpd-chip.is-sponsored{background:linear-gradient(135deg,#F59E0B,#FBBF24);border-color:#F59E0B;color:#111}
+.bhpd-title{margin:0;font-size:24px;line-height:1.24;font-weight:900;letter-spacing:-.5px;overflow-wrap:anywhere}
+.bhpd-rating{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:9px;font-size:12px;color:var(--muted);font-weight:700}
+.bhpd-stars{color:var(--gold);font-size:15px;letter-spacing:1.5px;line-height:1}
+.bhpd-rating b{color:var(--text)}
+.bhpd-hearts{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:11px;font-weight:900}
+html.night-theme .bhpd-hearts{background:rgba(185,28,28,.16);border-color:rgba(248,113,113,.35);color:#FCA5A5}
+.bhpd-price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:14px;padding:13px 15px;border-radius:13px;background:linear-gradient(135deg,rgba(236,72,153,.09),rgba(79,70,229,.09));border:1px solid rgba(139,92,246,.24)}
+.bhpd-price-now{font-size:31px;font-weight:900;letter-spacing:-1.2px;line-height:1}
+.bhpd-price-was{font-size:14px;color:var(--muted);text-decoration:line-through;font-weight:700}
+.bhpd-price-off{font-size:11px;font-weight:900;color:#fff;background:#DC2626;padding:3px 9px;border-radius:999px;letter-spacing:.3px}
+.bhpd-price-note{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--muted)}
+.bhpd-desc{margin:14px 0 0;font-size:13.5px;line-height:1.72;color:var(--muted);white-space:pre-line;overflow-wrap:anywhere}
+.bhpd-section-title{margin:20px 0 9px;font-size:12px;font-weight:900;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:8px}
+.bhpd-section-title::after{content:"";flex:1;height:1px;background:var(--border)}
+.bhpd-specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.bhpd-spec{background:var(--soft);border:1px solid var(--border);border-radius:10px;padding:9px 11px;min-width:0}
+.bhpd-spec dt{font-size:9.5px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:0 0 3px}
+.bhpd-spec dd{margin:0;font-size:12.5px;font-weight:800;color:var(--text);overflow-wrap:anywhere}
+.bhpd-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.bhpd-tag{font-size:10.5px;font-weight:800;padding:4px 9px;border-radius:999px;background:rgba(79,70,229,.09);border:1px solid rgba(79,70,229,.22);color:var(--indigo)}
+html.night-theme .bhpd-tag{color:#A5B4FC;border-color:rgba(129,140,248,.35);background:rgba(79,70,229,.18)}
+.bhpd-vendor{display:flex;align-items:center;gap:11px;padding:12px;border-radius:13px;border:1px solid var(--border);background:var(--soft);margin-top:10px}
+.bhpd-vendor-logo{flex:0 0 44px;width:44px;height:44px;border-radius:12px;overflow:hidden;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:16px;font-weight:900}
+.bhpd-vendor-logo img{width:100%;height:100%;object-fit:cover}
+.bhpd-vendor-main{flex:1 1 auto;min-width:0}
+.bhpd-vendor-name{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;color:var(--text);text-decoration:none;overflow-wrap:anywhere}
+.bhpd-vendor-name:hover{color:var(--indigo)}
+.bhpd-vendor-meta{font-size:11px;color:var(--muted);font-weight:700;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bhpd-vendor-cta{flex:0 0 auto;font-size:11px;font-weight:900;text-decoration:none;color:var(--indigo);border:1px solid rgba(79,70,229,.35);background:rgba(79,70,229,.08);padding:7px 11px;border-radius:999px;white-space:nowrap}
+.bhpd-vendor-cta:hover{background:rgba(79,70,229,.16)}
+.bhpd-tick{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;font-size:9px;font-weight:900;color:#fff;flex:0 0 15px}
+.bhpd-tick.is-super{background:linear-gradient(135deg,#D4AF37,#F59E0B)}
+.bhpd-tick.is-premium{background:linear-gradient(135deg,#60A5FA,#1D4ED8)}
+.bhpd-perks{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.bhpd-perks li{display:flex;align-items:flex-start;gap:8px;font-size:12px;line-height:1.5;color:var(--muted);font-weight:600}
+.bhpd-perks li b{color:var(--text);font-weight:900}
+.bhpd-perks .ico{flex:0 0 18px;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(5,150,105,.12);color:var(--emerald);font-size:10px;font-weight:900;margin-top:1px}
+
+/* ── Buy box ────────────────────────────────────────────────── */
+.bhpd-buy{position:sticky;top:74px}
+.bhpd-buy-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.bhpd-buy-price{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bhpd-buy-price strong{font-size:27px;font-weight:900;letter-spacing:-1px}
+.bhpd-buy-price s{font-size:12.5px;color:var(--muted)}
+.bhpd-buy-price em{font-style:normal;font-size:10.5px;font-weight:900;color:#fff;background:#DC2626;padding:2px 7px;border-radius:999px}
+.bhpd-stock{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12.5px;font-weight:900}
+.bhpd-stock.is-in{color:var(--emerald)}
+.bhpd-stock.is-low{color:#B45309}
+.bhpd-stock.is-out{color:#B91C1C}
+.bhpd-stock .dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(5,150,105,.14)}
+.bhpd-qty-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.bhpd-qty-label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.6px;color:var(--muted)}
+.bhpd-qty{display:inline-flex;align-items:center;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--soft)}
+.bhpd-qty button{width:32px;height:30px;border:0;background:transparent;color:var(--text);font-size:16px;font-weight:900;cursor:pointer;line-height:1}
+.bhpd-qty button:hover{background:rgba(15,23,42,.06)}
+html.night-theme .bhpd-qty button:hover{background:rgba(255,255,255,.08)}
+.bhpd-qty span{min-width:34px;text-align:center;font-size:13px;font-weight:900}
+.bhpd-add{width:100%;margin-top:12px;border:0;border-radius:999px;padding:13px 16px;font-size:14.5px;font-weight:900;cursor:pointer;color:#0B192C;background:linear-gradient(135deg,var(--gold-2),var(--gold));box-shadow:0 12px 26px -14px rgba(245,158,11,.95);transition:transform .15s ease,filter .15s ease}
+.bhpd-add:hover{transform:translateY(-1px);filter:brightness(1.04)}
+.bhpd-add:active{transform:translateY(0)}
+.bhpd-add:disabled{opacity:.55;cursor:not-allowed;transform:none;box-shadow:none}
+.bhpd-buy-meta{margin-top:14px;display:grid;gap:9px;font-size:11.5px;color:var(--muted);font-weight:600}
+.bhpd-buy-meta .row{display:flex;align-items:flex-start;gap:8px;line-height:1.45}
+.bhpd-buy-meta .row b{color:var(--text);font-weight:900}
+.bhpd-buy-meta .ico{flex:0 0 16px;font-size:12px;line-height:1.4}
+.bhpd-buy-sep{height:1px;background:var(--border);margin:13px 0}
+.bhpd-share{width:100%;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:12px;font-weight:800;padding:9px 12px;border-radius:10px;cursor:pointer}
+.bhpd-share:hover{border-color:var(--indigo);color:var(--indigo)}
+.bhpd-trust{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:11px;font-size:10px;font-weight:800;color:var(--muted);text-align:center}
+
+/* ── Related items ──────────────────────────────────────────── */
+.bhpd-related{margin-top:24px;background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+.bhpd-related-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.bhpd-related-head h2{margin:0;font-size:19px;font-weight:900;letter-spacing:-.3px;display:flex;align-items:center;gap:8px}
+.bhpd-related-head p{margin:5px 0 0;font-size:11.5px;color:var(--muted);font-weight:600;line-height:1.5}
+.bhpd-related-legend{display:flex;gap:6px;flex-wrap:wrap}
+.bhpd-legend{font-size:9.5px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;padding:4px 8px;border-radius:999px;border:1px solid var(--border);background:var(--soft);color:var(--muted)}
+.bhpd-legend.is-sponsored{background:linear-gradient(135deg,#F59E0B,#FBBF24);border-color:#F59E0B;color:#111}
+.bhpd-legend.is-super{background:#FFF4C2;border-color:#D4AF37;color:#755400}
+.bhpd-related-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px}
+.bhpd-rel-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:var(--card);transition:transform .18s ease,box-shadow .18s ease}
+.bhpd-rel-card:hover{transform:translateY(-2px);box-shadow:0 16px 32px -20px rgba(15,23,42,.5)}
+.bhpd-rel-media{position:relative;display:block;height:158px;background:var(--soft);overflow:hidden}
+.bhpd-rel-media img,.bhpd-rel-media video{width:100%;height:100%;object-fit:cover;display:block}
+.bhpd-rel-media video{background:#000}
+.bhpd-badge{position:absolute;top:8px;left:8px;z-index:2;font-size:9px;font-weight:900;letter-spacing:.3px;padding:3px 8px;border-radius:999px;background:rgba(11,25,44,.82);color:#fff;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.bhpd-badge.is-sponsored{background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#111}
+.bhpd-badge.is-super{background:#FFF4C2;color:#755400;border:1px solid #D4AF37}
+.bhpd-play{position:absolute;bottom:8px;right:8px;z-index:2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(11,25,44,.72);color:#fff;font-size:10px;padding-left:2px}
+.bhpd-no-media{display:grid;place-items:center;height:100%;font-size:34px;color:var(--muted)}
+.bhpd-rel-body{padding:10px;display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-width:0}
+.bhpd-rel-title{font-size:12.5px;font-weight:800;line-height:1.35;color:var(--text);text-decoration:none;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:34px}
+.bhpd-rel-title:hover{color:var(--indigo)}
+.bhpd-rel-store{font-size:10.5px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bhpd-rel-price-row{display:flex;align-items:baseline;gap:6px;margin-top:auto;padding-top:4px;flex-wrap:wrap}
+.bhpd-rel-price{font-size:16px;font-weight:900;color:#B45309;letter-spacing:-.4px}
+html.night-theme .bhpd-rel-price{color:var(--gold-2)}
+.bhpd-rel-price-row s{font-size:10.5px;color:var(--muted)}
+.bhpd-rel-actions{display:flex;gap:6px;margin-top:6px}
+.bhpd-rel-details{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;padding:7px 9px;border-radius:10px;font-size:10.5px;font-weight:900;text-decoration:none;color:#fff;background:linear-gradient(135deg,var(--pink),#8B5CF6 55%,var(--indigo));box-shadow:0 6px 14px -8px rgba(139,92,246,.9);white-space:nowrap}
+.bhpd-rel-details:hover{filter:brightness(1.06)}
+.bhpd-rel-add{flex:1 1 auto;min-width:0;border:1px solid #FCD200;background:#FFD814;color:#111;font-size:11px;font-weight:900;padding:7px 8px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.bhpd-rel-add:hover{background:#F7CA00}
+.bhpd-rel-add:disabled{opacity:.6;cursor:wait}
+.bhpd-related-empty{padding:30px;text-align:center;font-size:12.5px;font-weight:700;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
+
+/* ── Skeletons ──────────────────────────────────────────────── */
+.bhpd-sk{background:linear-gradient(90deg,var(--soft) 25%,rgba(148,163,184,.18) 37%,var(--soft) 63%);background-size:400% 100%;animation:bhpdShimmer 1.3s ease infinite;border-radius:8px}
+@keyframes bhpdShimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+.bhpd-sk-line{height:12px;margin-bottom:9px}
+.bhpd-sk-title{height:26px;width:82%;margin-bottom:14px}
+.bhpd-sk-media{height:330px;border-radius:12px}
+
+/* ── Footer ─────────────────────────────────────────────────── */
+.bhpd-footer{max-width:1280px;margin:0 auto;padding:0 16px 34px;text-align:center;font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.7}
+.bhpd-footer b{color:var(--text)}
+
+/* ── Mobile sticky bar ──────────────────────────────────────── */
+.bhpd-mobile-bar{position:fixed;left:0;right:0;bottom:0;z-index:70;display:none;align-items:center;gap:10px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:1px solid var(--border);box-shadow:0 -10px 26px -18px rgba(15,23,42,.5);transform:translateY(115%);opacity:0;transition:transform .34s cubic-bezier(.22,.9,.3,1),opacity .24s ease;will-change:transform}
+.bhpd-mobile-bar.is-visible{transform:translateY(0);opacity:1}
+@media(prefers-reduced-motion:reduce){.bhpd-mobile-bar{transition:none}}
+.bhpd-mobile-bar .price{flex:1 1 auto;min-width:0}
+.bhpd-mobile-bar .price strong{display:block;font-size:17px;font-weight:900;letter-spacing:-.5px}
+.bhpd-mobile-bar .price small{display:block;font-size:10px;font-weight:800;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bhpd-mobile-bar button{flex:0 0 auto;border:0;border-radius:999px;padding:11px 18px;font-size:13px;font-weight:900;color:#0B192C;background:linear-gradient(135deg,var(--gold-2),var(--gold));cursor:pointer}
+@media(max-width:780px){.bhpd-mobile-bar{display:flex}body{padding-bottom:74px}}
+
+/* ── Tabs, reviews, wishlist ────────────────────────────────── */
+.bhpd-tabs{display:flex;gap:6px;border-bottom:1px solid var(--border);margin:-4px 0 14px;overflow-x:auto;scrollbar-width:none}
+.bhpd-tabs::-webkit-scrollbar{display:none}
+.bhpd-tab{flex:0 0 auto;border:0;background:transparent;color:var(--muted);font-size:12.5px;font-weight:900;padding:10px 12px;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.bhpd-tab.is-active{color:var(--text);border-bottom-color:var(--indigo)}
+.bhpd-tab .count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;margin-left:5px;border-radius:999px;background:var(--soft);border:1px solid var(--border);font-size:10px;color:var(--muted)}
+.bhpd-review-summary{display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--soft);margin-bottom:14px}
+.bhpd-review-score{text-align:center;min-width:92px}
+.bhpd-review-score b{display:block;font-size:34px;font-weight:900;letter-spacing:-1.5px;line-height:1}
+.bhpd-review-score .bhpd-stars{font-size:13px;letter-spacing:1px}
+.bhpd-review-score small{display:block;font-size:10.5px;color:var(--muted);font-weight:800;margin-top:3px}
+.bhpd-review-bars{flex:1 1 180px;min-width:150px;display:grid;gap:4px}
+.bhpd-review-bar{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:800;color:var(--muted)}
+.bhpd-review-bar .track{flex:1;height:7px;border-radius:999px;background:rgba(148,163,184,.28);overflow:hidden}
+.bhpd-review-bar .fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#FBBF24,#F59E0B)}
+.bhpd-review-form{border:1px solid var(--border);border-radius:12px;padding:12px;margin-bottom:14px;background:var(--card)}
+.bhpd-review-form h4{margin:0 0 8px;font-size:12.5px;font-weight:900}
+.bhpd-star-picker{display:flex;gap:4px;margin-bottom:9px}
+.bhpd-star-picker button{border:0;background:transparent;font-size:24px;line-height:1;cursor:pointer;color:#CBD5E1;padding:0 1px;transition:transform .12s ease,color .12s ease}
+.bhpd-star-picker button.is-on{color:var(--gold)}
+.bhpd-star-picker button:hover{transform:scale(1.12)}
+.bhpd-review-form textarea{width:100%;min-height:74px;border:1px solid var(--border);border-radius:10px;padding:9px 11px;font-size:12.5px;font-family:inherit;background:var(--soft);color:var(--text);resize:vertical}
+.bhpd-review-form textarea:focus{outline:2px solid rgba(79,70,229,.35);border-color:var(--indigo)}
+.bhpd-review-photos{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px}
+.bhpd-photo-pick{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:900;padding:7px 11px;border-radius:999px;border:1px dashed var(--border);background:var(--soft);color:var(--muted);cursor:pointer}
+.bhpd-photo-pick:hover{border-color:var(--indigo);color:var(--indigo)}
+.bhpd-photo-preview{display:flex;gap:6px;flex-wrap:wrap}
+.bhpd-photo-preview img{width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--border)}
+.bhpd-review-submit{margin-top:10px;border:0;border-radius:999px;padding:10px 18px;font-size:12.5px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--pink),#8B5CF6 55%,var(--indigo));cursor:pointer}
+.bhpd-review-submit:disabled{opacity:.6;cursor:wait}
+.bhpd-review-item{padding:11px 0;border-top:1px solid var(--border)}
+.bhpd-review-item:first-child{border-top:0}
+.bhpd-review-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-weight:700}
+.bhpd-review-head b{color:var(--text);font-weight:900}
+.bhpd-review-head .bhpd-stars{font-size:12px}
+.bhpd-review-body{margin:5px 0 0;font-size:12.5px;line-height:1.6;color:var(--text);overflow-wrap:anywhere}
+.bhpd-review-photo-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.bhpd-review-photo-row img{width:64px;height:64px;object-fit:cover;border-radius:9px;border:1px solid var(--border);cursor:zoom-in}
+.bhpd-review-empty{padding:22px;text-align:center;font-size:12px;font-weight:700;color:var(--muted);border:1px dashed var(--border);border-radius:12px}
+.bhpd-wish{width:100%;margin-top:8px;border:1px solid var(--border);background:var(--soft);color:var(--text);font-size:12.5px;font-weight:900;padding:10px 12px;border-radius:999px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
+.bhpd-wish:hover{border-color:#F43F5E;color:#E11D48}
+.bhpd-wish.is-saved{background:#FFF1F2;border-color:#FECDD3;color:#BE123C}
+html.night-theme .bhpd-wish.is-saved{background:rgba(190,18,60,.18);border-color:rgba(244,63,94,.4);color:#FDA4AF}
+.bhpd-wish:disabled{opacity:.6;cursor:wait}
+.bh-cd-line-wish{flex:0 0 auto;border:0;background:transparent;font-size:14px;cursor:pointer;padding:2px 4px;line-height:1;opacity:.75}
+.bh-cd-line-wish:hover{opacity:1;transform:scale(1.1)}
+
+.bhpd-mobile-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px}
+.bhpd-lowstock{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:9.5px;font-weight:900;letter-spacing:.2px}
+.bhpd-eta{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:800;color:var(--muted)}
+.bhpd-wish-link{width:100%;margin-top:6px;border:0;background:transparent;color:var(--indigo);font-size:11.5px;font-weight:900;cursor:pointer;padding:4px}
+.bhpd-wish-link:hover{text-decoration:underline}
+.bhpd-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#bhpdLightboxPrev{left:14px}#bhpdLightboxNext{right:14px}
+.bhpd-lightbox-count{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:4px 12px;border-radius:999px}
+/* ── Wishlist drawer ───────────────────────────────────────── */
+.bh-wd{position:fixed;inset:0;z-index:2147483000;display:none}
+.bh-wd.is-open{display:block}
+.bh-wd-scrim{position:absolute;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(3px);opacity:0;transition:opacity .25s ease}
+.bh-wd.is-open .bh-wd-scrim{opacity:1}
+.bh-wd-panel{position:absolute;top:0;right:0;bottom:0;width:min(400px,92vw);background:var(--card);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .32s cubic-bezier(.22,.9,.3,1);box-shadow:-24px 0 60px -30px rgba(15,23,42,.6)}
+.bh-wd.is-open .bh-wd-panel{transform:translateX(0)}
+.bh-wd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 16px 12px;border-bottom:1px solid var(--border)}
+.bh-wd-head h3{margin:0;font-size:15px;font-weight:900}
+.bh-wd-head small{font-size:11px;color:var(--muted);font-weight:700}
+.bh-wd-close{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);background:var(--soft);cursor:pointer;font-size:14px}
+.bh-wd-body{flex:1;overflow-y:auto;padding:12px 16px;display:grid;gap:10px;align-content:start}
+.bh-wd-item{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:12px;padding:9px;background:var(--soft)}
+.bh-wd-item img{width:56px;height:56px;object-fit:cover;border-radius:9px;border:1px solid var(--border);flex:0 0 auto;background:#fff}
+.bh-wd-item-main{flex:1;min-width:0}
+.bh-wd-item-main b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:900;line-height:1.35}
+.bh-wd-item-main span{font-size:11.5px;font-weight:900;color:var(--indigo)}
+.bh-wd-move{border:0;border-radius:999px;padding:7px 11px;font-size:10.5px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--pink),var(--indigo));cursor:pointer;white-space:nowrap}
+.bh-wd-move:disabled{opacity:.55;cursor:wait}
+.bh-wd-empty{padding:34px 10px;text-align:center;font-size:12px;font-weight:700;color:var(--muted)}
+.bh-wd-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--border)}
+.bh-wd-all{width:100%;border:0;border-radius:999px;padding:12px;font-size:12.5px;font-weight:900;color:#fff;background:linear-gradient(135deg,var(--pink),#8B5CF6 55%,var(--indigo));cursor:pointer}
+.bh-wd-all:disabled{opacity:.55;cursor:wait}
+/* ── Lightbox ───────────────────────────────────────────────── */
+.bhpd-lightbox{position:fixed;inset:0;z-index:2147483001;background:rgba(4,8,16,.94);display:none;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(8px)}
+.bhpd-lightbox.is-open{display:flex}
+.bhpd-lightbox img{max-width:94vw;max-height:88vh;object-fit:contain;border-radius:12px}
+.bhpd-lightbox button{position:absolute;top:16px;right:16px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font-size:17px;cursor:pointer}
+
+/* ── Toast ──────────────────────────────────────────────────── */
+.bhpd-toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);z-index:2147483002;background:#131921;color:#fff;font-size:12.5px;font-weight:800;padding:11px 16px;border-radius:999px;box-shadow:0 16px 34px -14px rgba(0,0,0,.7);opacity:0;transition:opacity .24s ease,transform .24s ease;max-width:calc(100% - 32px);text-align:center}
+.bhpd-toast.is-show{opacity:1;transform:translateX(-50%) translateY(0)}
+.bhpd-toast.is-error{background:#B91C1C}
+
+/* ── Cart drawer (Amazon-style right rail) ──────────────────── */
+.bh-cd{position:fixed;inset:0;z-index:2147483000;display:none;pointer-events:none}
+.bh-cd.is-open{display:block;pointer-events:auto}
+.bh-cd-scrim{position:absolute;inset:0;background:rgba(6,12,22,.44);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);opacity:0;transition:opacity .24s ease}
+.bh-cd.is-open .bh-cd-scrim{opacity:1}
+.bh-cd-panel{position:absolute;top:0;right:0;height:100%;width:min(392px,100%);background:var(--card);display:flex;flex-direction:column;box-shadow:-18px 0 48px rgba(6,12,22,.3);transform:translateX(102%);transition:transform .28s cubic-bezier(.22,.9,.3,1)}
+.bh-cd.is-open .bh-cd-panel{transform:translateX(0)}
+.bh-cd-head{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 60%,var(--navy-3) 100%);color:#fff;padding:15px 16px 14px;border-bottom:1px solid rgba(251,191,36,.35);flex:0 0 auto}
+.bh-cd-head-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.bh-cd-title{font-size:14px;font-weight:900;letter-spacing:-.2px}
+.bh-cd-close{width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;display:grid;place-items:center}
+.bh-cd-close:hover{background:rgba(255,255,255,.24)}
+.bh-cd-subtotal{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:10px}
+.bh-cd-subtotal span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:rgba(226,232,240,.78)}
+.bh-cd-subtotal strong{font-size:20px;font-weight:900;color:var(--gold-2);letter-spacing:-.4px}
+.bh-cd-goto{display:block;margin-top:10px;text-align:center;background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#0B192C;font-size:13.5px;font-weight:900;padding:11px 14px;border-radius:999px;text-decoration:none;box-shadow:0 8px 20px -8px rgba(245,158,11,.9)}
+.bh-cd-goto:hover{filter:brightness(1.05)}
+.bh-cd-note{margin:9px 0 0;font-size:11px;font-weight:700;color:#86EFAC;display:none}
+.bh-cd-body{flex:1 1 auto;overflow-y:auto;padding:12px 14px;background:var(--soft)}
+.bh-cd-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:44px 16px;text-align:center;color:var(--muted)}
+.bh-cd-empty span{font-size:34px}
+.bh-cd-empty strong{font-size:14px;color:var(--text)}
+.bh-cd-empty small{font-size:11.5px;line-height:1.5}
+.bh-cd-line{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px;margin-bottom:9px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.bh-cd-thumb{flex:0 0 62px;width:62px;height:62px;border-radius:9px;overflow:hidden;background:var(--soft);display:grid;place-items:center;text-decoration:none}
+.bh-cd-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.bh-cd-thumb-fallback{font-size:22px}
+.bh-cd-line-main{flex:1 1 auto;min-width:0}
+.bh-cd-line-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;font-weight:800;line-height:1.35;color:var(--text);text-decoration:none}
+.bh-cd-line-title:hover{color:var(--indigo)}
+.bh-cd-line-store{margin-top:2px;font-size:10px;font-weight:700;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bh-cd-line-price{margin-top:3px;font-size:12px;font-weight:900;color:#B45309}
+html.night-theme .bh-cd-line-price{color:var(--gold-2)}
+.bh-cd-qty{display:inline-flex;align-items:center;gap:0;margin-top:6px;border:1px solid var(--border);border-radius:999px;overflow:hidden;background:var(--soft)}
+.bh-cd-qty button{width:26px;height:24px;border:0;background:transparent;color:var(--text);font-size:14px;font-weight:900;cursor:pointer;line-height:1}
+.bh-cd-qty button:hover{background:rgba(15,23,42,.07)}
+.bh-cd-qty span{min-width:26px;text-align:center;font-size:11.5px;font-weight:900;color:var(--text)}
+.bh-cd-line-total{flex:0 0 auto;font-size:12px;font-weight:900;color:var(--text);white-space:nowrap}
+.bh-cd-foot{flex:0 0 auto;display:flex;gap:8px;padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--card)}
+.bh-cd-foot-primary{flex:1 1 auto;text-align:center;background:var(--navy);color:#fff;font-size:12.5px;font-weight:900;padding:11px 12px;border-radius:10px;text-decoration:none}
+.bh-cd-foot-primary:hover{background:var(--navy-2)}
+.bh-cd-foot-ghost{flex:0 0 auto;border:1px solid var(--border);background:var(--card);color:var(--text);font-size:12.5px;font-weight:800;padding:11px 12px;border-radius:10px;cursor:pointer}
+.bh-cd-foot-ghost:hover{background:var(--soft)}
+@media(max-width:420px){.bh-cd-panel{width:100%}}
+</style>
+</head>
+<body>
+
+<header class="bhpd-header">
+  <div class="bhpd-header-in">
+    <a class="bhpd-brand" href="/" aria-label="BizHub Market home">
+      <span class="bhpd-brand-mark">BH</span>
+      <span class="bhpd-brand-text">Biz<em>Hub</em><small>Market</small></span>
+    </a>
+    <form class="bhpd-search" action="/" method="GET" role="search">
+      <input type="text" name="company_search" placeholder="Search BizHub for more items…" aria-label="Search BizHub">
+      <button type="submit" aria-label="Search">🔍</button>
+    </form>
+    <div class="bhpd-head-actions">
+      <a class="bhpd-store-link" id="bhpdStoreLink" href="/">
+        <span aria-hidden="true">🏪</span><span>Visit store</span>
+      </a>
+      <button type="button" class="bhpd-cart-btn" onclick="bhCartDrawer.open()" aria-label="Open cart">
+        <span aria-hidden="true">🛒</span>
+        <span class="bhpd-cart-count" id="bhpdCartCount">{{ cart_count|default(0) }}</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<nav class="bhpd-crumbs" id="bhpdCrumbs" aria-label="Breadcrumb">
+  <a href="/">Home</a>
+  <span class="sep">›</span>
+  <a href="/" id="bhpdCrumbCategory">Marketplace</a>
+  <span class="sep">›</span>
+  <span class="now">{{ product['title'] }}</span>
+</nav>
+
+<main class="bhpd-main">
+  <div class="bhpd-grid">
+
+    <!-- MEDIA CARD -->
+    <section class="bhpd-media-card" aria-label="Product media">
+      <div class="bhpd-stage" id="bhpdStage">
+        <div class="bhpd-sk bhpd-sk-media" style="width:100%"></div>
+      </div>
+      <div class="bhpd-thumbs" id="bhpdThumbs"></div>
+      <div class="bhpd-media-foot">
+        <span><span class="dot"></span>Vendor-uploaded media</span>
+        <span id="bhpdMediaCount"></span>
+      </div>
+    </section>
+
+    <!-- INFO -->
+    <section class="bhpd-info" id="bhpdInfo" aria-label="Product information">
+      <div class="bhpd-sk bhpd-sk-title"></div>
+      <div class="bhpd-sk bhpd-sk-line" style="width:60%"></div>
+      <div class="bhpd-sk bhpd-sk-line" style="width:88%"></div>
+      <div class="bhpd-sk bhpd-sk-line" style="width:74%"></div>
+      <div class="bhpd-sk bhpd-sk-line" style="width:52%"></div>
+    </section>
+
+    <!-- BUY BOX -->
+    <aside class="bhpd-buy" id="bhpdBuy" aria-label="Buy this item">
+      <div class="bhpd-buy-card">
+        <div class="bhpd-sk bhpd-sk-line" style="width:55%;height:22px"></div>
+        <div class="bhpd-sk bhpd-sk-line" style="width:80%"></div>
+        <div class="bhpd-sk bhpd-sk-line" style="width:100%;height:44px;margin-top:14px"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- RELATED ITEMS -->
+  <section class="bhpd-related" aria-label="Items related to this product">
+    <div class="bhpd-related-head">
+      <div>
+        <h2>🧩 Items related to this product</h2>
+        <p>Every image and video below is a live listing. Sponsored and featured items come first, then picks from Super vendors.</p>
+      </div>
+      <div class="bhpd-related-legend">
+        <span class="bhpd-legend is-sponsored">Sponsored first</span>
+        <span class="bhpd-legend is-super">Super vendors next</span>
+      </div>
+    </div>
+    <div class="bhpd-related-grid" id="bhpdRelated">
+      <div class="bhpd-sk" style="height:250px;border-radius:14px"></div>
+      <div class="bhpd-sk" style="height:250px;border-radius:14px"></div>
+      <div class="bhpd-sk" style="height:250px;border-radius:14px"></div>
+      <div class="bhpd-sk" style="height:250px;border-radius:14px"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="bhpd-footer">
+  © <span class="bh-year">2026</span> <b>BizHub Marketplace</b> · Your Local Market, Unified Online · A Product of Tozots Enterprise · <a href="/terms" target="_blank">Terms of Service</a> · <a href="/privacy" target="_blank">Privacy Policy</a>
+</footer>
+
+<!-- MOBILE STICKY BUY BAR -->
+<div class="bhpd-mobile-bar" id="bhpdMobileBar">
+  <div class="price">
+    <strong id="bhpdMobilePrice">GH₵ 0.00</strong>
+    <small id="bhpdMobileTitle">{{ product['title'] }}</small>
+  </div>
+  <button type="button" id="bhpdMobileAdd">Add to cart</button>
+  <div class="bhpd-mobile-meta">
+    <span class="bhpd-lowstock" id="bhpdMobileLowStock" hidden></span>
+    <span class="bhpd-eta" id="bhpdMobileEta">🚚 Delivery is instant</span>
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="bhpd-lightbox" id="bhpdLightbox" role="dialog" aria-modal="true" aria-label="Product image">
+  <button type="button" id="bhpdLightboxClose" aria-label="Close image">✕</button>
+  <button type="button" class="bhpd-lightbox-nav" id="bhpdLightboxPrev" aria-label="Previous photo" hidden>‹</button>
+  <button type="button" class="bhpd-lightbox-nav" id="bhpdLightboxNext" aria-label="Next photo" hidden>›</button>
+  <img id="bhpdLightboxImg" alt="">
+  <span class="bhpd-lightbox-count" id="bhpdLightboxCount"></span>
+</div>
+
+<!-- WISHLIST DRAWER -->
+<div id="bhWishDrawer" class="bh-wd" aria-hidden="true">
+  <div class="bh-wd-scrim" data-bh-wd-close></div>
+  <aside class="bh-wd-panel" role="dialog" aria-modal="true" aria-label="Your wishlist">
+    <header class="bh-wd-head">
+      <div><h3>Your wishlist</h3><small id="bhWishCount">0 saved items</small></div>
+      <button type="button" class="bh-wd-close" data-bh-wd-close aria-label="Close wishlist">✕</button>
+    </header>
+    <div class="bh-wd-body" id="bhWishBody"></div>
+    <footer class="bh-wd-foot">
+      <button type="button" class="bh-wd-all" id="bhWishAddAll">Move all to cart</button>
+    </footer>
+  </aside>
+</div>
+
+<!-- RIGHT-SIDE CART DRAWER -->
+<div id="bhCartDrawer" class="bh-cd" aria-hidden="true">
+  <div class="bh-cd-scrim" data-bh-cd-close></div>
+  <aside class="bh-cd-panel" role="dialog" aria-modal="true" aria-label="Shopping cart">
+    <header class="bh-cd-head">
+      <div class="bh-cd-head-top">
+        <span class="bh-cd-title">🛒 Your cart</span>
+        <button type="button" class="bh-cd-close" data-bh-cd-close aria-label="Close cart">✕</button>
+      </div>
+      <div class="bh-cd-subtotal">
+        <span>Subtotal</span>
+        <strong id="bhCdSubtotal">GH₵ 0.00</strong>
+      </div>
+      <a class="bh-cd-goto" href="/cart">Go to Cart <span id="bhCdCount">(0)</span></a>
+      <p class="bh-cd-note" id="bhCdNote"></p>
+    </header>
+    <div class="bh-cd-body" id="bhCdBody">
+      <div class="bh-cd-empty">Loading your cart…</div>
+    </div>
+    <footer class="bh-cd-foot">
+      <a href="/cart" class="bh-cd-foot-primary">View full cart</a>
+      <button type="button" class="bh-cd-foot-ghost" data-bh-cd-close>Continue shopping</button>
+    </footer>
+  </aside>
+</div>
+
+<script>
+var PRODUCT_ID = {{ product['id']|tojson }};
+var CSRF = {{ csrf_token|tojson }};
+var state = {product:null, related:[], mediaIndex:0, qty:1};
+
+function money(value){ return 'GH₵ ' + (Number(value) || 0).toFixed(2); }
+function esc(value){
+  return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+  });
+}
+function stars(rating){
+  var full = Math.round(Number(rating) || 0);
+  var out = '';
+  for(var i = 1; i <= 5; i++){ out += i <= full ? '★' : '☆'; }
+  return out;
+}
+function toast(message, isError){
+  var el = document.getElementById('bhpdToast');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'bhpdToast';
+    el.className = 'bhpd-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.className = 'bhpd-toast' + (isError ? ' is-error' : '');
+  requestAnimationFrame(function(){ el.classList.add('is-show'); });
+  clearTimeout(el._timer);
+  el._timer = setTimeout(function(){ el.classList.remove('is-show'); }, 2600);
+}
+
+/* ── Media gallery ─────────────────────────────────────────── */
+function renderMedia(){
+  var p = state.product;
+  var media = (p && p.media) || [];
+  var stage = document.getElementById('bhpdStage');
+  var thumbs = document.getElementById('bhpdThumbs');
+  var count = document.getElementById('bhpdMediaCount');
+  if(!media.length){
+    stage.innerHTML = '<div class="bhpd-stage-empty"><span>🛍</span><span>No media uploaded for this item</span></div>';
+    thumbs.innerHTML = '';
+    count.textContent = '';
+    return;
+  }
+  var active = media[state.mediaIndex] || media[0];
+  if(active.type === 'video'){
+    stage.innerHTML = '<video src="' + esc(active.url) + '" controls autoplay muted loop playsinline'
+      + (active.thumb ? ' poster="' + esc(active.thumb) + '"' : '') + '></video>';
+  } else {
+    stage.innerHTML = '<img id="bhpdStageImg" src="' + esc(active.url) + '" alt="' + esc(p.title) + '">';
+    var img = document.getElementById('bhpdStageImg');
+    if(img){ img.addEventListener('click', function(){ openLightbox(active.url); }); }
+  }
+  thumbs.innerHTML = media.map(function(item, index){
+    var inner = item.type === 'video'
+      ? (item.thumb ? '<img src="' + esc(item.thumb) + '" alt="">' : '') + '<span class="bhpd-thumb-play">▶</span>'
+      : '<img src="' + esc(item.thumb || item.url) + '" alt="">';
+    return '<button type="button" class="bhpd-thumb' + (index === state.mediaIndex ? ' is-active' : '')
+      + '" data-media-index="' + index + '" aria-label="Show media ' + (index + 1) + '">' + inner + '</button>';
+  }).join('');
+  count.textContent = media.length + (media.length === 1 ? ' file' : ' files');
+}
+
+var lightboxGallery = [];
+var lightboxIndex = 0;
+function showLightboxImage(){
+  var img = document.getElementById('bhpdLightboxImg');
+  if(img) img.src = lightboxGallery[lightboxIndex] || '';
+  var multi = lightboxGallery.length > 1;
+  var prev = document.getElementById('bhpdLightboxPrev');
+  var next = document.getElementById('bhpdLightboxNext');
+  var counter = document.getElementById('bhpdLightboxCount');
+  if(prev) prev.hidden = !multi;
+  if(next) next.hidden = !multi;
+  if(counter) counter.textContent = multi ? (lightboxIndex + 1) + ' / ' + lightboxGallery.length : '';
+}
+function stepLightbox(delta){
+  if(lightboxGallery.length < 2) return;
+  lightboxIndex = (lightboxIndex + delta + lightboxGallery.length) % lightboxGallery.length;
+  showLightboxImage();
+}
+function openLightbox(url, gallery){
+  lightboxGallery = (Array.isArray(gallery) && gallery.length) ? gallery.slice() : [url];
+  lightboxIndex = Math.max(0, lightboxGallery.indexOf(url));
+  showLightboxImage();
+  var box = document.getElementById('bhpdLightbox');
+  box.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+}
+function closeLightbox(){
+  var box = document.getElementById('bhpdLightbox');
+  box.classList.remove('is-open');
+  document.getElementById('bhpdLightboxImg').src = '';
+  document.body.style.overflow = '';
+}
+
+/* ── Product info + buy box ────────────────────────────────── */
+function renderProduct(){
+  var p = state.product;
+  if(!p) return;
+  document.title = p.title + ' | Biz Hub';
+
+  var crumbCat = document.getElementById('bhpdCrumbCategory');
+  if(crumbCat){
+    crumbCat.textContent = p.category || 'Marketplace';
+    crumbCat.href = '/?company_search=' + encodeURIComponent(p.category || '');
+  }
+  var storeLink = document.getElementById('bhpdStoreLink');
+  if(storeLink && p.vendor && p.vendor.url){ storeLink.href = p.vendor.url; }
+
+  var chips = '';
+  if(p.is_promo){ chips += '<span class="bhpd-chip is-promo">🔥 Promo deal</span>'; }
+  if(p.vendor && p.vendor.tick === 'super'){ chips += '<span class="bhpd-chip is-super">✓ Super vendor</span>'; }
+  else if(p.vendor && p.vendor.tick === 'premium'){ chips += '<span class="bhpd-chip">✓ Premium vendor</span>'; }
+  if(p.category){ chips += '<span class="bhpd-chip">' + esc(p.category) + '</span>'; }
+  if(p.is_food && p.menu_type){ chips += '<span class="bhpd-chip">' + esc(p.menu_type) + '</span>'; }
+
+  var ratingHtml = '<div class="bhpd-rating">'
+    + '<span class="bhpd-stars" aria-hidden="true">' + stars(p.avg_rating) + '</span>'
+    + (p.rating_count
+        ? '<span><b>' + Number(p.avg_rating).toFixed(1) + '</b> · ' + p.rating_count + ' store review' + (p.rating_count === 1 ? '' : 's') + '</span>'
+        : '<span>New store · no reviews yet</span>')
+    + '<span class="bhpd-hearts">❤️ ' + (p.heart_count || 0) + '</span>'
+    + '<span>👁 ' + (p.views || 0) + ' views</span>'
+    + '</div>';
+
+  var priceHtml = '<div class="bhpd-price-row">'
+    + '<span class="bhpd-price-now">' + money(p.display_price) + '</span>'
+    + (p.original_price ? '<span class="bhpd-price-was">' + money(p.original_price) + '</span>' : '')
+    + (p.discount_percent ? '<span class="bhpd-price-off">-' + Math.round(p.discount_percent) + '%</span>' : '')
+    + '<span class="bhpd-price-note">' + (p.is_food ? 'Made to order' : 'Price includes vendor listing') + '</span>'
+    + '</div>';
+
+  var specs = [];
+  specs.push(['Category', p.category || 'General']);
+  if(p.menu_type){ specs.push(['Menu type', p.menu_type]); }
+  if(p.served_with){ specs.push(['Served with', p.served_with]); }
+  if(p.sold_days){ specs.push(['Available', p.sold_days]); }
+  specs.push(['Location', p.location || 'Ghana']);
+  specs.push(['Stock', p.is_food ? 'Unlimited (made to order)' : (p.stock_quantity + ' unit' + (p.stock_quantity === 1 ? '' : 's'))]);
+  specs.push(['Listing ID', 'BH-' + String(p.id).padStart(5, '0')]);
+  specs.push(['Status', p.available ? 'Available' : 'Sold out']);
+
+  var specsHtml = '<div class="bhpd-section-title">Item details</div><dl class="bhpd-specs">'
+    + specs.map(function(pair){
+        return '<div class="bhpd-spec"><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>';
+      }).join('')
+    + '</dl>';
+
+  var tags = (p.ai_tags || '').split(',').map(function(tag){ return tag.trim(); }).filter(Boolean).slice(0, 8);
+  var tagsHtml = tags.length
+    ? '<div class="bhpd-tags">' + tags.map(function(tag){ return '<span class="bhpd-tag">#' + esc(tag) + '</span>'; }).join('') + '</div>'
+    : '';
+
+  var vendor = p.vendor || {};
+  var tick = vendor.tick === 'super'
+    ? '<span class="bhpd-tick is-super" title="Super vendor">✓</span>'
+    : vendor.tick === 'premium'
+      ? '<span class="bhpd-tick is-premium" title="Premium vendor">✓</span>' : '';
+  var vendorLogo = vendor.logo
+    ? '<img src="' + esc(vendor.logo) + '" alt="">'
+    : esc((vendor.store_name || 'B').charAt(0).toUpperCase());
+  var vendorHtml = '<div class="bhpd-section-title">Sold by</div>'
+    + '<div class="bhpd-vendor">'
+    +   '<span class="bhpd-vendor-logo">' + vendorLogo + '</span>'
+    +   '<div class="bhpd-vendor-main">'
+    +     '<a class="bhpd-vendor-name" href="' + esc(vendor.url || '/') + '">' + esc(vendor.store_name || 'BizHub vendor') + tick + '</a>'
+    +     '<div class="bhpd-vendor-meta">📍 ' + esc(vendor.location || p.location || 'Ghana')
+    +       (vendor.motto ? ' · ' + esc(vendor.motto) : '') + '</div>'
+    +   '</div>'
+    +   '<a class="bhpd-vendor-cta" href="' + esc(vendor.url || '/') + '">Visit store</a>'
+    + '</div>';
+
+  var perks = '<ul class="bhpd-perks">'
+    + '<li><span class="ico">✓</span><span><b>Exactly as published.</b> Title, price, stock, media and description come straight from the vendor\'s listing.</span></li>'
+    + '<li><span class="ico">✓</span><span><b>Chat before you pay.</b> Your cart builds a WhatsApp order for the vendor, so nothing is charged by surprise.</span></li>'
+    + '<li><span class="ico">✓</span><span><b>Related picks are ranked.</b> Sponsored and featured listings appear first, then Super vendor items.</span></li>'
+    + '</ul>';
+
+  var reviewCount = (p.reviews && p.reviews.count) || 0;
+  var detailsHtml =
+      '<div class="bhpd-eyebrow">' + chips + '</div>'
+    + '<h1 class="bhpd-title">' + esc(p.title) + '</h1>'
+    + ratingHtml
+    + priceHtml
+    + '<p class="bhpd-desc">' + esc(p.description || 'The vendor has not added a description for this item yet.') + '</p>'
+    + specsHtml
+    + tagsHtml
+    + vendorHtml
+    + perks;
+
+  document.getElementById('bhpdInfo').innerHTML =
+      '<div class="bhpd-tabs" role="tablist">'
+    +   '<button type="button" class="bhpd-tab is-active" data-bh-tab="details" role="tab">Item details</button>'
+    +   '<button type="button" class="bhpd-tab" data-bh-tab="reviews" role="tab">Customer reviews'
+    +     '<span class="count" id="bhpdReviewCount">' + reviewCount + '</span></button>'
+    + '</div>'
+    + '<div id="bhpdTabDetails">' + detailsHtml + '</div>'
+    + '<div id="bhpdTabReviews" hidden></div>';
+  renderReviews();
+  updateMobileMeta(p);
+
+  var stockClass = !p.available ? 'is-out' : (p.is_food || p.stock_quantity > 5 ? 'is-in' : 'is-low');
+  var stockText = !p.available
+    ? 'Sold out'
+    : p.is_food
+      ? 'Made to order'
+      : (p.stock_quantity <= 5 ? 'Only ' + p.stock_quantity + ' left in stock' : 'In stock');
+
+  document.getElementById('bhpdBuy').innerHTML =
+      '<div class="bhpd-buy-card">'
+    +   '<div class="bhpd-buy-price"><strong>' + money(p.display_price) + '</strong>'
+    +     (p.original_price ? '<s>' + money(p.original_price) + '</s>' : '')
+    +     (p.discount_percent ? '<em>-' + Math.round(p.discount_percent) + '%</em>' : '')
+    +   '</div>'
+    +   '<div class="bhpd-stock ' + stockClass + '"><span class="dot"></span>' + stockText + '</div>'
+    +   '<div class="bhpd-qty-row">'
+    +     '<span class="bhpd-qty-label">Quantity</span>'
+    +     '<span class="bhpd-qty">'
+    +       '<button type="button" data-qty-dir="decrease" aria-label="Decrease quantity">−</button>'
+    +       '<span id="bhpdQty">' + state.qty + '</span>'
+    +       '<button type="button" data-qty-dir="increase" aria-label="Increase quantity">+</button>'
+    +     '</span>'
+    +   '</div>'
+    +   '<button type="button" class="bhpd-add" id="bhpdAddBtn"' + (p.available ? '' : ' disabled') + '>'
+    +     (p.available ? '🛒 Add to cart' : 'Sold out')
+    +   '</button>'
+    +   '<button type="button" class="bhpd-wish' + (p.is_saved ? ' is-saved' : '') + '" id="bhpdWishBtn" aria-pressed="' + (p.is_saved ? 'true' : 'false') + '">'
+    +     '<span aria-hidden="true">' + (p.is_saved ? '❤️' : '🤍') + '</span>'
+    +     '<span id="bhpdWishLabel">' + (p.is_saved ? 'Saved to wishlist' : 'Save to wishlist') + '</span>'
+    +   '</button>'
+    +   '<button type="button" class="bhpd-wish-link" id="bhpdOpenWish">View wishlist →</button>'
+    +   '<div class="bhpd-buy-sep"></div>'
+    +   '<div class="bhpd-buy-meta">'
+    +     '<div class="row"><span class="ico">🏪</span><span>Sold by <b>' + esc(vendor.store_name || 'BizHub vendor') + '</b></span></div>'
+    +     '<div class="row"><span class="ico">📍</span><span>Ships from <b>' + esc(p.location || 'Ghana') + '</b></span></div>'
+    +     '<div class="row"><span class="ico">💬</span><span>Order is confirmed with the vendor on WhatsApp</span></div>'
+    +   '</div>'
+    +   '<button type="button" class="bhpd-share" id="bhpdShareBtn">🔗 Share this item</button>'
+    +   '<div class="bhpd-trust">🔒 Secure BizHub listing · verified vendor details</div>'
+    + '</div>';
+
+  var mobilePrice = document.getElementById('bhpdMobilePrice');
+  var mobileTitle = document.getElementById('bhpdMobileTitle');
+  var mobileAdd = document.getElementById('bhpdMobileAdd');
+  if(mobilePrice) mobilePrice.textContent = money(p.display_price);
+  if(mobileTitle) mobileTitle.textContent = p.title;
+  if(mobileAdd){
+    mobileAdd.disabled = !p.available;
+    mobileAdd.textContent = p.available ? 'Add to cart' : 'Sold out';
+  }
+
+  var addBtn = document.getElementById('bhpdAddBtn');
+  if(addBtn){ addBtn.addEventListener('click', function(){ addMany(p.id, p.title, addBtn, state.qty); }); }
+  var wishBtn = document.getElementById('bhpdWishBtn');
+  if(wishBtn){ wishBtn.addEventListener('click', toggleWishlist); }
+  var shareBtn = document.getElementById('bhpdShareBtn');
+  if(shareBtn){ shareBtn.addEventListener('click', shareProduct); }
+}
+
+/* ── Customer reviews ──────────────────────────────────────── */
+function renderReviews(){
+  var panel = document.getElementById('bhpdTabReviews');
+  if(!panel) return;
+  var p = state.product || {};
+  var summary = p.reviews || {count: 0, average: 0, buckets: {}, items: []};
+  var items = summary.items || [];
+  var buckets = summary.buckets || {};
+  var total = summary.count || 0;
+  var bars = [5, 4, 3, 2, 1].map(function(star){
+    var n = buckets[star] || 0;
+    var pct = total ? Math.round(n / total * 100) : 0;
+    return '<div class="bhpd-review-bar"><span>' + star + '★</span>'
+      + '<span class="track"><span class="fill" style="width:' + pct + '%"></span></span>'
+      + '<span>' + n + '</span></div>';
+  }).join('');
+  var list = items.length ? items.map(function(review){
+    var photos = (review.photos || []).map(function(url){
+      return '<img src="' + esc(url) + '" alt="Review photo" loading="lazy" data-review-photo="' + esc(url) + '">';
+    }).join('');
+    return '<article class="bhpd-review-item">'
+      + '<div class="bhpd-review-head"><b>' + esc(review.reviewer) + '</b>'
+      + '<span class="bhpd-stars">' + stars(review.rating) + '</span>'
+      + '<span>' + esc(review.created_at || '') + '</span>'
+      + (review.verified ? '<span class="bhpd-chip">Verified</span>' : '')
+      + '</div>'
+      + (review.title ? '<div style="font-size:12.5px;font-weight:900;margin-top:4px">' + esc(review.title) + '</div>' : '')
+      + '<p class="bhpd-review-body">' + esc(review.comment) + '</p>'
+      + (photos ? '<div class="bhpd-review-photo-row">' + photos + '</div>' : '')
+      + '</article>';
+  }).join('') : '<div class="bhpd-review-empty">No reviews yet. Be the first to rate this item.</div>';
+
+  panel.innerHTML =
+      '<div class="bhpd-review-summary">'
+    +   '<div class="bhpd-review-score"><b>' + Number(summary.average || 0).toFixed(1) + '</b>'
+    +     '<span class="bhpd-stars">' + stars(summary.average) + '</span>'
+    +     '<small>' + total + ' review' + (total === 1 ? '' : 's') + '</small></div>'
+    +   '<div class="bhpd-review-bars">' + bars + '</div>'
+    + '</div>'
+    + '<form class="bhpd-review-form" id="bhpdReviewForm">'
+    +   '<h4>Rate this item</h4>'
+    +   '<div class="bhpd-star-picker" id="bhpdStarPicker">'
+    +     [1, 2, 3, 4, 5].map(function(n){
+          return '<button type="button" data-star="' + n + '" aria-label="' + n + ' star' + (n === 1 ? '' : 's') + '">★</button>';
+        }).join('')
+    +   '</div>'
+    +   '<textarea name="comment" maxlength="2000" placeholder="What did you like or dislike? Was it as described?" required></textarea>'
+    +   '<div class="bhpd-review-photos">'
+    +     '<label class="bhpd-photo-pick">📷 Add photos<input type="file" id="bhpdReviewPhotos" accept="image/*" multiple hidden></label>'
+    +     '<span class="bhpd-photo-preview" id="bhpdPhotoPreview"></span>'
+    +   '</div>'
+    +   '<button type="submit" class="bhpd-review-submit" id="bhpdReviewSubmit">Post review</button>'
+    + '</form>'
+    + '<div id="bhpdReviewList">' + list + '</div>';
+
+  state.reviewRating = 0;
+  var picker = document.getElementById('bhpdStarPicker');
+  if(picker){
+    picker.addEventListener('click', function(event){
+      var btn = event.target.closest('[data-star]');
+      if(!btn) return;
+      state.reviewRating = parseInt(btn.getAttribute('data-star'), 10) || 0;
+      picker.querySelectorAll('[data-star]').forEach(function(el){
+        el.classList.toggle('is-on', parseInt(el.getAttribute('data-star'), 10) <= state.reviewRating);
+      });
+    });
+  }
+  var photoInput = document.getElementById('bhpdReviewPhotos');
+  if(photoInput){
+    photoInput.addEventListener('change', function(){
+      var preview = document.getElementById('bhpdPhotoPreview');
+      if(!preview) return;
+      preview.innerHTML = '';
+      Array.prototype.slice.call(photoInput.files || []).slice(0, 4).forEach(function(file){
+        var img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = file.name;
+        preview.appendChild(img);
+      });
+    });
+  }
+  var form = document.getElementById('bhpdReviewForm');
+  if(form){ form.addEventListener('submit', submitReview); }
+}
+
+function submitReview(event){
+  event.preventDefault();
+  var form = event.currentTarget;
+  var button = document.getElementById('bhpdReviewSubmit');
+  var field = form.querySelector('textarea[name="comment"]');
+  var comment = field ? field.value : '';
+  if(!state.reviewRating){ toast('Choose a star rating first.', true); return; }
+  if(comment.trim().length < 3){ toast('Write a few words about the item.', true); return; }
+  var data = new FormData();
+  data.append('csrf_token', CSRF);
+  data.append('rating', String(state.reviewRating));
+  data.append('comment', comment.trim());
+  var input = document.getElementById('bhpdReviewPhotos');
+  if(input && input.files){
+    Array.prototype.slice.call(input.files).slice(0, 4).forEach(function(file){ data.append('photos', file); });
+  }
+  if(button){ button.disabled = true; button.textContent = 'Posting…'; }
+  fetch('/api/bh/product/' + encodeURIComponent(PRODUCT_ID) + '/reviews', {
+    method: 'POST',
+    headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': CSRF, 'Accept': 'application/json'},
+    body: data,
+    credentials: 'same-origin'
+  })
+  .then(function(response){ return response.json().catch(function(){ return {}; }); })
+  .then(function(payload){
+    if(!payload || !payload.ok){ throw new Error((payload && payload.error) || 'Could not post your review.'); }
+    state.product.reviews = payload.summary;
+    var countEl = document.getElementById('bhpdReviewCount');
+    if(countEl) countEl.textContent = payload.summary.count;
+    renderReviews();
+    toast('Thanks — your review is live.');
+  })
+  .catch(function(error){ toast(error.message || 'Could not post your review.', true); })
+  .finally(function(){ if(button){ button.disabled = false; button.textContent = 'Post review'; } });
+}
+
+/* ── Wishlist ──────────────────────────────────────────────── */
+function toggleWishlist(){
+  var button = document.getElementById('bhpdWishBtn');
+  if(!button) return;
+  button.disabled = true;
+  fetch('/api/bh/wishlist/' + encodeURIComponent(PRODUCT_ID), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRFToken': CSRF,
+      'Accept': 'application/json'
+    },
+    body: 'csrf_token=' + encodeURIComponent(CSRF),
+    credentials: 'same-origin'
+  })
+  .then(function(response){ return response.json().catch(function(){ return {}; }); })
+  .then(function(payload){
+    if(!payload || !payload.ok){ throw new Error((payload && payload.error) || 'Could not update your wishlist.'); }
+    state.product.is_saved = payload.saved;
+    button.classList.toggle('is-saved', payload.saved);
+    button.setAttribute('aria-pressed', payload.saved ? 'true' : 'false');
+    var icon = button.querySelector('span');
+    if(icon) icon.textContent = payload.saved ? '❤️' : '🤍';
+    var label = document.getElementById('bhpdWishLabel');
+    if(label) label.textContent = payload.saved ? 'Saved to wishlist' : 'Save to wishlist';
+    toast(payload.saved ? 'Saved to your wishlist' : 'Removed from your wishlist');
+  })
+  .catch(function(error){ toast(error.message || 'Could not update your wishlist.', true); })
+  .finally(function(){ button.disabled = false; });
+}
+
+/* ── Related items ─────────────────────────────────────────── */
+function renderRelated(){
+  var grid = document.getElementById('bhpdRelated');
+  var items = state.related || [];
+  if(!items.length){
+    grid.innerHTML = '<p class="bhpd-related-empty">No related items yet — check back soon.</p>';
+    return;
+  }
+  grid.innerHTML = items.map(function(item){
+    var media;
+    if(item.media_type === 'video' && item.video){
+      media = '<video src="' + esc(item.video) + '" muted loop playsinline autoplay preload="metadata"'
+        + (item.image ? ' poster="' + esc(item.image) + '"' : '') + '></video>'
+        + '<span class="bhpd-play" aria-hidden="true">▶</span>';
+    } else if(item.image){
+      media = '<img src="' + esc(item.image) + '" alt="' + esc(item.title) + '" loading="lazy" decoding="async">';
+    } else {
+      media = '<span class="bhpd-no-media">🛍</span>';
+    }
+    var badgeClass = item.is_sponsored ? ' is-sponsored' : (item.is_super ? ' is-super' : '');
+    var badge = item.badge ? '<span class="bhpd-badge' + badgeClass + '">' + esc(item.badge) + '</span>' : '';
+    var price = '<span class="bhpd-rel-price">' + money(item.display_price) + '</span>'
+      + (item.original_price ? '<s>' + money(item.original_price) + '</s>' : '');
+    return '<article class="bhpd-rel-card">'
+      + '<a class="bhpd-rel-media" href="' + esc(item.url) + '" aria-label="' + esc(item.title) + '">' + media + badge + '</a>'
+      + '<div class="bhpd-rel-body">'
+      +   '<a class="bhpd-rel-title" href="' + esc(item.url) + '">' + esc(item.title) + '</a>'
+      +   '<div class="bhpd-rel-store">🏪 ' + esc(item.store_name) + '</div>'
+      +   '<div class="bhpd-rel-price-row">' + price + '</div>'
+      +   '<div class="bhpd-rel-actions">'
+      +     '<a class="bhpd-rel-details" href="' + esc(item.url) + '">See details</a>'
+      +     '<button type="button" class="bhpd-rel-add" data-add-id="' + item.id + '" data-add-title="' + esc(item.title) + '">Add to cart</button>'
+      +   '</div>'
+      + '</div>'
+      + '</article>';
+  }).join('');
+}
+
+/* ── Add to cart ───────────────────────────────────────────── */
+function addMany(productId, title, button, qty){
+  qty = Math.max(1, parseInt(qty, 10) || 1);
+  var original = button ? button.textContent : '';
+  if(button){ button.disabled = true; button.textContent = 'Adding…'; }
+  var chain = Promise.resolve();
+  for(var i = 0; i < qty; i++){
+    chain = chain.then(function(){
+      return fetch('/add_to_cart/' + encodeURIComponent(productId), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'X-Requested-With': 'XMLHttpRequest',
+          'X-CSRFToken': CSRF,
+          'Accept': 'application/json'
+        },
+        body: 'csrf_token=' + encodeURIComponent(CSRF) + '&product_id=' + encodeURIComponent(productId),
+        credentials: 'same-origin'
+      }).then(function(response){ return response.json().catch(function(){ return {}; }); })
+        .then(function(data){
+          if(data && data.success === false){
+            throw new Error(data.error || data.message || 'Could not add this item.');
+          }
+        });
+    });
+  }
+  return chain.then(function(){
+    if(window.bhCartDrawer){ window.bhCartDrawer.open((title || 'Item') + ' added to cart'); }
+  }).catch(function(error){
+    toast(error.message || 'Could not add this item.', true);
+  }).finally(function(){
+    if(button){ button.disabled = false; button.textContent = original; }
+  });
+}
+
+function shareProduct(){
+  var p = state.product;
+  if(!p) return;
+  var url = window.location.href;
+  if(navigator.share){
+    navigator.share({title: p.title, text: 'Check this out on BizHub', url: url}).catch(function(){});
+    return;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){ toast('Link copied to clipboard'); })
+      .catch(function(){ toast('Could not copy the link', true); });
+    return;
+  }
+  toast(url);
+}
+
+/* ── Cart drawer ───────────────────────────────────────────── */
+(function(){
+  var root = document.getElementById('bhCartDrawer');
+  if(!root) return;
+  var body = document.getElementById('bhCdBody');
+  var subtotalEl = document.getElementById('bhCdSubtotal');
+  var countEl = document.getElementById('bhCdCount');
+  var noteEl = document.getElementById('bhCdNote');
+  var lastFocus = null;
+
+  function render(cart){
+    cart = cart || {count:0, subtotal:0, lines:[]};
+    subtotalEl.textContent = money(cart.subtotal);
+    countEl.textContent = '(' + (cart.count || 0) + ')';
+    var badge = document.getElementById('bhpdCartCount');
+    if(badge) badge.textContent = cart.count || 0;
+    document.querySelectorAll('.bh-cart-count, .cart-nav-count').forEach(function(el){
+      el.textContent = cart.count || 0;
+    });
+    if(!cart.lines || !cart.lines.length){
+      body.innerHTML = '<div class="bh-cd-empty"><span>🛒</span><strong>Your cart is empty</strong><small>Add an item and it will appear here.</small></div>';
+      return;
+    }
+    body.innerHTML = cart.lines.map(function(line){
+      var thumb = line.image
+        ? '<img src="' + esc(line.image) + '" alt="" loading="lazy" decoding="async">'
+        : '<span class="bh-cd-thumb-fallback">🛍</span>';
+      return '<article class="bh-cd-line" data-id="' + line.id + '">'
+        + '<a class="bh-cd-thumb" href="' + esc(line.url) + '">' + thumb + '</a>'
+        + '<div class="bh-cd-line-main">'
+        +   '<a class="bh-cd-line-title" href="' + esc(line.url) + '">' + esc(line.title) + '</a>'
+        +   '<div class="bh-cd-line-store">🏪 ' + esc(line.store_name) + '</div>'
+        +   '<div class="bh-cd-line-price">' + money(line.unit_price) + '</div>'
+        +   '<div class="bh-cd-qty">'
+        +     '<button type="button" data-bh-qty="decrease" aria-label="Decrease quantity">−</button>'
+        +     '<span>' + line.quantity + '</span>'
+        +     '<button type="button" data-bh-qty="increase" aria-label="Increase quantity">+</button>'
+        +   '</div>'
+        + '</div>'
+        + '<button type="button" class="bh-cd-line-wish" data-bh-wish="' + line.id + '" aria-label="Save to wishlist">🤍</button>'
+        + '<div class="bh-cd-line-total">' + money(line.line_total) + '</div>'
+        + '</article>';
+    }).join('');
+  }
+
+  function load(){
+    return fetch('/api/bh/cart', {headers:{'Accept':'application/json'}, credentials:'same-origin'})
+      .then(function(response){ return response.json(); })
+      .then(function(data){ if(data && data.cart) render(data.cart); })
+      .catch(function(){});
+  }
+
+  function open(note){
+    lastFocus = document.activeElement;
+    root.classList.add('is-open');
+    root.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    if(note){ noteEl.textContent = note; noteEl.style.display = 'block'; }
+    else { noteEl.style.display = 'none'; }
+    body.innerHTML = '<div class="bh-cd-empty">Loading your cart…</div>';
+    load();
+    var closeBtn = root.querySelector('.bh-cd-close');
+    if(closeBtn) closeBtn.focus();
+  }
+
+  function close(){
+    root.classList.remove('is-open');
+    root.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    if(lastFocus && lastFocus.focus){ try{ lastFocus.focus(); }catch(e){} }
+  }
+
+  function changeQty(productId, direction){
+    return fetch('/update-cart/' + encodeURIComponent(productId), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': CSRF,
+        'Accept': 'application/json'
+      },
+      body: 'csrf_token=' + encodeURIComponent(CSRF) + '&action_direction=' + encodeURIComponent(direction),
+      credentials: 'same-origin'
+    })
+    .then(function(response){ return response.json().catch(function(){ return {}; }); })
+    .then(function(data){
+      if(data && data.success === false){ throw new Error(data.error || 'Could not update the cart.'); }
+      return load();
+    })
+    .catch(function(error){ toast(error.message || 'Could not update the cart.', true); });
+  }
+
+  function saveFromDrawer(productId, button){
+    button.disabled = true;
+    fetch('/api/bh/wishlist/' + encodeURIComponent(productId), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRFToken': CSRF,
+        'Accept': 'application/json'
+      },
+      body: 'csrf_token=' + encodeURIComponent(CSRF),
+      credentials: 'same-origin'
+    })
+    .then(function(response){ return response.json().catch(function(){ return {}; }); })
+    .then(function(payload){
+      if(!payload || !payload.ok){ throw new Error((payload && payload.error) || 'Could not update your wishlist.'); }
+      button.textContent = payload.saved ? '❤️' : '🤍';
+      toast(payload.saved ? 'Saved to your wishlist' : 'Removed from your wishlist');
+    })
+    .catch(function(error){ toast(error.message || 'Could not update your wishlist.', true); })
+    .finally(function(){ button.disabled = false; });
+  }
+
+  root.addEventListener('click', function(event){
+    if(event.target.closest('[data-bh-cd-close]')){ close(); return; }
+    var wishBtn = event.target.closest('[data-bh-wish]');
+    if(wishBtn){ saveFromDrawer(wishBtn.getAttribute('data-bh-wish'), wishBtn); return; }
+    var qtyBtn = event.target.closest('[data-bh-qty]');
+    if(qtyBtn){
+      var line = qtyBtn.closest('.bh-cd-line');
+      if(line){ changeQty(line.getAttribute('data-id'), qtyBtn.getAttribute('data-bh-qty')); }
+    }
+  });
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape' && root.classList.contains('is-open')) close();
+  });
+
+  window.bhCartDrawer = {open:open, close:close, load:load, render:render};
+})();
+
+/* ── Page wiring ───────────────────────────────────────────── */
+document.addEventListener('click', function(event){
+  if(event.target.closest('[data-bh-wd-close]')){ closeWishDrawer(); return; }
+  if(event.target.closest('#bhpdOpenWish')){ openWishDrawer(); return; }
+  var moveBtn = event.target.closest('[data-wish-move]');
+  if(moveBtn){ moveWishToCart(moveBtn.getAttribute('data-wish-move'), moveBtn); return; }
+  if(event.target.closest('#bhWishAddAll')){ moveAllWishToCart(); return; }
+  if(event.target.closest('#bhpdLightboxPrev')){ stepLightbox(-1); return; }
+  if(event.target.closest('#bhpdLightboxNext')){ stepLightbox(1); return; }
+  var tab = event.target.closest('[data-bh-tab]');
+  if(tab){
+    var name = tab.getAttribute('data-bh-tab');
+    document.querySelectorAll('[data-bh-tab]').forEach(function(el){
+      el.classList.toggle('is-active', el === tab);
+    });
+    var details = document.getElementById('bhpdTabDetails');
+    var reviews = document.getElementById('bhpdTabReviews');
+    if(details) details.hidden = name !== 'details';
+    if(reviews) reviews.hidden = name !== 'reviews';
+    return;
+  }
+  var reviewPhoto = event.target.closest('[data-review-photo]');
+  if(reviewPhoto){
+    var row = reviewPhoto.closest('.bhpd-review-photo-row');
+    var gallery = row ? Array.prototype.map.call(row.querySelectorAll('[data-review-photo]'), function(img){
+      return img.getAttribute('data-review-photo');
+    }) : [];
+    openLightbox(reviewPhoto.getAttribute('data-review-photo'), gallery);
+    return;
+  }
+  var addBtn = event.target.closest('[data-add-id]');
+  if(addBtn){
+    event.preventDefault();
+    addMany(addBtn.getAttribute('data-add-id'), addBtn.getAttribute('data-add-title'), addBtn, 1);
+    return;
+  }
+  var thumb = event.target.closest('[data-media-index]');
+  if(thumb){
+    state.mediaIndex = parseInt(thumb.getAttribute('data-media-index'), 10) || 0;
+    renderMedia();
+    return;
+  }
+  var qtyBtn = event.target.closest('[data-qty-dir]');
+  if(qtyBtn){
+    var max = state.product && !state.product.is_food ? Math.max(1, state.product.stock_quantity) : 20;
+    var next = state.qty + (qtyBtn.getAttribute('data-qty-dir') === 'increase' ? 1 : -1);
+    state.qty = Math.min(Math.max(1, next), Math.min(max, 20));
+    var qtyEl = document.getElementById('bhpdQty');
+    if(qtyEl) qtyEl.textContent = state.qty;
+  }
+});
+
+document.getElementById('bhpdMobileAdd').addEventListener('click', function(){
+  if(!state.product) return;
+  addMany(state.product.id, state.product.title, this, state.qty);
+});
+document.getElementById('bhpdLightboxClose').addEventListener('click', closeLightbox);
+document.getElementById('bhpdLightbox').addEventListener('click', function(event){
+  if(event.target === this) closeLightbox();
+});
+
+/* ── Sticky bar meta: low stock + delivery estimate ────────── */
+function updateMobileMeta(p){
+  var badge = document.getElementById('bhpdMobileLowStock');
+  var eta = document.getElementById('bhpdMobileEta');
+  var stock = Number(p.stock || 0);
+  if(badge){
+    if(p.available && stock > 0 && stock <= 5){
+      badge.hidden = false;
+      badge.textContent = '🔥 Only ' + stock + ' left';
+    } else {
+      badge.hidden = true;
+      badge.textContent = '';
+    }
+  }
+  if(eta){
+    eta.textContent = p.available ? '🚚 Delivery in 1–3 days' : '🚚 Restocking soon';
+  }
+}
+
+/* ── Wishlist drawer ──────────────────────────────────────── */
+var wishState = {items: []};
+function openWishDrawer(){
+  var drawer = document.getElementById('bhWishDrawer');
+  if(!drawer) return;
+  drawer.classList.add('is-open');
+  drawer.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+  loadWishlist();
+}
+function closeWishDrawer(){
+  var drawer = document.getElementById('bhWishDrawer');
+  if(!drawer) return;
+  drawer.classList.remove('is-open');
+  drawer.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+function loadWishlist(){
+  var body = document.getElementById('bhWishBody');
+  if(!body) return;
+  body.innerHTML = '<div class="bh-wd-empty">Loading your saved items…</div>';
+  fetch('/api/bh/wishlist', {
+    headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+    credentials: 'same-origin'
+  })
+  .then(function(response){ return response.json().catch(function(){ return {}; }); })
+  .then(function(payload){
+    if(!payload || !payload.ok){ throw new Error((payload && payload.error) || 'Could not load your wishlist.'); }
+    wishState.items = payload.items || [];
+    renderWishlist();
+  })
+  .catch(function(error){
+    body.innerHTML = '<div class="bh-wd-empty">' + esc(error.message || 'Could not load your wishlist.') + '</div>';
+  });
+}
+function renderWishlist(){
+  var body = document.getElementById('bhWishBody');
+  var count = document.getElementById('bhWishCount');
+  var all = document.getElementById('bhWishAddAll');
+  if(!body) return;
+  var items = wishState.items || [];
+  if(count) count.textContent = items.length + ' saved item' + (items.length === 1 ? '' : 's');
+  if(all) all.disabled = !items.length;
+  if(!items.length){
+    body.innerHTML = '<div class="bh-wd-empty">Nothing saved yet. Tap 🤍 on any item to keep it here.</div>';
+    return;
+  }
+  body.innerHTML = items.map(function(item){
+    return '<article class="bh-wd-item" data-wish-id="' + item.id + '">'
+      + '<img src="' + esc(item.image || '') + '" alt="' + esc(item.title) + '" loading="lazy">'
+      + '<div class="bh-wd-item-main"><b>' + esc(item.title) + '</b><span>' + money(item.price) + '</span></div>'
+      + '<button type="button" class="bh-wd-move" data-wish-move="' + item.id + '">Move to cart</button>'
+      + '</article>';
+  }).join('');
+}
+function unsaveWishItem(productId){
+  return fetch('/api/bh/wishlist/' + encodeURIComponent(productId), {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'X-Requested-With': 'XMLHttpRequest',
+      'X-CSRFToken': CSRF,
+      'Accept': 'application/json'
+    },
+    body: 'csrf_token=' + encodeURIComponent(CSRF),
+    credentials: 'same-origin'
+  }).then(function(response){ return response.json().catch(function(){ return {}; }); });
+}
+function moveWishToCart(productId, button){
+  var item = (wishState.items || []).filter(function(row){ return String(row.id) === String(productId); })[0];
+  if(!item) return;
+  if(button){ button.disabled = true; button.textContent = 'Adding…'; }
+  addMany(item.id, item.title, button, 1);
+  setTimeout(function(){
+    unsaveWishItem(item.id).then(function(payload){
+      if(payload && payload.ok){
+        wishState.items = wishState.items.filter(function(row){ return String(row.id) !== String(item.id); });
+        renderWishlist();
+        toast('Moved to cart');
+      } else if(button){
+        button.disabled = false;
+        button.textContent = 'Move to cart';
+      }
+    }).catch(function(){
+      if(button){ button.disabled = false; button.textContent = 'Move to cart'; }
+    });
+  }, 800);
+}
+function moveAllWishToCart(){
+  var items = (wishState.items || []).slice();
+  if(!items.length) return;
+  var all = document.getElementById('bhWishAddAll');
+  if(all){ all.disabled = true; all.textContent = 'Moving…'; }
+  items.forEach(function(item, index){
+    setTimeout(function(){
+      addMany(item.id, item.title, null, 1);
+      unsaveWishItem(item.id).then(function(payload){
+        if(payload && payload.ok){
+          wishState.items = wishState.items.filter(function(row){ return String(row.id) !== String(item.id); });
+          renderWishlist();
+        }
+        if(index === items.length - 1 && all){ all.textContent = 'Move all to cart'; }
+      }).catch(function(){ if(all){ all.textContent = 'Move all to cart'; } });
+    }, index * 450);
+  });
+  toast('Moving ' + items.length + ' item' + (items.length === 1 ? '' : 's') + ' to your cart');
+}
+
+/* ── Mobile sticky buy bar: slides up once the buy box is passed ── */
+(function mobileBuyBar(){
+  var bar = document.getElementById('bhpdMobileBar');
+  var buy = document.getElementById('bhpdBuy');
+  if(!bar) return;
+  var ticking = false;
+  function update(){
+    ticking = false;
+    var passed = window.scrollY > 240;
+    if(buy){
+      var rect = buy.getBoundingClientRect();
+      passed = passed || rect.bottom < 80;
+    }
+    bar.classList.toggle('is-visible', passed);
+  }
+  function onScroll(){
+    if(ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(update);
+  }
+  window.addEventListener('scroll', onScroll, {passive: true});
+  window.addEventListener('resize', onScroll, {passive: true});
+  update();
+})();
+
+(function loadProduct(){
+  fetch('/api/bh/product/' + encodeURIComponent(PRODUCT_ID), {
+    headers: {'Accept': 'application/json'},
+    credentials: 'same-origin'
+  })
+  .then(function(response){ return response.json(); })
+  .then(function(data){
+    if(!data || !data.ok){ throw new Error((data && data.error) || 'This item could not be loaded.'); }
+    state.product = data.product;
+    state.related = data.related || [];
+    state.mediaIndex = 0;
+    state.qty = 1;
+    renderMedia();
+    renderProduct();
+    renderRelated();
+    if(data.cart && window.bhCartDrawer){ window.bhCartDrawer.render(data.cart); }
+  })
+  .catch(function(error){
+    document.getElementById('bhpdInfo').innerHTML =
+      '<h1 class="bhpd-title">Item unavailable</h1>'
+      + '<p class="bhpd-desc">' + esc(error.message || 'This item could not be loaded.') + '</p>'
+      + '<p class="bhpd-desc"><a href="/" style="color:#4F46E5;font-weight:900">← Back to the marketplace</a></p>';
+    document.getElementById('bhpdRelated').innerHTML =
+      '<p class="bhpd-related-empty">Related items are unavailable right now.</p>';
+  });
+})();
+</script>
+<script>document.querySelectorAll('.bh-year').forEach(function(el){el.textContent=new Date().getFullYear();});</script>
+</body>
+</html>

@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title> BizHub Market - Sparks &amp; Live Replay ·</title>
+<meta name="description" content="Watch every vendor spark and live feed on BizHub Market. Missed a live? Replays stay for 48 hours.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Sparks &amp; Live Replay ·">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  :root{--ink:#f4f2ff;--muted:rgba(244,242,255,.62);--glass:rgba(255,255,255,.07);--glass-strong:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--live:#ff4d6d;--amber:#ffc46b;--violet:#8b7bff;--cyan:#5ee7ff}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  html{overflow-x:hidden;max-width:100%}
+  body{min-height:100vh;max-width:100%;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#0a0718;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .aurora::before{content:"";position:absolute;inset:-20%;background:radial-gradient(46% 38% at 18% 12%,rgba(139,123,255,.55),transparent 62%),radial-gradient(42% 34% at 84% 8%,rgba(94,231,255,.38),transparent 64%),radial-gradient(50% 44% at 72% 88%,rgba(255,77,109,.30),transparent 66%),radial-gradient(44% 40% at 8% 82%,rgba(255,196,107,.24),transparent 68%);filter:blur(18px);animation:drift 26s ease-in-out infinite alternate}
+  .aurora::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px);background-size:26px 26px;opacity:.35;mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%);-webkit-mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%)}
+  @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-2%,2%,0) scale(1.06)}100%{transform:translate3d(2%,-2%,0) scale(1.02)}}
+  .shell{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:22px 18px 90px;overflow-x:clip}
+  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:26px}
+  .back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;transition:transform .18s ease,background .18s ease}
+  .back:hover{background:var(--glass-strong);transform:translateY(-1px)}
+  .brandmark{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .brandmark b{color:var(--ink);letter-spacing:.06em}
+  .hero{position:relative;overflow:hidden;border-radius:34px;padding:34px 28px 30px;background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--line);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);box-shadow:0 30px 70px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.22);margin-bottom:30px}
+  .hero::after{content:"";position:absolute;width:320px;height:320px;right:-90px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(139,123,255,.55),transparent 68%);filter:blur(10px);pointer-events:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:14px}
+  .hero h1{overflow-wrap:anywhere;margin:0 0 12px;font-size:clamp(30px,6vw,52px);line-height:1.06;letter-spacing:-.02em;background:linear-gradient(100deg,#fff 10%,#cfc6ff 48%,#8fe9ff 92%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+  .hero p{margin:0;max-width:56ch;color:var(--muted);font-size:15px;line-height:1.65}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .stat{display:flex;align-items:center;gap:9px;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;color:var(--muted)}
+  .stat b{color:var(--ink);font-size:15px}
+  .glass-emoji{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px -8px rgba(0,0,0,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .section{margin-bottom:38px;min-width:0}
+  .section-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .section-head h2{margin:0;font-size:19px;letter-spacing:-.01em;font-weight:700}
+  .section-head .count{font-size:12px;color:var(--muted);padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line)}
+  .section-head .rule{flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+  .live-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;width:100%}
+  @media(min-width:720px){.live-grid{grid-template-columns:repeat(2,1fr)}}
+  .live-card{position:relative;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:22px;text-decoration:none;color:var(--ink);background:linear-gradient(135deg,rgba(255,77,109,.20),rgba(255,255,255,.05));border:1px solid rgba(255,77,109,.38);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);box-shadow:0 18px 44px -26px rgba(255,77,109,.9);transition:transform .2s ease,box-shadow .2s ease}
+  .live-card:hover{transform:translateY(-3px);box-shadow:0 24px 54px -24px rgba(255,77,109,1)}
+  .live-card .avatar{width:52px;height:52px;border-radius:16px;object-fit:cover;border:1px solid rgba(255,255,255,.35);flex-shrink:0;background:rgba(255,255,255,.1)}
+  .live-card .avatar-fallback{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:20px;background:linear-gradient(145deg,rgba(255,255,255,.3),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);flex-shrink:0}
+  .live-card .body{min-width:0;flex:1}
+  .live-card .name{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .live-card .title{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .live-badge{display:inline-flex;align-items:center;gap:6px;flex-shrink:0;padding:6px 12px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.12em;background:var(--live);color:#fff;animation:pulse 2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,77,109,.65)}70%{box-shadow:0 0 0 12px rgba(255,77,109,0)}100%{box-shadow:0 0 0 0 rgba(255,77,109,0)}}
+  .dot{width:7px;height:7px;border-radius:50%;background:#fff;display:inline-block}
+  .ended-list{display:flex;flex-direction:column;gap:10px}
+  .ended-card{display:flex;align-items:center;gap:13px;padding:14px 16px;border-radius:20px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);text-decoration:none;color:var(--ink);width:100%;text-align:left;font:inherit;cursor:pointer;transition:background .18s ease,transform .18s ease}
+  .ended-card:hover{background:var(--glass-strong);transform:translateX(3px)}
+  .ended-card .avatar,.ended-card .avatar-fallback{width:44px;height:44px;border-radius:14px;flex-shrink:0;object-fit:cover;border:1px solid rgba(255,255,255,.25)}
+  .ended-card .avatar-fallback{display:flex;align-items:center;justify-content:center;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.26),rgba(255,255,255,.06))}
+  .ended-card .body{min-width:0;flex:1}
+  .ended-card .line1{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+  .ended-card .line1 b{color:#fff}
+  .ended-card .line2{font-size:12.5px;color:var(--cyan);margin-top:3px;font-weight:600}
+  .ended-card .chev{flex-shrink:0;color:var(--muted);font-size:18px}
+  .lb-video-wrap{position:relative;width:100%;margin:12px 0;border-radius:16px;overflow:hidden;background:#000}
+  .lb-video{display:block;width:100%;max-height:min(62dvh,520px);background:#000;object-fit:contain}
+  .lb-fullscreen{position:absolute;right:10px;bottom:10px;border:1px solid rgba(255,255,255,.45);border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:7px 11px;cursor:pointer;backdrop-filter:blur(8px)}
+  @media(max-width:560px){.lb-video{max-height:56dvh}.lb-fullscreen{right:8px;bottom:8px;font-size:10px;padding:6px 9px}}
+  .spark-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+  @media(min-width:640px){.spark-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}}
+  @media(min-width:980px){.spark-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}}
+  .spark-card{position:relative;display:block;width:100%;min-width:0;max-width:100%;text-align:left;font:inherit;padding:0;cursor:pointer;text-decoration:none;color:var(--ink);border-radius:22px;overflow:hidden;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 16px 40px -28px rgba(0,0,0,.95);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+  .spark-card:hover{transform:translateY(-4px);border-color:rgba(255,255,255,.34);box-shadow:0 26px 56px -26px rgba(139,123,255,.85)}
+  .spark-media{position:relative;width:100%;aspect-ratio:9/13;overflow:hidden;background:linear-gradient(160deg,#1a1436,#0d0a1f)}
+  .spark-media img,.spark-media video{width:100%;height:100%;object-fit:cover;display:block}
+  .spark-media .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.45))}
+  .spark-media .play span{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:16px;color:#fff;padding-left:3px}
+  .spark-meta{padding:11px 12px 13px}
+  .spark-vendor{display:flex;align-items:center;gap:7px;min-width:0}
+  .spark-vendor img{width:22px;height:22px;border-radius:50%;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.3)}
+  .spark-vendor .vf{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;background:rgba(255,255,255,.16);flex-shrink:0}
+  .spark-vendor .vn{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spark-caption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .spark-time{font-size:11px;color:rgba(244,242,255,.45);margin-top:7px}
+  /* verified official creator */
+  .verified{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#60A5FA,#1D4ED8);color:#fff;font-size:9px;font-weight:900;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.4),0 2px 7px rgba(29,78,216,.6);cursor:help;position:relative;line-height:1}
+  .verified::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);white-space:nowrap;background:#0B192C;color:#fff;font-size:10.5px;font-weight:700;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 24px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;z-index:30}
+  .verified:hover::after,.verified:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
+  .official-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,rgba(96,165,250,.30),rgba(29,78,216,.20));border:1px solid rgba(96,165,250,.55);color:#BFDBFE;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
+  /* media never paints a black box */
+  .spark-media .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(160deg,#2a1f57,#0d0a1f);color:rgba(255,255,255,.32)}
+  .spark-media img,.spark-media video{position:relative;z-index:1}
+  .spark-open{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+  .spark-views{position:absolute;top:8px;left:8px;z-index:4;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.42);background:rgba(10,7,24,.74);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .spark-views:hover{background:rgba(10,7,24,.92)}
+  /* views modal */
+  .views-modal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .views-modal.open{display:flex}
+  .views-panel{width:100%;max-width:400px;border-radius:24px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.24);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
+  .views-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .views-eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+  .views-title{font-size:15px;font-weight:800;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .views-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:15px;cursor:pointer;flex:0 0 34px}
+  .views-total{display:flex;align-items:baseline;gap:9px;margin-top:16px}
+  .views-total b{font-size:38px;line-height:1;font-weight:900}
+  .views-total span{font-size:12px;color:var(--muted)}
+  .views-split{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+  .views-split div{padding:10px 12px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+  .views-split span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .views-split b{display:block;font-size:19px;margin-top:3px}
+  .views-bars{display:flex;flex-direction:column;gap:9px;margin-top:16px}
+  .views-bar{display:flex;align-items:center;gap:9px;font-size:12px}
+  .views-bar .lbl{flex:0 0 112px;color:rgba(244,242,255,.78);font-weight:700}
+  .views-bar .track{flex:1;height:8px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+  .views-bar .fill{display:block;height:100%;border-radius:999px}
+  .views-bar .num{flex:0 0 30px;text-align:right;font-weight:800}
+  .views-note{margin:14px 0 0;font-size:10.5px;color:rgba(244,242,255,.45);line-height:1.5}
+  .empty{text-align:center;padding:54px 24px;border-radius:28px;background:var(--glass);border:1px dashed rgba(255,255,255,.24);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .empty .big{font-size:44px;margin-bottom:14px;display:inline-block;filter:drop-shadow(0 10px 22px rgba(139,123,255,.6))}
+  .empty h3{margin:0 0 8px;font-size:18px}
+  .empty p{margin:0 auto;max-width:42ch;color:var(--muted);font-size:14px;line-height:1.6}
+  .empty a{display:inline-block;margin-top:18px;padding:11px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;color:#0a0718;background:linear-gradient(120deg,#fff,#cfc6ff)}
+  /* ---------- lightbox ---------- */
+  .lightbox{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .lightbox.open{display:flex}
+  .lb-panel{position:relative;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
+  .lb-close{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,7,24,.55);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
+  .lb-media{width:100%;background:#0d0a1f;display:flex;align-items:center;justify-content:center;min-height:200px}
+  .lb-media img,.lb-media video{width:100%;max-height:64dvh;object-fit:contain;display:block}
+  .lb-body{padding:16px 18px 20px}
+  .lb-vendor{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .lb-vendor img{width:40px;height:40px;border-radius:13px;object-fit:cover;border:1px solid rgba(255,255,255,.3)}
+  .lb-vendor .vf{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3)}
+  .lb-vendor .nm{font-weight:700;font-size:15px}
+  .lb-vendor .tm{font-size:12px;color:var(--muted);margin-top:2px}
+  .lb-caption{margin:0 0 14px;font-size:14px;line-height:1.6;color:rgba(244,242,255,.86)}
+  .lb-actions{display:flex;flex-wrap:wrap;gap:9px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 17px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;font-family:inherit}
+  .btn:hover{background:rgba(255,255,255,.16)}
+  .btn.primary{background:linear-gradient(120deg,#fff,#cfc6ff);color:#0a0718;border-color:transparent}
+  .lb-replay{padding:34px 22px 28px;text-align:center}
+  .lb-replay .big{font-size:40px;margin-bottom:12px;display:inline-block;filter:drop-shadow(0 10px 24px rgba(139,123,255,.55))}
+  .lb-replay h3{margin:0 0 9px;font-size:18px;line-height:1.35}
+  .lb-replay p{margin:0 auto;max-width:40ch;color:var(--muted);font-size:13.5px;line-height:1.6}
+  .lb-replay .actions{justify-content:center;margin-top:18px}
+  /* ---------- footer ---------- */
+  .site-footer{margin-top:52px;padding:30px 24px 26px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .footer-top{display:flex;flex-wrap:wrap;gap:26px;justify-content:space-between}
+  .footer-brand{min-width:200px;flex:1 1 220px}
+  .footer-brand .mark{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .footer-brand p{margin:10px 0 0;font-size:12.5px;line-height:1.65;color:var(--muted);max-width:34ch}
+  .footer-cols{display:flex;flex-wrap:wrap;gap:26px}
+  .footer-col{min-width:120px}
+  .footer-col h4{margin:0 0 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,242,255,.45);font-weight:700}
+  .footer-col a{display:block;font-size:13px;color:rgba(244,242,255,.78);text-decoration:none;padding:5px 0;transition:color .16s ease,transform .16s ease}
+  .footer-col a:hover{color:#fff;transform:translateX(2px)}
+  .footer-bottom{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.10);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:11.5px;color:rgba(244,242,255,.40)}
+  .footer-bottom .badges{display:flex;gap:8px;flex-wrap:wrap}
+  .footer-bottom .badge{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:10.5px;letter-spacing:.06em}
+  @media(max-width:560px){
+    .shell{padding:16px 13px 70px}
+    .hero{padding:26px 20px 24px;border-radius:26px}
+    .live-card{padding:13px 14px;gap:11px}
+    .live-card .avatar,.live-card .avatar-fallback{width:44px;height:44px}
+    .site-footer{padding:24px 18px 20px;border-radius:22px}
+    .footer-cols{gap:20px;width:100%}
+    .footer-col{flex:1 1 40%}
+  }
+</style>
+</head>
+<body>
+<div class="aurora"></div>
+<div class="shell">
+
+  <div class="topbar">
+    <a class="back" href="/">&#8592; Marketplace</a>
+    <div class="brandmark"><b>BizHub</b> Market</div>
+  </div>
+
+  <header class="hero">
+    <div class="eyebrow"><span class="glass-emoji">&#10024;</span> Sparks &amp; Live Replay</div>
+    <h1>Every moment your vendors go live.</h1>
+    <p>Catch vendors live right now, or replay what you missed. Ended live sessions stay here for 48 hours — then they vanish for good.</p>
+    <div class="hero-stats">
+      <div class="stat"><span class="glass-emoji">&#128308;</span> <b>{{ live_feeds|length }}</b> live now</div>
+      <div class="stat"><span class="glass-emoji">&#9203;</span> <b>{{ ended_feeds|length }}</b> replays</div>
+      <div class="stat"><span class="glass-emoji">&#127916;</span> <b>{{ sparks|length }}</b> sparks</div>
+    </div>
+  </header>
+
+  {% if live_feeds %}
+  <section class="section">
+    <div class="section-head"><h2>Live right now</h2><span class="count">{{ live_feeds|length }}</span><span class="rule"></span></div>
+    <div class="live-grid">
+      {% for feed in live_feeds %}
+      <a class="live-card" href="/live/{{ feed.id }}">
+        {% if feed.company_logo %}<img class="avatar" src="{{ media_url(feed.company_logo) }}" alt="{{ feed.vendor_name }}">{% else %}<div class="avatar-fallback">&#128225;</div>{% endif %}
+        <div class="body">
+          <div class="name">{{ feed.vendor_name }}</div>
+          <div class="title">{{ feed.title or 'Live session' }} · started {{ feed.started_label }}</div>
+        </div>
+        <span class="live-badge"><span class="dot"></span>LIVE</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% if ended_feeds %}
+  <section class="section">
+    <div class="section-head"><h2>Just ended</h2><span class="count">48h replay</span><span class="rule"></span></div>
+    <div class="ended-list">
+      {% for feed in ended_feeds %}
+      <button type="button" class="ended-card" data-open="live-{{ feed.id }}">
+        {% if feed.company_logo %}<img class="avatar" src="{{ media_url(feed.company_logo) }}" alt="{{ feed.vendor_name }}">{% else %}<div class="avatar-fallback">&#128247;</div>{% endif %}
+        <div class="body">
+          {% if feed.is_owner %}
+          <div class="line1"><b>You were live recently</b> &middot; {{ feed.date_label }}</div>
+          <div class="line2">Tap to watch your replay &#8594;</div>
+          {% else %}
+          <div class="line1"><b>{{ feed.vendor_name }}</b> was live {{ feed.ended_label }}.</div>
+          <div class="line2">Click here to watch &#8594;</div>
+          {% endif %}
+        </div>
+        <span class="chev">&#8250;</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="section">
+    <div class="section-head"><h2>All sparks</h2><span class="count">{{ sparks|length }}</span><span class="rule"></span></div>
+    {% if sparks %}
+    <div class="spark-grid">
+      {% for spark in sparks %}
+      <div class="spark-card">
+        <button type="button" class="spark-open" data-open="spark-{{ spark.id }}" aria-label="Play Spark by {{ spark.vendor_name }}">
+          <div class="spark-media">
+            <span class="ph" aria-hidden="true">&#10024;</span>
+            {% if spark.is_video %}
+              {% if spark.poster_src %}<img src="{{ spark.poster_src }}" alt="" loading="lazy" decoding="async" aria-hidden="true">{% endif %}
+              <video src="{{ spark.media_src }}"{% if spark.poster_src %} poster="{{ spark.poster_src }}"{% endif %} muted playsinline preload="metadata"></video>
+            {% else %}
+              <img src="{{ spark.thumb_src or spark.media_src }}" alt="{{ spark.caption or spark.vendor_name }}" loading="lazy" decoding="async" fetchpriority="low" onerror="if(!this.dataset.f){this.dataset.f='1';this.src='{{ spark.media_src }}';}else{this.style.display='none';}">
+            {% endif %}
+            <div class="play"><span>&#9654;</span></div>
+          </div>
+        </button>
+        {% if spark.is_owner or session.get('is_admin') %}
+        <button type="button" class="spark-views" data-views="{{ spark.id }}" data-title="{{ spark.vendor_name }}" aria-label="See views for this Spark">&#128065; {{ spark.view_count }}</button>
+        {% endif %}
+        <div class="spark-meta">
+          <div class="spark-vendor">
+            {% if spark.company_logo %}<img src="{{ media_url(spark.company_logo) }}" alt="{{ spark.vendor_name }}">{% else %}<span class="vf">&#128172;</span>{% endif %}
+            <span class="vn">{{ spark.vendor_name }}</span>
+            {% if spark.is_official %}<span class="verified" data-tip="Official BizHub creator &mdash; verified by Tozots Enterprise" tabindex="0" role="img" aria-label="Verified official creator">&#10003;</span>{% endif %}
+          </div>
+          {% if spark.is_official %}<span class="official-pill" style="margin-top:6px">Official creator</span>{% endif %}
+          {% if spark.caption %}<div class="spark-caption">{{ spark.caption }}</div>{% endif %}
+          <div class="spark-time">{{ spark.created_label }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="big">&#10024;</div>
+      <h3>No sparks yet</h3>
+      <p>Vendors haven't dropped a moment today. Check back soon — or explore the marketplace while you wait.</p>
+      <a href="/">Browse the marketplace</a>
+    </div>
+    {% endif %}
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <div class="mark"><span class="glass-emoji">&#10024;</span> BizHub Sparks</div>
+        <p>Live moments from Ghana's marketplace. Watch vendors live, or catch the replay before it disappears.</p>
+      </div>
+      <div class="footer-cols">
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <a href="/">Marketplace</a>
+          <a href="/sparks">Sparks &amp; Live</a>
+          <a href="/all-stores">All Stores</a>
+          <a href="/promo">Today's Deals</a>
+        </div>
+        <div class="footer-col">
+          <h4>Create</h4>
+          <a href="/live/studio">Creator Studio</a>
+          <a href="/live">Go Live</a>
+          <a href="/vendor/register">Become a Vendor</a>
+        </div>
+        <div class="footer-col">
+          <h4>Account</h4>
+          <a href="/cart">Your Cart</a>
+          <a href="/favorites">Favorites</a>
+          <a href="/tozots/hive">TOZOTS Hive</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="sparksYear">2026</span> BizHub Market &middot; Creator Studio &middot; Tozots Enterprise</span>
+      <div class="badges"><span class="badge">Ghana</span><span class="badge">Replays last 48h</span></div>
+    </div>
+  </footer>
+</div>
+
+<div class="views-modal" id="viewsModal" role="dialog" aria-modal="true" aria-label="Spark views">
+  <div class="views-panel">
+    <div class="views-head">
+      <div style="min-width:0">
+        <div class="views-eyebrow">Spark views</div>
+        <div class="views-title" id="viewsTitle">Your Spark</div>
+      </div>
+      <button class="views-close" type="button" id="viewsClose" aria-label="Close views">&#10005;</button>
+    </div>
+    <div class="views-total"><b id="viewsTotal">0</b><span>total views</span></div>
+    <div class="views-split">
+      <div><span>Unique viewers</span><b id="viewsUnique">0</b></div>
+      <div><span>Repeat views</span><b id="viewsRepeat">0</b></div>
+    </div>
+    <div class="views-bars" id="viewsBars"></div>
+    <p class="views-note">Every play counts toward total views; each person counts once as a unique viewer. Your own views are never counted.</p>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Spark player">
+  <div class="lb-panel">
+    <button class="lb-close" type="button" id="lbClose" aria-label="Close">&#10005;</button>
+    <div id="lbContent"></div>
+  </div>
+</div>
+
+<script>
+  const SPARKS = {{ sparks_json|tojson }};
+  const ENDED = {{ ended_json|tojson }};
+  const box = document.getElementById("lightbox");
+  const content = document.getElementById("lbContent");
+
+  // Logos may be absolute Cloudinary URLs or legacy local filenames.
+  function resolveLogo(logo) {
+    if (!logo) return '';
+    return /^(https?:)?\/\//.test(logo) || logo.charAt(0) === '/'
+      ? logo
+      : '/static/uploads/' + logo;
+  }
+
+  function logoMarkup(logo, name) {
+    return logo
+      ? '<img src="' + resolveLogo(logo) + '" alt="' + name + '">'
+      : '<div class="vf">&#128172;</div>';
+  }
+
+  const IS_ADMIN = {{ 'true' if session.get('is_admin') else 'false' }};
+
+  function verifiedMarkup() {
+    return '<span class="verified" data-tip="Official BizHub creator &mdash; verified by Tozots Enterprise" tabindex="0" role="img" aria-label="Verified official creator">&#10003;</span>';
+  }
+
+  function openSpark(id) {
+    const s = SPARKS.find(function (x) { return String(x.id) === String(id); });
+    if (!s) return;
+    const media = s.video
+      ? '<div class="lb-video-wrap"><video id="sparkVideo" class="lb-video" src="' + s.src + '"' + (s.poster ? ' poster="' + s.poster + '"' : '') + ' controls autoplay playsinline preload="metadata"></video><button type="button" class="lb-fullscreen" data-fullscreen="sparkVideo" aria-label="Open video full screen">&#9974; Full screen</button></div>'
+      : '<img src="' + s.src + '" alt="' + (s.caption || s.vendor) + '">';
+    const viewsBtn = (s.is_owner || IS_ADMIN)
+      ? '<button class="btn" type="button" data-views="' + s.id + '" data-title="' + s.vendor + '">&#128065; ' + s.views + ' views</button>'
+      : '';
+    content.innerHTML =
+      '<div class="lb-media">' + media + '</div>' +
+      '<div class="lb-body">' +
+        '<div class="lb-vendor">' + logoMarkup(s.logo, s.vendor) +
+          '<div><div class="nm">' + s.vendor + (s.official ? ' ' + verifiedMarkup() : '') + '</div><div class="tm">' + s.time + '</div></div>' +
+        '</div>' +
+        (s.official ? '<span class="official-pill" style="margin-bottom:10px">Official creator</span>' : '') +
+        (s.caption ? '<p class="lb-caption">' + s.caption + '</p>' : '') +
+        '<div class="lb-actions">' +
+          '<a class="btn primary" href="/vendor/' + s.username + '">Visit store</a>' +
+          viewsBtn +
+          '<button class="btn" type="button" data-close>Close</button>' +
+        '</div>' +
+      '</div>';
+    show();
+  }
+
+  function openEnded(id) {
+    const e = ENDED.find(function (x) { return String(x.id) === String(id); });
+    if (!e) return;
+    const heading = e.is_owner
+      ? 'You were live recently'
+      : e.vendor + ' was live ' + e.time;
+    const subline = e.is_owner
+      ? (e.date_label || e.time)
+      : 'You missed this one live, but the replay stays in the centre for 48 hours after a session ends.';
+    const player = e.src
+      ? '<div class="lb-video-wrap">' +
+          '<video id="replayVideo" class="lb-video" src="' + e.src + '" controls autoplay playsinline preload="metadata"></video>' +
+          '<button type="button" class="lb-fullscreen" data-fullscreen="replayVideo" aria-label="Open replay full screen">&#9974; Full screen</button>' +
+        '</div>'
+      : '<div class="lb-replay"><div class="big">&#128225;</div><p>The replay for this live is still being prepared. Check back shortly.</p></div>';
+    content.innerHTML =
+      '<div class="lb-replay">' +
+        '<h3>' + heading + '</h3>' +
+        '<p>' + subline + '</p>' +
+        player +
+        '<div class="lb-actions actions">' +
+          '<a class="btn primary" href="/sparks">See what\'s live now</a>' +
+          '<a class="btn" href="/vendor/' + e.username + '">Visit store</a>' +
+          '<button class="btn" type="button" data-close>Close</button>' +
+        '</div>' +
+      '</div>';
+    show();
+  }
+
+  function show() {
+    box.classList.add("open");
+    document.body.style.overflow = "hidden";
+  }
+
+  function close() {
+    box.classList.remove("open");
+    document.body.style.overflow = "";
+    content.innerHTML = "";
+    if (location.search.indexOf("open=") !== -1) {
+      history.replaceState(null, "", "/sparks");
+    }
+  }
+
+  document.addEventListener("click", function (event) {
+    const fullscreenTrigger = event.target.closest("[data-fullscreen]");
+    if (fullscreenTrigger) {
+      const video = document.getElementById(fullscreenTrigger.getAttribute("data-fullscreen"));
+      if (video) {
+        if (video.requestFullscreen) video.requestFullscreen().catch(function(){});
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+        else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+      }
+      return;
+    }
+    const trigger = event.target.closest("[data-open]");
+    if (trigger) {
+      const key = trigger.getAttribute("data-open");
+      if (key.indexOf("spark-") === 0) openSpark(key.slice(6));
+      else if (key.indexOf("live-") === 0) openEnded(key.slice(5));
+      return;
+    }
+    if (event.target.closest("[data-close]") || event.target === box) close();
+  });
+
+  // ---- views modal ----
+  const viewsBox = document.getElementById("viewsModal");
+  const VIEW_LABELS = { vendors: "Vendors", delivery: "Delivery services", customers: "Customers", guests: "Guests" };
+  const VIEW_COLOURS = { vendors: "#60A5FA", delivery: "#34D399", customers: "#FBBF24", guests: "#A78BFA" };
+
+  function closeViews() {
+    viewsBox.classList.remove("open");
+    if (!box.classList.contains("open")) document.body.style.overflow = "";
+  }
+
+  async function openViews(sparkId, title) {
+    if (!sparkId) return;
+    document.getElementById("viewsTitle").textContent = title || "Your Spark";
+    document.getElementById("viewsTotal").textContent = "…";
+    document.getElementById("viewsUnique").textContent = "…";
+    document.getElementById("viewsRepeat").textContent = "…";
+    document.getElementById("viewsBars").replaceChildren();
+    viewsBox.classList.add("open");
+    document.body.style.overflow = "hidden";
+    try {
+      const response = await fetch("/api/sparks/" + sparkId + "/views", { headers: { "Accept": "application/json" } });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(data.error || "Could not load views.");
+      const stats = data.stats || {};
+      const total = Number(stats.total || 0);
+      const unique = Number(stats.unique || 0);
+      document.getElementById("viewsTotal").textContent = total;
+      document.getElementById("viewsUnique").textContent = unique;
+      document.getElementById("viewsRepeat").textContent = Math.max(0, total - unique);
+      const bars = document.getElementById("viewsBars");
+      bars.replaceChildren();
+      ["vendors", "delivery", "customers", "guests"].forEach(function (key) {
+        const value = Number(stats[key] || 0);
+        const share = unique ? Math.round((value / unique) * 100) : 0;
+        const row = document.createElement("div");
+        row.className = "views-bar";
+        const lbl = document.createElement("span");
+        lbl.className = "lbl";
+        lbl.textContent = VIEW_LABELS[key];
+        const track = document.createElement("span");
+        track.className = "track";
+        const fill = document.createElement("span");
+        fill.className = "fill";
+        fill.style.width = share + "%";
+        fill.style.background = VIEW_COLOURS[key];
+        track.appendChild(fill);
+        const num = document.createElement("span");
+        num.className = "num";
+        num.textContent = value;
+        row.append(lbl, track, num);
+        bars.appendChild(row);
+      });
+    } catch (error) {
+      document.getElementById("viewsTotal").textContent = "—";
+      document.getElementById("viewsBars").textContent = error.message;
+    }
+  }
+
+  document.getElementById("viewsClose").addEventListener("click", closeViews);
+  viewsBox.addEventListener("click", function (event) { if (event.target === viewsBox) closeViews(); });
+  document.addEventListener("click", function (event) {
+    const trigger = event.target.closest("[data-views]");
+    if (!trigger) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openViews(trigger.getAttribute("data-views"), trigger.getAttribute("data-title"));
+  }, true);
+
+  document.getElementById("lbClose").addEventListener("click", close);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      if (viewsBox.classList.contains("open")) closeViews();
+      else close();
+    }
+  });
+
+  (function autoOpen() {
+    const match = new URLSearchParams(location.search).get("open");
+    if (!match) return;
+    if (match.indexOf("spark-") === 0) openSpark(match.slice(6));
+    else if (match.indexOf("live-") === 0) openEnded(match.slice(5));
+  })();
+
+  document.getElementById("sparksYear").textContent = new Date().getFullYear();
+</script>
+</body>
+</html>

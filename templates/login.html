@@ -1,12 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BizHub Market - Sign In / Register | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
 
-    <title>Sign In / Register | Biz Hub Marketplace</title>
-
-    <style>
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Sign In / Register">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<style>
         :root {
             --primary: #1A365D;
             --primary-light: #2B6CB0;
@@ -120,6 +142,11 @@
         .auth-form.active {
             display: block;
         }
+
+        .payout-method { display:flex; gap:8px; margin:10px 0; flex-wrap:wrap; }
+        .payout-method-opt { flex:1 1 140px; display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid #CBD5E1; border-radius:10px; cursor:pointer; font-size:13px; font-weight:700; color:#0F172A; background:#F8FAFC; }
+        .payout-method-opt:has(input:checked) { border-color:#F59E0B; background:#FFFBEB; box-shadow:0 0 0 2px rgba(245,158,11,.18); }
+        .payout-method-opt input { accent-color:#F59E0B; }
 
         .error-banner {
             background: #FFF5F5;
@@ -306,17 +333,6 @@ body {
     max-width: 100%;
 }
 
-.login-banner-image {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: 300px;
-    object-fit: cover;
-    border-radius: 12px;
-    margin: 0 0 20px;
-}
-
 .auth-container {
     width: 100%;
     padding: 30px;
@@ -364,12 +380,6 @@ body {
 
     .auth-hero-copy p {
         font-size: 12px;
-    }
-
-    .login-banner-image {
-        max-height: 280px;
-        object-fit: cover;
-        margin-bottom: 16px;
     }
 
     .auth-container {
@@ -424,7 +434,33 @@ body {
         font-size: 13px;
     }
 }
-    </style>
+            #map{width:100%}
+    
+/* Glassmorphic password eye */
+.password-wrap{position:relative}
+.password-wrap .form-control{padding-right:52px}
+.password-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  width:38px;height:34px;display:grid;place-items:center;
+  background:rgba(255,255,255,0.65);
+  backdrop-filter:blur(16px) saturate(180%);
+  -webkit-backdrop-filter:blur(16px) saturate(180%);
+  border:1px solid rgba(255,255,255,0.7);
+  border-radius:12px;
+  box-shadow:0 4px 12px rgba(31,38,135,0.08), inset 0 1px 0 rgba(255,255,255,0.8);
+  cursor:pointer;font-size:16px;line-height:1;
+  transition:all .2s;
+}
+.password-toggle:hover{transform:translateY(-50%) scale(1.05);background:rgba(255,255,255,0.85);box-shadow:0 6px 18px rgba(31,38,135,0.12)}
+.password-toggle:active{transform:translateY(-50%) scale(0.96)}
+.night-theme .password-toggle,.night-theme .password-wrap .password-toggle{
+  background:rgba(30,41,59,0.6);border-color:rgba(255,255,255,0.12);box-shadow:0 4px 12px rgba(0,0,0,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.password-toggle .emo{filter:drop-shadow(0 1px 1px rgba(0,0,0,0.1))}
+</style>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyBsuQJzZZ6L3yHuIw_dh_MA0jSIr7siqRM&libraries=places&loading=async"></script>
+    <link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
+    <script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
 
     <!-- PWA ICON -->
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}?v=3">
@@ -438,6 +474,7 @@ body {
         rel="apple-touch-icon"
         href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=2"
     >
+{% include "_glass_emoji_assets.html" %}
 </head>
 
 <body>
@@ -453,12 +490,6 @@ body {
  <section class="auth-hero" aria-label="BizHub welcome">
     <div class="auth-hero-copy">
         <span class="hero-kicker">🇬🇭 BizHub Marketplace</span>
-
-        <img
-            src="{{ url_for('static', filename='uploads/bizhub-app-login_banner.png') }}"
-            alt="Welcome to BizHub"
-            class="login-banner-image"
-        >
 
         <h1>Welcome back to <span>BizHub</span></h1>
         <p>Your Local Market, Unified Online</p>
@@ -541,7 +572,7 @@ body {
 
                     <div class="password-wrap">
                         <input id="loginPassword" type="password" name="login_pass" class="form-control" placeholder="••••••••" required autocomplete="current-password">
-                        <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)" aria-label="Show password">👁</button>
+                        <button type="button" class="password-toggle" onclick="togglePassword('loginPassword', this)" aria-label="Show password"><span class="emo">👁️</span></button>
                     </div>
 
                 </div>
@@ -574,7 +605,6 @@ body {
                 <form method="POST" action="/login">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
          <!-- Flag indicating a delivery login submission target inside app.py -->
-            <input type="hidden" name="delivery_login_user" value="1">                   
                      <div class="form-group">
                         <label for="deliveryLoginUser">Delivery Service Username:</label>
                         <input id="deliveryLoginUser" type="text" name="delivery_login_user" class="form-control" placeholder="Enter your service username" required autocomplete="username">
@@ -583,7 +613,7 @@ body {
                         <label for="deliveryLoginPassword">Password:</label>
                         <div class="password-wrap">
                             <input id="deliveryLoginPassword" type="password" name="delivery_login_pass" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
-                            <button type="button" class="password-toggle" onclick="togglePassword('deliveryLoginPassword', this)" aria-label="Show password">👁</button>
+                            <button type="button" class="password-toggle" onclick="togglePassword('deliveryLoginPassword', this)" aria-label="Show password"><span class="emo">👁️</span></button>
                         </div>
                     </div>
                     <button type="submit" class="submit-btn delivery-login-btn">Sign In as Delivery Service</button>
@@ -667,7 +697,7 @@ body {
 
                     <div class="password-wrap">
                         <input id="registerPassword" type="password" name="reg_pass" class="form-control" placeholder="••••••••" minlength="6" required autocomplete="new-password">
-                        <button type="button" class="password-toggle" onclick="togglePassword('registerPassword', this)" aria-label="Show password">👁</button>
+                        <button type="button" class="password-toggle" onclick="togglePassword('registerPassword', this)" aria-label="Show password"><span class="emo">👁️</span></button>
                     </div>
 
                     <small class="field-help">
@@ -680,7 +710,7 @@ body {
                     <label>Confirm Password:</label>
                     <div class="password-wrap">
                         <input id="registerConfirmPassword" type="password" name="reg_confirm_pass" class="form-control" placeholder="Re-enter your password" minlength="6" required autocomplete="new-password">
-                        <button type="button" class="password-toggle" onclick="togglePassword('registerConfirmPassword', this)" aria-label="Show password">👁</button>
+                        <button type="button" class="password-toggle" onclick="togglePassword('registerConfirmPassword', this)" aria-label="Show password"><span class="emo">👁️</span></button>
                     </div>
                 </div>
 
@@ -804,9 +834,153 @@ body {
                         >
 
                         <small class="field-help">
-                            This is the main location displayed on your vendor profile.
+                            This is the main location displayed on your vendor profile. Type and pin on map.
                         </small>
+                        <input type="hidden" name="business_lat" id="business_lat">
+                        <input type="hidden" name="business_lng" id="business_lng">
+                        <div id="map" style="height:220px;border-radius:12px;margin-top:10px;border:1px solid #E2E8F0;display:none"></div>
+                        <small class="field-help">Drag pin to confirm exact shop location</small>
+                    </div>
 
+                    <!-- Payout destination: bank account OR mobile money -->
+                    <div class="form-group" id="bankGroup">
+                        <label>Payment route for customer payments (2% fee to BizHub)</label>
+                        <small class="field-help">Choose how you want to receive money from customers. You can change this later in Settings.</small>
+
+                        <div class="payout-method" role="radiogroup" aria-label="Payment route">
+                            <label class="payout-method-opt">
+                                <input type="radio" name="payout_method" value="bank" checked onchange="bhPayoutMethod('bank')">
+                                <span>🏦 Bank account</span>
+                            </label>
+                            <label class="payout-method-opt">
+                                <input type="radio" name="payout_method" value="momo" onchange="bhPayoutMethod('momo')">
+                                <span>📱 Mobile Money</span>
+                            </label>
+                        </div>
+
+                        <div id="payoutBankFields">
+                            <input type="text" name="bank_name" class="form-control" placeholder="Bank name, e.g. GCB Bank">
+                            <input type="text" name="bank_account_number" class="form-control" placeholder="Bank account number" style="margin-top:6px">
+                            <input type="text" name="bank_account_name" class="form-control" placeholder="Account holder name" style="margin-top:6px">
+                        </div>
+
+                        <div id="payoutMomoFields" style="display:none">
+                            <select name="momo_network" class="form-control">
+                                <option value="">Select MoMo network</option>
+                                <option value="MTN">MTN Mobile Money</option>
+                                <option value="Telecel">Telecel Cash (Vodafone)</option>
+                                <option value="AirtelTigo">AirtelTigo Money</option>
+                            </select>
+                            <select name="momo_type" class="form-control" style="margin-top:6px">
+                                <option value="personal">Personal MoMo number</option>
+                                <option value="merchant">Merchant / Business MoMo number</option>
+                            </select>
+                            <input type="text" name="momo_number" class="form-control" placeholder="MoMo number, e.g. 024 123 4567" style="margin-top:6px">
+                            <input type="text" name="momo_name" class="form-control" placeholder="Name registered on the MoMo account" style="margin-top:6px">
+                        </div>
+
+                        <small class="field-help">Optional during registration. Complete the connection in Settings. Customers pay by card or Mobile Money at checkout; your settlement goes to the route you choose here.</small>
+                    </div>
+                    <script>
+                        function bhPayoutMethod(mode) {
+                            var bank = document.getElementById('payoutBankFields');
+                            var momo = document.getElementById('payoutMomoFields');
+                            if (!bank || !momo) return;
+                            var isMomo = mode === 'momo';
+                            bank.style.display = isMomo ? 'none' : 'block';
+                            momo.style.display = isMomo ? 'block' : 'none';
+                        }
+                    </script>
+
+                    <div class="form-group" id="orderCoverageGroup">
+                        <label>Where do you take orders from?</label>
+                        <small class="field-help">Buyers see a warning in their cart when you don't deliver to their location, so they can chat you before paying.</small>
+                        <div style="display:grid;gap:8px;margin-top:10px">
+                            <label class="coverage-opt"><input type="radio" name="order_coverage" value="own_area" checked><span><b>My area only</b><br><small>Only the town you are based in</small></span></label>
+                            <label class="coverage-opt"><input type="radio" name="order_coverage" value="all_ghana"><span><b>All of Ghana</b><br><small>I deliver anywhere in the country</small></span></label>
+                            <label class="coverage-opt"><input type="radio" name="order_coverage" value="selected"><span><b>Selected areas</b><br><small>Pick regions, then tick the towns you serve</small></span></label>
+                        </div>
+                        <div id="coveragePanel" style="display:none;margin-top:12px">
+                            <select id="coverageRegion" class="form-control">
+                                <option value="">Choose a region…</option>
+                                {% for region in region_names or [] %}
+                                <option value="{{ region }}">{{ region }}</option>
+                                {% endfor %}
+                            </select>
+                            <div id="coverageTowns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-height:240px;overflow-y:auto"></div>
+                            <small class="field-help" id="coverageHint">Pick a region to see its towns.</small>
+                        </div>
+                        <input type="hidden" name="order_regions" id="coverageRegionsInput">
+                        <input type="hidden" name="order_towns" id="coverageTownsInput">
+                    </div>
+                    <style>
+                    .coverage-opt{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1.5px solid #e5e7eb;border-radius:10px;cursor:pointer;min-height:52px}
+                    .coverage-opt:has(input:checked){border-color:#febd69;background:#FFFBEB}
+                    .coverage-opt input{margin-top:3px;width:17px;height:17px;flex:0 0 17px;accent-color:#131921}
+                    .coverage-opt span{flex:1;min-width:0;font-size:13px;line-height:1.4}
+                    .coverage-opt small{color:#6b7280;font-size:11.5px}
+                    .coverage-town{display:inline-flex;align-items:center;padding:8px 12px;border:1.5px solid #e5e7eb;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;background:#fff;min-height:38px}
+                    .coverage-town.on{background:#131921;color:#fff;border-color:#131921}
+                    </style>
+                    <script>
+                    (function(){
+                        var regions = {{ (ghana_regions or {})|tojson }};
+                        var picked = new Set();
+                        var panel = document.getElementById('coveragePanel');
+                        var regionSel = document.getElementById('coverageRegion');
+                        var townBox = document.getElementById('coverageTowns');
+                        var hint = document.getElementById('coverageHint');
+                        var regionsInput = document.getElementById('coverageRegionsInput');
+                        var townsInput = document.getElementById('coverageTownsInput');
+
+                        function mode(){
+                            var el = document.querySelector('input[name="order_coverage"]:checked');
+                            return el ? el.value : 'own_area';
+                        }
+                        function sync(){
+                            panel.style.display = mode() === 'selected' ? 'block' : 'none';
+                            regionsInput.value = '';
+                            townsInput.value = Array.from(picked).join(',');
+                        }
+                        function renderTowns(){
+                            var region = regionSel.value;
+                            townBox.innerHTML = '';
+                            if (!region){ hint.textContent = 'Pick a region to see its towns.'; return; }
+                            var towns = regions[region] || [];
+                            hint.textContent = towns.length + ' towns in ' + region + ' — tick the ones you serve.';
+                            towns.forEach(function(town){
+                                var el = document.createElement('span');
+                                el.className = 'coverage-town' + (picked.has(town) ? ' on' : '');
+                                el.textContent = town;
+                                el.addEventListener('click', function(){
+                                    if (picked.has(town)) picked.delete(town); else picked.add(town);
+                                    el.classList.toggle('on', picked.has(town));
+                                    sync();
+                                });
+                                townBox.appendChild(el);
+                            });
+                        }
+                        document.querySelectorAll('input[name="order_coverage"]').forEach(function(r){
+                            r.addEventListener('change', sync);
+                        });
+                        regionSel.addEventListener('change', renderTowns);
+                        sync();
+                    })();
+                    </script>
+
+                    <div class="form-group" id="businessHoursGroup">
+                        <label>Working days and hours:</label>
+                        <small class="field-help">Select every day your store or kitchen accepts orders, then set its local opening and closing time.</small>
+                        <div class="business-hours-registration" style="display:grid;gap:8px;margin-top:10px">
+                            {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+                            <div class="business-hours-registration-row" style="display:grid;grid-template-columns:1fr auto 18px auto;align-items:center;gap:7px;padding:8px;border:1px solid #e5e7eb;border-radius:8px">
+                                <label style="font-weight:700"><input type="checkbox" class="registration-open-day" name="open_days" value="{{ day }}"> {{ day }}</label>
+                                <input type="time" name="hours_{{ day }}_open" aria-label="{{ day }} opening time" disabled style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">
+                                <span>to</span>
+                                <input type="time" name="hours_{{ day }}_close" aria-label="{{ day }} closing time" disabled style="padding:7px;border:1px solid #cbd5e1;border-radius:6px">
+                            </div>
+                            {% endfor %}
+                        </div>
                     </div>
 
 
@@ -996,13 +1170,13 @@ body {
     </div>
 
 
-        <div class="contact-mini">Need help? <a href="https://wa.me/233558272972" target="_blank" rel="noopener">WhatsApp 0558272972</a> · <a href="mailto:contactBizHub@proton.me">contactBizHub@proton.me</a> · <a href="tel:+233540901856">0540901856</a></div>
+        <div class="contact-mini">Need help? <a href="https://wa.me/233551291358" target="_blank" rel="noopener">WhatsApp 0551291358</a> · <a href="mailto:support@bizhubmarket.shop">support@bizhubmarket.shop</a> · <a href="tel:+233551291358">0540901856</a></div>
 
         </div>
     </div>
 
     <div class="auth-footer">
-     © 2026 BizHub Marketplace · Your Local Market, Unified Online · A Product Of The TOZOTS Company 
+     © 2026 BizHub Market · Your Local Market, Unified Online · A Product Of Tozots Enterprise 
     </div>
 
          <!-- ==========================================================================
@@ -1059,7 +1233,7 @@ body {
             if (!input) return;
             const showing = input.type === 'text';
             input.type = showing ? 'password' : 'text';
-            button.textContent = showing ? '👁' : '🙈';
+            const emo=button.querySelector('.emo'); if(emo) emo.textContent = showing ? '👁️' : '🙈'; else button.textContent = showing ? '👁️' : '🙈';
             button.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
         }
 
@@ -1146,10 +1320,16 @@ body {
             const businessLocationGroup = document.getElementById('businessLocationGroup');
             const customerLocationGroup = document.getElementById('customerLocationGroup');
             const customerLocationInput = document.getElementById('customerLocationInput');
+            const businessHoursGroup = document.getElementById('businessHoursGroup');
+            const momoGroup = document.getElementById('momoGroup');
+            const bankGroup = document.getElementById('bankGroup');
 
             /* CUSTOMER ACCESS */
             if (role === 'Customer') {
                 merchantCard.style.display = 'none';
+                businessHoursGroup.style.display = 'none';
+                if(momoGroup) momoGroup.style.display='none';
+                if(bankGroup) bankGroup.style.display='none';
                 customerLocationGroup.style.display = 'block';
                 customerLocationInput.required = true;
                 submitButton.textContent = 'Register Customer Profile';
@@ -1159,11 +1339,14 @@ body {
             /* FAST FOOD KITCHEN */
             if (role === 'Fast Food') {
                 merchantCard.style.display = 'block';
+                businessHoursGroup.style.display = 'block';
                 customerLocationGroup.style.display = 'none';
                 customerLocationInput.required = false;
                 companyNameGroup.style.display = 'block';
                 businessLocationGroup.style.display = 'block';
                 whatsappGroup.style.display = 'block';
+                if(momoGroup) momoGroup.style.display='block';
+                if(bankGroup) bankGroup.style.display='block';
                 catalogModeGroup.style.display = 'none';
                 categoriesGroup.style.display = 'none';
                 submitButton.textContent = 'Register Fast Food Profile';
@@ -1172,10 +1355,13 @@ body {
 
             /* GENERAL MERCHANT VENDOR */
             merchantCard.style.display = 'block';
+            businessHoursGroup.style.display = 'block';
             customerLocationGroup.style.display = 'none';
             customerLocationInput.required = false;
             businessLocationGroup.style.display = 'block';
             whatsappGroup.style.display = 'block';
+            if(momoGroup) momoGroup.style.display='block';
+            if(bankGroup) bankGroup.style.display='block';
             catalogModeGroup.style.display = 'block';
             categoriesGroup.style.display = 'block';
             submitButton.textContent = 'Register Vendor Profile';
@@ -1190,6 +1376,16 @@ body {
 
 
         evaluateRoleParameters();
+
+        document.querySelectorAll('.registration-open-day').forEach(function(dayToggle) {
+            dayToggle.addEventListener('change', function() {
+                const row = dayToggle.closest('.business-hours-registration-row');
+                row.querySelectorAll('input[type="time"]').forEach(function(timeInput) {
+                    timeInput.disabled = !dayToggle.checked;
+                    timeInput.required = dayToggle.checked;
+                });
+            });
+        });
 
     </script>
 

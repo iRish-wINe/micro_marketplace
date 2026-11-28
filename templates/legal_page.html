@@ -1,0 +1,115 @@
+{% set pages = {
+'about': {'title':'About BizHub','description':'Learn about BizHub Market.'},
+'privacy': {'title':'Privacy Policy','description':'How BizHub Market handles personal information.'},
+'cookies': {'title':'Cookies Policy','description':'How cookies support BizHub Market.'},
+'disclaimer': {'title':'Disclaimer','description':'Important marketplace information.'},
+'terms': {'title':'Terms & Conditions','description':'Terms governing BizHub Market.'},
+'privacy_act': {'title':'Privacy Act (Ghana)','description':'Information about Ghana Data Protection Act 2012.'},
+'contact': {'title':'Contact Us','description':'Contact BizHub Market support.'}
+} %}
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BizHub Market {{ pages[page_key].title }} | Ghana Marketplace</title><meta name="description" content="{{ pages[page_key].description }}">
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - {{ pages[page_key].title }}">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<style>
+:root{--navy:#101b2b;--gold:#f5a623;--ink:#172033;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#f8fafc,#eef2f7);color:var(--ink);font-family:Inter,Arial,sans-serif}
+.top{background:rgba(16,27,43,.97);color:#fff;padding:16px 22px;box-shadow:0 8px 25px #0f172a22}
+.top-inner{max-width:1050px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:15px}
+.brand{font-weight:950;font-size:23px;text-decoration:none;color:#fff}.brand span{color:var(--gold)}.back{color:#f8fafc;text-decoration:none;font-size:13px;font-weight:700}
+main{max-width:900px;margin:34px auto;padding:0 18px 50px}.paper{background:rgba(255,255,255,.9);border:1px solid #fff;border-radius:20px;padding:clamp(22px,5vw,44px);box-shadow:0 15px 45px #0f172a12;backdrop-filter:blur(14px)}
+h1{font-size:clamp(27px,4vw,38px);margin:0 0 8px;color:var(--navy)}.updated{font-size:12px;color:var(--muted);margin-bottom:26px}
+h2{font-size:18px;margin:25px 0 8px;color:#1e293b}p,li{font-size:14px;line-height:1.75;color:#475569}a{color:#9a5b00}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.action{display:inline-flex;padding:11px 15px;border-radius:10px;background:var(--navy);color:#fff;text-decoration:none;font-weight:800;font-size:13px}.action.gold{background:var(--gold);color:#172033}
+.notice{padding:13px 15px;background:#fff7e6;border:1px solid #f6d48d;border-radius:12px;color:#7c4a03;font-size:13px;line-height:1.6}
+footer{text-align:center;padding:20px;color:#64748b;font-size:11px}@media(max-width:560px){.top-inner{align-items:flex-start;flex-direction:column}.paper{border-radius:14px}}
+</style></head><body>
+<header class="top"><div class="top-inner"><a class="brand" href="/">Biz<span>Hub</span></a><a class="back" href="/">← Back to marketplace</a></div></header>
+<main><article class="paper"><h1>{{ pages[page_key].title }}</h1><div class="updated">BizHub Market · Ghana · Last reviewed: 1 November 2026</div>
+{% if page_key == 'about' %}
+<p>BizHub Market is a digital marketplace that brings local businesses, vendors, fast-food kitchens, customers and delivery services together in one online place.</p>
+<h2>What you can do</h2><ul><li>Discover products, vendors and food kitchens.</li><li>Browse promotions and marketplace listings.</li><li>Connect with businesses and arrange purchases or delivery.</li><li>Eligible businesses can manage listings, menus and customer activity.</li></ul>
+<h2>Our purpose</h2><p>We aim to make it easier for people to find local businesses and for businesses to reach customers. Individual sellers and service providers remain responsible for the goods and services they offer.</p>
+{% elif page_key == 'privacy' %}
+<p>This Privacy Policy explains how BizHub Market collects, uses, stores and shares information when you use the marketplace, create an account, contact support, watch or host a live stream, or interact with vendors. It also explains how data from the third-party services that power BizHub is handled.</p>
+<h2>Information we collect</h2><ul>
+<li><strong>Account and profile data:</strong> username, email address, phone or WhatsApp number, password hash, role, business name, logo, location, store details and verification information you submit.</li>
+<li><strong>Marketplace activity:</strong> listings, orders, cart activity, messages, reviews, reports, support enquiries, live-room comments and voice notes, gifts and payment references.</li>
+<li><strong>Live-stream data:</strong> live titles, featured items, viewer counts, chat messages, voice notes, replay files and the technical identifiers needed to connect a broadcast.</li>
+<li><strong>Technical and security data:</strong> device and browser details, IP address, session identifiers, CSRF tokens, log data, fraud-prevention signals and push-notification tokens.</li>
+<li><strong>Location data:</strong> business or delivery locations you enter, and map or place searches you make. BizHub does not continuously track your device's background location.</li>
+</ul>
+<h2>How we use information</h2><p>We use information to operate accounts and marketplace features, connect customers with vendors, process and track orders and payments, deliver live streams and chat, provide support, secure the platform, prevent fraud and abuse, improve the service, send service alerts and meet legal obligations.</p>
+<h2>Google and YouTube data</h2><p>If a vendor chooses to connect a YouTube channel, BizHub uses Google OAuth 2.0 with the <code>youtube.readonly</code> scope. We receive the channel ID, channel title and the access and refresh tokens needed to read the channel's live-stream status. We use the YouTube Data API to find an active public live stream and to embed that stream in the vendor's BizHub live room. We do not receive your Google password, and we do not post, edit or delete YouTube content.</p><p>YouTube access and refresh tokens are encrypted before they are stored in our database. Live-stream identifiers, titles and status are cached for a short period so BizHub does not call YouTube on every page load. YouTube may notify BizHub through a PubSubHubbub webhook when a subscribed channel changes. A vendor can disconnect YouTube at any time from the live studio; disconnecting removes the stored tokens. Google's own handling of data is governed by the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a> and the <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a>.</p>
+<h2>Live video, audio and Agora</h2><p>BizHub's 20-minute live rooms use Agora's real-time video and audio service. When you host or watch a live stream, your browser may ask for camera and microphone permission. Video and audio are transmitted through Agora's infrastructure. BizHub generates short-lived Agora tokens on the server and does not expose the Agora app certificate to the browser. A host may choose to save a replay; if a replay is saved, the recording is uploaded to our media storage and may be available to viewers in Sparks for the replay period.</p>
+<h2>Maps, places and location services</h2><p>BizHub uses Google Places and Mapbox to support address search, place details, maps and delivery coverage. Search terms, place identifiers and coordinates you enter may be sent to those providers so they can return results. We do not use these services to track your device continuously in the background.</p>
+<h2>Images, video and Cloudinary</h2><p>Product images, business logos, live featured-item pictures and replay files may be uploaded to Cloudinary, our media storage and delivery provider. Cloudinary stores and serves these files and may process them for resizing, compression or format conversion. Uploaded media may be publicly accessible through a URL, so do not upload sensitive personal documents as product images.</p>
+<h2>Payments and Paystack</h2><p>Card and mobile-money payments are processed by Paystack or another authorised payment provider. BizHub receives transaction references, status and limited payment metadata so we can confirm and reconcile payments. We do not store full card numbers, CVVs or payment PINs on BizHub servers.</p>
+<h2>Messages, email, WhatsApp and push alerts</h2><p>We use email, WhatsApp and browser or mobile push services to deliver account, order, live and support alerts. To do this we may store your email address, phone number, Firebase token or browser push subscription. You can disable push notifications in your browser or device settings, and you can ask us to stop non-essential messages.</p>
+<h2>AI assistance</h2><p>BizHub AI answers questions about the marketplace. When you use it, the text you submit and recent conversation context may be sent to an AI service provider so it can generate a response. Do not paste passwords, payment-card details, one-time codes or other sensitive information into the AI chat.</p>
+<h2>Cookies and similar storage</h2><p>BizHub uses essential cookies and browser storage for login sessions, CSRF protection, preferences, cart state and security. Optional analytics or advertising cookies are used only where they are enabled and where any required notice or consent has been provided. See our <a href="/cookies-policy">Cookies Policy</a> for more detail.</p>
+<h2>Sharing and processors</h2><p>We share information with the vendor or service provider involved in your transaction, with the processors that help us run BizHub (including hosting, database, media, live-video, map, payment, email, messaging, push and AI providers), and with authorities where required by law. We do not sell personal information as a data-broker product.</p>
+<h2>Retention</h2><p>We keep account and transaction records for as long as your account is active and for the period needed to meet legal, tax, dispute-resolution and security obligations. Live-stream caches are short-lived. YouTube tokens are kept until you disconnect the channel or your authorisation expires. Notifications are kept for a limited period in your alerts page. Replay files are kept for the replay period shown in Sparks.</p>
+<h2>Security</h2><p>We use reasonable technical and organisational safeguards, including encrypted YouTube tokens, server-side secrets, CSRF protection, access controls and secure connections. No online service can guarantee absolute security; protect your password and tell us promptly if you suspect unauthorised access.</p>
+<h2>Your rights</h2><p>Under Ghana's Data Protection Act, 2012 (Act 843), you may ask for access to your personal data, request correction or deletion, object to certain processing, and ask about how your data is used. Contact us using the details below. You may also complain to the <a href="https://dataprotection.org.gh/" target="_blank" rel="noopener noreferrer">Ghana Data Protection Commission</a>. Some records may need to be retained where the law requires it.</p>
+<h2>International transfers</h2><p>Our service providers may process data in countries outside Ghana. Where that happens, we rely on appropriate safeguards and the providers' contractual and security commitments.</p>
+<h2>Children</h2><p>BizHub Market is not intended for children who are too young to form a binding contract. Do not create an account or submit personal information if you are not old enough to do so under the laws that apply to you.</p>
+<h2>Changes and contact</h2><p>We may update this policy as the marketplace or its providers change. The review date at the top of this page shows when it was last updated. For privacy questions or requests, contact <a href="mailto:support@bizhubmarket.shop">support@bizhubmarket.shop</a> or WhatsApp <a href="https://wa.me/233551291358" target="_blank" rel="noopener noreferrer">+233 55 129 1358</a>.</p>
+<div class="notice">This policy describes the current BizHub Market setup. It is not legal advice; have a Ghana-qualified lawyer review it before relying on it for a regulatory filing.</div>
+{% elif page_key == 'cookies' %}
+<p>BizHub may use cookies and similar browser storage to keep the marketplace working and protect accounts.</p>
+<h2>Essential cookies</h2><p>These may support login sessions, security checks, form protection, preferences and core navigation. If disabled, parts of the service may not work correctly.</p>
+<h2>Optional cookies</h2><p>Analytics, personalisation or advertising cookies should only be used where they are actually enabled and where any legally required notice or consent has been provided. This policy does not claim that BizHub currently uses a particular third-party tracking service.</p>
+<h2>Managing cookies</h2><p>You can manage or delete cookies through your browser settings. Blocking essential cookies may sign you out or affect marketplace functionality.</p>
+<div class="notice">Update this page with a verified cookie inventory and consent mechanism if non-essential tracking technologies are introduced.</div>
+{% elif page_key == 'disclaimer' %}
+<p>BizHub Market is a platform that helps users discover and connect with independent vendors, kitchens and service providers. Unless expressly stated otherwise, BizHub is not the manufacturer, owner or direct seller of third-party listings.</p>
+<h2>Listings and transactions</h2><p>Vendors and service providers are responsible for the accuracy, quality, safety, legality, pricing, availability, fulfilment and warranties of their own offers. Users should confirm important details directly with the relevant business before paying or placing an order.</p>
+<h2>Availability and external links</h2><p>We aim to keep the platform available and accurate, but do not guarantee uninterrupted access or error-free content. External links are provided for convenience; BizHub does not control those services or their privacy practices.</p>
+<h2>Legal rights</h2><p>Nothing in this disclaimer excludes a right or liability that cannot lawfully be excluded under applicable law.</p>
+{% elif page_key == 'terms' %}
+<p>These Terms &amp; Conditions govern access to and use of BizHub Market. By creating an account or using the service, you agree to comply with these terms and the separately published <a href="/rules">Rules &amp; Regulations</a>.</p>
+<h2>Accounts</h2><p>Provide information that is accurate to the best of your knowledge, keep your credentials secure and notify BizHub if you suspect unauthorised access. You are responsible for activity carried out through your account, subject to applicable law.</p>
+<h2>Marketplace users and sellers</h2><p>Customers must use the marketplace honestly. Vendors must have the right to offer their products or services and keep listings, prices, stock, menus and business details accurate. Vendors are responsible for fulfilment, customer communication and compliance with laws applying to their business.</p>
+<h2>Payments and subscriptions</h2><p>Applicable prices, fees, subscription limits, renewal conditions and payment instructions will be shown in the relevant feature or plan information. Do not treat a payment as successful until BizHub or the authorised payment provider confirms it. Refunds and cancellations are subject to the displayed policy and applicable law.</p>
+<h2>Prohibited conduct</h2><p>You must not use BizHub for fraud, unlawful goods or services, harassment, deceptive listings, unauthorised access, malware, spam or interference with the platform.</p>
+<h2>Suspension, changes and governing law</h2><p>BizHub may restrict access where reasonably necessary for security, suspected abuse, legal compliance or breach of these terms. These terms are intended to be governed by the laws of Ghana, subject to mandatory legal protections.</p>
+<h2>How these terms differ from Rules &amp; Regulations</h2><p>These Terms &amp; Conditions set the broader contractual conditions for using the platform. Rules &amp; Regulations provide more detailed operational and conduct requirements. Both apply together; applicable law prevails where there is a conflict.</p>
+<div class="notice">Working draft, not legal advice. Have a Ghana-qualified lawyer review payment, refund, liability, consumer-protection and dispute-resolution provisions before relying on it.</div>
+{% elif page_key == 'privacy_act' %}
+<p>This page gives general information about Ghana's <strong>Data Protection Act, 2012 (Act 843)</strong>, which establishes rules for processing personal data and the Data Protection Commission.</p>
+<h2>What this means</h2><p>Personal data should be processed lawfully and responsibly, for specified purposes, with appropriate safeguards and respect for applicable data-subject rights. Contact BizHub with questions or requests concerning your personal information.</p>
+<h2>Official information</h2><p>You may consult the <a href="https://dataprotection.org.gh/" target="_blank" rel="noopener noreferrer">Ghana Data Protection Commission</a> for official guidance.</p>
+<div class="notice">This is a plain-language overview, not a complete statement of the Act or legal advice. Read it alongside applicable Ghanaian law and BizHub's Privacy Policy.</div>
+{% elif page_key == 'contact' %}
+<p>Need help with an account, listing, kitchen, order, delivery or general enquiry? Contact the BizHub support team using one of the channels below.</p>
+<h2>Official support channels</h2><div class="actions">
+<a class="action gold" href="https://wa.me/233551291358" target="_blank" rel="noopener noreferrer">WhatsApp · +233 55 129 1358</a>
+<a class="action" href="mailto:support@bizhubmarket.shop?subject=BizHub%20Support%20Request">Email support</a>
+<a class="action" href="tel:+233551291358">Call · +233 55 129 1358</a></div>
+<h2>When contacting support</h2><p>Include your BizHub username (never your password), a short description and any relevant order or listing reference. Do not send passwords, PINs, one-time codes or full payment-card details.</p>
+{% endif %}
+</article></main><footer>© 2026 BizHub Market · Tozots Enterprise · Ghana</footer></body></html>

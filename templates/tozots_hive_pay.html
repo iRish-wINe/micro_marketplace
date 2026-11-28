@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pay TOZOTS Hive — TOZOTS Hive</title>
+<meta name="theme-color" content="#FFD814">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui;background:#F6F7F9;min-height:100vh}
+.header{background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #FFD814;position:sticky;top:0;z-index:1000;backdrop-filter:blur(10px)}
+.logo{font-weight:900;font-size:20px}.logo span{color:#FFD814}
+.card{background:#fff;border-radius:20px;padding:20px;margin:16px;border:1px solid #E8EAED;box-shadow:0 4px 16px rgba(0,0,0,0.05)}
+.hero{background:linear-gradient(135deg,#FFD814 0%,#FFA500 100%);border-radius:24px;padding:24px;margin:16px;color:#000;text-align:center}
+.btn{padding:14px;border:none;border-radius:12px;font-weight:800;cursor:pointer;width:100%;font-size:14px;margin-top:10px}
+.btn-gold{background:#FFD814;color:#000}.btn-black{background:#000;color:#fff}.btn-outline{background:#fff;color:#000;border:2px solid #000}
+.form-control{width:100%;padding:14px;border:1px solid #E8EAED;border-radius:12px;font-size:14px;margin-bottom:10px}
+.success{background:#ECFDF5;border:1px solid #06C167;color:#065F46;padding:12px;border-radius:12px;font-size:12px;margin:12px 0}
+.error{background:#FEF2F2;border:1px solid #EF4444;color:#991B1B;padding:12px;border-radius:12px;font-size:12px;margin:12px 0}
+.qr-box{width:180px;height:180px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;margin:16px auto;border:3px solid #000;overflow:hidden}
+.qr-label{text-align:center;font-size:11px;font-weight:800;margin-top:8px;color:#333}
+</style>
+</head>
+<body>
+<div class="header"><div class="logo">TOZOTS <span>HIVE</span> 🐝</div><div style="font-size:10px;background:#FFD814;color:#000;padding:6px 12px;border-radius:20px;font-weight:900">PAY LINK</div></div>
+
+<div class="hero">
+  <div class="qr-box"><img src="/tozots/hive/qr/{{ payment_link.link_code if payment_link else target_username }}{% if prefill_amount %}?amount={{ prefill_amount }}{% if prefill_reason %}&reason={{ prefill_reason|urlencode }}{% endif %}{% endif %}" alt="QR Code — Pay to Hive" style="width:170px;height:170px;border-radius:12px"/></div>
+  {% if prefill_amount %}<div style="background:#000;color:#FFD814;padding:6px 10px;border-radius:20px;font-size:10px;font-weight:900;display:inline-block;margin-top:8px">💰 GH₵{{ prefill_amount }} Pre-filled → Hive Safe</div>{% endif %}
+  <div class="qr-label">📱 Scan QR Code to Pay Directly to Hive Safe — No typing needed</div>
+
+  <div style="width:80px;height:80px;background:#000;color:#FFD814;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:900;margin:0 auto 12px auto">S'H</div><div style="font-size:12px;font-weight:900;letter-spacing:1px;color:#000;margin-bottom:4px">TOZOTS Hive</div>
+  <h2 style="font-weight:900;font-size:22px">Send money to TOZOTS Hive</h2>
+  <p style="font-size:12px;margin:8px 0;line-height:1.4;color:#333">Personal electronic safe — 12-digit PIN + Facial recognition protected — Secure direct transfer</p>
+  <div style="background:#000;color:#FFD814;padding:10px;border-radius:12px;font-size:11px;font-weight:700;margin-top:12px">🔒 Secure Payment Link • Direct to TOZOTS Hive Safe • 12-digit PIN + Face Protected</div>
+</div>
+
+<div class="card" style="background:#000;color:#FFD814;border:2px solid #FFD814;text-align:center">
+  <div style="font-size:10px;letter-spacing:1px;font-weight:800;color:#999">RECIPIENT • PAYING TO</div>
+  <div style="font-size:20px;font-weight:900;margin:6px 0">TOZOTS Hive</div>
+  <div style="font-size:11px;background:#222;padding:6px 10px;border-radius:20px;display:inline-block">🔒 Personal Electronic Safe — 12-digit PIN + Face Protected</div>
+</div>
+
+
+{% if request.args.get('success') %}
+<div class="card"><div class="success">✅ {{ request.args.get('success') }}</div></div>
+{% endif %}
+{% if request.args.get('error') %}
+<div class="card"><div class="error">❌ {{ request.args.get('error') }}</div></div>
+{% endif %}
+
+
+<div class="card" style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:#fff;border:2px solid #FFD814">
+  <h3 style="font-weight:900;font-size:14px;color:#FFD814">🔐 Secure Paystack checkout</h3>
+  <div style="font-size:11px;line-height:1.7;margin-top:10px">
+    • Payments are currently accepted in GHS through the Paystack account's enabled checkout channels.<br>
+    • You will be redirected to Paystack to authorize the payment; this page never collects card or MoMo PIN details.<br>
+    • The Hive balance changes only after the server verifies a successful Paystack transaction and its amount/reference.<br>
+    • Savings are allocated 50% transferable and 50% locked. Random and goods payments are allocated 100% transferable.<br>
+    • A pending or failed checkout does not credit the recipient's Hive.
+  </div>
+</div>
+
+
+<div class="card">
+  <h3 style="font-weight:900;font-size:14px">💰 Direct Transfer to TOZOTS Hive Safe</h3>
+  <p style="font-size:11px;color:#6B7280;margin:6px 0">Pay securely to {{ target_username }}'s Hive through Paystack checkout. Available payment channels depend on the recipient's Paystack account. The Hive is credited only after payment verification.</p>
+  
+  {% if prefill_amount %}
+  <div style="background:#000;color:#FFD814;padding:14px;border-radius:12px;margin-bottom:12px;border:2px solid #FFD814;text-align:center">
+    <div style="font-size:11px;font-weight:800;letter-spacing:1px">💰 PRE-FILLED AMOUNT — PAY DIRECTLY TO HIVE SAFE</div>
+    <div style="font-size:32px;font-weight:900;margin:8px 0">GH₵ {{ "%.2f"|format(prefill_amount_val) }}</div>
+    {% if prefill_reason %}<div style="font-size:12px;background:#222;padding:6px 10px;border-radius:8px;display:inline-block">📝 {{ prefill_reason }}</div>{% endif %}
+    <div style="font-size:10px;color:#999;margin-top:6px">Scanned from QR — Pays directly to TOZOTS Hive personal electronic safe</div>
+  </div>
+  {% endif %}
+
+  <form method="POST" action="/tozots/hive/pay/{{ target_username }}/send" style="margin-top:16px" id="hivePayForm">
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+      <div>
+        <label style="font-size:11px;font-weight:800">Amount {% if prefill_amount %}<span style="background:#FFD814;color:#000;padding:2px 6px;border-radius:10px;font-size:9px">PRE-FILLED → HIVE</span>{% endif %}</label>
+        <input name="amount" data-prefill="{{ prefill_amount if prefill_amount else "" }}" oninput="checkAmountWarning(this); checkKYC();" type="number" step="0.01" class="form-control" placeholder="e.g. 100.00" required value="{{ prefill_amount if prefill_amount else '' }}" style="{% if prefill_amount %}background:#FFFBEB;border:2px solid #FFD814;font-weight:900;font-size:16px{% endif %}">
+      </div>
+      <div>
+        <label style="font-size:11px;font-weight:800">Currency</label>
+        <select name="currency" id="currencySelect" class="form-control" required onchange="updateCurrency(); checkKYC();">
+          <option value="GHS" selected>🇬🇭 GHS — GH₵</option>
+        </select>
+      </div>
+    </div>
+    <div id="conversionHint" style="font-size:10px;color:#6B7280;margin:-4px 0 8px 0;background:#F9FAFB;padding:6px 8px;border-radius:6px;border:1px dashed #E5E7EB">
+      <span id="liveRateText">Secure GHS payment through Paystack. No exchange conversion is applied.</span>
+      <div id="liveRateDetails" style="margin-top:4px;font-size:9px;color:#9CA3AF"></div>
+    </div>
+
+    <div style="background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%);border:2px solid #FFD814;border-radius:14px;padding:12px;margin-bottom:10px">
+      <div style="font-weight:900;font-size:11px">How should the verified payment be allocated in Hive?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px">
+        <label style="background:#EFF6FF;border:2px solid #3B82F6;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><input type="radio" name="purpose" value="random" checked style="display:none" onchange="updatePayPurpose()"><div style="font-weight:900;font-size:10px">💸 Random Use</div><div style="font-size:8px">100% transferable</div></label>
+        <label style="background:#ECFDF5;border:2px solid #10B981;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><input type="radio" name="purpose" value="savings" style="display:none" onchange="updatePayPurpose()"><div style="font-weight:900;font-size:10px">🔒 Savings</div><div style="font-size:8px">50% added to locked balance</div></label>
+        <label style="background:#FEF3C7;border:2px solid #F59E0B;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><input type="radio" name="purpose" value="goods" style="display:none" onchange="updatePayPurpose()"><div style="font-weight:900;font-size:10px">🛒 Goods Payment</div><div style="font-size:8px">100% transferable</div></label>
+      </div>
+      <div id="payPurposeExplain" style="margin-top:8px;font-size:9px;background:#EFF6FF;color:#1E40AF;padding:6px 8px;border-radius:8px">Payment allocation applies after Paystack confirms payment.</div>
+    </div>
+
+    
+    {% if prefill_reason %}
+    <label style="font-size:11px;font-weight:800">Reason / Note (from QR)</label>
+    <input name="prefill_reason_display" class="form-control" value="{{ prefill_reason }}" readonly style="background:#F9FAFB;font-weight:700">
+    <input type="hidden" name="reason" value="{{ prefill_reason }}">
+    {% endif %}
+    <label style="font-size:11px;font-weight:800">Your Name (Sender)</label>
+    <input name="sender_name" class="form-control" placeholder="Your full name" required>
+    
+    <label style="font-size:11px;font-weight:800">Contact (optional)</label>
+    <input name="sender_contact" class="form-control" placeholder="Phone or email">
+    
+    <label style="font-size:11px;font-weight:800">Payment provider</label>
+    <select name="method" id="methodSelect" class="form-control" required>
+      <option value="paystack">Paystack secure checkout — available channels shown at checkout</option>
+    </select>
+    <div id="methodHint" style="font-size:10px;color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;padding:8px;border-radius:8px;margin-bottom:8px;display:none"></div>
+    
+    <div id="kycWarning" style="display:none" style="display:none;background:#FFFBEB;border:2px solid #F59E0B;color:#92400E;padding:10px;border-radius:10px;font-size:11px;margin-bottom:10px;font-weight:700">
+      🔐 <b>Paystack verification may be required</b><br>
+      Follow any identity or payment verification steps displayed by Paystack at checkout.
+    </div>
+    
+    <div id="amountWarning" style="display:none;background:#FEF2F2;border:1px solid #EF4444;color:#991B1B;padding:8px;border-radius:8px;font-size:10px;margin-bottom:8px">⚠️ Amount changed from pre-filled QR — confirm you want to pay different amount — anti-fraud check</div>
+    
+    <button type="submit" class="btn btn-black" id="payBtn">💸 Pay to TOZOTS Hive Safe — Direct to Safe {% if prefill_amount %}(Pre-filled from QR){% endif %}</button>
+  </form>
+  <script>
+  function checkAmountWarning(el){
+    var inp = el || document.querySelector('input[name="amount"]');
+    if(!inp) return;
+    if(inp.dataset.prefill && Math.abs(parseFloat(inp.value)-parseFloat(inp.dataset.prefill))>0.01 && parseFloat(inp.dataset.prefill)>0){
+      inp.style.border='2px solid #EF4444'; document.getElementById('amountWarning').style.display='block';
+    } else {
+      inp.style.border='1px solid #E8EAED'; document.getElementById('amountWarning').style.display='none';
+    }
+  }
+  function updateCurrency(){
+    var cur = document.getElementById('currencySelect').value;
+    var btn = document.getElementById('payBtn');
+    var amt = document.querySelector('input[name="amount"]').value || '';
+    var sym = cur=='USD'?'$':cur=='EUR'?'€':cur=='GBP'?'£':cur=='NGN'?'₦':'GH₵';
+    if(btn) btn.textContent = '💸 Pay ' + sym + amt + ' (' + cur + ') to TOZOTS Hive Safe — Direct to Safe';
+  }
+  function updateMethodHint(){
+    var hint = document.getElementById('methodHint');
+    if(hint){
+      hint.style.display='block';
+      hint.textContent='You will complete payment on Paystack using a channel enabled for the recipient account.';
+    }
+    updateCurrency(); checkKYC();
+  }
+  var liveRates = {"GHS":1.0};
+  function fetchLiveRates(){}
+  function checkKYC(){
+    var amt = parseFloat(document.querySelector('input[name="amount"]').value||0);
+    var cur = document.getElementById('currencySelect').value;
+    var usdEquivalent = amt / 11.7209;
+    var kycBox = document.getElementById('kycWarning');
+    if(usdEquivalent > 50){
+      kycBox.style.display='block';
+      kycBox.innerHTML = '🔐 <b>Paystack may request additional verification</b><br>Complete any verification steps shown by Paystack at checkout.';
+    } else {
+      kycBox.style.display='none';
+    }
+  }
+  function updateCurrency(){
+    var cur = document.getElementById('currencySelect').value;
+    var btn = document.getElementById('payBtn');
+    var amt = document.querySelector('input[name="amount"]').value || '';
+    if(btn) btn.textContent = '💸 Pay GH₵' + amt + ' through Paystack';
+  }
+  function updatePayPurpose(){
+    const purpose = document.querySelector('input[name="purpose"]:checked')?.value || 'random';
+    const explain = document.getElementById('payPurposeExplain');
+    if(purpose === 'random'){
+      explain.innerHTML = '💸 Random Use: after Paystack confirms payment, 100% of the amount is transferable.';
+      explain.style.background = '#EFF6FF';
+      explain.style.color = '#1E40AF';
+    } else {
+      explain.innerHTML = '🔒 Savings: after Paystack confirms payment, 50% is transferable and 50% is locked.';
+      explain.style.background = '#ECFDF5';
+      explain.style.color = '#065F46';
+    }
+  }
+  document.addEventListener('DOMContentLoaded', function(){ fetchLiveRates(); updateCurrency(); updateMethodHint(); checkKYC(); updatePayPurpose(); });
+  </script>
+  
+  <div style="margin-top:12px;padding:12px;background:#000;color:#FFD814;border:2px solid #FFD814;border-radius:12px;font-size:11px;line-height:1.5">
+    <b>🔒 SECURE & ANTI-FRAUDSTER PROTECTED:</b><br>
+    • Money goes directly to TOZOTS Hive forever electronic bank safe / house safe<br>
+    • Protected by 12-digit PIN + Real Facial Liveness (blink detection) + OTP fallback + 12-word recovery + IP logged<br>
+    • Rate-limited: 5 failed attempts = 15 min lock + fraud audit<br>
+    • Large transfers >GH₵500 require OTP verification<br>
+    • Recovery phrase on paper — survives phone loss — forever safe<br>
+    • Owner receives phone + in-app notification instantly when money drops in — like bank alert<br>
+    • Pay link privacy: does NOT show total received — financial privacy protected<br>
+    • 1% daily total fee collected at dawn — cheat-proof — funds TOZOTS Hive platform<br>
+    • Forever: Balance never expires, exportable JSON backup, IndexedDB durability, inheritance contact
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="font-weight:900;font-size:13px">🌍 Worldwide — Any Bank Supported</h3>
+  <p style="font-size:11px;color:#6B7280;margin:6px 0">TOZOTS Hive receives from anywhere worldwide:</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;font-size:11px">
+    <div style="background:#F9FAFB;padding:10px;border-radius:10px">📱 MoMo<br>MTN, Vodafone, AirtelTigo Ghana</div>
+    <div style="background:#F9FAFB;padding:10px;border-radius:10px">💳 Visa / Mastercard<br>Any bank worldwide</div>
+    <div style="background:#F9FAFB;padding:10px;border-radius:10px">🏦 Bank Wallet<br>SWIFT / Bank Transfer</div>
+    <div style="background:#F9FAFB;padding:10px;border-radius:10px">🌐 Flutterwave<br>Free alternative</div>
+  </div>
+</div>
+
+<div class="card" style="text-align:center">
+  <p style="font-size:11px;color:#6B7280">Powered by TOZOTS Hive — Personal Electronic Safe 🐝<br>12-digit PIN + Facial recognition • 30% rule • Worldwide</p>
+  <div style="margin-top:12px;text-align:left;background:#FFFBEB;border:1px solid #FCD34D;border-radius:12px;padding:12px;font-size:11px;line-height:1.5">
+    <b>What happens when you tap "Create Your Own Hive"?</b><br>
+    → You go to TOZOTS homepage → Sign up / Login → Your own personal Hive safe is auto-created with your own payment link & QR code (like this one) → You can receive money directly to your Hive, set 12-digit PIN + Face, 30% rule, worldwide banks.<br>
+    <b>What happens when someone sends you this link?</b><br>
+    → They open link (no login needed) → See TOZOTS Hive profile + QR → Enter amount + their name + MoMo/Card → Tap Pay → Money goes INSTANTLY to your Hive balance → You get phone notification + in-app notification "Money dropped in!" → Transaction logged in your financial history (today/week/month/year).
+  </div>
+  <a href="/" style="display:inline-block;background:#000;color:#fff;padding:10px 20px;border-radius:10px;text-decoration:none;font-weight:900;font-size:12px;margin-top:10px">Create Your Own Hive Safe →</a>
+</div>
+
+
+</body>
+</html>

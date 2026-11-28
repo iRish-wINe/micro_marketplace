@@ -1,0 +1,18 @@
+<a href="{{ url_for('home') }}"><span class="emoji-glass xs">☰</span> Marketplace</a>
+<a href="{{ url_for('all_stores') }}"><span class="emoji-glass xs">🏬</span> All Stores</a>
+<a href="{{ url_for('fast_food_stores') }}"><span class="emoji-glass xs">🍽️</span> Fast Food</a>
+<a href="/promotions/deals"><span class="emoji-glass xs">🔥</span> Deals</a>
+<a href="{{ url_for('cart_page') }}"><span class="emoji-glass xs">🛒</span> Cart</a>
+<a href="{{ url_for('favorites') if session.get('username') else url_for('login') }}"><span class="emoji-glass xs">❤️</span> Favorites</a>
+<a href="{{ url_for('order_history') }}"><span class="emoji-glass xs">📦</span> Orders</a>
+<a href="{{ url_for('notifications') }}"><span class="emoji-glass xs">🔔</span> Alerts</a>
+<a href="{{ url_for('settings') if session.get('username') else url_for('login') }}"><span class="emoji-glass xs">👤</span> Account</a>
+{% if session.get('role') in ['Vendor', 'Fast Food'] %}
+<a href="{{ url_for('vendor_profile', username=session.get('username')) }}"><span class="emoji-glass xs">{% if session.get('role') == 'Fast Food' %}🍳{% else %}🏪{% endif %}</span> {% if session.get('role') == 'Fast Food' %}My Kitchen{% else %}My Store{% endif %}</a>
+<a href="{{ url_for('subscription') }}"><span class="emoji-glass xs">💳</span> Subscription</a>
+<a href="{{ url_for('delivery_services') }}"><span class="emoji-glass xs">🚚</span> Delivery</a>
+<a href="{{ url_for('live_studio') }}"><span class="emoji-glass xs">🔴</span> Go Live</a>
+{% elif session.get('role') == 'Delivery Service' %}
+<a href="{{ url_for('delivery_dashboard') }}"><span class="emoji-glass xs">🚚</span> Dashboard</a>
+<a href="{{ url_for('delivery_subscription') }}"><span class="emoji-glass xs">💳</span> Delivery Plan</a>
+{% endif %}

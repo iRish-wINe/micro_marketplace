@@ -1,713 +1,1714 @@
 <!DOCTYPE html>
-<!-- 🚀 REPLICA INJECTOR BOUNDARY PATHWAY AT THE VERY TOP OF ALL FILE TEMPLATES -->
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>BizHub Courier | BizHub Market</title>
-<meta name="theme-color" content="#000000">
-<meta name="apple-mobile-web-app-title" content="BizHub">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BizHub Market - Bizhub Courier | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Bizhub Courier | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+
+<meta name="theme-color" content="#050506">
 <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
-    <style>
-        /* 👑 BIZHUB FLEET DESIGN SYSTEM (UBER RIDE ENTERPRISE LIGHT/DARK MATRIX) */
-        :root {
-            --uber-black: #000000;
-            --uber-dark: #1F1F1F;
-            --uber-gray-light: #F6F6F6;
-            --uber-gray-border: #E2E2E2;
-            --uber-blue: #276EF1;
-            --accent: #F59E0B;
-            --success-green: #05A357;
-            --danger-red: #E11900;
-            --text-main: #333333;
-            --text-muted: #6B6B6B;
-            --radius: 12px;
-            --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-
-         /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        html{height:100%;}body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--uber-gray-light); color: var(--uber-black); margin: 0; padding-top:64px !important; padding-top: calc(64px + env(safe-area-inset-top)) !important; padding-bottom: 40px; min-height:100%; overflow-y:auto; overflow-x:hidden; }
-        .container { width: 100%; max-width: 1440px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
-
-        /* BIZHUB UNIFORM BLACK NAVBAR */
-        .bh-global-header { 
-            background: var(--uber-black); 
-            color: white; 
-            min-height: 64px; 
-            display: flex; 
-            align-items: center; 
-            justify-content: space-between; 
-            padding: 0 24px; 
-            box-sizing: border-box; 
-            position: fixed !important;
-            position: -webkit-sticky !important;
-            position: sticky !important;
-            top: 0 !important; 
-            left:0; 
-            right:0; 
-            width:100%; 
-            z-index: 10000; 
-            box-shadow:0 2px 12px rgba(0,0,0,.4); 
-            border-bottom:2px solid #06C167;
-            backdrop-filter: blur(10px);
-        }
-        .bh-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: white; font-weight: 900; font-size: 22px; }
-        .bh-brand span { color: var(--accent); }
-        .bh-nav { display: flex; align-items: center; gap: 8px; }
-        .bh-nav a { color: #d1d5db; text-decoration: none; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 20px; transition: var(--transition); border:1px solid transparent; }
-        .bh-nav a:hover { background: rgba(255, 255, 255, 0.1); color: var(--accent); }
-        .bh-nav a.active { background: white; color: var(--uber-black); }
-
-        /* INTERFACE GRID INFRASTRUCTURE */
-        .dashboard-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 16px; }
-        @media(min-width: 992px) { .dashboard-grid { grid-template-columns: 380px 1fr; } }
-
-        .uber-card { background: white; border-radius: var(--radius); border: 1px solid var(--uber-gray-border); padding: 24px; box-sizing: border-box; box-shadow: 0 2px 8px rgba(0,0,0,0.04); height: fit-content; margin-bottom: 24px; }
-        .uber-title { font-size: 18px; font-weight: 800; margin-top: 0; margin-bottom: 18px; letter-spacing: -0.5px; color: var(--uber-black); border-bottom: 2px solid var(--uber-gray-light); padding-bottom: 8px; }
-
-        .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
-        .status-online { background-color: rgba(5,163,87,0.12); color: var(--success-green); }
-        .status-offline { background-color: rgba(225,25,0,0.12); color: var(--danger-red); }
-
-        .toggle-status-btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; transition: var(--transition); text-align: center; margin-top: 15px; }
-        .btn-go-online { background-color: var(--uber-blue); color: white; }
-        .btn-go-offline { background-color: var(--uber-gray-light); color: var(--uber-black); border: 1px solid var(--uber-gray-border); }
-
-        /* LIVE ORDER LOG REQUEST CARDS */
-        .request-item { background: white; border: 1px solid var(--uber-gray-border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; position: relative; }
-        .request-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-        .request-badge { font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; }
-        .badge-pending { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
-        .badge-accepted { background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; }
-        .badge-delivered { background: #ECFDF5; color: #047857; border: 1px solid #A7F3D0; }
-        
-        .route-map-mock { position: relative; height: 8px; background: #E2E8F0; border-radius: 999px; margin: 16px 0; overflow: hidden; }
-        .route-line { position: absolute; left: 0; top: 0; height: 100%; background: var(--uber-blue); width: 35%; transition: var(--transition); }
-        .route-line.trip-progress-pickedup { width: 70%; background: var(--success-green); }
-        .route-line.trip-progress-delivered { width: 100%; background: var(--success-green); }
-
-        .action-row { display: flex; gap: 10px; margin-top: 15px; }
-        .action-btn { flex: 1; padding: 12px; border: none; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; text-align: center; text-decoration: none; display: block; }
-        .btn-accept { background: var(--uber-blue); color: white; }
-        .btn-complete { background: var(--success-green); color: white; }
-        .btn-decline { background: #FFF5F5; color: var(--danger-red); border: 1px solid #FED7D7; }
-        
-        .list-unstyled { list-style: none; padding: 0; margin: 0; }
-        .notification-item { padding: 12px; border-bottom: 1px solid var(--uber-gray-border); font-size: 13px; }
-        .notification-item:last-child { border-bottom: none; }
-        /* ================================
-   MOBILE HEADER / PHONE VIEWPORT
-   ================================ */
-
-/* Prevent the page itself from becoming horizontally scrollable */
-html,
-body {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
+<style>
+/* ============================================================
+   BIZHUB COURIER — NIGHT DISPATCH TERMINAL
+   Black canvas · red glassmorphic orbs · emoji-led wayfinding
+   ============================================================ */
+:root{
+  --void:#050506;
+  --ink:#0A0A0C;
+  --ink-2:#101014;
+  --accent:#A855F7;
+  --accent-soft:#EDE9FE;
+  --accent-deep:#5B21B6;
+  --glass:rgba(255,255,255,.045);
+  --glass-strong:rgba(255,255,255,.08);
+  --stroke:rgba(255,255,255,.09);
+  --stroke-accent:rgba(168,85,247,.32);
+  --text:#F4F4F6;
+  --muted:#8B8B95;
+  --green:#22C55E;
+  --amber:#F59E0B;
+  --radius:20px;
+  --transition:all .22s ease;
+}
+*{box-sizing:border-box}
+html{margin:0;padding:0;min-height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  margin:0 !important;padding:0 !important;min-height:100vh;overflow-x:hidden;
+  color:var(--text);
+  background:
+    radial-gradient(1100px 620px at 12% -12%, rgba(168,85,247,.20), transparent 62%),
+    radial-gradient(900px 520px at 102% 4%, rgba(168,85,247,.12), transparent 58%),
+    radial-gradient(700px 700px at 50% 120%, rgba(168,85,247,.08), transparent 60%),
+    var(--void);
+  background-attachment:fixed;
+  -webkit-font-smoothing:antialiased;
 }
 
-*,
-*::before,
-*::after {
-    box-sizing: border-box;
+/* ---------- floating glassmorphic orbs ---------- */
+.orb-field{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(58px);opacity:.55;will-change:transform}
+.orb-a{width:340px;height:340px;top:-90px;left:-70px;background:radial-gradient(circle at 35% 30%, rgba(168,85,247,.85), rgba(168,85,247,.12) 62%, transparent 72%);animation:orbFloat 16s ease-in-out infinite alternate}
+.orb-b{width:260px;height:260px;top:38%;right:-90px;background:radial-gradient(circle at 40% 40%, rgba(168,85,247,.6), rgba(168,85,247,.08) 65%, transparent 75%);animation:orbFloat 21s ease-in-out infinite alternate-reverse}
+.orb-c{width:300px;height:300px;bottom:-120px;left:32%;background:radial-gradient(circle at 50% 50%, rgba(168,85,247,.45), rgba(168,85,247,.06) 66%, transparent 76%);animation:orbFloat 26s ease-in-out infinite alternate}
+.orb-d{width:150px;height:150px;top:16%;left:46%;background:radial-gradient(circle at 50% 50%, rgba(255,107,107,.5), transparent 70%);animation:orbFloat 13s ease-in-out infinite alternate-reverse}
+@keyframes orbFloat{
+  0%{transform:translate3d(0,0,0) scale(1)}
+  50%{transform:translate3d(26px,-34px,0) scale(1.08)}
+  100%{transform:translate3d(-22px,28px,0) scale(.96)}
 }
 
-/* Keep the dashboard inside the phone viewport */
-main.container {
-    width: 100%;
-    max-width: 1440px;
-    min-width: 0;
-    margin-left: auto;
-    margin-right: auto;
+/* ---------- header ---------- */
+.bh-global-header{
+  position:sticky;position:-webkit-sticky;top:0;left:0;right:0;z-index:10000;
+  min-height:64px;height:64px;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;padding:0 20px;margin:0 !important;
+  background:rgba(6,6,8,.72);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+  border-bottom:1px solid rgba(168,85,247,.22);
+  box-shadow:0 12px 40px rgba(0,0,0,.6);
+}
+.bh-brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff;font-weight:900;font-size:19px;letter-spacing:-.5px;white-space:nowrap}
+.bh-brand .brand-mark{
+  width:30px;height:30px;border-radius:10px;display:grid;place-items:center;font-size:15px;
+  background:linear-gradient(150deg,var(--accent),var(--accent-deep));
+  box-shadow:0 0 22px rgba(168,85,247,.55), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.bh-brand em{font-style:normal;color:var(--accent-soft)}
+.bh-nav{display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.bh-nav::-webkit-scrollbar{display:none}
+.bh-nav a{
+  color:#9A9AA4;text-decoration:none;font-weight:700;font-size:12px;padding:8px 13px;border-radius:999px;
+  border:1px solid transparent;transition:var(--transition);white-space:nowrap;flex-shrink:0;
+}
+.bh-nav a:hover{background:rgba(255,255,255,.07);color:#fff;border-color:var(--stroke)}
+.bh-nav a.active{background:linear-gradient(150deg,rgba(168,85,247,.9),rgba(91,33,182,.9));color:#fff;border-color:rgba(168,85,247,.5);box-shadow:0 0 20px rgba(168,85,247,.35)}
+.bh-nav a.signout{color:#FF7A7A}
+
+/* ---------- layout ---------- */
+.container{position:relative;z-index:1;width:100%;max-width:1440px;margin:0 auto;padding:18px 18px 0 18px}
+.dashboard-grid{display:grid;grid-template-columns:352px minmax(0,1fr);gap:18px;align-items:start}
+.rail{display:flex;flex-direction:column;gap:14px;min-width:0}
+.main-col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* ---------- glass surfaces ---------- */
+.glass{
+  position:relative;
+  background:linear-gradient(158deg, rgba(255,255,255,.075), rgba(255,255,255,.022) 55%, rgba(255,255,255,.012));
+  border:1px solid var(--stroke);
+  border-radius:var(--radius);
+  backdrop-filter:blur(20px) saturate(145%);
+  -webkit-backdrop-filter:blur(20px) saturate(145%);
+  box-shadow:0 20px 55px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
+  padding:18px;
+  min-width:0;
+}
+.glass-title{
+  display:flex;align-items:center;gap:8px;margin:0 0 14px 0;
+  font-size:12px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#D9D9E0;
+}
+.glass-title .t-emoji{font-size:15px;filter:drop-shadow(0 0 8px rgba(168,85,247,.6))}
+.glass-title .t-spacer{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--muted);text-transform:none}
+
+/* ---------- pulse dot (shared with orders page) ---------- */
+.pulse-dot{
+  display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 0 0 rgba(168,85,247,.7);
+  animation:statusPulse 1.9s cubic-bezier(.4,0,.6,1) infinite;
+  flex:none;
+}
+@keyframes statusPulse{
+  0%{box-shadow:0 0 0 0 rgba(168,85,247,.65);background:var(--accent)}
+  70%{box-shadow:0 0 0 11px rgba(168,85,247,0);background:var(--accent-soft)}
+  100%{box-shadow:0 0 0 0 rgba(168,85,247,0);background:var(--accent)}
+}
+.pulse-dot.green{background:var(--green);animation-name:statusPulseGreen}
+@keyframes statusPulseGreen{
+  0%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}
+  70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}
+  100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
 }
 
-/* Sticky header */
-.bh-global-header {
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    width: 100%;
-    min-width: 0;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+/* ---------- driver identity card ---------- */
+.driver-card{text-align:center}
+.driver-logo-btn{border:0;background:transparent;padding:0;cursor:zoom-in;border-radius:50%;line-height:0;display:inline-block}
+.driver-logo-btn:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.driver-logo{
+  width:76px;height:76px;border-radius:50%;object-fit:cover;
+  border:2px solid rgba(168,85,247,.55);
+  box-shadow:0 0 0 6px rgba(168,85,247,.08), 0 0 34px rgba(168,85,247,.35);
+  background:#111;
+}
+.driver-logo-fallback{
+  width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:30px;
+  background:linear-gradient(150deg,rgba(168,85,247,.9),rgba(91,33,182,.9));
+  box-shadow:0 0 0 6px rgba(168,85,247,.08), 0 0 34px rgba(168,85,247,.35);
+}
+.driver-name{margin:12px 0 6px;font-size:18px;font-weight:900;letter-spacing:-.3px;color:#fff}
+.status-pill{
+  display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+  font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;
+}
+.status-online{background:rgba(34,197,94,.14);color:#4ADE80;border:1px solid rgba(34,197,94,.35)}
+.status-offline{background:rgba(168,85,247,.12);color:#D8B4FE;border:1px solid rgba(168,85,247,.3)}
+.driver-meta{
+  margin:14px 0 12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);
+  display:grid;gap:7px;text-align:left;font-size:12px;color:#C9C9D2;line-height:1.45;
+}
+.driver-meta div{display:flex;gap:7px;align-items:flex-start}
+.driver-meta .k{color:var(--muted);font-weight:700;flex:none}
+.toggle-status-btn{
+  width:100%;padding:13px;border:none;border-radius:14px;font-weight:900;font-size:13px;
+  cursor:pointer;transition:var(--transition);margin-top:4px;letter-spacing:.01em;
+}
+.btn-go-online{
+  background:linear-gradient(150deg,var(--accent),var(--accent-deep));color:#fff;
+  box-shadow:0 12px 30px rgba(168,85,247,.35), inset 0 1px 0 rgba(255,255,255,.28);
+}
+.btn-go-online:hover{transform:translateY(-1px);box-shadow:0 16px 38px rgba(168,85,247,.45)}
+.btn-go-offline{background:rgba(255,255,255,.06);color:#E7E7EC;border:1px solid var(--stroke)}
+.btn-go-offline:hover{background:rgba(255,255,255,.1)}
+.guide-show-btn{
+  width:100%;margin-top:9px;padding:10px 14px;border-radius:999px;cursor:pointer;
+  background:rgba(255,255,255,.04);border:1px solid var(--stroke);color:#C9C9D2;
+  font-size:11px;font-weight:800;transition:var(--transition);
+}
+.guide-show-btn:hover{border-color:var(--stroke-accent);color:#fff;background:rgba(168,85,247,.1)}
+
+/* ---------- verification ---------- */
+.verify-status{
+  padding:9px 11px;border-radius:12px;font-size:12px;font-weight:800;margin-bottom:9px;
+  background:rgba(245,158,11,.12);color:#FBBF24;border:1px solid rgba(245,158,11,.3);
+}
+.verify-note{
+  font-size:11px;background:rgba(255,255,255,.04);padding:9px 11px;border-radius:10px;
+  border:1px solid var(--stroke);color:#C9C9D2;margin-bottom:9px;line-height:1.45;
+}
+.field{
+  width:100%;padding:10px 12px;border-radius:11px;font-size:12px;font-family:inherit;
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:var(--text);
+  margin-bottom:8px;transition:var(--transition);
+}
+.field::placeholder{color:#6E6E78}
+.field:focus{outline:none;border-color:rgba(168,85,247,.55);box-shadow:0 0 0 3px rgba(168,85,247,.14);background:rgba(255,255,255,.07)}
+.btn-solid{
+  width:100%;padding:11px;border:none;border-radius:11px;font-size:12px;font-weight:900;cursor:pointer;
+  background:linear-gradient(150deg,var(--accent),var(--accent-deep));color:#fff;
+  box-shadow:0 10px 26px rgba(168,85,247,.3);transition:var(--transition);
+}
+.btn-solid:hover{transform:translateY(-1px)}
+.btn-ghost{
+  padding:10px 14px;border-radius:11px;font-size:12px;font-weight:800;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:#E7E7EC;transition:var(--transition);
+}
+.btn-ghost:hover{background:rgba(255,255,255,.1)}
+
+/* ---------- notifications ---------- */
+.notif-list{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.notif-list::-webkit-scrollbar{width:5px}
+.notif-list::-webkit-scrollbar-thumb{background:rgba(168,85,247,.35);border-radius:99px}
+.notif-item{padding:10px 11px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.notif-item strong{display:block;font-size:12px;color:#fff;font-weight:800;margin-bottom:2px}
+.notif-item p{margin:0;font-size:11.5px;color:#B9B9C3;line-height:1.45}
+.notif-item time{display:block;font-size:10px;color:#6E6E78;margin-top:5px;font-weight:700}
+
+/* ---------- HERO: next stop ---------- */
+.hero{
+  position:relative;overflow:hidden;border-radius:26px;padding:22px;
+  background:
+    radial-gradient(520px 260px at 88% -30%, rgba(168,85,247,.42), transparent 66%),
+    linear-gradient(152deg, rgba(168,85,247,.16), rgba(255,255,255,.05) 46%, rgba(255,255,255,.018));
+  border:1px solid rgba(168,85,247,.3);
+  box-shadow:0 26px 70px rgba(0,0,0,.6), 0 0 60px rgba(168,85,247,.12), inset 0 1px 0 rgba(255,255,255,.1);
+  backdrop-filter:blur(22px) saturate(150%);
+  -webkit-backdrop-filter:blur(22px) saturate(150%);
+}
+.hero::after{
+  content:"";position:absolute;width:300px;height:300px;right:-110px;top:-140px;border-radius:50%;
+  background:radial-gradient(circle, rgba(168,85,247,.55), transparent 66%);filter:blur(34px);pointer-events:none;
+}
+.hero-head{display:flex;align-items:center;gap:9px;margin-bottom:14px;position:relative;z-index:1}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;
+  background:rgba(168,85,247,.16);border:1px solid rgba(168,85,247,.4);
+  font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#FFB3B3;
+}
+.hero-stage{
+  margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;
+  color:#FFD1D1;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);
+  padding:6px 11px;border-radius:999px;
+}
+.hero-name{
+  position:relative;z-index:1;margin:0 0 4px;font-size:clamp(26px,4.4vw,38px);font-weight:900;
+  letter-spacing:-1.2px;line-height:1.05;color:#fff;
+  text-shadow:0 0 34px rgba(168,85,247,.35);
+}
+.hero-sub{position:relative;z-index:1;font-size:12px;color:#C9C9D2;font-weight:700;margin-bottom:14px}
+.map-strip{
+  position:relative;z-index:1;display:flex;align-items:center;gap:11px;
+  padding:13px 14px;border-radius:16px;margin-bottom:14px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 26px),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 26px),
+    linear-gradient(140deg, rgba(168,85,247,.14), rgba(0,0,0,.35));
+  border:1px solid rgba(255,255,255,.1);
+}
+.map-pin{
+  width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:18px;
+  background:linear-gradient(150deg,var(--accent),var(--accent-deep));
+  box-shadow:0 0 22px rgba(168,85,247,.5), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.map-text{min-width:0;flex:1}
+.map-text .lbl{font-size:9.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#FF9E9E;margin-bottom:2px}
+.map-text .val{font-size:13.5px;font-weight:800;color:#fff;line-height:1.35;word-break:break-word}
+.map-text .val.is-missing{color:#8B8B95;font-weight:700;font-style:italic}
+.hero-actions{position:relative;z-index:1;display:flex;gap:9px;flex-wrap:wrap}
+.btn-navigate{
+  flex:1 1 190px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 18px;border-radius:15px;text-decoration:none;border:none;cursor:pointer;
+  font-size:14px;font-weight:900;letter-spacing:.01em;color:#fff;
+  background:linear-gradient(150deg,#FF3B3B,#B30F0F);
+  box-shadow:0 16px 38px rgba(168,85,247,.42), inset 0 1px 0 rgba(255,255,255,.3);
+  transition:var(--transition);
+}
+.btn-navigate:hover{transform:translateY(-2px);box-shadow:0 20px 46px rgba(168,85,247,.55)}
+.btn-navigate.is-disabled{background:rgba(255,255,255,.07);box-shadow:none;color:#C9C9D2;border:1px solid var(--stroke)}
+.btn-hero-ghost{
+  flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:14px 16px;border-radius:15px;text-decoration:none;cursor:pointer;
+  font-size:13px;font-weight:800;color:#EDEDF2;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);
+  transition:var(--transition);
+}
+.btn-hero-ghost:hover{background:rgba(255,255,255,.13);border-color:rgba(168,85,247,.4)}
+.hero-foot{position:relative;z-index:1;display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;font-size:11px;color:#A9A9B4;font-weight:700}
+.hero-foot span{display:inline-flex;align-items:center;gap:5px}
+
+/* ---------- empty state ---------- */
+.empty{text-align:center;padding:30px 18px 26px}
+.empty-orb{
+  width:104px;height:104px;margin:0 auto 16px;border-radius:50%;display:grid;place-items:center;font-size:40px;
+  background:radial-gradient(circle at 32% 26%, rgba(168,85,247,.55), rgba(168,85,247,.1) 58%, transparent 72%);
+  border:1px solid rgba(168,85,247,.32);
+  box-shadow:inset 0 0 46px rgba(168,85,247,.28), 0 22px 55px rgba(0,0,0,.55);
+  animation:breathe 4.6s ease-in-out infinite;
+}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.92}50%{transform:scale(1.06);opacity:1}}
+.empty h3{margin:0 0 6px;font-size:19px;font-weight:900;letter-spacing:-.4px;color:#fff}
+.empty p{margin:0 auto 16px;max-width:340px;font-size:12.5px;line-height:1.6;color:#9A9AA4;font-weight:600}
+.empty-cta{
+  display:inline-flex;align-items:center;gap:8px;padding:12px 20px;border-radius:999px;text-decoration:none;
+  font-family:inherit;font-size:12.5px;font-weight:900;color:#fff;
+  background:linear-gradient(150deg,var(--accent),var(--accent-deep));
+  box-shadow:0 14px 34px rgba(168,85,247,.38);
 }
 
-/* Prevent grid children from forcing the page wider */
-.dashboard-grid > *,
-.dashboard-grid > div,
-.uber-card,
-.request-item {
-    min-width: 0;
+/* ---------- dispatch board ---------- */
+.board-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.board-head h2{margin:0;font-size:15px;font-weight:900;letter-spacing:-.2px;color:#fff;display:flex;align-items:center;gap:8px}
+.live-tag{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  background:rgba(168,85,247,.14);border:1px solid rgba(168,85,247,.35);
+  font-size:9.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#FFB3B3;
+}
+.board-updated{margin-left:auto;font-size:10.5px;font-weight:700;color:#6E6E78}
+.zone-filter{
+  padding:8px 11px;border-radius:11px;font-family:inherit;font-size:11px;font-weight:800;
+  background:rgba(255,255,255,.06);border:1px solid var(--stroke);color:#E7E7EC;cursor:pointer;max-width:180px;
+}
+.zone-filter:focus{outline:none;border-color:rgba(168,85,247,.55);box-shadow:0 0 0 3px rgba(168,85,247,.14)}
+.zone-filter option{background:#141418;color:#fff}
+.proof-row{display:flex;gap:8px;margin-bottom:8px}
+.proof-upload{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;padding:11px;border-radius:11px;cursor:pointer;
+  background:rgba(255,255,255,.05);border:1px dashed rgba(255,255,255,.2);color:#C9C9D2;font-size:11.5px;font-weight:800;
+  font-family:inherit;transition:var(--transition);
+}
+.proof-upload:hover{border-color:rgba(168,85,247,.5);color:#fff;background:rgba(168,85,247,.08)}
+.proof-upload input{display:none}
+.proof-preview{position:relative;margin-bottom:8px;border-radius:12px;overflow:hidden;border:1px solid var(--stroke)}
+.proof-preview img{display:block;width:100%;max-height:180px;object-fit:cover}
+.proof-preview button{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(0,0,0,.65);color:#fff;font-size:15px;cursor:pointer}
+.signature-pad{margin-bottom:8px;border-radius:12px;border:1px solid rgba(168,85,247,.35);background:rgba(255,255,255,.04);padding:8px}
+.signature-pad canvas{width:100%;height:150px;display:block;border-radius:8px;background:rgba(0,0,0,.35);touch-action:none;cursor:crosshair}
+.sig-actions{display:flex;gap:7px;margin-top:7px}
+.sig-actions button{flex:1;padding:8px;border-radius:9px;border:1px solid var(--stroke);background:rgba(255,255,255,.06);color:#E7E7EC;font-size:11px;font-weight:800;cursor:pointer;font-family:inherit}
+.sig-actions button.primary{background:linear-gradient(150deg,var(--accent),var(--accent-deep));border:none;color:#fff}
+.stat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.stat-chip{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:12px;
+  background:rgba(255,255,255,.045);border:1px solid var(--stroke);
+  font-size:11px;font-weight:800;color:#C9C9D2;
+}
+.stat-chip b{color:#fff;font-size:13px;font-weight:900}
+.stat-chip.hot{border-color:rgba(168,85,247,.35);background:rgba(168,85,247,.1);color:#FFB3B3}
+.stat-chip.hot b{color:#fff}
+
+.board{
+  display:grid;grid-template-columns:repeat(4,minmax(232px,1fr));gap:11px;
+  overflow-x:auto;padding-bottom:8px;scroll-snap-type:x proximity;
+  scrollbar-width:thin;scrollbar-color:rgba(168,85,247,.4) transparent;
+}
+.board::-webkit-scrollbar{height:6px}
+.board::-webkit-scrollbar-thumb{background:rgba(168,85,247,.4);border-radius:99px}
+.board-col{
+  min-width:232px;display:flex;flex-direction:column;gap:9px;scroll-snap-align:start;
+  background:linear-gradient(170deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+  border:1px solid rgba(255,255,255,.07);border-radius:18px;padding:11px;
+}
+.board-col-head{display:flex;align-items:center;gap:7px;padding:2px 3px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.board-col-head .bc-emoji{font-size:14px}
+.board-col-head .bc-label{font-size:11px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#E4E4EA}
+.board-col-head .bc-count{
+  margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;display:grid;place-items:center;
+  font-size:10.5px;font-weight:900;color:#fff;background:rgba(168,85,247,.28);border:1px solid rgba(168,85,247,.4);
+}
+.board-col-head .bc-count.zero{background:rgba(255,255,255,.06);border-color:var(--stroke);color:#7C7C86}
+.board-col-hint{font-size:9.5px;font-weight:700;color:#6E6E78;letter-spacing:.04em;padding:0 3px 2px}
+.col-empty{
+  padding:18px 10px;text-align:center;font-size:11px;font-weight:700;color:#5E5E68;
+  border:1px dashed rgba(255,255,255,.09);border-radius:13px;line-height:1.5;
 }
 
-/* Phone layout */
-@media (max-width: 700px) {
-    .bh-global-header {
-        flex-direction: column;
-        align-items: stretch;
-        justify-content: flex-start;
-        padding: 0;
-        min-height: 0;
-    }
-
-    .bh-brand {
-        flex: 0 0 auto;
-        width: 100%;
-        min-height: 56px;
-        padding: 0 16px;
-        white-space: nowrap;
-    }
-
-    /*
-     * Only the navigation scrolls horizontally.
-     * The rest of the page remains fixed to the phone width.
-     */
-    .bh-nav {
-        display: flex;
-        flex: 0 0 auto;
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-        gap: 4px;
-        padding: 0 12px 8px;
-        overflow-x: auto;
-        overflow-y: hidden;
-        justify-content: flex-start;
-        white-space: nowrap;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        overscroll-behavior-x: contain;
-    }
-
-    .bh-nav::-webkit-scrollbar {
-        display: none;
-    }
-
-    .bh-nav a {
-        flex: 0 0 auto;
-        display: inline-flex;
-        align-items: center;
-        min-height: 40px;
-        padding: 9px 12px;
-        white-space: nowrap;
-    }
-
-    /* Remove excess mobile whitespace around the page */
-    .container {
-        width: 100%;
-        max-width: 100%;
-        padding-left: 12px;
-        padding-right: 12px;
-    }
-
-    .dashboard-grid {
-        width: 100%;
-        max-width: 100%;
-        gap: 16px;
-        margin-top: 16px;
-    }
-
-    .uber-card {
-        width: 100%;
-        max-width: 100%;
-        padding: 16px;
-        margin-bottom: 16px;
-    }
-
-    .request-item {
-        width: 100%;
-        max-width: 100%;
-        padding: 14px;
-    }
-
-    /* Prevent long text, links, and messages from widening the page */
-    .uber-card,
-    .request-item,
-    .notification-item,
-    .uber-card p,
-    .uber-card div {
-        overflow-wrap: anywhere;
-        word-break: break-word;
-    }
-
-    /* Keep action buttons inside the phone width */
-    .action-row {
-        width: 100%;
-        min-width: 0;
-    }
-
-    .action-row form {
-        min-width: 0;
-    }
-
-    .action-btn {
-        min-width: 0;
-        width: 100%;
-    }
-
-    /* Footer stays within the viewport */
-    footer {
-        width: 100%;
-        max-width: 100%;
-        overflow-wrap: anywhere;
-    }
+/* run card */
+.run-card{
+  position:relative;padding:11px;border-radius:14px;
+  background:linear-gradient(158deg, rgba(255,255,255,.075), rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.09);
+  transition:var(--transition);
 }
-    .favorite-toast{position:fixed;top:72px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid #06C167;border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;}</style>
+.run-card:hover{border-color:rgba(168,85,247,.42);transform:translateY(-1px);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.run-card.is-live{border-color:rgba(168,85,247,.38);box-shadow:0 0 0 1px rgba(168,85,247,.1), 0 12px 30px rgba(168,85,247,.1)}
+.run-card.is-new{animation:cardPop .5s ease-out}
+@keyframes cardPop{0%{transform:scale(.96);opacity:.4}100%{transform:scale(1);opacity:1}}
+.run-top{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.run-vendor{
+  display:inline-flex;align-items:center;gap:6px;min-width:0;
+  font-size:11.5px;font-weight:900;color:#fff;letter-spacing:-.1px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.chip{
+  margin-left:auto;flex:none;padding:3px 8px;border-radius:999px;
+  font-size:8.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;
+}
+.chip-urgent{background:rgba(168,85,247,.18);color:#FF9E9E;border:1px solid rgba(168,85,247,.4)}
+.chip-hour{background:rgba(245,158,11,.16);color:#FBBF24;border:1px solid rgba(245,158,11,.35)}
+.chip-later{background:rgba(59,130,246,.16);color:#93C5FD;border:1px solid rgba(59,130,246,.35)}
+.run-line{display:flex;gap:6px;align-items:flex-start;font-size:11.5px;line-height:1.4;color:#D2D2DA;margin-bottom:4px;font-weight:600}
+.run-line .ico{flex:none;font-size:11px;opacity:.9;line-height:1.4}
+.run-line .is-missing{color:#6E6E78;font-style:italic;font-weight:600}
+.run-foot{display:flex;align-items:center;gap:6px;margin-top:8px}
+.fee-chip{
+  padding:4px 9px;border-radius:999px;font-size:10px;font-weight:900;
+  background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:#4ADE80;
+}
+.fee-chip.none{background:rgba(255,255,255,.05);border-color:var(--stroke);color:#8B8B95}
+.mini-btn{
+  margin-left:auto;width:28px;height:28px;border-radius:9px;display:grid;place-items:center;
+  background:rgba(255,255,255,.06);border:1px solid var(--stroke);color:#C9C9D2;
+  font-size:12px;cursor:pointer;transition:var(--transition);
+}
+.mini-btn:hover{background:rgba(168,85,247,.18);border-color:rgba(168,85,247,.4);color:#fff}
+.run-actions{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.run-actions form{flex:1;display:flex;gap:6px;min-width:0}
+.run-actions form:not(:first-child){flex:0 0 auto}
+.act{
+  flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:none;cursor:pointer;
+  font-size:11px;font-weight:900;letter-spacing:.01em;transition:var(--transition);
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+}
+.act-primary{background:linear-gradient(150deg,var(--accent),var(--accent-deep));color:#fff;box-shadow:0 8px 20px rgba(168,85,247,.3)}
+.act-primary:hover{transform:translateY(-1px);box-shadow:0 12px 26px rgba(168,85,247,.42)}
+.act-dark{background:rgba(255,255,255,.09);color:#fff;border:1px solid rgba(255,255,255,.14)}
+.act-dark:hover{background:rgba(255,255,255,.15)}
+.act-green{background:linear-gradient(150deg,#22C55E,#15803D);color:#fff;box-shadow:0 8px 20px rgba(34,197,94,.28)}
+.act-green:hover{transform:translateY(-1px)}
+.act-ghost{background:rgba(255,255,255,.04);color:#A9A9B4;border:1px solid var(--stroke)}
+.act-ghost:hover{color:#fff;border-color:rgba(168,85,247,.35)}
+.act:disabled{opacity:.55;cursor:wait;transform:none !important}
+.run-done{
+  display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#4ADE80;
+  padding:7px 0 0;
+}
+
+/* ---------- earnings ---------- */
+.earn-head{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.earn-total{font-size:30px;font-weight:900;letter-spacing:-1.2px;color:#fff;line-height:1}
+.earn-total small{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8B8B95;margin-bottom:5px}
+.earn-side{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.earn-pill{
+  padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--stroke);
+  font-size:10.5px;font-weight:800;color:#A9A9B4;text-align:center;line-height:1.35;
+}
+.earn-pill b{display:block;font-size:14px;font-weight:900;color:#fff}
+.spark{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;align-items:end;height:132px;margin-bottom:8px}
+.spark-bar{display:flex;flex-direction:column;justify-content:flex-end;height:100%;gap:6px;cursor:default}
+.spark-track{flex:1;display:flex;align-items:flex-end;border-radius:9px;background:rgba(255,255,255,.035);overflow:hidden}
+.spark-fill{
+  width:100%;border-radius:9px 9px 5px 5px;min-height:5px;
+  background:linear-gradient(180deg,rgba(168,85,247,.95),rgba(168,85,247,.22));
+  transition:height .55s cubic-bezier(.2,.8,.2,1);
+}
+.spark-bar.is-today .spark-fill{background:linear-gradient(180deg,#C4B5FD,#A855F7);box-shadow:0 0 20px rgba(168,85,247,.6)}
+.spark-bar.is-today .spark-track{background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.28)}
+.spark-label{text-align:center;font-size:9.5px;font-weight:900;letter-spacing:.04em;color:#6E6E78;text-transform:uppercase}
+.spark-bar.is-today .spark-label{color:#FF9E9E}
+.spark-amount{text-align:center;font-size:9px;font-weight:800;color:#8B8B95;min-height:12px}
+.spark-bar.is-today .spark-amount{color:#fff}
+.earn-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+.earn-note{font-size:10.5px;font-weight:700;color:#6E6E78;line-height:1.5;flex:1;min-width:180px}
+
+/* ---------- code of conduct ---------- */
+.rules{border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.028);overflow:hidden}
+.rules summary{
+  cursor:pointer;list-style:none;padding:14px 16px;display:flex;align-items:center;gap:9px;
+  font-size:12px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:#D9D9E0;
+}
+.rules summary::-webkit-details-marker{display:none}
+.rules summary .chev{margin-left:auto;transition:transform .2s ease;color:#6E6E78}
+.rules[open] summary .chev{transform:rotate(180deg)}
+.rules-body{padding:0 16px 16px;display:grid;gap:9px;font-size:12px;line-height:1.6;color:#B9B9C3}
+.rules-body div{display:flex;gap:7px;align-items:flex-start}
+.rules-body .dot{color:var(--accent);flex:none;font-weight:900}
+.rules-body b{color:#fff}
+.rules-link{display:inline-block;margin-top:6px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#FF9E9E;text-decoration:none}
+
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.72);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.modal.open{display:flex}
+.modal-panel{
+  width:100%;max-width:520px;max-height:90dvh;overflow-y:auto;border-radius:22px;padding:20px;
+  background:linear-gradient(160deg, rgba(28,28,32,.98), rgba(10,10,12,.99));
+  border:1px solid rgba(168,85,247,.28);
+  box-shadow:0 34px 90px rgba(0,0,0,.75), 0 0 60px rgba(168,85,247,.12);
+}
+.modal-panel.wide{max-width:760px;padding:0;overflow:hidden}
+.modal-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.modal-head h3{margin:0;font-size:15px;font-weight:900;letter-spacing:-.2px;color:#fff}
+.modal-close{
+  margin-left:auto;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.07);border:1px solid var(--stroke);color:#fff;font-size:18px;line-height:1;cursor:pointer;
+}
+.modal-close:hover{background:rgba(168,85,247,.2);border-color:rgba(168,85,247,.4)}
+.modal-label{display:block;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#8B8B95;margin:0 0 5px 2px}
+.modal-actions{display:flex;gap:8px;margin-top:14px}
+.modal-actions .btn-solid{flex:1}
+.modal-hint{font-size:10.5px;color:#6E6E78;font-weight:700;line-height:1.5;margin:10px 0 0}
+
+/* guide modal */
+.guide-panel{width:100%;max-width:760px;max-height:90dvh;overflow-y:auto;border-radius:22px;background:linear-gradient(160deg,#141418,#08080A);border:1px solid rgba(168,85,247,.25);box-shadow:0 34px 90px rgba(0,0,0,.8);position:relative}
+.guide-close{position:sticky;top:10px;margin-left:auto;margin-right:10px;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.guide-inner{padding:0 22px 22px}
+.guide-title{display:flex;align-items:center;gap:11px;padding:6px 0 16px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:18px}
+.guide-title .gmark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:17px;background:linear-gradient(150deg,var(--accent),var(--accent-deep));box-shadow:0 0 22px rgba(168,85,247,.45)}
+.guide-title h3{margin:0;font-size:15px;font-weight:900;color:#fff}
+.guide-title p{margin:2px 0 0;font-size:10.5px;color:#8B8B95;font-weight:700}
+.step{position:relative;padding-left:44px;margin-bottom:14px}
+.step::before{content:"";position:absolute;left:15px;top:30px;bottom:-14px;width:2px;background:linear-gradient(180deg,rgba(168,85,247,.5),rgba(168,85,247,.05))}
+.step:last-child::before{display:none}
+.step-num{
+  position:absolute;left:0;top:0;width:31px;height:31px;border-radius:50%;display:grid;place-items:center;
+  font-size:12px;font-weight:900;color:#fff;background:linear-gradient(150deg,var(--accent),var(--accent-deep));
+  box-shadow:0 0 18px rgba(168,85,247,.4);
+}
+.step-body{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:13px;padding:12px 13px}
+.step-body strong{display:flex;align-items:center;gap:7px;font-size:12.5px;color:#fff;margin-bottom:5px}
+.step-body p{margin:0;font-size:11.5px;line-height:1.55;color:#B9B9C3}
+.step-body b{color:#fff}
+.guide-tip{margin-top:16px;padding:12px 14px;border-radius:13px;display:flex;gap:10px;align-items:flex-start;background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.28);font-size:11px;line-height:1.5;color:#FFC9C9}
+.guide-tip .gm{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:900;font-size:13px}
+
+/* logo viewer */
+.logo-viewer{position:fixed;inset:0;z-index:40000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.94);backdrop-filter:blur(10px)}
+.logo-viewer.open{display:flex}
+.logo-viewer img{max-width:100%;max-height:86dvh;border-radius:20px;object-fit:contain;box-shadow:0 30px 90px rgba(0,0,0,.7), 0 0 70px rgba(168,85,247,.2)}
+.logo-viewer-close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.12);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  z-index:30000;width:min(94vw,460px);display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;
+  background:rgba(14,14,17,.96);color:#fff;border:1px solid rgba(168,85,247,.35);
+  box-shadow:0 22px 60px rgba(0,0,0,.6), 0 0 40px rgba(168,85,247,.15);
+  backdrop-filter:blur(16px);opacity:0;pointer-events:none;transition:all .28s ease;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:auto}
+.toast[hidden]{display:none}
+.toast .t-icon{width:38px;height:38px;flex:none;border-radius:12px;background:linear-gradient(150deg,var(--accent),var(--accent-deep));display:grid;place-items:center;font-size:17px;box-shadow:0 0 20px rgba(168,85,247,.45)}
+.toast .t-body{flex:1;min-width:0;font-size:12.5px;font-weight:800;line-height:1.35}
+.toast .t-body small{display:block;font-size:10.5px;font-weight:600;color:rgba(255,255,255,.65);margin-top:2px}
+.toast button{border:0;border-radius:10px;font:inherit;font-size:11px;font-weight:900;cursor:pointer;padding:8px 11px;flex:none}
+.toast .t-go{background:linear-gradient(150deg,var(--accent),var(--accent-deep));color:#fff}
+.toast .t-close{background:rgba(255,255,255,.1);color:#fff;width:32px;height:32px;padding:0;font-size:16px}
+
+/* flash banner */
+.flash{
+  display:flex;align-items:center;gap:9px;padding:12px 15px;border-radius:14px;margin-bottom:14px;
+  font-size:12.5px;font-weight:800;
+  background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#86EFAC;
+}
+.flash.red{background:rgba(168,85,247,.1);border-color:rgba(168,85,247,.3);color:#FFB3B3}
+
+footer{margin-top:26px;padding:18px 0 26px;border-top:1px solid rgba(255,255,255,.07);text-align:center;color:#5E5E68;font-size:11.5px;font-weight:700}
+
+/* ---------- responsive ---------- */
+@media(max-width:1080px){
+  .dashboard-grid{grid-template-columns:1fr;gap:14px}
+  .rail{order:2}
+  .main-col{order:1}
+}
+@media(max-width:760px){
+  .bh-global-header{height:56px;min-height:56px;padding:0 12px}
+  .bh-brand{font-size:16px}
+  .bh-brand .brand-mark{width:26px;height:26px;font-size:13px}
+  .container{padding:12px 10px 0 10px}
+  .glass{padding:14px;border-radius:17px}
+  .hero{padding:17px;border-radius:20px}
+  .board{grid-auto-flow:column;grid-auto-columns:84%;grid-template-columns:none;gap:10px}
+  .board-col{min-width:0}
+  .spark{height:112px;gap:5px}
+  .earn-total{font-size:26px}
+  .hero-actions{flex-direction:column}
+  .btn-navigate,.btn-hero-ghost{width:100%;flex:1 1 auto}
+  .modal-panel{padding:16px;border-radius:18px}
+  .guide-inner{padding:0 15px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+</style>
+{% include "_glass_emoji_assets.html" %}
 </head>
 <body>
 
-    <!-- 👑 UBER CONSOLE HEADER WITH PRIMARY MARKETPLACE NAVIGATION -->
-    <header class="bh-global-header">
-        <a class="bh-brand" href="/delivery">
-            <span>B</span>BizHub Courier
-        </a>
-        <nav class="bh-nav">
-            <a href="/">☰ Marketplace</a>
-            <a href="/delivery" class="active">🚗 Driver Terminal</a>
-            <a href="/delivery/manage-accounts">💳 Manage Account</a>
-            <a href="{{ url_for('settings') }}">Account Settings</a>
-            <a href="/logout" style="color: var(--danger-red);">🚪 Sign Out</a>
-        </nav>
-    </header>
+<div class="orb-field" aria-hidden="true">
+  <span class="orb orb-a"></span>
+  <span class="orb orb-b"></span>
+  <span class="orb orb-c"></span>
+  <span class="orb orb-d"></span>
+</div>
 
-    <main class="container">
-        {% if welcome_message %}
-            <div style="background-color: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; padding: 16px; border-radius: var(--radius); margin-top: 24px; font-weight: 700; font-size: 14px;">
-                🎉 Welcome to BizHub! Your delivery service account is ready. Your dashboard is now set up.
-            </div>
+<header class="bh-global-header">
+<a class="bh-brand" href="/delivery"><span class="brand-mark">🛵</span>BizHub <em>Courier</em></a>
+<nav class="bh-nav">
+<a href="/">☰ Marketplace</a>
+<a href="/delivery" class="active">🚗 Driver Terminal</a>
+<a href="/delivery/manage-accounts">💳 Manage Account</a>
+<a href="{{ url_for('settings') }}">⚙️ Settings</a>
+<a href="/logout" class="signout">⤵️ Sign Out</a>
+</nav>
+</header>
+
+<main class="container">
+
+{% if welcome_message %}
+<div class="flash">🎉 Welcome! Your delivery account is ready. Go online to start receiving runs.</div>
+{% endif %}
+{% if verification_sent %}
+<div class="flash">🛡️ Verification request sent. BizHub will review it and notify you here.</div>
+{% endif %}
+{% if earnings_saved %}
+<div class="flash">💰 Fee saved to your earnings strip.</div>
+{% endif %}
+
+<div class="dashboard-grid">
+
+  <!-- ================= LEFT RAIL ================= -->
+  <aside class="rail">
+
+    <section class="glass driver-card">
+      {% if service and service.logo_file %}
+      {% set logo_src = service.logo_file if service.logo_file.startswith('http') else url_for('static', filename='uploads/' + service.logo_file) %}
+      <button type="button" class="driver-logo-btn" data-logo-full="{{ logo_src }}" aria-label="View logo full screen">
+        <img class="driver-logo" src="{{ logo_src }}" alt="{{ service.service_name or 'Delivery service' }} logo"
+             onerror="this.style.display='none';var f=this.parentNode.querySelector('.driver-logo-fallback');if(f)f.style.display='grid';">
+        <span class="driver-logo-fallback" style="display:none">{{ (service.service_name or 'D')[0]|upper }}</span>
+      </button>
+      {% else %}
+      <div class="driver-logo-fallback" style="margin:0 auto">🛵</div>
+      {% endif %}
+
+      <h2 class="driver-name">{{ service.service_name if service else (user.company_name or user.username) }}</h2>
+
+      <div>
+        {% if service and service.availability == 'Available' %}
+        <span class="status-pill status-online"><i class="pulse-dot green"></i> Online &amp; Available</span>
+        {% else %}
+        <span class="status-pill status-offline">○ Offline</span>
         {% endif %}
+      </div>
 
-        <div class="dashboard-grid">
-            
-            <!-- LEFT COLUMN: STATUS CONTROL & IDENTITY -->
-            <div>
-                <!-- SERVICE PROFILE CARD -->
-                <div class="uber-card">
-                    <div style="text-align: center; margin-bottom: 20px;">
-                        {% if service and service.logo_file %}
-                            <img src="{{ url_for('static', filename='uploads/' + service.logo_file) }}" alt="logo" style="width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 3px solid var(--uber-black); background: #F8FAFC; margin-bottom: 12px;">
-                        {% else %}
-                            <div style="width: 84px; height: 84px; border-radius: 50%; background: var(--uber-black); color: white; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 900; margin: 0 auto 12px auto;">🚗</div>
-                        {% endif %}
-                        
-                        <h2 style="margin: 0 0 4px 0; font-size: 20px; font-weight: 800; letter-spacing: -0.5px;">
-                            {{ service.service_name if service else (user.company_name or user.username) }}
-                        </h2>
-                        
-                        <div style="margin-top: 8px; margin-bottom: 14px;">
-                            {% if service and service.availability == 'Available' %}
-                                <span class="status-pill status-online">● Online & Available</span>
-                            {% else %}
-                                <span class="status-pill status-offline">○ Offline / Unavailable</span>
-                            {% endif %}
-                        </div>
-                    </div>
+      {% if service %}
+      <div class="driver-meta">
+        <div><span class="k">📍 Hub</span><span>{{ service.operating_location }}</span></div>
+        <div><span class="k">🗺️ Area</span><span>{{ service.service_area }}</span></div>
+        <div><span class="k">🛵 Mode</span><span>{{ service.delivery_type }}</span></div>
+      </div>
+      {% endif %}
 
-                    {% if service %}
-                        <div style="font-size: 13px; border-top: 1px solid var(--uber-gray-border); padding-top: 14px; margin-bottom: 15px; line-height: 1.6;">
-                            <div><strong>📍 Hub Location:</strong> {{ service.operating_location }}</div>
-                            <div><strong>🗺️ Coverage Area:</strong> {{ service.service_area }}</div>
-                            <div><strong>🛵 Transit Mode:</strong> {{ service.delivery_type }}</div>
-                        </div>
-                    {% else %}
-                        <p style="font-size: 13px; color: var(--danger-red); text-align: center; font-weight: 600;">⚠️ No delivery service profile was found for this account.</p>
-                    {% endif %}
+      <form method="POST" action="/delivery/availability">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if service and service.availability == 'Available' %}
+        <input type="hidden" name="availability" value="Unavailable">
+        <button type="submit" class="toggle-status-btn btn-go-offline">Set Unavailable</button>
+        {% else %}
+        <input type="hidden" name="availability" value="Available">
+        <button type="submit" class="toggle-status-btn btn-go-online">🟢 Go Online — Accept Runs</button>
+        {% endif %}
+      </form>
+      <button type="button" class="guide-show-btn" id="showGuideBtn">📘 Show delivery guide</button>
+    </section>
 
-                    <form method="POST" action="/delivery/availability">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                        {% if service and service.availability == 'Available' %}
-                            <input type="hidden" name="availability" value="Unavailable">
-                            <button type="submit" class="toggle-status-btn btn-go-offline">Set Unavailable</button>
-                        {% else %}
-                            <input type="hidden" name="availability" value="Available">
-                            <button type="submit" class="toggle-status-btn btn-go-online">Set Available</button>
-                        {% endif %}
-                    </form>
-                </div>
+    <section class="glass">
+      <h4 class="glass-title"><span class="t-emoji">🛡️</span> Verification</h4>
+      {% if verification_request %}
+      <div class="verify-status">Status: {{ verification_request.status }}</div>
+      {% if verification_request.note %}
+      <div class="verify-note"><b>Review:</b> {{ verification_request.note }}</div>
+      {% endif %}
+      {% endif %}
+      {% if not verification_request or verification_request.status != 'Pending' %}
+      <form method="POST" action="/verification/request">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input class="field" type="text" name="user_message" placeholder="Optional context…" maxlength="300">
+        <button type="submit" class="btn-solid">Request Verification</button>
+      </form>
+      {% else %}
+      <div class="verify-note" style="margin-bottom:0">⏳ Your request is in the review queue. You will be notified here.</div>
+      {% endif %}
+    </section>
 
-                                <!-- VERIFICATION FLOW BOX -->
-                <div class="uber-card">
-                    <h4 style="margin-top: 0; font-size: 14px; font-weight: 800; text-transform: uppercase; color: var(--uber-dark); letter-spacing: 0.3px;">🛡️ Verification Portal</h4>
-                    {% if verification_request %}
-                        <div style="padding: 10px; border-radius: 6px; font-size: 13px; font-weight: 700; margin-bottom: 10px; background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA;">
-                            Status: {{ verification_request.status }}
-                        </div>
-                        {% if verification_request.user_message %}
-                            <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.4;">
-                                <b>Your message:</b> {{ verification_request.user_message }}
-                            </div>
-                        {% endif %}
-                        {% if verification_request.note %}
-                            <div style="font-size: 12px; background: var(--uber-gray-light); padding: 10px; border-radius: 6px; color: var(--uber-black); border: 1px solid var(--uber-gray-border); line-height: 1.4;">
-                                <b>BizHub review:</b> {{ verification_request.note }}
-                            </div>
-                        {% endif %}
-                    {% endif %}
-
-                    {% if not verification_request or verification_request.status != 'Pending' %}
-                        <form method="POST" action="/verification/request" style="margin-top: 12px;">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <label style="display: block; font-size: 11px; font-weight: 700; margin-bottom: 4px; color: var(--text-main);">Message to BizHub (optional) ⓘ</label>
-                            <input type="text" name="user_message" class="form-control" style="width:100%; padding:10px; border:1px solid var(--uber-gray-border); border-radius:6px; font-size:13px; margin-bottom:8px; background: var(--uber-gray-light);" placeholder="Provide additional verification context...">
-                            <button type="submit" style="width:100%; padding:12px; background:var(--uber-black); color:white; border:none; border-radius:6px; font-size:13px; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.3px;">Request Verification</button>
-                        </form>
-                    {% else %}
-                        <p style="font-size: 12px; color: var(--text-muted); margin-top: 10px; font-style: italic;">A verification request is already pending.</p>
-                    {% endif %}
-                </div>
-            </div>
-
-            <!-- RIGHT COLUMN: LIVE TRIP FEED & NOTIFICATIONS GRID -->
-            <div>
-                              <!-- 👑 NEW REGISTRANT ONBOARDING RULES & PLATFORM GUIDELINES -->
-                <div class="uber-card" style="border-left: 4px solid var(--accent); background-color: #FFFDF9; margin-bottom: 20px;">
-                    <h4 style="margin-top: 0; font-size: 14px; font-weight: 800; text-transform: uppercase; color: var(--uber-black); letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
-                        📜 Driver Partner Code of Conduct & Rules
-                    </h4>
-                    <p style="font-size: 13px; color: var(--text-main); line-height: 1.5; margin: 4px 0 12px 0;">
-                        Welcome to the BizHub Fleet network! To maintain data tracking accuracy, preserve secure payment transactions, and protect your commercial dispatcher privileges across Ghana, all driver partners must strictly follow these rules:
-                    </p>
-                    <div style="font-size: 12px; line-height: 1.6; color: var(--text-main); display: grid; grid-template-columns: 1fr; gap: 8px;">
-                        <div style="display: flex; align-items: flex-start; gap: 6px;">
-                            <span style="color: var(--accent);">•</span>
-                            <div><b>Maintain Accurate Availability:</b> Only set your status to <span style="color: var(--success-green); font-weight:700;">Online</span> if you are genuinely ready to mount motorcycle/vehicle transits immediately.</div>
-                        </div>
-                        <div style="display: flex; align-items: flex-start; gap: 6px;">
-                            <span style="color: var(--accent);">•</span>
-                            <div><b>Prompt Status Tracking:</b> Update your trip progress bar inputs instantly (Arrived at Pickup ➔ Mark Delivered) to keep the ordering vendor's dashboard synchronized.</div>
-                        </div>
-                        <div style="display: flex; align-items: flex-start; gap: 6px;">
-                            <span style="color: var(--accent);">•</span>
-                            <div><b>Fair Pricing & Integrity:</b> Honor the delivery markdown values agreed upon during your direct merchant WhatsApp arrangement loops. Misleading or fraudulent overcharging results in immediate profile suspension.</div>
-                        </div>
-                        <div style="display: flex; align-items: flex-start; gap: 6px;">
-                            <span style="color: var(--accent);">•</span>
-                            <div><b>Zero Tolerance for Conduct Violations:</b> Any abusive behavior or failed delivery disputes reported by verified clients will route directly to the Admin Center for immediate enforcement actions.</div>
-                        </div>
-                    </div>
-                    <div style="margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--uber-gray-border); text-align: right;">
-                        <a href="/rules" style="font-size: 11px; font-weight: 800; color: var(--uber-blue); text-decoration: none; text-transform: uppercase;">View Full Platform Rules & Regulations ➔</a>
-                    </div>
-                </div>
-
-
-                <!-- 📘 HOW BIZHUB DELIVERY WORKS - UBER RIDE THEME -->
-                <div class="uber-card" style="padding:0; overflow:hidden;">
-                    <div style="padding:24px 24px 16px 24px; border-bottom:1px solid var(--uber-gray-border); display:flex; align-items:center; justify-content:space-between;">
-                        <div style="display:flex; align-items:center; gap:12px;">
-                            <div style="width:36px; height:36px; background:var(--uber-black); border-radius:8px; display:grid; place-items:center; color:white; font-size:18px; font-weight:900;">?</div>
-                            <div>
-                                <h3 style="margin:0; font-size:16px; font-weight:900; letter-spacing:-0.3px; color:var(--uber-black);">How BizHub Delivery Works</h3>
-                                <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin-top:2px;">Driver workflow • 6 steps • Uber-style</div>
-                            </div>
-                        </div>
-                        <button onclick="document.getElementById('uberGuideBody').style.display = document.getElementById('uberGuideBody').style.display === 'none' ? 'block' : 'none'; this.textContent = document.getElementById('uberGuideBody').style.display === 'none' ? 'Show' : 'Hide'" style="background:var(--uber-gray-light); border:1px solid var(--uber-gray-border); color:var(--uber-black); padding:6px 14px; border-radius:20px; font-size:11px; font-weight:800; cursor:pointer;">Hide</button>
-                    </div>
-                    <div id="uberGuideBody" style="padding:20px 24px;">
-                        <!-- Uber stepper timeline -->
-                        <div style="position:relative; padding-left:42px;">
-                            <!-- vertical line -->
-                            <div style="position:absolute; left:15px; top:12px; bottom:12px; width:2px; background:var(--uber-gray-border);"></div>
-                            
-                            <!-- Step 1 -->
-                            <div style="position:relative; margin-bottom:20px; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:var(--uber-black); border-radius:50%; display:grid; place-items:center; color:white; font-size:13px; font-weight:900; border:3px solid white; box-shadow:0 0 0 2px var(--uber-black);">1</div>
-                                <div style="flex:1; background:var(--uber-gray-light); border:1px solid var(--uber-gray-border); border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;">🟢</span>
-                                        <strong style="font-size:13px; color:var(--uber-black);">Go Online — Set Available</strong>
-                                        <span class="status-pill status-online" style="margin-left:auto; font-size:9px; padding:3px 8px;">Required</span>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-main); line-height:1.5;">Tap <b>Go Online</b> in left panel. Status turns <span style="color:var(--success-green); font-weight:800;">● Available</span>. You must have <b>Premium active</b> — only Available premium drivers appear when vendors search by location (Accra, Kumasi, etc.). Check your <b>Operating Location & Service Area</b> is correct.</div>
-                                </div>
-                            </div>
-
-                            <!-- Step 2 -->
-                            <div style="position:relative; margin-bottom:20px; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:white; border-radius:50%; display:grid; place-items:center; color:var(--uber-black); font-size:13px; font-weight:900; border:2px solid var(--uber-black);">2</div>
-                                <div style="flex:1; background:white; border:1px solid var(--uber-gray-border); border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;"></span>
-                                        <strong style="font-size:13px; color:var(--uber-black);">Vendors Find You</strong>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-main); line-height:1.5;">Vendors go to <b>Delivery Services → Filter by Location → Request Delivery</b>. You instantly get <b style="color:var(--uber-blue);">in-app notification + WhatsApp alert</b> with vendor name, shop address & order note. Your phone vibrates + sound plays.</div>
-                                    <div style="margin-top:8px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:6px; padding:8px 10px; font-size:11px; color:#1D4ED8; font-weight:600;">💬 WhatsApp: You get direct wa.me link to vendor — tap to chat instantly.</div>
-                                </div>
-                            </div>
-
-                            <!-- Step 3 -->
-                            <div style="position:relative; margin-bottom:20px; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:var(--uber-blue); border-radius:50%; display:grid; place-items:center; color:white; font-size:13px; font-weight:900;">3</div>
-                                <div style="flex:1; background:white; border:1px solid var(--uber-gray-border); border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;">✅</span>
-                                        <strong style="font-size:13px; color:var(--uber-black);">Accept Request</strong>
-                                        <span class="request-badge badge-pending" style="margin-left:auto; font-size:9px;">Requested</span>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-main); line-height:1.5;">New card appears in <b>Live Delivery Requests Feed</b>. Tap <b style="color:var(--uber-blue);">Accept</b> within minutes — vendor is notified: <i>"{{ service.service_name if service else 'Your driver' }} accepted"</i>. If busy, tap <b>Decline</b>.</div>
-                                </div>
-                            </div>
-
-                            <!-- Step 4 -->
-                            <div style="position:relative; margin-bottom:20px; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:var(--uber-black); border-radius:50%; display:grid; place-items:center; color:white; font-size:13px; font-weight:900;">4</div>
-                                <div style="flex:1; background:white; border:1px solid var(--uber-gray-border); border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;">📦</span>
-                                        <strong style="font-size:13px; color:var(--uber-black);">Pick Up & Notify Vendor</strong>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-main); line-height:1.5;">Go to vendor shop, collect order. Immediately tap <b style="background:var(--uber-black); color:white; padding:2px 6px; border-radius:4px; font-size:11px;">Mark Picked Up</b>. Vendor gets: <i>"has picked up your order"</i> + progress bar moves to 70%. Use <span style="background:#25D366; color:white; padding:2px 6px; border-radius:4px; font-size:10px; font-weight:800;">WhatsApp Vendor</span> to share ETA.</div>
-                                </div>
-                            </div>
-
-                            <!-- Step 5 -->
-                            <div style="position:relative; margin-bottom:20px; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:white; border-radius:50%; display:grid; place-items:center; color:var(--uber-black); font-size:13px; font-weight:900; border:2px solid var(--uber-gray-border);">5</div>
-                                <div style="flex:1; background:white; border:1px solid var(--uber-gray-border); border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;">🚚</span>
-                                        <strong style="font-size:13px; color:var(--uber-black);">On The Way — Deliver</strong>
-                                    </div>
-                                    <div style="font-size:12px; color:var(--text-main); line-height:1.5;">Ride to buyer address. Keep vendor updated — good communication = 5-star rating. Buyer contact is shared by vendor via WhatsApp.</div>
-                                </div>
-                            </div>
-
-                            <!-- Step 6 -->
-                            <div style="position:relative; display:flex; gap:14px;">
-                                <div style="position:absolute; left:-42px; top:0; width:32px; height:32px; background:var(--success-green); border-radius:50%; display:grid; place-items:center; color:white; font-size:13px; font-weight:900;">6</div>
-                                <div style="flex:1; background:#ECFDF5; border:1px solid #A7F3D0; border-radius:10px; padding:14px;">
-                                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-                                        <span style="font-size:14px;">🏁</span>
-                                        <strong style="font-size:13px; color:#047857;">Delivered & Closed</strong>
-                                        <span class="request-badge badge-delivered" style="margin-left:auto; font-size:9px;">100%</span>
-                                    </div>
-                                    <div style="font-size:12px; color:#065F46; line-height:1.5;">At destination, tap <b style="background:var(--success-green); color:white; padding:2px 6px; border-radius:4px; font-size:11px;">Mark Delivered</b>. Trip closes at 100%. Vendor is prompted to rate you. High ratings → <b>Top 20 Quarterly Leaderboard</b> → more jobs + vendor trust.</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <div style="margin-top:20px; background:var(--uber-black); color:white; border-radius:8px; padding:12px 14px; display:flex; gap:10px; align-items:center;">
-                            <div style="width:28px; height:28px; background:var(--accent); border-radius:6px; display:grid; place-items:center; color:black; font-weight:900; font-size:14px;">!</div>
-                            <div style="font-size:11px; line-height:1.4;"><b style="color:var(--accent);">Uber-style Pro Tip:</b> Keep your WhatsApp active & respond in &lt;2 mins. Vendors see your response time. Fast responders get auto-prioritized in search. Keep Availability = Available during work hours.</div>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="uber-card">
-                    <h3 class="uber-title">⚡ Live Delivery Requests Feed</h3>
-                    <div id="tripQueueContainer">
-                        {% for req in requests %}
-                            <div class="request-item">
-                                <div class="request-header">
-                                    <div>
-                                        <strong style="font-size: 16px; color: var(--uber-black);">{{ req.vendor_company_name or req.vendor_username }}</strong>
-                                        <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">@{{ req.vendor_username }} · Request #{{ req.id }}</div>
-                                    </div>
-                                    <span class="request-badge {% if req.status == 'Requested' %}badge-pending{% elif req.status == 'Accepted' or req.status == 'Picked Up' %}badge-accepted{% else %}badge-delivered{% endif %}">
-                                        {{ req.status }}
-                                    </span>
-                                </div>
-
-                                <div style="font-size: 13px; line-height: 1.4; color: #111; background: var(--uber-gray-light); padding: 12px; border-radius: 8px; border: 1px solid var(--uber-gray-border); margin-bottom: 12px;">
-                                    {{ req.message }}
-                                </div >
-
-                                <div class="route-map-mock">
-                                    <div class="route-line {% if req.status == 'Picked Up' %}trip-progress-pickedup{% elif req.status == 'Delivered' %}trip-progress-delivered{% endif %}"></div>
-                                </div>
-
-                                <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
-                                    {% if req.vendor_whatsapp %}
-                                    <a href="https://wa.me/{{ req.vendor_whatsapp }}?text={{ ('Hello ' + req.vendor_username + ', I am ' + (service.service_name if service else 'your driver') + ' from BizHub. I received your delivery request #' + req.id|string + '. I am on it!')|urlencode }}" target="_blank" rel="noopener" style="flex:1; background:#25D366; color:white; text-decoration:none; padding:10px; border-radius:8px; font-weight:800; font-size:12px; text-align:center; display:flex; align-items:center; justify-content:center; gap:6px;"> WhatsApp Vendor</a>
-                                    {% endif %}
-                                    <a href="tel:{{ req.vendor_whatsapp }}" style="background:#F1F5F9; color:#0F172A; border:1px solid #E2E8F0; text-decoration:none; padding:10px 12px; border-radius:8px; font-weight:700; font-size:12px;">📞 Call</a>
-                                </div>
-
-                                <div class="action-row">
-                                    {% if req.status == 'Requested' %}
-                                        <form method="POST" action="/delivery/requests/{{ req.id }}/status" style="flex: 1; display: flex; gap: 8px;">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                            <input type="hidden" name="status" value="Accepted">
-                                            <button type="submit" class="action-btn btn-accept">✅ Accept & Notify</button>
-                                        </form>
-                                        <form method="POST" action="/delivery/requests/{{ req.id }}/status" style="flex: 1;">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                            <input type="hidden" name="status" value="Declined">
-                                            <button type="submit" class="action-btn btn-decline">Decline</button>
-                                        </form>
-                                    {% elif req.status == 'Accepted' %}
-                                        <div style="width:100%;">
-                                            <div style="font-size:11px; font-weight:800; color:#1D4ED8; background:#EFF6FF; border:1px solid #BFDBFE; padding:6px 10px; border-radius:6px; margin-bottom:8px; text-align:center;">📦 Go pick up from vendor — then update</div>
-                                            <form method="POST" action="/delivery/requests/{{ req.id }}/status" style="width: 100%;">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                                <input type="hidden" name="status" value="Picked Up">
-                                                <button type="submit" class="action-btn btn-accept" style="width:100%; background-color: var(--uber-black);">📦 Mark Picked Up</button>
-                                            </form>
-                                        </div>
-                                    {% elif req.status == 'Picked Up' %}
-                                        <div style="width:100%;">
-                                            <div style="font-size:11px; font-weight:800; color:#047857; background:#ECFDF5; border:1px solid #A7F3D0; padding:6px 10px; border-radius:6px; margin-bottom:8px; text-align:center;">🚚 On the way — deliver now</div>
-                                            <form method="POST" action="/delivery/requests/{{ req.id }}/status" style="width: 100%;">
-                                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                                <input type="hidden" name="status" value="Delivered">
-                                                <button type="submit" class="action-btn btn-complete" style="width:100%;">🏁 Mark Delivered</button>
-                                            </form>
-                                        </div>
-                                    {% else %}
-                                        <div style="font-size: 13px; font-weight: 700; color: var(--success-green); padding: 4px 0;">
-                                            ✓ Trip Fulfilled & Closed
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        {% else %}
-                            <div style="padding: 40px; text-align: center; color: var(--text-muted); background: white; border-radius: var(--radius); border: 2px dashed var(--uber-gray-border);">
-                                 No delivery requests yet.
-                            </div>
-                        {% endfor %}
-                    </div>
-                </div>
-
-                <div class="uber-card">
-                    <h3 class="uber-title">🔔 System Notifications</h3>
-                    <div style="max-height: 300px; overflow-y: auto; border: 1px solid var(--uber-gray-border); border-radius: 8px;">
-                        <ul class="list-unstyled">
-                            {% for notification in notifications %}
-                                <li class="notification-item">
-                                    <div style="font-weight: 700; color: var(--uber-black);">{{ notification.title }}</div>
-                                    <div style="color: var(--text-main); margin-top: 2px;">{{ notification.message }}</div>
-                                    <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">{{ notification.created_at }}</div>
-                                </li>
-                            {% else %}
-                                <li style="padding: 20px; text-align: center; color: var(--text-muted);">No notifications yet.</li>
-                            {% endfor %}
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
+    <section class="glass">
+      <h4 class="glass-title"><span class="t-emoji">🔔</span> Notifications</h4>
+      <div class="notif-list">
+        {% for notification in notifications %}
+        <div class="notif-item">
+          <strong>{{ notification.title }}</strong>
+          <p>{{ notification.message }}</p>
+          <time>{{ notification.created_at }}</time>
         </div>
-                <!-- 👑 OFFICIAL BUSINESS LOGISTICS PLATFORM FOOTER -->
-        <footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-                  © 2026 BizHub Marketplace · Delivery Services · A Product Of The TOZOTS Company
-        </footer>
-    </main>
+        {% else %}
+        <div class="col-empty">No notifications yet. New runs land here.</div>
+        {% endfor %}
+      </div>
+    </section>
 
-    <!-- 🔊 WhatsApp Instant Alert + Sound for New Requests - UBER THEME -->
-    <audio id="newRequestSound" preload="auto">
-        <source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
-        <source src="https://cdn.pixabay.com/download/audio/2022/03/24/audio_2b9d3f0d3a.mp3?filename=notification-sound-7062.mp3" type="audio/mpeg">
-    </audio>
-    <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const pendingBadges = document.querySelectorAll('.badge-pending');
-        const pendingCount = pendingBadges.length;
-        
-        if (pendingCount > 0) {
-            // Play sound + vibrate
-            try {
-                const audio = document.getElementById('newRequestSound');
-                if (audio) {
-                    audio.volume = 0.8;
-                    audio.play().catch(function(e){ console.log('Audio autoplay blocked', e); });
-                    // Try again after 500ms for mobile
-                    setTimeout(function(){ audio.play().catch(()=>{}); }, 500);
-                }
-                if (navigator.vibrate) {
-                    navigator.vibrate([300, 100, 300, 100, 300]);
-                }
-            } catch(e){ console.log(e); }
-            
-            // Create Uber-style floating WhatsApp alert
-            if (!document.getElementById('bizhubWaAlert')) {
-                const banner = document.createElement('div');
-                banner.id = 'bizhubWaAlert';
-                banner.style.cssText = 'position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:var(--uber-black, #000); color:white; padding:0; border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,0.4); z-index:9999; display:flex; align-items:stretch; max-width:92%; width:420px; overflow:hidden; border:1px solid #222; animation: slideUp 0.4s ease;';
-                banner.innerHTML = `
-                    <div style="width:56px; background:#25D366; display:grid; place-items:center; font-size:24px;">💬</div>
-                    <div style="flex:1; padding:14px 14px 12px 14px;">
-                        <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-                            <div style="font-weight:900; font-size:13px; letter-spacing:-0.2px;">New Delivery Request!</div>
-                            <span style="background:#25D366; color:white; font-size:9px; font-weight:900; padding:2px 6px; border-radius:10px; text-transform:uppercase;">WhatsApp</span>
-                        </div>
-                        <div style="font-size:11px; color:#9CA3AF; line-height:1.4;">You have <b style="color:white;">${pendingCount} pending request(s)</b> — Vendors are waiting. Tap to view & WhatsApp them instantly. Sound on 🔊</div>
-                        <div style="margin-top:8px; display:flex; gap:8px;">
-                            <button onclick="document.getElementById('tripQueueContainer').scrollIntoView({behavior:'smooth'}); document.getElementById('bizhubWaAlert').remove();" style="background:white; color:black; border:none; padding:6px 12px; border-radius:6px; font-size:11px; font-weight:800; cursor:pointer; flex:1;">View Requests</button>
-                            <button onclick="document.getElementById('bizhubWaAlert').remove()" style="background:rgba(255,255,255,0.12); color:white; border:1px solid rgba(255,255,255,0.2); padding:6px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Dismiss</button>
-                        </div>
-                    </div>
-                    <button onclick="this.closest('#bizhubWaAlert').remove()" style="background:transparent; border:none; color:#6B7280; width:32px; display:grid; place-items:center; cursor:pointer; font-size:14px;">✕</button>
-                `;
-                document.body.appendChild(banner);
-                
-                // Auto dismiss after 12 seconds
-                setTimeout(function(){ 
-                    if (banner.parentElement) {
-                        banner.style.opacity='0'; 
-                        banner.style.transform='translateX(-50%) translateY(20px)'; 
-                        banner.style.transition='all 0.4s ease'; 
-                        setTimeout(function(){ if(banner.parentElement) banner.remove(); }, 400); 
-                    }
-                }, 12000);
-                
-                // Add slideUp animation
-                const style = document.createElement('style');
-                style.textContent = '@keyframes slideUp { from { transform: translateX(-50%) translateY(40px); opacity:0; } to { transform: translateX(-50%) translateY(0); opacity:1; } }';
-                document.head.appendChild(style);
-            }
-        }
-        
-        // Also highlight Requested cards with pulse
-        pendingBadges.forEach(function(badge){
-            const card = badge.closest('.request-item');
-            if (card) {
-                card.style.borderColor = '#F59E0B';
-                card.style.borderWidth = '2px';
-                card.style.boxShadow = '0 0 0 4px rgba(245,158,11,0.15)';
-                card.style.animation = 'pulseBorder 2s infinite';
-            }
-        });
-        
-        const pulseStyle = document.createElement('style');
-        pulseStyle.textContent = '@keyframes pulseBorder { 0%,100% { box-shadow: 0 0 0 4px rgba(245,158,11,0.15); } 50% { box-shadow: 0 0 0 8px rgba(245,158,11,0.08); } }';
-        document.head.appendChild(pulseStyle);
+  </aside>
+
+  <!-- ================= MAIN COLUMN ================= -->
+  <section class="main-col">
+
+    <!-- ---------- NEXT STOP HERO ---------- -->
+    <div class="hero" id="heroCard">
+      {% if next_stop %}
+      <div class="hero-head">
+        <span class="hero-eyebrow"><i class="pulse-dot"></i> Next stop</span>
+        <span class="hero-stage">{{ next_stop.stage|replace('_',' ')|title }}</span>
+      </div>
+      <h1 class="hero-name">{{ next_stop.buyer_name or 'Buyer details pending' }}</h1>
+      <div class="hero-sub">from {{ next_stop.vendor }}{% if next_stop.buyer_phone %} · 📞 {{ next_stop.buyer_phone }}{% endif %}</div>
+      <div class="map-strip">
+        <span class="map-pin">📍</span>
+        <div class="map-text">
+          <div class="lbl">{{ next_stop.nav_label }}</div>
+          <div class="val{% if not next_stop.nav_target %} is-missing{% endif %}">{{ next_stop.nav_target or 'Tap “Add details” to save the buyer address' }}</div>
+        </div>
+      </div>
+      <div class="hero-actions">
+        {% if next_stop.maps_url %}
+        <a class="btn-navigate" href="{{ next_stop.maps_url }}" target="_blank" rel="noopener">🧭 Navigate</a>
+        {% else %}
+        <button type="button" class="btn-navigate is-disabled" data-edit-run="{{ next_stop.id }}">📍 Add drop-off to navigate</button>
+        {% endif %}
+        {% if next_stop.buyer_phone %}
+        <a class="btn-hero-ghost" href="tel:{{ next_stop.buyer_phone }}">📞 Call buyer</a>
+        {% endif %}
+        {% if next_stop.vendor_whatsapp %}
+        <a class="btn-hero-ghost" href="https://wa.me/{{ next_stop.vendor_whatsapp }}?text={{ ('Hello ' + next_stop.vendor_username + ', I am ' + (service.service_name if service else 'your driver') + ' from BizHub. Run #' + next_stop.id|string + ' — I am on it.')|urlencode }}" target="_blank" rel="noopener">💬 Vendor</a>
+        {% endif %}
+        <button type="button" class="btn-hero-ghost" data-edit-run="{{ next_stop.id }}">✏️ Add details</button>
+      </div>
+      <div class="hero-foot">
+        <span>🕒 {{ next_stop.created_label }}</span>
+        <span>⚡ {{ next_stop.urgency_label }}</span>
+        {% if next_stop.fee_amount %}<span>💰 GH₵{{ '%.2f'|format(next_stop.fee_amount) }}</span>{% endif %}
+      </div>
+      {% else %}
+      <div class="empty">
+        <div class="empty-orb">🛵</div>
+        <h3>Hey, we'll be up and running</h3>
+        <p>No active runs right now. Stay online and the next dispatch lands here — buyer, address and one-tap navigate, ready to go.</p>
+        {% if service and service.availability == 'Available' %}
+        <span class="empty-cta">🟢 You're online — waiting for a run</span>
+        {% else %}
+        <form method="POST" action="/delivery/availability" style="display:inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <input type="hidden" name="availability" value="Available">
+          <button type="submit" class="empty-cta" style="border:none;cursor:pointer">🟢 Go online</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ---------- LIVE DISPATCH BOARD ---------- -->
+    <section class="glass" id="requestArea">
+      <div class="board-head">
+        <h2>🛰️ Live dispatch board</h2>
+        <span class="live-tag"><i class="pulse-dot"></i> Live</span>
+        <span class="board-updated" id="boardUpdated">synced just now</span>
+        <select class="zone-filter" id="zoneFilter" aria-label="Filter runs by neighborhood zone">
+          <option value="">🗺️ All zones</option>
+          {% for zone in board.zones %}<option value="{{ zone }}">{{ zone }}</option>{% endfor %}
+        </select>
+      </div>
+
+      <div class="stat-row">
+        <span class="stat-chip hot">🔥 Active <b id="statActive">{{ today_stats.active }}</b></span>
+        <span class="stat-chip">🏁 Delivered today <b id="statDelivered">{{ today_stats.delivered_today }}</b></span>
+        <span class="stat-chip">💰 Earned today <b id="statEarned">GH₵{{ '%.2f'|format(today_stats.earned_today) }}</b></span>
+      </div>
+
+      <div class="board" id="boardGrid">
+        {% for column in board_columns %}
+        <div class="board-col" data-column="{{ column.key }}">
+          <div class="board-col-head">
+            <span class="bc-emoji">{{ column.emoji }}</span>
+            <span class="bc-label">{{ column.label }}</span>
+            <span class="bc-count{% if not column.runs %} zero{% endif %}">{{ column.runs|length }}</span>
+          </div>
+          <div class="board-col-hint">{{ column.hint }}</div>
+          {% for run in column.runs %}
+          <article class="run-card{% if run.pulse %} is-live{% endif %}" data-run-id="{{ run.id }}" data-stage="{{ run.stage }}" data-zone="{{ run.zone }}">
+            <div class="run-top">
+              <span class="run-vendor">{% if run.pulse %}<i class="pulse-dot"></i>{% endif %}{{ run.vendor }}</span>
+              <span class="chip chip-{{ run.urgency }}">{{ run.urgency_label }}</span>
+            </div>
+            <div class="run-line"><span class="ico">👤</span><span{% if not run.buyer_name %} class="is-missing"{% endif %}>{{ run.buyer_name or 'Add buyer name' }}</span></div>
+            <div class="run-line"><span class="ico">📍</span><span{% if not run.dropoff_address %} class="is-missing"{% endif %}>{{ run.dropoff_address or 'Add drop-off address' }}</span></div>
+            <div class="run-foot">
+              {% if run.earning_amount %}
+              <span class="fee-chip">💰 GH₵{{ '%.2f'|format(run.earning_amount) }}</span>
+              {% elif run.fee_amount %}
+              <span class="fee-chip">🏷️ GH₵{{ '%.2f'|format(run.fee_amount) }}</span>
+              {% else %}
+              <span class="fee-chip none">🏷️ No fee yet</span>
+              {% endif %}
+              <button type="button" class="mini-btn" data-edit-run="{{ run.id }}" aria-label="Edit run details">✏️</button>
+            </div>
+            <div class="run-actions">
+              {% if run.stage == 'assigned' and run.status == 'Requested' %}
+              <form data-ajax-status="1" method="POST" action="/delivery/requests/{{ run.id }}/status">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="Accepted">
+                <button type="submit" class="act act-primary">✅ Accept</button>
+              </form>
+              <form data-ajax-status="1" method="POST" action="/delivery/requests/{{ run.id }}/status">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="Declined">
+                <button type="submit" class="act act-ghost">✕</button>
+              </form>
+              {% elif run.stage == 'assigned' %}
+              <form data-ajax-status="1" method="POST" action="/delivery/requests/{{ run.id }}/status">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="Picked Up">
+                <button type="submit" class="act act-dark">📦 Picked up</button>
+              </form>
+              {% elif run.stage == 'picked_up' %}
+              <form data-ajax-status="1" method="POST" action="/delivery/requests/{{ run.id }}/status">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="In Transit">
+                <button type="submit" class="act act-primary">🛵 Start transit</button>
+              </form>
+              {% elif run.stage == 'in_transit' %}
+              <form data-ajax-status="1" method="POST" action="/delivery/requests/{{ run.id }}/status">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="status" value="Delivered">
+                <button type="submit" class="act act-green">🏁 Delivered</button>
+              </form>
+              {% else %}
+              {% if run.has_earning %}
+              <div class="run-done">✓ Paid · GH₵{{ '%.2f'|format(run.earning_amount) }}</div>
+              {% else %}
+              <button type="button" class="act act-primary" data-fee-run="{{ run.id }}">💰 Add fee</button>
+              {% endif %}
+              {% endif %}
+            </div>
+          </article>
+          {% else %}
+          <div class="col-empty">Nothing here yet</div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- ---------- EARNINGS SPARKLINE ---------- -->
+    <section class="glass" id="earningsCard">
+      <h4 class="glass-title"><span class="t-emoji">📈</span> Earnings · last 7 days <span class="t-spacer">manual or wallet-captured</span></h4>
+      <div class="earn-head">
+        <div class="earn-total"><small>Today</small>GH₵{{ '%.2f'|format(earnings.totals.today) }}</div>
+        <div class="earn-side">
+          <div class="earn-pill">Week<b>GH₵{{ '%.2f'|format(earnings.totals.week) }}</b></div>
+          <div class="earn-pill">Runs<b>{{ earnings.totals.week_runs }}</b></div>
+        </div>
+      </div>
+      <div class="spark" id="sparkStrip">
+        {% for day in earnings.days %}
+        <div class="spark-bar{% if day.is_today %} is-today{% endif %}" title="{{ day.date }} · GH₵{{ '%.2f'|format(day.amount) }} · {{ day.runs }} run(s)">
+          <div class="spark-amount">{% if day.amount %}GH₵{{ '%.0f'|format(day.amount) }}{% endif %}</div>
+          <div class="spark-track"><div class="spark-fill" style="height:{{ day.height }}%"></div></div>
+          <div class="spark-label">{{ day.label }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="earn-foot">
+        <div class="earn-note">💡 Fees are entered manually per completed run. When a vendor settles through the BizHub wallet, the amount is captured automatically.</div>
+        <button type="button" class="btn-ghost" id="addFeeBtn">＋ Add fee</button>
+      </div>
+    </section>
+
+    <!-- ---------- CODE OF CONDUCT ---------- -->
+    <details class="rules">
+      <summary>📜 Driver partner code of conduct <span class="chev">▾</span></summary>
+      <div class="rules-body">
+        <div><span class="dot">•</span><div><b>Maintain accurate availability.</b> Only go online when you can mount a transit immediately.</div></div>
+        <div><span class="dot">•</span><div><b>Prompt status tracking.</b> Move every run through Picked up → In transit → Delivered so the vendor dashboard stays in sync.</div></div>
+        <div><span class="dot">•</span><div><b>Fair pricing &amp; integrity.</b> Honour the fee agreed with the merchant on WhatsApp. Overcharging leads to suspension.</div></div>
+        <div><span class="dot">•</span><div><b>Zero tolerance for conduct violations.</b> Abusive behaviour or failed-delivery disputes route straight to the Admin Center.</div></div>
+        <a class="rules-link" href="/rules">View full platform rules &amp; regulations ➔</a>
+      </div>
+    </details>
+
+  </section>
+</div>
+
+<footer>© 2026 BizHub Market · Delivery Services · from Tozots Enterprise</footer>
+</main>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Run details -->
+<div class="modal" id="detailsModal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="detailsTitle">✏️ Run details</h3>
+      <button type="button" class="modal-close" data-close-modal="detailsModal" aria-label="Close">×</button>
+    </div>
+    <form id="detailsForm">
+      <input type="hidden" name="request_id" id="detailsRunId">
+      <label class="modal-label" for="detailsBuyer">Buyer name</label>
+      <input class="field" id="detailsBuyer" name="buyer_name" placeholder="e.g. Ama Mensah" maxlength="120">
+      <label class="modal-label" for="detailsPhone">Buyer phone</label>
+      <input class="field" id="detailsPhone" name="buyer_phone" placeholder="e.g. 024 000 0000" maxlength="40" inputmode="tel">
+      <label class="modal-label" for="detailsAddress">Drop-off address</label>
+      <input class="field" id="detailsAddress" name="dropoff_address" placeholder="e.g. Akim Oda, Market Road, blue gate" maxlength="300">
+      <label class="modal-label" for="detailsFee">Agreed fee (GH₵)</label>
+      <input class="field" id="detailsFee" name="fee_amount" placeholder="e.g. 25" inputmode="decimal">
+      <label class="modal-label">Proof of delivery</label>
+      <div class="proof-row">
+        <label class="proof-upload">📷 <span>Photo</span><input type="file" accept="image/*" capture="environment" id="proofPhotoInput"></label>
+        <button type="button" class="proof-upload" id="signatureBtn">✍️ <span>Signature</span></button>
+      </div>
+      <div class="proof-preview" id="proofPreview" hidden><img id="proofPreviewImg" alt="Proof of delivery photo"><button type="button" id="proofRemove" aria-label="Remove photo">×</button></div>
+      <div class="signature-pad" id="signaturePad" hidden>
+        <canvas id="signatureCanvas" width="600" height="220"></canvas>
+        <div class="sig-actions"><button type="button" id="sigClear">Clear</button><button type="button" class="primary" id="sigSave">Use signature</button></div>
+      </div>
+      <input type="hidden" name="proof_photo" id="proofPhotoData">
+      <input type="hidden" name="signature_data" id="signatureData">
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" data-close-modal="detailsModal">Cancel</button>
+        <button type="submit" class="btn-solid">Save details</button>
+      </div>
+      <p class="modal-hint">Saved details power the next-stop card and the one-tap Navigate button.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Add fee -->
+<div class="modal" id="feeModal" role="dialog" aria-modal="true" aria-labelledby="feeTitle">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <h3 id="feeTitle">💰 Add a fee</h3>
+      <button type="button" class="modal-close" data-close-modal="feeModal" aria-label="Close">×</button>
+    </div>
+    <form id="feeForm">
+      <label class="modal-label" for="feeRun">Completed run</label>
+      <select class="field" id="feeRun" name="request_id">
+        <option value="">Day total (no specific run)</option>
+      </select>
+      <label class="modal-label" for="feeAmount">Amount (GH₵)</label>
+      <input class="field" id="feeAmount" name="amount" placeholder="e.g. 25" inputmode="decimal" required>
+      <label class="modal-label" for="feeNote">Note (optional)</label>
+      <input class="field" id="feeNote" name="note" placeholder="e.g. Oda market run" maxlength="160">
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" data-close-modal="feeModal">Cancel</button>
+        <button type="submit" class="btn-solid">Save fee</button>
+      </div>
+      <p class="modal-hint">One fee per run — saving again updates the same entry instead of double counting.</p>
+    </form>
+  </div>
+</div>
+
+<!-- Delivery guide -->
+<div id="deliveryGuideModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="guide-panel">
+    <button type="button" class="guide-close" id="guideClose" aria-label="Close guide">×</button>
+    <div class="guide-inner">
+      <div class="guide-title">
+        <div class="gmark">?</div>
+        <div>
+          <h3 id="guideTitle">How BizHub Delivery Works</h3>
+          <p>Driver workflow · 6 steps · Uber-style</p>
+        </div>
+      </div>
+
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <strong>🟢 Go online — set available</strong>
+          <p>Tap <b>Go Online</b> in the left panel. You must have <b>Premium active</b> — only available premium drivers appear when vendors search by location. Check your operating location and service area are correct.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <strong>🔎 Vendors find you</strong>
+          <p>Vendors go to <b>Delivery Services → Filter by location → Request delivery</b>. You get an in-app notification plus a WhatsApp alert with vendor name, shop address and order note. Your phone vibrates and the alert sound plays.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <strong>✅ Accept the run</strong>
+          <p>The card lands in <b>Assigned</b> on your dispatch board. Tap <b>Accept</b> within minutes — the vendor is notified instantly. If you are busy, decline so it can be re-routed.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <strong>📦 Pick up &amp; notify vendor</strong>
+          <p>Collect the order at the shop, then tap <b>Picked up</b>. The card moves to the next column and the vendor sees the progress bar advance. Use <b>WhatsApp vendor</b> to share your ETA.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <strong>🛵 Start transit — deliver</strong>
+          <p>Tap <b>Start transit</b> when you pull off, then follow the <b>Navigate</b> button on the next-stop card. Keep the vendor updated — good communication earns 5-star ratings.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <strong>🏁 Delivered &amp; closed</strong>
+          <p>At the door, tap <b>Delivered</b>. The run closes at 100%, the vendor is prompted to rate you, and the fee lands on your 7-day earnings strip. High ratings feed the <b>Top 20 quarterly leaderboard</b>.</p>
+        </div>
+      </div>
+
+      <div class="guide-tip">
+        <span class="gm">!</span>
+        <div><b>Pro tip:</b> Keep WhatsApp active and respond in under 2 minutes. Vendors see your response time, and fast responders get prioritised in search. Stay Available during work hours.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Logo viewer -->
+<div id="logoViewer" class="logo-viewer" role="dialog" aria-modal="true" aria-label="Delivery service logo">
+  <button type="button" class="logo-viewer-close" id="logoViewerClose" aria-label="Close logo">×</button>
+  <img id="logoViewerImg" src="" alt="Delivery service logo">
+</div>
+
+<!-- Alert toast -->
+<div id="deliveryAlertToast" class="toast" role="status" aria-live="assertive" hidden>
+  <div class="t-icon">🔔</div>
+  <div class="t-body"><span id="deliveryAlertTitle">You have an urgent request from a vendor</span><small id="deliveryAlertMeta">Tap to view the dispatch board.</small></div>
+  <button type="button" class="t-go" id="deliveryAlertGo">View</button>
+  <button type="button" class="t-close" id="deliveryAlertClose" aria-label="Dismiss alert">×</button>
+</div>
+
+<!-- Flash toast -->
+<div id="flashToast" class="toast" role="status" aria-live="polite" hidden>
+  <div class="t-icon" id="flashIcon">✅</div>
+  <div class="t-body"><span id="flashText">Saved</span><small id="flashMeta"></small></div>
+  <button type="button" class="t-close" id="flashClose" aria-label="Dismiss">×</button>
+</div>
+
+<audio id="newRequestSound" preload="auto">
+<source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+(function(){
+  "use strict";
+
+  const CSRF = "{{ csrf_token }}";
+  const SERVICE_NAME = {{ (service.service_name if service else 'your driver')|tojson }};
+  let boardState = {{ board|tojson }};
+  let lastRequestId = {{ requests[0]['id'] if requests else 0 }};
+  let polling = false;
+  let boardPolling = false;
+  let activeRunId = null;
+
+  const $ = function(id){ return document.getElementById(id); };
+  const boardGrid = $('boardGrid');
+  const heroCard = $('heroCard');
+  const sparkStrip = $('sparkStrip');
+  const boardUpdated = $('boardUpdated');
+
+  /* ---------------- helpers ---------------- */
+  function esc(value){
+    return String(value === null || value === undefined ? '' : value)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function money(value){ return 'GH₵' + Number(value || 0).toFixed(2); }
+  function stageLabel(stage){
+    return ({assigned:'Assigned', picked_up:'Picked up', in_transit:'In transit', delivered:'Delivered'})[stage] || 'Assigned';
+  }
+  function findRun(runId){
+    const id = Number(runId);
+    const columns = (boardState && boardState.columns) || [];
+    for (let i = 0; i < columns.length; i++){
+      const runs = columns[i].runs || [];
+      for (let j = 0; j < runs.length; j++){
+        if (Number(runs[j].id) === id) return runs[j];
+      }
+    }
+    return null;
+  }
+
+  /* ---------------- toasts ---------------- */
+  const flashToast = $('flashToast');
+  let flashTimer = null;
+  function flash(text, meta, icon){
+    if (!flashToast) return;
+    $('flashText').textContent = text || 'Saved';
+    $('flashMeta').textContent = meta || '';
+    $('flashIcon').textContent = icon || '✅';
+    flashToast.hidden = false;
+    requestAnimationFrame(function(){ flashToast.classList.add('show'); });
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(function(){
+      flashToast.classList.remove('show');
+      setTimeout(function(){ flashToast.hidden = true; }, 300);
+    }, 4200);
+  }
+  if ($('flashClose')) $('flashClose').addEventListener('click', function(){
+    flashToast.classList.remove('show');
+    setTimeout(function(){ flashToast.hidden = true; }, 250);
+  });
+
+  /* ---------------- sound ---------------- */
+  const sound = $('newRequestSound');
+  function playBeep(){
+    if (!sound) return;
+    try { sound.currentTime = 0; sound.volume = 0.85; sound.play().catch(function(){}); } catch (e) {}
+  }
+
+  /* ---------------- renderers ---------------- */
+  function runActionsHtml(run){
+    const id = Number(run.id);
+    if (run.stage === 'assigned' && run.status === 'Requested'){
+      return '<form data-ajax-status="1" method="POST" action="/delivery/requests/' + id + '/status">'
+        + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+        + '<input type="hidden" name="status" value="Accepted">'
+        + '<button type="submit" class="act act-primary">✅ Accept</button></form>'
+        + '<form data-ajax-status="1" method="POST" action="/delivery/requests/' + id + '/status">'
+        + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+        + '<input type="hidden" name="status" value="Declined">'
+        + '<button type="submit" class="act act-ghost">✕</button></form>';
+    }
+    if (run.stage === 'assigned'){
+      return '<form data-ajax-status="1" method="POST" action="/delivery/requests/' + id + '/status">'
+        + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+        + '<input type="hidden" name="status" value="Picked Up">'
+        + '<button type="submit" class="act act-dark">📦 Picked up</button></form>';
+    }
+    if (run.stage === 'picked_up'){
+      return '<form data-ajax-status="1" method="POST" action="/delivery/requests/' + id + '/status">'
+        + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+        + '<input type="hidden" name="status" value="In Transit">'
+        + '<button type="submit" class="act act-primary">🛵 Start transit</button></form>';
+    }
+    if (run.stage === 'in_transit'){
+      return '<form data-ajax-status="1" method="POST" action="/delivery/requests/' + id + '/status">'
+        + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+        + '<input type="hidden" name="status" value="Delivered">'
+        + '<button type="submit" class="act act-green">🏁 Delivered</button></form>';
+    }
+    if (run.has_earning){
+      return '<div class="run-done">✓ Paid · ' + money(run.earning_amount) + '</div>';
+    }
+    return '<button type="button" class="act act-primary" data-fee-run="' + id + '">💰 Add fee</button>';
+  }
+
+  function runCardHtml(run){
+    const fee = run.earning_amount
+      ? '<span class="fee-chip">💰 ' + money(run.earning_amount) + '</span>'
+      : (run.fee_amount
+        ? '<span class="fee-chip">🏷️ ' + money(run.fee_amount) + '</span>'
+        : '<span class="fee-chip none">🏷️ No fee yet</span>');
+    return '<article class="run-card' + (run.pulse ? ' is-live' : '') + '" data-run-id="' + Number(run.id) + '" data-stage="' + esc(run.stage) + '" data-zone="' + esc(run.zone || '') + '">'
+      + '<div class="run-top"><span class="run-vendor">' + (run.pulse ? '<i class="pulse-dot"></i>' : '') + esc(run.vendor) + '</span>'
+      + '<span class="chip chip-' + esc(run.urgency) + '">' + esc(run.urgency_label) + '</span></div>'
+      + '<div class="run-line"><span class="ico">👤</span><span' + (run.buyer_name ? '' : ' class="is-missing"') + '>' + esc(run.buyer_name || 'Add buyer name') + '</span></div>'
+      + '<div class="run-line"><span class="ico">📍</span><span' + (run.dropoff_address ? '' : ' class="is-missing"') + '>' + esc(run.dropoff_address || 'Add drop-off address') + '</span></div>'
+      + '<div class="run-foot">' + fee
+      + '<button type="button" class="mini-btn" data-edit-run="' + Number(run.id) + '" aria-label="Edit run details">✏️</button></div>'
+      + '<div class="run-actions">' + runActionsHtml(run) + '</div>'
+      + '</article>';
+  }
+
+  function renderBoard(columns){
+    if (!boardGrid) return;
+    let html = '';
+    (columns || []).forEach(function(column){
+      const runs = column.runs || [];
+      html += '<div class="board-col" data-column="' + esc(column.key) + '">'
+        + '<div class="board-col-head"><span class="bc-emoji">' + esc(column.emoji) + '</span>'
+        + '<span class="bc-label">' + esc(column.label) + '</span>'
+        + '<span class="bc-count' + (runs.length ? '' : ' zero') + '">' + runs.length + '</span></div>'
+        + '<div class="board-col-hint">' + esc(column.hint) + '</div>';
+      if (runs.length){
+        runs.forEach(function(run){ html += runCardHtml(run); });
+      } else {
+        html += '<div class="col-empty">Nothing here yet</div>';
+      }
+      html += '</div>';
     });
-    </script>
-<script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.0.0/firebase-messaging-compat.js"></script>
-<script src="/static/firebase-config.js"></script>
-<script>firebase.initializeApp(firebaseConfig);</script>
+    boardGrid.innerHTML = html;
+    applyZoneFilter();
+  }
+
+  function renderHero(next){
+    if (!heroCard) return;
+    if (!next){
+      const cta = boardState && boardState.available
+        ? '<span class="empty-cta">🟢 You\'re online — waiting for a run</span>'
+        : '<form method="POST" action="/delivery/availability" style="display:inline">'
+          + '<input type="hidden" name="csrf_token" value="' + esc(CSRF) + '">'
+          + '<input type="hidden" name="availability" value="Available">'
+          + '<button type="submit" class="empty-cta" style="border:none;cursor:pointer">🟢 Go online</button></form>';
+      heroCard.innerHTML = '<div class="empty">'
+        + '<div class="empty-orb">🛵</div>'
+        + '<h3>Hey, we\'ll be up and running</h3>'
+        + '<p>No active runs right now. Stay online and the next dispatch lands here — buyer, address and one-tap navigate, ready to go.</p>'
+        + cta
+        + '</div>';
+      return;
+    }
+    const phone = next.buyer_phone
+      ? '<a class="btn-hero-ghost" href="tel:' + esc(next.buyer_phone) + '">📞 Call buyer</a>' : '';
+    const vendor = next.vendor_whatsapp
+      ? '<a class="btn-hero-ghost" href="https://wa.me/' + esc(next.vendor_whatsapp) + '?text=' + encodeURIComponent('Hello ' + (next.vendor_username || '') + ', I am ' + SERVICE_NAME + ' from BizHub. Run #' + next.id + ' — I am on it.') + '" target="_blank" rel="noopener">💬 Vendor</a>' : '';
+    const navigate = next.maps_url
+      ? '<a class="btn-navigate" href="' + esc(next.maps_url) + '" target="_blank" rel="noopener">🧭 Navigate</a>'
+      : '<button type="button" class="btn-navigate is-disabled" data-edit-run="' + Number(next.id) + '">📍 Add drop-off to navigate</button>';
+    heroCard.innerHTML = '<div class="hero-head">'
+      + '<span class="hero-eyebrow"><i class="pulse-dot"></i> Next stop</span>'
+      + '<span class="hero-stage">' + esc(stageLabel(next.stage)) + '</span></div>'
+      + '<h1 class="hero-name">' + esc(next.buyer_name || 'Buyer details pending') + '</h1>'
+      + '<div class="hero-sub">from ' + esc(next.vendor) + (next.buyer_phone ? ' · 📞 ' + esc(next.buyer_phone) : '') + '</div>'
+      + '<div class="map-strip"><span class="map-pin">📍</span><div class="map-text">'
+      + '<div class="lbl">' + esc(next.nav_label || 'Drop-off') + '</div>'
+      + '<div class="val' + (next.nav_target ? '' : ' is-missing') + '">' + esc(next.nav_target || 'Tap “Add details” to save the buyer address') + '</div>'
+      + '</div></div>'
+      + '<div class="hero-actions">' + navigate + phone + vendor
+      + '<button type="button" class="btn-hero-ghost" data-edit-run="' + Number(next.id) + '">✏️ Add details</button></div>'
+      + '<div class="hero-foot"><span>🕒 ' + esc(next.created_label) + '</span>'
+      + '<span>⚡ ' + esc(next.urgency_label) + '</span>'
+      + (next.fee_amount ? '<span>💰 ' + money(next.fee_amount) + '</span>' : '')
+      + '</div>';
+  }
+
+  function renderEarnings(earnings){
+    if (!earnings) return;
+    const totals = earnings.totals || {};
+    const head = document.querySelector('#earningsCard .earn-total');
+    if (head) head.innerHTML = '<small>Today</small>' + money(totals.today);
+    const pills = document.querySelectorAll('#earningsCard .earn-pill b');
+    if (pills.length >= 2){
+      pills[0].textContent = money(totals.week);
+      pills[1].textContent = totals.week_runs || 0;
+    }
+    if (sparkStrip){
+      let html = '';
+      (earnings.days || []).forEach(function(day){
+        html += '<div class="spark-bar' + (day.is_today ? ' is-today' : '') + '" title="' + esc(day.date) + ' · ' + money(day.amount) + ' · ' + day.runs + ' run(s)">'
+          + '<div class="spark-amount">' + (day.amount ? 'GH₵' + Math.round(day.amount) : '') + '</div>'
+          + '<div class="spark-track"><div class="spark-fill" style="height:' + Number(day.height || 0) + '%"></div></div>'
+          + '<div class="spark-label">' + esc(day.label) + '</div></div>';
+      });
+      sparkStrip.innerHTML = html;
+    }
+  }
+
+  function renderStats(stats){
+    if (!stats) return;
+    if ($('statActive')) $('statActive').textContent = stats.active || 0;
+    if ($('statDelivered')) $('statDelivered').textContent = stats.delivered_today || 0;
+    if ($('statEarned')) $('statEarned').textContent = money(stats.earned_today);
+  }
+
+  let lastSnapshotJson = '';
+  function applySnapshot(data){
+    if (!data) return;
+    boardState = data;
+    const signature = JSON.stringify({c: data.columns, n: data.next_stop, e: data.earnings, s: data.stats});
+    if (signature !== lastSnapshotJson){
+      lastSnapshotJson = signature;
+      if (zoneFilter && Array.isArray(data.zones)){
+        const current = zoneFilter.value;
+        let options = '<option value="">🗺️ All zones</option>';
+        data.zones.forEach(function(zone){ options += '<option value="' + esc(zone) + '">' + esc(zone) + '</option>'; });
+        zoneFilter.innerHTML = options;
+        zoneFilter.value = data.zones.indexOf(current) >= 0 ? current : '';
+      }
+      renderBoard(data.columns);
+      renderHero(data.next_stop);
+      renderEarnings(data.earnings);
+      renderStats(data.stats);
+    }
+    if (boardUpdated){
+      const now = new Date();
+      boardUpdated.textContent = 'synced ' + now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+    }
+  }
+
+  /* ---------------- live polling ---------------- */
+  async function refreshBoard(silent){
+    if (boardPolling || document.visibilityState !== 'visible') return;
+    boardPolling = true;
+    try {
+      const response = await fetch('/api/delivery/board', {headers:{'Accept':'application/json'}});
+      if (!response.ok) return;
+      const data = await response.json();
+      if (data && data.ok) applySnapshot(data);
+    } catch (error) {
+      if (!silent && boardUpdated) boardUpdated.textContent = 'offline — retrying';
+    } finally {
+      boardPolling = false;
+    }
+  }
+
+  async function pollRequests(){
+    if (polling || document.visibilityState !== 'visible') return;
+    polling = true;
+    try {
+      const response = await fetch('/api/delivery/requests/latest?since_id=' + encodeURIComponent(lastRequestId), {headers:{'Accept':'application/json'}});
+      if (!response.ok) return;
+      const data = await response.json();
+      const items = Array.isArray(data.requests) ? data.requests : [];
+      if (Number(data.latest_id) > lastRequestId) lastRequestId = Number(data.latest_id);
+      const urgent = items.filter(function(item){ return (item.urgency || 'urgent') === 'urgent'; });
+      if (urgent.length){
+        playChime();
+        if (navigator.vibrate) navigator.vibrate([300,100,300]);
+        showAlert('You have an urgent request from a vendor',
+          urgent.length > 1 ? urgent.length + ' new urgent runs · ' + (urgent[0].urgency_label || 'Urgent (right now)')
+                            : (urgent[0].urgency_label || 'Urgent (right now)'));
+        refreshBoard(true);
+      }
+    } catch (error) {
+      // Best-effort polling; never interrupt the dashboard.
+    } finally {
+      polling = false;
+    }
+  }
+
+  /* ---------------- alert toast ---------------- */
+  const toast = $('deliveryAlertToast');
+  function showAlert(title, meta){
+    if (!toast) return;
+    $('deliveryAlertTitle').textContent = title || 'You have an urgent request from a vendor';
+    $('deliveryAlertMeta').textContent = meta || 'Tap to view the dispatch board.';
+    toast.hidden = false;
+    requestAnimationFrame(function(){ toast.classList.add('show'); });
+    clearTimeout(showAlert.timer);
+    showAlert.timer = setTimeout(function(){
+      toast.classList.remove('show');
+      setTimeout(function(){ toast.hidden = true; }, 300);
+    }, 12000);
+  }
+  function hideAlert(){
+    if (!toast) return;
+    toast.classList.remove('show');
+    setTimeout(function(){ toast.hidden = true; }, 250);
+  }
+  if ($('deliveryAlertGo')) $('deliveryAlertGo').addEventListener('click', function(){
+    hideAlert();
+    const area = $('requestArea');
+    if (area) area.scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  if ($('deliveryAlertClose')) $('deliveryAlertClose').addEventListener('click', hideAlert);
+
+  /* ---------------- status transitions ---------------- */
+  document.addEventListener('submit', async function(event){
+    const form = event.target.closest('form[data-ajax-status]');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button[type="submit"]');
+    const original = button ? button.textContent : '';
+    if (button){ button.disabled = true; button.textContent = '…'; }
+    try {
+      const response = await fetch(form.action, {
+        method: 'POST',
+        headers: {'X-CSRF-Token': CSRF, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+        body: new FormData(form)
+      });
+      const data = await response.json().catch(function(){ return {}; });
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not update this run.');
+      flash(data.success_message || 'Run updated', 'Dispatch board refreshed', data.delivered ? '🏁' : '✅');
+      if (data.delivered) playBeep();
+      await refreshBoard(true);
+    } catch (error) {
+      if (button){ button.disabled = false; button.textContent = original; }
+      flash(error.message || 'Could not update this run.', 'Try again in a moment', '⚠️');
+    }
+  });
+
+  /* ---------------- details modal ---------------- */
+  const detailsModal = $('detailsModal');
+  function openDetails(runId){
+    const run = findRun(runId);
+    if (!run) return;
+    activeRunId = Number(runId);
+    $('detailsRunId').value = run.id;
+    $('detailsBuyer').value = run.buyer_name || '';
+    $('detailsPhone').value = run.buyer_phone || '';
+    $('detailsAddress').value = run.dropoff_address || '';
+    $('detailsFee').value = run.fee_amount || '';
+    resetProof();
+    detailsModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function(){ $('detailsBuyer').focus(); }, 60);
+  }
+  function closeModal(id){
+    const modal = $(id);
+    if (!modal) return;
+    modal.classList.remove('open');
+    if (!document.querySelector('.modal.open') && !document.querySelector('.logo-viewer.open')){
+      document.body.style.overflow = '';
+    }
+  }
+  document.addEventListener('click', function(event){
+    const editTrigger = event.target.closest('[data-edit-run]');
+    if (editTrigger){ openDetails(editTrigger.dataset.editRun); return; }
+    const feeTrigger = event.target.closest('[data-fee-run]');
+    if (feeTrigger){ openFee(feeTrigger.dataset.feeRun); return; }
+    const closer = event.target.closest('[data-close-modal]');
+    if (closer){ closeModal(closer.dataset.closeModal); return; }
+    if (event.target.classList && event.target.classList.contains('modal')) closeModal(event.target.id);
+  });
+  document.addEventListener('keydown', function(event){
+    if (event.key !== 'Escape') return;
+    document.querySelectorAll('.modal.open').forEach(function(modal){ closeModal(modal.id); });
+  });
+
+  $('detailsForm').addEventListener('submit', async function(event){
+    event.preventDefault();
+    const runId = $('detailsRunId').value;
+    if (!runId) return;
+    const submit = event.target.querySelector('button[type="submit"]');
+    if (submit){ submit.disabled = true; submit.textContent = 'Saving…'; }
+    try {
+      const response = await fetch('/delivery/requests/' + encodeURIComponent(runId) + '/details', {
+        method: 'POST',
+        headers: {'X-CSRF-Token': CSRF, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+        body: new FormData(event.target)
+      });
+      const data = await response.json().catch(function(){ return {}; });
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not save these details.');
+      closeModal('detailsModal');
+      flash('Run details saved', data.maps_url ? 'Navigate is ready on the next-stop card' : 'Add an address to unlock Navigate', '📍');
+      await refreshBoard(true);
+    } catch (error) {
+      flash(error.message || 'Could not save these details.', 'Try again in a moment', '⚠️');
+    } finally {
+      if (submit){ submit.disabled = false; submit.textContent = 'Save details'; }
+    }
+  });
+
+  /* ---------------- fee modal ---------------- */
+  const feeModal = $('feeModal');
+  function openFee(runId){
+    const select = $('feeRun');
+    const delivered = ((boardState.columns || []).find(function(column){ return column.key === 'delivered'; }) || {}).runs || [];
+    let options = '<option value="">Day total (no specific run)</option>';
+    delivered.forEach(function(run){
+      const label = '#' + run.id + ' · ' + (run.buyer_name || run.vendor) + (run.has_earning ? ' · paid' : '');
+      options += '<option value="' + Number(run.id) + '"' + (Number(runId) === Number(run.id) ? ' selected' : '') + '>' + esc(label) + '</option>';
+    });
+    select.innerHTML = options;
+    $('feeAmount').value = '';
+    $('feeNote').value = '';
+    const run = runId ? findRun(runId) : null;
+    if (run && run.fee_amount) $('feeAmount').value = run.fee_amount;
+    feeModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function(){ $('feeAmount').focus(); }, 60);
+  }
+  if ($('addFeeBtn')) $('addFeeBtn').addEventListener('click', function(){ openFee(null); });
+
+  $('feeForm').addEventListener('submit', async function(event){
+    event.preventDefault();
+    const submit = event.target.querySelector('button[type="submit"]');
+    if (submit){ submit.disabled = true; submit.textContent = 'Saving…'; }
+    try {
+      const response = await fetch('/delivery/earnings', {
+        method: 'POST',
+        headers: {'X-CSRF-Token': CSRF, 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+        body: new FormData(event.target)
+      });
+      const data = await response.json().catch(function(){ return {}; });
+      if (!response.ok || !data.ok) throw new Error(data.error || 'Could not save this fee.');
+      closeModal('feeModal');
+      flash('Fee saved · ' + money(data.amount), 'Your 7-day strip is updated', '💰');
+      await refreshBoard(true);
+    } catch (error) {
+      flash(error.message || 'Could not save this fee.', 'Try again in a moment', '⚠️');
+    } finally {
+      if (submit){ submit.disabled = false; submit.textContent = 'Save fee'; }
+    }
+  });
+
+  /* ---------------- guide modal ---------------- */
+  const guideModal = $('deliveryGuideModal');
+  const guideKey = 'bizhub_delivery_guide_seen';
+  function openGuide(){
+    if (!guideModal) return;
+    guideModal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeGuide(){
+    if (!guideModal) return;
+    guideModal.classList.remove('open');
+    if (!document.querySelector('.modal.open') && !document.querySelector('.logo-viewer.open')){
+      document.body.style.overflow = '';
+    }
+    try { localStorage.setItem(guideKey, '1'); } catch (error) {}
+  }
+  if ($('guideClose')) $('guideClose').addEventListener('click', closeGuide);
+  if ($('showGuideBtn')) $('showGuideBtn').addEventListener('click', openGuide);
+  if (guideModal) guideModal.addEventListener('click', function(event){ if (event.target === guideModal) closeGuide(); });
+  try { if (!localStorage.getItem(guideKey)) openGuide(); } catch (error) {}
+
+  /* ---------------- logo viewer ---------------- */
+  const logoViewer = $('logoViewer');
+  const logoViewerImg = $('logoViewerImg');
+  document.addEventListener('click', function(event){
+    const trigger = event.target.closest('[data-logo-full]');
+    if (!trigger) return;
+    const src = trigger.dataset.logoFull;
+    if (!src) return;
+    logoViewerImg.src = src;
+    logoViewer.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  });
+  function closeLogoViewer(){
+    logoViewer.classList.remove('open');
+    logoViewerImg.src = '';
+    if (!document.querySelector('.modal.open')) document.body.style.overflow = '';
+  }
+  if ($('logoViewerClose')) $('logoViewerClose').addEventListener('click', closeLogoViewer);
+  if (logoViewer) logoViewer.addEventListener('click', function(event){ if (event.target === logoViewer) closeLogoViewer(); });
+
+  /* ---------------- soft chime ---------------- */
+  let audioCtx = null;
+  function playChime(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const start = audioCtx.currentTime;
+      [880, 1174.66].forEach(function(freq, index){
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const at = start + index * 0.17;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, at);
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.linearRampToValueAtTime(0.11, at + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.62);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(at);
+        osc.stop(at + 0.66);
+      });
+    } catch (error) {}
+  }
+  document.addEventListener('pointerdown', function(){
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      audioCtx = audioCtx || new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (error) {}
+  }, {once:true});
+
+  /* ---------------- zone filter ---------------- */
+  const zoneFilter = $('zoneFilter');
+  function applyZoneFilter(){
+    if (!zoneFilter || !boardGrid) return;
+    const zone = zoneFilter.value;
+    boardGrid.querySelectorAll('.board-col').forEach(function(column){
+      let visible = 0;
+      column.querySelectorAll('.run-card').forEach(function(card){
+        const match = !zone || (card.dataset.zone || '') === zone;
+        card.style.display = match ? '' : 'none';
+        if (match) visible += 1;
+      });
+      const count = column.querySelector('.bc-count');
+      if (count){
+        count.textContent = visible;
+        count.classList.toggle('zero', visible === 0);
+      }
+      const empty = column.querySelector('.col-empty');
+      if (empty) empty.style.display = visible ? 'none' : '';
+    });
+  }
+  if (zoneFilter) zoneFilter.addEventListener('change', applyZoneFilter);
+
+  /* ---------------- proof of delivery ---------------- */
+  const proofInput = $('proofPhotoInput');
+  const proofData = $('proofPhotoData');
+  const proofPreview = $('proofPreview');
+  const proofPreviewImg = $('proofPreviewImg');
+  const signatureData = $('signatureData');
+  const signaturePad = $('signaturePad');
+  const signatureCanvas = $('signatureCanvas');
+  let sigCtx = null;
+  let sigDrawing = false;
+  let sigDirty = false;
+
+  function setupSignature(){
+    if (!signatureCanvas || sigCtx) return;
+    sigCtx = signatureCanvas.getContext('2d');
+    sigCtx.lineWidth = 3;
+    sigCtx.lineCap = 'round';
+    sigCtx.lineJoin = 'round';
+    sigCtx.strokeStyle = '#C4B5FD';
+    const point = function(event){
+      const rect = signatureCanvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * (signatureCanvas.width / rect.width),
+        y: (event.clientY - rect.top) * (signatureCanvas.height / rect.height)
+      };
+    };
+    signatureCanvas.addEventListener('pointerdown', function(event){
+      event.preventDefault();
+      signatureCanvas.setPointerCapture(event.pointerId);
+      sigDrawing = true;
+      sigDirty = true;
+      const p = point(event);
+      sigCtx.beginPath();
+      sigCtx.moveTo(p.x, p.y);
+    });
+    signatureCanvas.addEventListener('pointermove', function(event){
+      if (!sigDrawing) return;
+      event.preventDefault();
+      const p = point(event);
+      sigCtx.lineTo(p.x, p.y);
+      sigCtx.stroke();
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(function(name){
+      signatureCanvas.addEventListener(name, function(){ sigDrawing = false; });
+    });
+  }
+  function clearSignature(){
+    if (!signatureCanvas) return;
+    setupSignature();
+    if (sigCtx) sigCtx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+    sigDirty = false;
+  }
+  function resetProof(){
+    if (proofData) proofData.value = '';
+    if (signatureData) signatureData.value = '';
+    if (proofPreview) proofPreview.hidden = true;
+    if (proofPreviewImg) proofPreviewImg.removeAttribute('src');
+    if (signaturePad) signaturePad.hidden = true;
+    if (proofInput) proofInput.value = '';
+    clearSignature();
+  }
+  if (proofInput) proofInput.addEventListener('change', function(){
+    const file = proofInput.files && proofInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+      const img = new Image();
+      img.onload = function(){
+        const max = 900;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        proofData.value = dataUrl;
+        proofPreviewImg.src = dataUrl;
+        proofPreview.hidden = false;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+  if ($('proofRemove')) $('proofRemove').addEventListener('click', function(){
+    proofData.value = '';
+    proofInput.value = '';
+    proofPreview.hidden = true;
+    proofPreviewImg.removeAttribute('src');
+  });
+  if ($('signatureBtn')) $('signatureBtn').addEventListener('click', function(){
+    signaturePad.hidden = false;
+    setupSignature();
+    clearSignature();
+    signaturePad.scrollIntoView({behavior:'smooth', block:'nearest'});
+  });
+  if ($('sigClear')) $('sigClear').addEventListener('click', clearSignature);
+  if ($('sigSave')) $('sigSave').addEventListener('click', function(){
+    if (!sigDirty){ flash('Sign in the box first', 'Draw the buyer signature, then tap Use signature', '✍️'); return; }
+    signatureData.value = signatureCanvas.toDataURL('image/png');
+    signaturePad.hidden = true;
+    flash('Signature captured', 'It will be saved with this run', '✍️');
+  });
+
+  /* ---------------- boot ---------------- */
+  pollRequests();
+  setInterval(pollRequests, 15000);
+  setInterval(function(){ refreshBoard(true); }, 8000);
+  document.addEventListener('visibilitychange', function(){
+    if (document.visibilityState === 'visible'){ pollRequests(); refreshBoard(true); }
+  });
+})();
+</script>
 </body>
 </html>
-
-

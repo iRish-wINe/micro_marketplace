@@ -1,69 +1,496 @@
-<!DOCTYPE html><!-- 🚀 REPLICA INJECTOR BOUNDARY PATHWAY AT THE VERY TOP OF ALL FILE TEMPLATES -->
+<!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover"><title>Favorites | BizHub</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover">
+<title>BizHub Market - Favorites | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Favorites | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Organization","name":"BizHub Market","alternateName":["BizHub","bizhubmarket"],"url":"https://bizhubmarket.shop","logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png","sameAs":[]}
+</script>
 <style>
-:root{--nav:#131921;--nav2:#232f3e;--yellow:#febd69;--bg:#f3f4f6;--bg-card:#fff;--text-main:#111827;--text-muted:#64748b;--border:#e5e7eb;--amazon-yellow:#FFD814;--amazon-blue:#131921}
-
- /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-*{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body{margin:0;background:var(--bg);color:var(--text-main);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:90px !important;min-height:100%;overflow-y:auto;overflow-x:hidden}
-a{text-decoration:none}
-.bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;box-shadow:0 2px 12px rgba(0,0,0,.18)}
+:root{
+  --ink:#0B192C;--muted:#5B6B82;--violet:#7C3AED;--pink:#EC4899;--cyan:#06B6D4;--amber:#F59E0B;
+  --glass:rgba(255,255,255,.58);--glass-2:rgba(255,255,255,.34);--stroke:rgba(255,255,255,.78);
+  --shadow:0 18px 50px rgba(76,29,149,.14),inset 0 1px 0 rgba(255,255,255,.92);
+  --nav:#131921;--nav2:#232f3e;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;padding-top:90px;font-family:'SF Pro Text','Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);background:#EEF2FF;overflow-x:hidden;min-height:100vh;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-3;background:
+  radial-gradient(900px 600px at 8% 4%,rgba(124,58,237,.22),transparent 60%),
+  radial-gradient(800px 600px at 92% 10%,rgba(6,182,212,.20),transparent 60%),
+  radial-gradient(900px 700px at 50% 100%,rgba(236,72,153,.18),transparent 62%),
+  linear-gradient(180deg,#F7F8FF,#EEF2FF 45%,#F5F3FF)}
+.fav-orb{position:fixed;border-radius:50%;filter:blur(46px);opacity:.5;z-index:-2;pointer-events:none;animation:favFloat 18s ease-in-out infinite}
+.fav-orb.o1{width:280px;height:280px;left:-70px;top:120px;background:radial-gradient(circle at 30% 30%,#C4B5FD,#7C3AED 70%)}
+.fav-orb.o2{width:240px;height:240px;right:-60px;top:220px;background:radial-gradient(circle at 30% 30%,#A5F3FC,#06B6D4 70%);animation-delay:-6s}
+.fav-orb.o3{width:300px;height:300px;left:38%;bottom:-120px;background:radial-gradient(circle at 30% 30%,#FBCFE8,#EC4899 70%);animation-delay:-11s}
+@keyframes favFloat{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(18px,-26px,0) scale(1.06)}}
+a{text-decoration:none;color:inherit}
+.bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;box-shadow:0 1px 0 rgba(0,0,0,.08);backdrop-filter:saturate(180%) blur(8px)}
 .top{background:var(--nav);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;height:48px}
 .brand{font-size:22px;font-weight:900;color:#fff}.brand span{color:#ff9900}
 .nav{background:var(--nav2);display:flex;gap:4px;overflow:auto;white-space:nowrap;padding:0 10px;height:42px;align-items:center;scrollbar-width:none}
 .nav::-webkit-scrollbar{display:none}
-.nav a{color:#fff;padding:10px 12px;font-weight:700;font-size:13px;flex-shrink:0;border:1px solid transparent;border-radius:2px;text-decoration:none}
-.nav a:hover{border-color:#fff}
-.nav a.active{background:#fff;color:#0F1111 !important;border-radius:6px}
-.wrap{max-width:1180px;margin:24px auto;padding:0 16px}
-.hero{background:#fff;border:1px solid var(--border);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.hero h1{margin:0 0 6px;font-size:24px;font-weight:900}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 3px 15px rgba(0,0,0,.06);transition:all .2s}
-.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08)}
-.logo{width:68px;height:68px;border-radius:12px;object-fit:cover;background:#f3f4f6;border:1px solid var(--border)}
-.owner{display:inline-flex;align-items:center;background:#dcfce7;color:#166534;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900;margin-bottom:8px;border:1px solid #bbf7d0}
-.btn{display:block;text-align:center;margin-top:13px;background:#131921;color:#fff;padding:10px;border-radius:8px;font-weight:800;font-size:13px;text-decoration:none;border:1px solid #131921}
-.btn:hover{background:#232f3e}
-.muted{color:var(--text-muted);font-size:12px;line-height:1.5}
-.favorite-toast{position:fixed;top:90px;right:18px;z-index:99999;max-width:380px;background:#0B192C;color:#fff;border:2px solid #F59E0B;border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;line-height:1.45;animation:bizhubToastIn .25s ease-out;}
-.favorite-toast strong{color:#F59E0B;}
-@keyframes bizhubToastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
-</style></head><body><div class="bh-sticky-wrap"><header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:12px;color:#cbd5e1">Your Local Market, Unified Online</div></header><nav class="nav"><a href="{{ url_for('home') }}">☰ Marketplace</a><a href="{{ url_for('all_stores') }}">All Stores</a><a href="{{ url_for('fast_food_stores') }}">Fast Food</a><a href="{{ url_for('favorites') if session.get('username') else url_for('login') }}">Favorites</a><a href="{{ url_for('settings') if session.get('username') else url_for('login') }}">Your Account</a>{% if session.get('role') in ['Vendor','Fast Food'] %}{% endif %}</nav></div><main class="wrap"><section class="hero"><h1 style="margin:0 0 6px">⭐ My Favorite Stores & Kitchens</h1><p class="muted" style="margin:0">Stores and kitchens you have added to your favorites. Owners are notified when someone favorites their store or kitchen.</p></section><div class="grid">{% for vendor in vendors %}<article class="card">{% if vendor.company_logo %}<img class="logo" src="{{ url_for('static', filename='uploads/' + vendor.company_logo) }}" alt="{{ vendor.business_label }}">{% else %}<div class="logo" style="display:grid;place-items:center;font-size:30px">{{ '🍔' if vendor.role == 'Fast Food' else 'General Vendor Store' }}</div>{% endif %}<h2 style="font-size:18px;margin:10px 0 4px">{{ vendor.business_label }}</h2><div class="muted">@{{ vendor.username }}</div><div class="muted" style="margin-top:7px">{{ '🍔 Fast Food Kitchen' if vendor.role == 'Fast Food' else 'General Vendor Store' }}</div><div class="muted" style="margin-top:5px">📍 {{ vendor.business_location or 'Location not provided' }}</div><div style="display:flex;gap:8px;margin-top:13px"><a class="btn" style="margin:0;flex:1" href="{{ url_for('vendor_profile', username=vendor.username) }}">Open</a><form method="POST" action="{{ url_for('toggle_favorite', username=vendor.username) }}" style="flex:1">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn" style="width:100%;border:0;background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;cursor:pointer">Remove Favorite</button></form></div></article>{% else %}<div class="card"><strong>You have no favorite stores or kitchens yet.</strong><p class="muted">Open a Vendor store or Fast Food kitchen and choose “Add to Favorites”.</p></div>{% endfor %}</div>        <!-- 👑 OFFICIAL BUSINESS LOGISTICS PLATFORM FOOTER -->
-        <footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-                   © 2026 BizHub Marketplace · Favorites· A Product Of The TOZOTS Company
-        </footer></main></body></html>
+.nav a{color:#fff;padding:10px 12px;font-weight:700;font-size:13px;flex-shrink:0;border:1px solid transparent;border-radius:8px;transition:all .15s}
+.nav a:hover{border-color:rgba(255,255,255,.3);background:rgba(255,255,255,.08)}
+.nav a.active{background:#fff;color:#0F1111!important;border-radius:10px}
+.wrap{max-width:1180px;margin:22px auto 0;padding:0 14px 30px}
+.fav-hero{position:relative;display:flex;gap:18px;align-items:center;padding:22px;border-radius:28px;background:linear-gradient(145deg,rgba(255,255,255,.74),rgba(255,255,255,.36));border:1px solid var(--stroke);box-shadow:var(--shadow);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);overflow:hidden}
+.fav-hero::after{content:"";position:absolute;width:230px;height:230px;right:-70px;top:-90px;border-radius:50%;background:radial-gradient(circle,rgba(245,158,11,.35),transparent 70%);pointer-events:none}
+.fav-hero-orb{width:78px;height:78px;border-radius:50%;flex:0 0 auto;padding:3px;background:conic-gradient(from 200deg,rgba(124,58,237,.55),rgba(6,182,212,.5),rgba(236,72,153,.5),rgba(245,158,11,.5),rgba(124,58,237,.55));box-shadow:0 12px 30px rgba(76,29,149,.25)}
+.fav-glass-emoji{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:30px;background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.98),rgba(255,255,255,.55) 46%,rgba(255,255,255,.22));box-shadow:inset 0 1px 0 #fff,inset 0 -8px 16px rgba(124,58,237,.14);filter:drop-shadow(0 5px 10px rgba(76,29,149,.28))}
+.fav-hero-copy{min-width:0;position:relative;z-index:1}
+.fav-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:10px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#6D28D9;background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.22);padding:4px 9px;border-radius:999px}
+.fav-hero h1{margin:8px 0 4px;font-size:26px;line-height:1.1;letter-spacing:-.5px;font-weight:900}
+.fav-hero p{margin:0;font-size:13px;line-height:1.5;color:var(--muted);font-weight:600;max-width:52ch}
+.fav-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fav-stat{display:inline-flex;align-items:baseline;gap:5px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.85);box-shadow:0 6px 16px rgba(76,29,149,.08);font-size:11px;font-weight:800;color:var(--muted)}
+.fav-stat b{font-size:14px;color:var(--ink)}
+.fav-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 8px}
+.fav-search{position:relative;flex:1 1 240px;display:flex;align-items:center;gap:8px;padding:0 12px;min-height:48px;border-radius:16px;background:var(--glass);border:1px solid var(--stroke);box-shadow:var(--shadow);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.fav-search input{flex:1;border:0;background:transparent;outline:none;font-size:15px;font-weight:600;color:var(--ink);min-width:0}
+.fav-search input::placeholder{color:#8A97AB;font-weight:500}
+.fav-search button{border:0;background:rgba(15,23,42,.08);color:#475569;width:26px;height:26px;border-radius:50%;cursor:pointer;font-weight:900;line-height:1}
+.fav-chips{display:flex;gap:6px;flex-wrap:wrap}
+.fav-chip{border:1px solid rgba(255,255,255,.85);background:rgba(255,255,255,.55);color:#475569;font-size:11.5px;font-weight:900;padding:9px 13px;border-radius:999px;cursor:pointer;box-shadow:0 6px 16px rgba(76,29,149,.07);transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.fav-chip:hover{transform:translateY(-1px);background:rgba(255,255,255,.8)}
+.fav-chip.is-active{background:linear-gradient(135deg,#7C3AED,#EC4899);color:#fff;border-color:transparent;box-shadow:0 10px 24px rgba(124,58,237,.32)}
+.fav-tools{display:flex;gap:8px;align-items:center;margin-left:auto}
+.fav-sort{min-height:44px;border-radius:14px;border:1px solid var(--stroke);background:rgba(255,255,255,.62);color:var(--ink);font-size:12px;font-weight:800;padding:0 12px;cursor:pointer;box-shadow:0 6px 16px rgba(76,29,149,.07);outline:none}
+.fav-surprise{min-height:44px;border-radius:14px;border:1px solid rgba(245,158,11,.45);background:linear-gradient(135deg,rgba(255,251,235,.95),rgba(254,243,199,.8));color:#92400E;font-size:12px;font-weight:900;padding:0 14px;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,.18);transition:transform .2s ease}
+.fav-surprise:hover{transform:translateY(-1px)}
+.fav-count{font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin:2px 2px 10px}
+.fav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.fav-card{position:relative;display:flex;flex-direction:column;gap:9px;padding:18px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.76),rgba(255,255,255,.36));border:1px solid var(--stroke);box-shadow:var(--shadow);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);overflow:hidden;transition:transform .3s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,opacity .3s ease}
+.fav-card:hover{transform:translateY(-4px);box-shadow:0 26px 60px rgba(76,29,149,.2)}
+.fav-card.is-leaving{opacity:0;transform:scale(.92) translateY(10px)}
+.fav-card-glow{position:absolute;width:170px;height:170px;right:-55px;top:-65px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.28),transparent 70%);pointer-events:none}
+.fav-card[data-role="Fast Food"] .fav-card-glow{background:radial-gradient(circle,rgba(245,158,11,.34),transparent 70%)}
+.fav-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:relative;z-index:1}
+.fav-logo-orb{width:62px;height:62px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,rgba(124,58,237,.5),rgba(6,182,212,.45),rgba(236,72,153,.45),rgba(245,158,11,.45),rgba(124,58,237,.5));box-shadow:0 10px 24px rgba(76,29,149,.2);flex:0 0 auto}
+.fav-logo-orb img,.fav-logo-orb .fav-glass-emoji{width:100%;height:100%;border-radius:50%;object-fit:cover;background:#fff;font-size:26px}
+.fav-kind{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.fav-kind.is-store{background:rgba(6,182,212,.14);border:1px solid rgba(6,182,212,.35);color:#0E7490}
+.fav-kind.is-kitchen{background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.4);color:#92400E}
+.fav-name{margin:2px 0 0;font-size:16px;font-weight:900;line-height:1.2;letter-spacing:-.2px;position:relative;z-index:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fav-loc{margin:0;font-size:11.5px;font-weight:700;color:var(--muted);display:flex;gap:4px;align-items:center;min-width:0}
+.fav-loc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav-tags{display:flex;flex-wrap:wrap;gap:5px;position:relative;z-index:1}
+.fav-tags span{font-size:10px;font-weight:800;color:#475569;background:rgba(255,255,255,.66);border:1px solid rgba(15,23,42,.07);padding:4px 8px;border-radius:999px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fav-actions{display:flex;gap:8px;margin-top:auto;padding-top:6px;position:relative;z-index:1}
+.fav-open{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border-radius:14px;background:linear-gradient(135deg,#0B192C,#1E3A5F);color:#fff;font-size:12px;font-weight:900;border:1px solid rgba(11,25,44,.9);box-shadow:0 10px 22px rgba(11,25,44,.22);transition:transform .2s ease}
+.fav-open:hover{transform:translateY(-1px)}
+.fav-remove{width:42px;min-height:42px;border-radius:14px;border:1px solid rgba(244,63,94,.3);background:rgba(255,241,242,.8);color:#BE123C;font-size:15px;cursor:pointer;display:grid;place-items:center;transition:transform .2s ease,background .2s ease}
+.fav-remove:hover{transform:translateY(-1px);background:#FFE4E6}
+.fav-empty{grid-column:1/-1;text-align:center;padding:34px 20px;border-radius:26px;background:linear-gradient(150deg,rgba(255,255,255,.7),rgba(255,255,255,.34));border:1px dashed rgba(124,58,237,.3);box-shadow:var(--shadow);backdrop-filter:blur(18px)}
+.fav-empty-orb{width:74px;height:74px;margin:0 auto 12px;border-radius:50%;padding:3px;background:conic-gradient(from 200deg,rgba(124,58,237,.5),rgba(6,182,212,.45),rgba(236,72,153,.45),rgba(245,158,11,.45),rgba(124,58,237,.5))}
+.fav-empty h3{margin:0 0 6px;font-size:16px;font-weight:900}
+.fav-empty p{margin:0 auto 14px;max-width:44ch;font-size:12.5px;line-height:1.55;color:var(--muted);font-weight:600}
+.fav-empty a{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 18px;border-radius:999px;background:linear-gradient(135deg,#7C3AED,#EC4899);color:#fff;font-size:12px;font-weight:900;box-shadow:0 12px 26px rgba(124,58,237,.3)}
+.fav-footer{margin-top:34px;padding-top:18px;border-top:1px solid rgba(15,23,42,.08);text-align:center;color:var(--muted);font-size:11.5px;font-weight:700}
+.sheet-backdrop{position:fixed;inset:0;background:rgba(8,13,27,.42);backdrop-filter:blur(6px) saturate(140%);opacity:0;pointer-events:none;transition:opacity .32s ease;z-index:10001}
+.sheet-backdrop.open{opacity:1;pointer-events:auto}
+.half-sheet{position:fixed;left:0;right:0;bottom:0;z-index:10002;background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.78));border:1px solid rgba(255,255,255,.9);border-bottom:0;border-top-left-radius:28px;border-top-right-radius:28px;box-shadow:0 -18px 50px rgba(15,23,42,.24);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);transform:translateY(110%);transition:transform .44s cubic-bezier(.2,.8,.2,1);height:auto;max-height:82vh;display:flex;flex-direction:column;overflow:hidden;will-change:transform}
+.half-sheet.open{transform:translateY(0)}
+.half-sheet.dragging{transition:none}
+@media(min-width:768px){.half-sheet{left:50%;right:auto;width:520px;transform:translateX(-50%) translateY(110%);bottom:16px;border-radius:24px;border:1px solid rgba(255,255,255,.9);max-height:78vh}.half-sheet.open{transform:translateX(-50%) translateY(0)}}
+.sheet-handle-area{padding:14px 16px 12px;display:flex;align-items:center;justify-content:center;position:relative;flex-shrink:0;border-bottom:1px solid rgba(15,23,42,.07);cursor:grab;touch-action:none}
+.sheet-handle{width:40px;height:5px;border-radius:999px;background:rgba(15,23,42,.18);transition:width .2s}
+.half-sheet.dragging .sheet-handle{width:56px}
+.sheet-close{position:absolute;right:14px;top:9px;width:34px;height:34px;border-radius:999px;border:1px solid rgba(15,23,42,.1);background:rgba(255,255,255,.7);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-weight:900}
+.sheet-content{overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 22px;-webkit-overflow-scrolling:touch;flex:1 1 auto;max-height:calc(82vh - 54px);touch-action:pan-y}
+@media(min-width:768px){.sheet-content{max-height:calc(78vh - 54px)}}
+.sheet-card{display:flex;flex-direction:column;gap:12px}
+.sheet-top{display:flex;gap:14px;align-items:flex-start}
+.sheet-meta{flex:1;min-width:0}
+.sheet-meta h2{margin:0 0 3px;font-size:19px;font-weight:900;line-height:1.2}
+.sheet-user{font-size:11.5px;font-weight:800;color:var(--muted)}
+.sheet-loc{margin:8px 0 0;font-size:12px;font-weight:700;color:var(--muted);line-height:1.45}
+.sheet-actions{display:flex;gap:10px;margin-top:6px}
+.sheet-actions .fav-open{min-height:46px}
+.sheet-actions .fav-remove{width:auto;min-height:46px;padding:0 14px;font-size:12px;font-weight:900;gap:6px;display:inline-flex;align-items:center}
+.sheet-hint{margin-top:6px;text-align:center;font-size:10px;font-weight:800;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;opacity:.7}
+.fav-toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);z-index:10050;padding:12px 18px;border-radius:999px;background:rgba(11,25,44,.92);color:#fff;font-size:12px;font-weight:800;box-shadow:0 16px 40px rgba(11,25,44,.35);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;max-width:90vw;text-align:center}
+.fav-toast.show{opacity:1;transform:translate(-50%,0)}
+body.sheet-open{overflow:hidden}
+@media(max-width:560px){
+  .wrap{padding:0 12px 26px}
+  .fav-hero{padding:18px;border-radius:24px;gap:14px}
+  .fav-hero-orb{width:64px;height:64px}
+  .fav-hero h1{font-size:22px}
+  .fav-grid{grid-template-columns:1fr;gap:12px}
+  .fav-tools{width:100%;margin-left:0}
+  .fav-sort,.fav-surprise{flex:1}
+}
+@media(prefers-reduced-motion:reduce){.fav-orb{animation:none}.fav-card,.fav-open,.fav-chip{transition:none}}
+.cart-nav-count{background:#EF4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:10px;line-height:1.5}
+</style>
+{% include "_glass_emoji_assets.html" %}
+</head>
+<body>
+<div class="fav-orb o1" aria-hidden="true"></div><div class="fav-orb o2" aria-hidden="true"></div><div class="fav-orb o3" aria-hidden="true"></div>
+<div class="bh-sticky-wrap">
+  <header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:12px;color:#cbd5e1;font-weight:600">Your Local Market, Unified Online</div></header>
+  <nav class="nav"><a href="{{ url_for('home') }}">☰ Marketplace</a><a href="{{ url_for('all_stores') }}">All Stores</a><a href="{{ url_for('fast_food_stores') }}">Fast Food</a><a href="{{ url_for('cart_page') }}" style="display:inline-flex;align-items:center;gap:6px">🛒 Cart{% if cart_count %}<span class="cart-nav-count">{{ cart_count }}</span>{% endif %}</a><a href="{{ url_for('favorites') if session.get('username') else url_for('login') }}" class="active">Favorites</a><a href="{{ url_for('settings') if session.get('username') else url_for('login') }}">Your Account</a></nav>
+</div>
+<main class="wrap">
+  <section class="fav-hero">
+    <div class="fav-hero-orb" aria-hidden="true"><span class="fav-glass-emoji">⭐</span></div>
+    <div class="fav-hero-copy">
+      <span class="fav-eyebrow">✨ Your saved constellation</span>
+      <h1>Favorites</h1>
+      <p>Every store and kitchen you love, floating in one glass gallery. Tap a card for the full picture.</p>
+      <div class="fav-stats">
+        <span class="fav-stat"><b id="statTotal">{{ vendors|length }}</b> saved</span>
+        <span class="fav-stat"><b id="statStores">{{ vendors|selectattr('role','equalto','Vendor')|list|length }}</b> stores</span>
+        <span class="fav-stat"><b id="statKitchens">{{ vendors|selectattr('role','equalto','Fast Food')|list|length }}</b> kitchens</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="fav-toolbar" aria-label="Filter favorites">
+    <div class="fav-search">
+      <span aria-hidden="true">🔍</span>
+      <input id="favSearch" type="search" placeholder="Search your favorites…" autocomplete="off" aria-label="Search favorites">
+      <button id="favSearchClear" type="button" aria-label="Clear search" hidden>✕</button>
+    </div>
+    <div class="fav-chips" role="group" aria-label="Filter by type">
+      <button type="button" class="fav-chip is-active" data-filter="all">✨ All</button>
+      <button type="button" class="fav-chip" data-filter="Vendor">🏬 Stores</button>
+      <button type="button" class="fav-chip" data-filter="Fast Food">🍔 Kitchens</button>
+    </div>
+    <div class="fav-tools">
+      <select id="favSort" class="fav-sort" aria-label="Sort favorites">
+        <option value="recent">Recently added</option>
+        <option value="az">A → Z</option>
+        <option value="za">Z → A</option>
+      </select>
+      <button id="favSurprise" class="fav-surprise" type="button">🎲 Surprise me</button>
+    </div>
+  </section>
+  <div class="fav-count" id="favCount" aria-live="polite"></div>
+
+  <div class="fav-grid" id="favGrid">
+  {% for vendor in vendors %}
+  <article class="fav-card" data-role="{{ vendor.role }}" data-name="{{ vendor.business_label|lower }}" data-location="{{ (vendor.business_location or '')|lower }}" data-index="{{ loop.index }}" data-username="{{ vendor.username }}">
+    <div class="fav-card-glow" aria-hidden="true"></div>
+    <div class="fav-card-top">
+      <div class="fav-logo-orb">
+        {% if vendor.company_logo %}
+          <img src="{{ vendor.logo_url }}" alt="{{ vendor.business_label }}" loading="lazy" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('beforeend','<span class=&quot;fav-glass-emoji&quot;>{{ '🍔' if vendor.role == 'Fast Food' else '🏬' }}</span>')">
+        {% else %}
+          <span class="fav-glass-emoji">{{ '🍔' if vendor.role == 'Fast Food' else '🏬' }}</span>
+        {% endif %}
+      </div>
+      <span class="fav-kind {{ 'is-kitchen' if vendor.role == 'Fast Food' else 'is-store' }}">{{ 'Kitchen' if vendor.role == 'Fast Food' else 'Store' }}</span>
+    </div>
+    <h2 class="fav-name">{{ vendor.business_label }}</h2>
+    <p class="fav-loc">📍 <span>{{ vendor.business_location or 'Location not provided' }}</span></p>
+    {% if vendor.categories %}
+    <div class="fav-tags">{% for cat in vendor.categories[:3] %}<span>{{ cat }}</span>{% endfor %}</div>
+    {% endif %}
+    <div class="fav-actions">
+      <a class="fav-open" href="{{ url_for('vendor_profile', username=vendor.username) }}">Open {{ 'kitchen' if vendor.role == 'Fast Food' else 'store' }} <span aria-hidden="true">→</span></a>
+      <button class="fav-remove" type="button" data-username="{{ vendor.username }}" data-label="{{ vendor.business_label }}" aria-label="Remove {{ vendor.business_label }} from favorites">💔</button>
+    </div>
+    <div class="vendor-payload" hidden>
+      <div class="sheet-card">
+        <div class="sheet-top">
+          <div class="fav-logo-orb">
+            {% if vendor.company_logo %}
+              <img src="{{ vendor.logo_url }}" alt="{{ vendor.business_label }}" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('beforeend','<span class=&quot;fav-glass-emoji&quot;>{{ '🍔' if vendor.role == 'Fast Food' else '🏬' }}</span>')">
+            {% else %}
+              <span class="fav-glass-emoji">{{ '🍔' if vendor.role == 'Fast Food' else '🏬' }}</span>
+            {% endif %}
+          </div>
+          <div class="sheet-meta">
+            <h2>{{ vendor.business_label }}</h2>
+            <div class="sheet-user">@{{ vendor.username }}</div>
+            <div style="margin-top:8px"><span class="fav-kind {{ 'is-kitchen' if vendor.role == 'Fast Food' else 'is-store' }}">{{ 'Fast Food Kitchen' if vendor.role == 'Fast Food' else 'General Vendor Store' }}</span></div>
+            <p class="sheet-loc">📍 {{ vendor.business_location or 'Location not provided' }}</p>
+          </div>
+        </div>
+        {% if vendor.categories %}
+        <div class="fav-tags">{% for cat in vendor.categories[:6] %}<span>{{ cat }}</span>{% endfor %}</div>
+        {% endif %}
+        <div class="sheet-actions">
+          <a class="fav-open" href="{{ url_for('vendor_profile', username=vendor.username) }}">Open {{ 'kitchen' if vendor.role == 'Fast Food' else 'store' }} <span aria-hidden="true">→</span></a>
+          <button class="fav-remove" type="button" data-username="{{ vendor.username }}" data-label="{{ vendor.business_label }}">💔 Remove</button>
+        </div>
+        <div class="sheet-hint">Swipe down or tap outside to close</div>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+  </div>
+
+  <div class="fav-empty" id="favEmptyState" {% if vendors %}hidden{% endif %}>
+    <div class="fav-empty-orb" aria-hidden="true"><span class="fav-glass-emoji">⭐</span></div>
+    <h3>Your constellation is empty</h3>
+    <p>Open any store or kitchen and tap “Add to Favorites”. They will float here, ready whenever you are.</p>
+    <a href="{{ url_for('all_stores') }}">🏬 Explore stores</a>
+  </div>
+  <div class="fav-empty" id="favNoMatch" hidden>
+    <div class="fav-empty-orb" aria-hidden="true"><span class="fav-glass-emoji">🔍</span></div>
+    <h3>No favorites match</h3>
+    <p>Try a different name, location or filter.</p>
+  </div>
+
+  <footer class="fav-footer">© 2026 BizHub Market · Favorites · Tozots Enterprise</footer>
+</main>
+
+<div id="sheetBackdrop" class="sheet-backdrop"></div>
+<div id="halfSheet" class="half-sheet" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="sheet-handle-area" id="sheetHandleArea"><div class="sheet-handle"></div><button class="sheet-close" id="sheetClose" aria-label="Close">✕</button></div>
+  <div class="sheet-content" id="sheetContent"></div>
+</div>
+<div class="fav-toast" id="favToast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const CSRF = {{ csrf_token|tojson }};
+  const grid = document.getElementById('favGrid');
+  const backdrop = document.getElementById('sheetBackdrop');
+  const sheet = document.getElementById('halfSheet');
+  const sheetContent = document.getElementById('sheetContent');
+  const closeBtn = document.getElementById('sheetClose');
+  const handleArea = document.getElementById('sheetHandleArea');
+  const searchInput = document.getElementById('favSearch');
+  const searchClear = document.getElementById('favSearchClear');
+  const sortSelect = document.getElementById('favSort');
+  const countEl = document.getElementById('favCount');
+  const emptyState = document.getElementById('favEmptyState');
+  const noMatch = document.getElementById('favNoMatch');
+  const toastEl = document.getElementById('favToast');
+  if(!grid) return;
+
+  let activeFilter = 'all';
+  let query = '';
+  let toastTimer = null;
+
+  function cards(){ return Array.prototype.slice.call(grid.querySelectorAll('.fav-card')); }
+
+  function toast(message){
+    if(!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  function updateStats(){
+    const list = cards();
+    const total = document.getElementById('statTotal');
+    const stores = document.getElementById('statStores');
+    const kitchens = document.getElementById('statKitchens');
+    if(total) total.textContent = list.length;
+    if(stores) stores.textContent = list.filter(function(c){ return c.dataset.role === 'Vendor'; }).length;
+    if(kitchens) kitchens.textContent = list.filter(function(c){ return c.dataset.role === 'Fast Food'; }).length;
+  }
+
+  function apply(){
+    const q = query.trim().toLowerCase();
+    let shown = 0;
+    cards().forEach(function(card){
+      const roleOk = activeFilter === 'all' || card.dataset.role === activeFilter;
+      const hay = (card.dataset.name + ' ' + card.dataset.location + ' ' + card.textContent).toLowerCase();
+      const ok = roleOk && (!q || hay.indexOf(q) > -1);
+      card.hidden = !ok;
+      if(ok) shown++;
+    });
+    const total = cards().length;
+    if(countEl) countEl.textContent = total ? (shown + ' of ' + total + ' favorites') : 'No favorites yet';
+    if(noMatch) noMatch.hidden = !(total > 0 && shown === 0);
+    if(emptyState) emptyState.hidden = total !== 0;
+  }
+
+  function sortCards(mode){
+    const list = cards();
+    list.sort(function(a, b){
+      if(mode === 'az') return a.dataset.name.localeCompare(b.dataset.name);
+      if(mode === 'za') return b.dataset.name.localeCompare(a.dataset.name);
+      return Number(a.dataset.index) - Number(b.dataset.index);
+    });
+    list.forEach(function(card){ grid.appendChild(card); });
+  }
+
+  // ---- half sheet ----
+  let startY = 0, currentY = 0, isDragging = false, startTime = 0, isAtTop = true;
+
+  function openSheet(html){
+    sheetContent.innerHTML = html;
+    sheetContent.scrollTop = 0;
+    requestAnimationFrame(function(){
+      backdrop.classList.add('open');
+      sheet.classList.add('open');
+      sheet.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('sheet-open');
+    });
+  }
+  function closeSheet(){
+    sheet.classList.remove('open', 'dragging');
+    sheet.style.transform = '';
+    backdrop.classList.remove('open');
+    backdrop.style.opacity = '';
+    sheet.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('sheet-open');
+    setTimeout(function(){ sheetContent.innerHTML = ''; }, 320);
+  }
+
+  grid.addEventListener('click', function(e){
+    if(e.target.closest('.fav-remove') || e.target.closest('.fav-open')) return;
+    const card = e.target.closest('.fav-card');
+    if(!card) return;
+    const payload = card.querySelector('.vendor-payload');
+    if(payload) openSheet(payload.innerHTML);
+  });
+  grid.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest('.fav-card');
+    if(!card) return;
+    e.preventDefault();
+    const payload = card.querySelector('.vendor-payload');
+    if(payload) openSheet(payload.innerHTML);
+  });
+
+  closeBtn.addEventListener('click', closeSheet);
+  backdrop.addEventListener('click', closeSheet);
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && sheet.classList.contains('open')) closeSheet(); });
+
+  function getY(e){ return e.touches ? e.touches[0].clientY : e.clientY; }
+  function onStart(e){
+    if(!sheet.classList.contains('open')) return;
+    const isHandle = e.target.closest('#sheetHandleArea');
+    isAtTop = sheetContent.scrollTop <= 2;
+    if(!isHandle && !isAtTop) return;
+    startY = getY(e); currentY = 0; startTime = Date.now(); isDragging = true;
+    sheet.classList.add('dragging');
+  }
+  function onMove(e){
+    if(!isDragging) return;
+    currentY = getY(e) - startY;
+    if(currentY < 0) currentY = currentY * 0.15;
+    if(currentY > 0){
+      if(e.cancelable) e.preventDefault();
+      sheet.style.transform = window.innerWidth >= 768 ? 'translateX(-50%) translateY(' + currentY + 'px)' : 'translateY(' + currentY + 'px)';
+      backdrop.style.opacity = String(1 - Math.min(currentY / 300, 1) * 0.7);
+    }
+  }
+  function onEnd(){
+    if(!isDragging) return;
+    isDragging = false;
+    sheet.classList.remove('dragging');
+    const velocity = currentY / (Date.now() - startTime + 1);
+    const shouldClose = currentY > 110 || (currentY > 50 && velocity > 0.35);
+    sheet.style.transform = '';
+    backdrop.style.opacity = '';
+    if(shouldClose) closeSheet();
+    currentY = 0;
+  }
+  sheet.addEventListener('touchstart', onStart, {passive:true});
+  handleArea.addEventListener('touchstart', onStart, {passive:true});
+  sheet.addEventListener('touchmove', onMove, {passive:false});
+  handleArea.addEventListener('touchmove', onMove, {passive:false});
+  sheet.addEventListener('touchend', onEnd, {passive:true});
+  handleArea.addEventListener('touchend', onEnd, {passive:true});
+  sheet.addEventListener('touchcancel', onEnd, {passive:true});
+  let mouseDown = false;
+  handleArea.addEventListener('mousedown', function(e){ mouseDown = true; onStart(e); });
+  window.addEventListener('mousemove', function(e){ if(mouseDown) onMove(e); });
+  window.addEventListener('mouseup', function(){ if(mouseDown){ mouseDown = false; onEnd(); } });
+
+  // ---- remove favorite ----
+  // A CSS attribute selector built from a username throws in Safari when the
+  // name contains a quote or bracket ("The string did not match the expected
+  // pattern"), so match on the dataset value instead.
+  function findCardByUsername(username){
+    const list = grid.querySelectorAll('.fav-card');
+    for(let i = 0; i < list.length; i++){
+      if(list[i].getAttribute('data-username') === username) return list[i];
+    }
+    return null;
+  }
+  function removeFavorite(username, label, card){
+    if(!username) return;
+    const body = new URLSearchParams();
+    body.append('csrf_token', CSRF);
+    fetch('/toggle-favorite/' + encodeURIComponent(username), {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json'},
+      body: body
+    }).then(function(r){
+      return r.json().then(function(d){ return {ok: r.ok, data: d}; });
+    }).then(function(res){
+      if(!res.ok || !res.data || !res.data.success) throw new Error((res.data && res.data.error) || 'Could not remove favorite.');
+      if(sheet.classList.contains('open')) closeSheet();
+      if(card){
+        card.classList.add('is-leaving');
+        setTimeout(function(){ card.remove(); updateStats(); apply(); }, 320);
+      }
+      toast(res.data.message || ('Removed ' + (label || 'favorite') + ' from favorites'));
+    }).catch(function(err){
+      toast(err.message || 'Could not remove favorite.');
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    const btn = e.target.closest('.fav-remove');
+    if(!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const username = btn.dataset.username;
+    const card = btn.closest('.fav-card') || findCardByUsername(username);
+    removeFavorite(username, btn.dataset.label || '', card);
+  });
+
+  // ---- search / filter / sort ----
+  if(searchInput){
+    searchInput.addEventListener('input', function(){
+      query = searchInput.value || '';
+      if(searchClear) searchClear.hidden = !query;
+      apply();
+    });
+  }
+  if(searchClear){
+    searchClear.addEventListener('click', function(){
+      searchInput.value = ''; query = ''; searchClear.hidden = true; apply(); searchInput.focus();
+    });
+  }
+  document.querySelectorAll('.fav-chip').forEach(function(chip){
+    chip.addEventListener('click', function(){
+      document.querySelectorAll('.fav-chip').forEach(function(c){ c.classList.remove('is-active'); });
+      chip.classList.add('is-active');
+      activeFilter = chip.dataset.filter || 'all';
+      apply();
+    });
+  });
+  if(sortSelect){
+    sortSelect.addEventListener('change', function(){ sortCards(sortSelect.value); apply(); });
+  }
+  const surprise = document.getElementById('favSurprise');
+  if(surprise){
+    surprise.addEventListener('click', function(){
+      const visible = cards().filter(function(c){ return !c.hidden; });
+      if(!visible.length){ toast('Add a favorite first ✨'); return; }
+      const pick = visible[Math.floor(Math.random() * visible.length)];
+      const payload = pick.querySelector('.vendor-payload');
+      if(payload) openSheet(payload.innerHTML);
+    });
+  }
+
+  updateStats();
+  apply();
+})();
+</script>
+</body></html>

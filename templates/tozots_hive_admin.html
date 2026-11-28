@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>BizHub Market - TOZOTS HIVE |Ghana Marketplace</title>
+
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html{overflow-x:hidden}
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#0B192C;color:#fff;padding:10px;padding-bottom:100px;overflow-x:hidden;width:100%;max-width:100vw}
+.header{background:linear-gradient(135deg,#131921 0%,#1a2332 100%);padding:12px 14px;border-radius:14px;border:2px solid #febd69;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:0;z-index:1000;backdrop-filter:blur(12px);width:100%}
+.header b{font-size:13px;line-height:1.4}
+.header-actions{display:flex;flex-wrap:wrap;gap:8px}
+.header-actions a{padding:8px 12px;border-radius:20px;text-decoration:none;font-size:11px;font-weight:800;white-space:nowrap}
+.card{background:#fff;color:#111;border-radius:16px;padding:14px;margin:12px 0;border:2px solid #FECACA;box-shadow:0 4px 12px rgba(0,0,0,0.1);width:100%;max-width:100%;overflow:hidden}
+.card h3{font-size:14px;margin-bottom:8px;line-height:1.3}
+.card p{font-size:11px;line-height:1.5;color:#666}
+.badge{padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900;display:inline-block;white-space:nowrap}
+.badge-danger{background:#FEE2E2;color:#991B1B}.badge-success{background:#ECFDF5;color:#065F46}.badge-warning{background:#FEF3C7;color:#92400E}.badge-gold{background:#FFD814;color:#000}
+.table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid #EAEDED;margin-top:10px}
+table{width:100%;min-width:520px;border-collapse:collapse;font-size:11px}
+th{background:#FFF5F5;padding:10px 8px;text-align:left;border-bottom:2px solid #FECACA;font-size:9px;text-transform:uppercase;color:#991B1B;white-space:nowrap;position:sticky;top:0}
+td{padding:10px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top;word-break:break-word}
+.btn{padding:8px 12px;border:none;border-radius:20px;font-weight:900;font-size:10px;cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:4px;transition:transform 0.1s}
+.btn:active{transform:scale(0.96)}
+.btn-gold{background:#FFD814;color:#000;border:1.5px solid #FFD814}.btn-black{background:#000;color:#fff}.btn-red{background:#EF4444;color:#fff}.btn-green{background:#10B981;color:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:900px){ .grid{grid-template-columns:1fr} }
+@media(max-width:600px){
+  body{padding:8px}
+  .header{padding:10px 12px;border-radius:12px}
+  .header b{font-size:12px}
+  .card{padding:12px;margin:10px 0;border-radius:14px}
+  table{font-size:11px;min-width:600px}
+  th{padding:8px 6px;font-size:8px}
+  td{padding:8px 6px}
+  .btn{padding:7px 10px;font-size:9px}
+}
+@media(max-width:480px){
+  .table-wrap table{border:0;min-width:100%}
+  .table-wrap thead{display:none}
+  .table-wrap tr{display:block;background:#fff;border:1px solid #EAEDED;border-radius:12px;margin-bottom:10px;padding:8px;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+  .table-wrap td{display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border:none;border-bottom:1px solid #F9FAFB;font-size:11px}
+  .table-wrap td:last-child{border:none;flex-direction:column;align-items:stretch;gap:6px}
+  .table-wrap td::before{content:attr(data-label);font-weight:800;font-size:9px;text-transform:uppercase;color:#991B1B;margin-right:8px;flex-shrink:0}
+  .table-wrap td.no-label::before{display:none}
+}
+.action-row{display:flex;flex-wrap:wrap;gap:6px}
+.stat-bar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.stat{flex:1;min-width:110px;background:linear-gradient(135deg,#FFD814 0%,#FFA500 100%);color:#000;border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-size:16px}.stat small{font-size:9px;font-weight:800;text-transform:uppercase}
+.income-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+.income-card{border-radius:14px;padding:14px;border:1.5px solid #E8EAED;background:#fff}
+.income-card.vendor{border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%)}
+.income-card.driver{border-color:#000;background:linear-gradient(135deg,#F3F4F6 0%,#fff 100%)}
+.income-card.delivery{border-color:#10B981;background:linear-gradient(135deg,#ECFDF5 0%,#fff 100%)}
+.income-card.fee{border-color:#EF4444;background:linear-gradient(135deg,#FEF2F2 0%,#fff 100%)}
+.income-card.total{border-color:#FFD814;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:#fff}
+.income-card .label{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:0.5px;opacity:0.7}
+.income-card .amount{font-size:18px;font-weight:900;margin:6px 0}
+.income-card.total .amount{color:#FFD814}
+.form-control{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid #000;font-size:12px;margin:6px 0}
+
+/* SWIPEABLE ENHANCEMENTS */
+.swipe-container{position:relative;overflow:hidden}
+.swipe-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:8px;scroll-behavior:smooth}
+.swipe-track::-webkit-scrollbar{display:none}
+.swipe-track .income-card{scroll-snap-align:start;min-width:280px;flex:0 0 280px}
+@media(max-width:480px){
+  .swipe-track .income-card{min-width:85vw;flex:0 0 85vw}
+}
+.swipe-indicator{display:flex;justify-content:center;gap:6px;margin:8px 0}
+.swipe-dot{width:8px;height:8px;border-radius:50%;background:#E5E7EB;transition:all 0.3s;cursor:pointer}
+.swipe-dot.active{background:#FFD814;transform:scale(1.3)}
+.swipe-hint{font-size:9px;color:#9CA3AF;text-align:center;margin:4px 0;display:flex;align-items:center;justify-content:center;gap:4px;animation:swipePulse 2s infinite}
+@keyframes swipePulse{0%,100%{opacity:0.6}50%{opacity:1}}
+.swipeable-tabs{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:8px 0}
+.swipeable-tabs::-webkit-scrollbar{display:none}
+.swipeable-tabs .tab-chip{scroll-snap-align:start;white-space:nowrap;flex-shrink:0;padding:8px 14px;border-radius:20px;background:#fff;border:1.5px solid #E8EAED;font-size:11px;font-weight:800;cursor:pointer;transition:all 0.2s}
+.swipeable-tabs .tab-chip.active{background:#000;color:#FFD814;border-color:#000}
+.swipeable-section{overflow-x:auto;scroll-snap-type:x mandatory}
+
+</style>
+</head>
+<body>
+{% if hive_owner_unset %}
+<div class="card" style="border:2px solid #EF4444">
+  <h3 style="color:#991B1B">🐝 Admin Hive owner is not configured</h3>
+  <p>Set <code>TOZOTS_ADMIN_USERNAME</code> in your <code>.env</code> to the username that should own the platform Hive, then restart the app.</p>
+</div>
+{% elif hive_owner_missing %}
+<div class="card" style="border:2px solid #EF4444">
+  <h3 style="color:#991B1B">🐝 Admin Hive owner not found</h3>
+  <p><code>TOZOTS_ADMIN_USERNAME</code> is set to <b>{{ hive_owner_username }}</b>, but no user with that username exists in the marketplace users table. Create the account once below — it is safe to run more than once.</p>
+  <form method="POST" action="{{ url_for('admin_hive_bootstrap_owner') }}" style="margin-top:10px">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit" class="btn btn-green">Create {{ hive_owner_username }} and open the Admin Hive</button>
+  </form>
+</div>
+{% elif hive_owner_status == 'created' %}
+<div class="card" style="border:2px solid #10B981">
+  <h3 style="color:#065F46">✅ Admin Hive owner created</h3>
+  <p><b>{{ hive_owner_username }}</b> now exists in the users table and owns the Admin Hive. Restart the app so the startup bootstrap can finish.</p>
+</div>
+{% elif hive_owner_status == 'exists' %}
+<div class="card" style="border:2px solid #10B981">
+  <h3 style="color:#065F46">✅ Admin Hive owner already exists</h3>
+  <p><b>{{ hive_owner_username }}</b> was already present — nothing was duplicated.</p>
+</div>
+{% endif %}
+
+<div class="header">
+  <div><b style="color:#febd69">🐝 TOZOTS Hive Admin</b><br><span style="font-size:10px;color:#9CA3AF">Income Breakdown • Transfer to MoMo/Bank • Phone Responsive</span></div>
+  <div class="header-actions">
+    <a href="/admin" style="background:#222;color:#fff;border:1px solid #333">← Dashboard</a>
+    <a href="/admin/hive" style="background:#FFD814;color:#000">🐝 Admin Hive</a>
+    <a href="/admin/hive/recovery" style="background:#10B981;color:#fff">🔄 Recovery panel</a>
+    <a href="/admin/hive/payments" style="background:#3B82F6;color:#fff">💳 Payments (JSON)</a>
+  </div>
+</div>
+
+<div class="card" style="border:2px solid #3B82F6">
+  <h3 style="color:#1D4ED8">Paystack Hive payment status</h3>
+  <p>Only Paystack-verified successful transactions are posted to Hive balances. Pending and failed checkouts are not income.</p>
+  <div id="paystackPaymentStatus" style="font-size:11px;margin-top:8px;color:#555">Open the authenticated payment status endpoint to review recent references and statuses.</div>
+</div>
+
+<!-- 💰 INCOME BREAKDOWN SEPARATED -->
+<div class="card" style="border:3px solid #FFD814">
+  <h3 style="color:#000">💰 Admin income ledger — verified payments and Hive fees</h3>
+  <p>Paystack-confirmed subscription payments and Hive fee entries are recorded here. Pending checkout and payout statuses are not reported as completed payments.</p>
+  
+  <div class="swipe-hint">👉 Swipe left/right to see all income sources — Vendors / Drivers / Delivery / 1% / Total</div>
+<div class="swipe-container">
+<div class="swipe-track income-grid" id="incomeSwipeTrack">
+    <div class="income-card vendor">
+      <div class="label">🏪 Vendors — GH₵30 / 30 days</div>
+      <div class="amount">GH₵ {{ "%.2f"|format(breakdown.vendors if breakdown else 0) }}</div>
+      <div style="font-size:10px;color:#92400E">2 months FREE trial, then GH₵30. Premium Store badge, upload 21 categories, top 20 brands ranking.</div>
+      <div style="margin-top:6px"><span class="badge badge-gold">{{ breakdown.vendor_count if breakdown and breakdown.vendor_count is defined else 'Active subs' }}</span></div>
+    </div>
+    <div class="income-card driver">
+      <div class="label">🏍️ Drivers — Moto GH₵30 / Trike GH₵20 / Taxi GH₵50</div>
+      <div class="amount">GH₵ {{ "%.2f"|format(breakdown.drivers if breakdown else 0) }}</div>
+      <div style="font-size:10px;color:#666">2 months FREE, plate AUTO-{id}, region-based rides (Oda, Koforidua, Asamankese, etc). Moto 30, Trike 20, Taxi 50.</div>
+    </div>
+    <div class="income-card delivery">
+      <div class="label">📦 Delivery Services — GH₵20 / 30 days</div>
+      <div class="amount">GH₵ {{ "%.2f"|format(breakdown.delivery if breakdown else 0) }}</div>
+      <div style="font-size:10px;color:#065F46">3 months FREE, availability toggle, WhatsApp contact, rating system. Vendors find by location.</div>
+    </div>
+    <div class="income-card fee">
+      <div class="label">💸 1% Daily Fees — Cheat-proof at dawn 00:05</div>
+      <div class="amount">GH₵ {{ "%.2f"|format(breakdown.one_percent if breakdown else 0) }}</div>
+      <div style="font-size:10px;color:#991B1B">Collected at early dawn from total deposited previous day. Admin does NOT pay on own Hive. Today: GH₵ {{ "%.2f"|format(breakdown.today_one_percent if breakdown and breakdown.today_one_percent is defined else 0) }}</div>
+    </div>
+    <div class="income-card total">
+      <div class="label" style="color:#FFD814">💰 TOTAL INCOME — All Areas + Balance</div>
+      <div class="amount">GH₵ {{ "%.2f"|format(breakdown.total if breakdown else 0) }}</div>
+      <div style="font-size:10px;color:#9CA3AF">Sum: Vendors GH₵{{ "%.2f"|format(breakdown.vendors if breakdown else 0) }} + Drivers GH₵{{ "%.2f"|format(breakdown.drivers if breakdown else 0) }} + Delivery GH₵{{ "%.2f"|format(breakdown.delivery if breakdown else 0) }} + 1% GH₵{{ "%.2f"|format(breakdown.one_percent if breakdown else 0) }} = TOTAL</div>
+      <div style="margin-top:8px;background:rgba(255,216,20,0.1);padding:8px;border-radius:8px;border:1px solid rgba(255,216,20,0.2)">
+        <div style="font-size:10px;color:#FFD814">Current Admin Hive Balance (100% spendable):</div>
+        <div style="font-size:20px;font-weight:900;color:#FFD814">GH₵ {{ "%.2f"|format(breakdown.balance if breakdown else 0) }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="swipe-indicator" id="incomeSwipeDots"></div>
+
+  <div style="margin-top:12px;padding:10px;background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;font-size:10px;color:#92400E;line-height:1.6">
+    <b>How income works:</b><br>
+    • Vendor subscription → Paystack checkout → credited to admin Hive after server verification<br>
+    • Driver subscription → Paystack checkout → credited to admin Hive after server verification<br>
+    • Delivery subscription → Paystack checkout → credited to admin Hive after server verification<br>
+    • User deposits GH₵50 + GH₵1000 = total GH₵1050 tracked in <code>tozots_hive_daily_totals</code> → at 00:05 dawn, 1% = GH₵10.50 deducted from user Hive → added to admin Hive (cheat-proof, not first-transaction-only)<br>
+    • Total = sum of all above — you see breakdown here + total
+  </div>
+</div>
+
+<!-- 💸 TRANSFER TO MOMO / BANK - SWIPEABLE -->
+<div class="card" style="border:2px solid #10B981">
+  <h3 style="color:#065F46">💸 Transfer Admin Income to MoMo or Bank — Swipeable — 100% Spendable</h3>
+  <p>Admin Hive 100% spendable — no 50% lock. Swipe left/right to see MoMo / Bank / Visa / SWIFT — same as users but 100% amount.</p>
+  
+  <div class="swipe-hint">👉 Swipe left/right — MoMo / Bank / Visa / Mastercard / SWIFT</div>
+  <div class="swipe-container">
+  <div class="swipe-track" id="transferSwipeTrack" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px">
+    <div style="background:#ECFDF5;border:1.5px solid #6EE7B7;border-radius:14px;padding:14px;min-width:280px;flex:0 0 280px;scroll-snap-align:start">
+      <b style="font-size:12px;color:#065F46">📱 Transfer to MoMo</b>
+      <form method="POST" action="/admin/hive/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input name="amount" type="number" step="0.01" placeholder="Amount GH₵ e.g. 500" class="form-control" required>
+        <input name="destination" type="text" placeholder="MoMo 0551291358 MTN/Voda" class="form-control" required>
+        <input type="hidden" name="method" value="momo">
+        <button type="submit" class="btn btn-green" style="width:100%;justify-content:center;margin-top:8px">📱 Send to MoMo</button>
+      </form>
+      <div style="font-size:9px;color:#065F46;margin-top:6px">MTN/Vodafone/AirtelTigo — 100% spendable</div>
+    </div>
+    <div style="background:#F3F4F6;border:1.5px solid #000;border-radius:14px;padding:14px;min-width:280px;flex:0 0 280px;scroll-snap-align:start">
+      <b style="font-size:12px">🏦 Transfer to Bank</b>
+      <form method="POST" action="/admin/hive/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input name="amount" type="number" step="0.01" placeholder="Amount GH₵ e.g. 1000" class="form-control" required>
+        <input name="destination" type="text" placeholder="Bank: GCB 1234567890" class="form-control" required>
+        <select name="method" class="form-control"><option value="bank">Bank Transfer (Paystack)</option></select>
+        <select name="bank_code" id="adminPaystackBankCode" class="form-control" required><option value="">Loading Paystack banks…</option></select>
+        <button type="submit" class="btn btn-black" style="width:100%;justify-content:center;margin-top:8px">🏦 Send to Bank</button>
+      </form>
+      <div style="font-size:9px;color:#666;margin-top:6px">GCB/Ecobank/Fidelity — Balance GH₵{{ "%.2f"|format(breakdown.balance if breakdown else 0) }}</div>
+    </div>
+    <div style="background:#FFF7ED;border:1.5px solid #FDBA74;border-radius:14px;padding:14px;min-width:280px;flex:0 0 280px;scroll-snap-align:start">
+      <b style="font-size:12px;color:#9A3412">💳 Card payouts</b>
+      <p style="margin-top:8px">Card payouts are not enabled for this Paystack integration. Use a supported MoMo or bank payout instead.</p>
+    </div>
+    <div style="background:#EFF6FF;border:1.5px solid #60A5FA;border-radius:14px;padding:14px;min-width:280px;flex:0 0 280px;scroll-snap-align:start">
+      <b style="font-size:12px;color:#1E40AF">🌍 International payouts</b>
+      <p style="margin-top:8px">SWIFT payouts are not enabled for this Paystack integration. Use a supported Ghana payout method.</p>
+    </div>
+  </div>
+  </div>
+  <div class="swipe-indicator" id="transferSwipeDots"></div>
+
+  <div style="margin-top:12px;padding:10px;background:#000;color:#fff;border-radius:10px;font-size:10px;line-height:1.6">
+    <b style="color:#FFD814">How users transfer (same swipeable UI):</b> In tozots_hive.html → Transfer → swipe MoMo / Bank / Visa / SWIFT → amount + destination + 12-digit PIN + Face blink + OTP → GH₵ sent. Admin shortcut here has no PIN/face (admin session verified).
+  </div>
+</div>
+
+
+<!-- 🔗 USER PAYMENT LINK + QR -->
+<div class="card" style="border:2px solid #000">
+  <h3>🔗 Do Users Have Generated Link + Printable QR Like Admin? — YES</h3>
+  <p>Yes — every user (Vendor, Rider, Driver, Delivery) has same payment link + QR as admin, auto-generated on Hive creation.</p>
+  
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px">
+    <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:12px;padding:12px">
+      <b style="font-size:12px">🔗 User Payment Link — Generated Automatically</b>
+      <div style="font-size:10px;line-height:1.7;margin-top:8px">
+        • Each user gets <code style="background:#000;color:#FFD814;padding:2px 6px;border-radius:4px">/tozots/hive/pay/{username}</code> + <code style="background:#000;color:#FFD814;padding:2px 6px;border-radius:4px">/tozots/hive/pay/{link_code}</code><br>
+        • Example: <code>https://yourdomain.com/tozots/hive/pay/mme_cyfa</code><br>
+        • Share as account details: When customers ask for MoMo/bank, user sends this link — customer clicks → MoMo/Card/Bank Wallet → pays directly to user's Hive safe (not admin)<br>
+        • Pre-filled amount: Link can have <code>?amount=100&reason=Shoes</code> → amount auto-filled, customer just confirms<br>
+        • Tracked: <code>payment_link.total_transactions</code> + <code>total_received</code> shown in Hive
+      </div>
+    </div>
+    <div style="background:#F3F4F6;border:1px solid #000;border-radius:12px;padding:12px">
+      <b style="font-size:12px">📱 Printable QR Code — Same as Admin</b>
+      <div style="font-size:10px;line-height:1.7;margin-top:8px">
+        • In tozots_hive.html → Payment Link card → QR box → <code>img src=/tozots/hive/qr/{link_code}</code><br>
+        • User can: Download QR (⬇️ Download QR button) → print on paper/shop banner → customers scan with phone camera → directly pay to Hive safe<br>
+        • Share QR (📤 Share QR button) → WhatsApp, etc<br>
+        • Toggle QR (🔄 Toggle between username link and code link)<br>
+        • Pre-filled amount QR: Enter Amount + Reason → ⚡ Generate QR with Amount → QR encodes amount + reason → customer scans → GH₵100 pre-filled → just confirm pay<br>
+        • Works like MoMo QR but to personal electronic safe — worldwide any bank via Visa/Mastercard/SWIFT + MoMo
+      </div>
+    </div>
+  </div>
+
+  <div style="margin-top:12px;padding:10px;background:#000;color:#fff;border-radius:10px;font-size:10px;line-height:1.6">
+    <b style="color:#FFD814">Location in tozots_hive.html (same file for admin + users):</b><br>
+    • Line ~109-134: <code>payment-link-card</code> → share_link_username + share_link_code + Copy buttons<br>
+    • QR box: <code>qrImg src=/tozots/hive/qr/{{ payment_link.link_code }}</code> + Download/Share/Toggle buttons<br>
+    • Pre-filled: <code>qrAmount + qrReason inputs + Generate QR with Amount</code> → encodes <code>/pay/username?amount=100&reason=Shoes</code><br>
+    • Yes — users have same generated link + printable QR as admin — admin's link is just for admin Hive (receives subs + 1% fees), user's link receives their own customer payments
+  </div>
+</div>
+
+<div class="stat-bar">
+  <div class="stat"><b>{{ all_hives|length if all_hives else 0 }}</b><small>Total Hives</small></div>
+  <div class="stat" style="background:linear-gradient(135deg,#FEE2E2 0%,#FECACA 100%)"><b>{{ locked_hives|length if locked_hives else 0 }}</b><small>Locked</small></div>
+  <div class="stat" style="background:linear-gradient(135deg,#ECFDF5 0%,#6EE7B7 100%)"><b>{{ fraud_alerts|length if fraud_alerts else 0 }}</b><small>Fraud</small></div>
+  <div class="stat" style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:#FFD814"><b>GH₵{{ "%.0f"|format(breakdown.total if breakdown else 0) }}</b><small>Total Income</small></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h3 style="color:#991B1B">🔒 Locked Hives — Forgot PIN / Lost Phone</h3>
+    <p>Verify via WhatsApp 0551291358 + last txns, then unlock</p>
+    <div class="swipe-hint">👉 Swipe table left/right on phone</div><div class="table-wrap swipeable-section">
+      <table>
+        <thead><tr><th>User</th><th>Balance</th><th>Locked Since</th><th>Recovery?</th><th>Action</th></tr></thead>
+        <tbody>
+        {% for h in locked_hives or [] %}
+        <tr>
+          <td data-label="User"><b>{{ h.username }}</b><br><small style="color:#666">{{ h.email or 'no email' }}</small></td>
+          <td data-label="Balance">GH₵ {{ "%.2f"|format(h.balance or 0) }}</td>
+          <td data-label="Locked Since"><small>{{ h.updated_at[:16] if h.updated_at else '—' }}</small></td>
+          <td data-label="Recovery?">{% if h.has_recovery is defined %}<span class="badge {{ 'badge-success' if h.has_recovery else 'badge-danger' }}">{{ 'Yes' if h.has_recovery else 'No' }}</span>{% else %}—{% endif %}</td>
+          <td data-label="Action" class="no-label">
+            <form method="POST" action="/admin/hive/unlock"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="hive_id" value="{{ h.id }}"><input type="hidden" name="reason" value="Verified via WhatsApp 0551291358 - smooth recovery"><button class="btn btn-gold">🔓 Unlock Smooth</button></form>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#888;padding:20px">No locked hives ✅</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 style="color:#991B1B">🚨 Fraud Alerts</h3>
+    <div class="swipe-hint">👉 Swipe table left/right on phone</div><div class="table-wrap swipeable-section">
+      <table>
+        <thead><tr><th>IP</th><th>Type</th><th>Hive</th><th>Details</th><th>Time</th></tr></thead>
+        <tbody>
+        {% for f in fraud_alerts or [] %}
+        <tr>
+          <td data-label="IP"><b>{{ f.ip_address }}</b></td>
+          <td data-label="Type"><span class="badge badge-danger">{{ f.alert_type }}</span></td>
+          <td data-label="Hive">{{ f.hive_id }}/{{ f.user_id }}</td>
+          <td data-label="Details"><small>{{ (f.details or '')[:70] }}</small></td>
+          <td data-label="Time"><small>{{ f.created_at[:16] if f.created_at else '' }}</small></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;color:#888">No fraud alerts</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3 style="color:#991B1B">👥 All Hives — Recovery Status</h3>
+  <div class="swipe-hint">👉 Swipe table left/right on phone</div><div class="table-wrap swipeable-section">
+    <table>
+      <thead><tr><th>User</th><th>Email</th><th>Balance</th><th>Recovery?</th><th>Locked?</th><th>Untouched</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for h in all_hives or [] %}
+      <tr style="{% if not h.has_recovery %}background:#FFF5F5{% endif %}">
+        <td data-label="User"><b>{{ h.username }}</b></td>
+        <td data-label="Email"><small>{{ h.email or '—' }}</small></td>
+        <td data-label="Balance">GH₵ {{ "%.2f"|format(h.balance or 0) }}</td>
+        <td data-label="Recovery?">{% if h.has_recovery %}<span class="badge badge-success">Yes ✅</span>{% else %}<span class="badge badge-danger">No ❌</span>{% endif %}</td>
+        <td data-label="Locked?">{% if h.is_locked %}<span class="badge badge-danger">Locked 🔒</span>{% else %}<span class="badge badge-success">Unlocked</span>{% endif %}</td>
+        <td data-label="Untouched"><small>{{ h.untouched_months or 0 }}mo</small></td>
+        <td data-label="Actions" class="no-label">
+          <div class="action-row">
+            <form method="POST" action="/admin/hive/unlock"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="hive_id" value="{{ h.id }}"><button class="btn btn-black">🔓 Unlock</button></form>
+            <form method="POST" action="/admin/hive/reset-pin"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="hive_id" value="{{ h.id }}"><input type="hidden" name="new_pin" value="123456789012" id="pin{{ h.id }}"><button class="btn btn-gold" onclick="event.preventDefault(); let p=prompt('Enter new 12-digit PIN for ' + {{ h.username|tojson|forceescape }} + ':'); if(p && /^\d{12}$/.test(p)){ document.getElementById('pin{{ h.id }}').value=p; this.form.submit(); } else if(p){ alert('Must be exactly 12 digits'); }">🔑 Reset PIN</button></form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" style="text-align:center;color:#888">No hives yet</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card" style="background:#0B192C;border:2px solid #FFD814;color:#fff">
+  <h3 style="color:#FFD814">🔗 Do Users Have Generated Link + Printable QR Like Admin? — Swipeable Now (Fixed Cut-off)</h3>
+  <div style="font-size:9px;color:#9CA3AF;text-align:center;margin:4px 0">👉 Swipe left/right to see next box — fixes your screenshot unseen next box</div>
+  <div class="swipe-track" id="guideSwipeTrack">
+    <div class="income-card" style="min-width:300px;flex:0 0 300px;background:linear-gradient(135deg,#FFFBEB 0%,#FEF3C7 100%);border-color:#FCD34D;color:#111">
+      <div style="font-weight:900">🔗 Do Users Have Generated Link + Printable QR Like Admin? — YES</div>
+      <p style="font-size:11px;color:#666;margin-top:6px">Yes — every user has same payment link + QR as admin, auto-generated on Hive creation. Same file tozots_hive.html for admin + users.</p>
+      <div style="margin-top:10px;background:#fff;border:1px solid #FCD34D;border-radius:10px;padding:10px">
+        <div style="font-size:11px;font-weight:900">🔗 User Payment Link — Generated Automatically</div>
+        <div style="font-size:10px;line-height:1.6">• /tozots/hive/pay/{username} + /pay/{link_code}<br>• Example: /pay/mme_cyfa<br>• Share as account: customer → MoMo/Card/Bank → pays directly to user's Hive safe<br>• ?amount=100&reason=Shoes auto-filled</div>
+      </div>
+    </div>
+    <div class="income-card" style="min-width:300px;flex:0 0 300px;background:#000;color:#fff;border:2px solid #FFD814">
+      <div style="font-weight:900;color:#FFD814;font-size:12px">Location in tozots_hive.html (same file for admin + users):</div>
+      <div style="font-size:10px;color:#ccc;margin-top:8px;line-height:1.7">• payment-link-card → share_link_username + share_link_code + Copy<br>• QR: /tozots/hive/qr/{link_code} + Download/Share<br>• Swipeable 3 cards for all users + admin (100% spendable)<br>• Admin: TOZOTS_ADMIN_USERNAME=de.ity.92 → balance = ALL subs + 1% fees</div>
+    </div>
+    <div class="income-card" style="min-width:300px;flex:0 0 300px;background:linear-gradient(135deg,#EFF6FF 0%,#DBEAFE 100%);border-color:#93C5FD;color:#111">
+      <div style="font-weight:900;color:#1E40AF">🚨 Emergency Button — For Other Users</div>
+      <div style="font-size:10px;color:#1E3A8A;line-height:1.6;margin-top:6px">Bypasses 50% lock in real emergency. Normal: 100+70=170 today, transferable 35 only. Emergency: can send locked too. Requires 12-digit PIN + Face Blink + OTP. Cooldown 6mo→12mo→18mo. Flaws fixed: token expiry, MoMo validation, GH₵2000 limit if new device.</div>
+    </div>
+  </div>
+  <div class="swipe-indicator" id="guideSwipeDots"><span class="swipe-dot active"></span><span class="swipe-dot"></span><span class="swipe-dot"></span></div>
+</div>
+
+<footer style="background:linear-gradient(135deg,#000 0%,#0A0A0A 100%);border-top:3px solid #FFD814;margin-top:24px;padding:0;color:#fff">
+<div style="max-width:1100px;margin:0 auto;padding:20px 16px">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px">
+<div><div style="font-weight:900;font-size:16px">TOZOTS <span style="color:#FFD814">HIVE</span> Admin 🐝</div><div style="font-size:9px;color:#94A3B8;margin-top:6px">© 2026 BizHub Market · Electronic House Safe Forever · from Tozots Enterprise</div></div>
+<div><div style="font-size:10px;font-weight:900;color:#FFD814;margin-bottom:8px">Admin Actions</div><div style="font-size:11px;color:#ccc;line-height:1.6">🔓 Unlock locked hives<br>🔑 Reset 12-digit PIN<br>🚨 View fraud alerts<br>👥 All hives recovery status + swipeable tables</div></div>
+<div><div style="font-size:10px;font-weight:900;color:#FFD814;margin-bottom:8px">BizHub Market</div><div style="display:flex;flex-direction:column;gap:6px"><a href="/admin" style="color:#ccc;text-decoration:none;font-size:11px"> Admin Dashboard</a><a href="/tozots/hive" style="color:#ccc;text-decoration:none;font-size:11px">Home</a><a href="https://wa.me/233551291358" target="_blank" style="color:#25D366;text-decoration:none;font-size:11px">WhatsApp 0551291358</a><a href="mailto:support@bizhubmarket.shop" style="color:#ccc;text-decoration:none;font-size:11px">📧 support@bizhubmarket.shop</a></div></div>
+</div>
+<div style="margin-top:16px;padding-top:12px;border-top:1px solid #1A1A1A;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:9px;color:#6B7280"><div>© 2026 BizHub Market · Electronic House Safe Forever · from Tozots Enterprise</div><div><span style="background:#111;border:1px solid #222;padding:2px 6px;border-radius:10px">Admin Panel</span><span style="background:#FFD814;color:#000;padding:2px 6px;border-radius:10px;font-weight:900">GH₵ Safe</span></div></div>
+</div>
+</footer>
+
+<script>
+fetch('/admin/hive/payments')
+  .then(response => {
+    if (!response.ok) throw new Error('Unable to load Paystack payments.');
+    return response.json();
+  })
+  .then(data => {
+    const el = document.getElementById('paystackPaymentStatus');
+    const rows = data.payments || [];
+    el.textContent = `${data.paystack_enabled ? 'Paystack configured' : 'Paystack key missing'} • ${rows.filter(row => row.status === 'pending').length} pending • ${rows.filter(row => row.status === 'completed').length} completed • ${rows.length} latest records`;
+  })
+  .catch(error => {
+    document.getElementById('paystackPaymentStatus').textContent = error.message;
+  });
+fetch('/tozots/hive/paystack-banks')
+  .then(response => {
+    if (!response.ok) throw new Error('Unable to load Paystack banks.');
+    return response.json();
+  })
+  .then(data => {
+    const select = document.getElementById('adminPaystackBankCode');
+    select.innerHTML = '<option value="">Select destination bank</option>';
+    (data.banks || []).forEach(bank => {
+      const option = document.createElement('option');
+      option.value = bank.code;
+      option.textContent = bank.name;
+      select.appendChild(option);
+    });
+  })
+  .catch(error => {
+    const select = document.getElementById('adminPaystackBankCode');
+    select.innerHTML = '<option value="">Paystack bank list unavailable</option>';
+    console.error(error);
+  });
+
+async function loadIncome(){
+  try{
+    const res=await fetch('/admin/hive/income'); const data=await res.json();
+    console.log('Income breakdown', data);
+  }catch(e){ console.log('Income load error', e); }
+}
+loadIncome();
+</script>
+
+
+<script>
+function initSwipeable(){
+  const track = document.getElementById('incomeSwipeTrack');
+  const dotsContainer = document.getElementById('incomeSwipeDots');
+  if(!track || !dotsContainer) return;
+  const cards = track.querySelectorAll('.income-card');
+  // Create dots
+  dotsContainer.innerHTML = '';
+  cards.forEach((_, i)=>{
+    const dot = document.createElement('div');
+    dot.className = 'swipe-dot' + (i===0 ? ' active' : '');
+    dot.onclick = ()=>{ track.scrollTo({left: cards[i].offsetLeft - track.offsetLeft - 10, behavior:'smooth'}); };
+    dotsContainer.appendChild(dot);
+  });
+  // Update active dot on scroll
+  track.addEventListener('scroll', ()=>{
+    const scrollLeft = track.scrollLeft;
+    const cardWidth = cards[0]?.offsetWidth + 12 || 280;
+    const activeIdx = Math.round(scrollLeft / cardWidth);
+    dotsContainer.querySelectorAll('.swipe-dot').forEach((d, i)=>{
+      d.classList.toggle('active', i===activeIdx);
+    });
+  });
+  // Touch swipe momentum
+  let isDown=false, startX, scrollLeft;
+  track.addEventListener('touchstart', (e)=>{ isDown=true; startX=e.touches[0].pageX - track.offsetLeft; scrollLeft=track.scrollLeft; }, {passive:true});
+  track.addEventListener('touchend', ()=>{ isDown=false; });
+  track.addEventListener('touchmove', (e)=>{ if(!isDown) return; const x=e.touches[0].pageX - track.offsetLeft; const walk=(x-startX)*1.2; track.scrollLeft=scrollLeft - walk; }, {passive:true});
+}
+document.addEventListener('DOMContentLoaded', initSwipeable);
+
+// Swipeable tables hint auto-hide
+document.querySelectorAll('.table-wrap').forEach(wrap=>{
+  let hint = wrap.previousElementSibling;
+  if(hint && hint.classList.contains('swipe-hint')){
+    wrap.addEventListener('scroll', ()=>{ if(wrap.scrollLeft>10) hint.style.opacity='0'; else hint.style.opacity='1'; });
+  }
+});
+</script>
+
+</body>
+</html>

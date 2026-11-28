@@ -1,161 +1,111 @@
 <!DOCTYPE html>
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Top 20 Brands - BizHub Market</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
-<style>
-:root{--amazon-blue:#131921;--amazon-light:#232F3E;--amazon-yellow:#FFD814;--border:#EAEDED;--bg:#EAEDED;--text:#0F1111;--muted:#565959}
- /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
+<title>BizHub Market - Top 20 Brands | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
 
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        *{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif;padding-top:90px !important;min-height:100%;overflow-y:auto;overflow-x:hidden}
-.bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;box-shadow:0 2px 12px rgba(0,0,0,.18)}
-.top-nav{background:var(--amazon-blue);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:14px;height:48px}
-.brand{font-size:22px;font-weight:900;color:#fff}.brand span{color:#F59E0B}
-.nav2{background:var(--amazon-light);color:#fff;display:flex;gap:4px;overflow:auto;white-space:nowrap;padding:0 10px;height:42px;align-items:center;scrollbar-width:none}
-.nav2::-webkit-scrollbar{display:none}
-.nav2 a{color:#fff;padding:10px 12px;font-weight:700;font-size:13px;flex-shrink:0;text-decoration:none;border:1px solid transparent;border-radius:2px}
-.nav2 a:hover{border-color:#fff}
-.container{max-width:1200px;margin:0 auto;padding:20px 16px}
-.hero{background:linear-gradient(135deg,#0F1111 0%,#232F3E 100%);color:#fff;border-radius:12px;padding:28px 24px;margin-bottom:20px;position:relative;overflow:hidden}
-.hero h1{margin:0 0 6px 0;font-size:28px;font-weight:900}
-.hero p{margin:0;font-size:13px;color:#CBD5E1;max-width:600px;line-height:1.5}
-.hero-stats{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
-.stat{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:10px 14px}
-.stat b{font-size:20px;display:block;color:#FFD814}.stat span{font-size:11px;color:#94A3B8;font-weight:600}
-.filters{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
-.filter-btn{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:800;border:1px solid #D5D9D9;background:#fff;color:#0F1111;cursor:pointer;text-decoration:none;display:inline-block}
-.filter-btn.active{background:#0F1111;color:#fff;border-color:#0F1111}
-.leaderboard-grid{display:grid;grid-template-columns:1fr;gap:12px}
-@media(min-width:768px){.leaderboard-grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1024px){.leaderboard-grid{grid-template-columns:repeat(3,1fr)}}
-.brand-rank-card{background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;gap:14px;position:relative;overflow:hidden;transition:all 0.2s}
-.brand-rank-card:hover{border-color:#F59E0B;box-shadow:0 6px 16px rgba(0,0,0,0.08);transform:translateY(-2px)}
-.brand-rank-card.top1{border:2px solid #FFD700;background:linear-gradient(135deg,#FFFEF5 0%,#fff 100%)}
-.brand-rank-card.top2{border:2px solid #C0C0C0}.brand-rank-card.top3{border:2px solid #CD7F32}
-.rank-number{position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:#0F1111;color:#fff;font-size:12px;font-weight:900;display:grid;place-items:center}
-.rank-number.top1{background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;width:32px;height:32px;font-size:14px}
-.rank-number.top2{background:linear-gradient(135deg,#E5E7EB,#9CA3AF);color:#000;width:30px;height:30px}
-.rank-number.top3{background:linear-gradient(135deg,#CD7F32,#92400E);color:#fff;width:30px;height:30px}
-.brand-logo{width:72px;height:72px;border-radius:50%;background:#F7F8F8;border:2px solid #F0F2F2;display:grid;place-items:center;overflow:hidden;flex-shrink:0;font-weight:900;font-size:24px}
-.brand-logo img{width:100%;height:100%;object-fit:cover}
-.brand-info{flex:1;min-width:0}
-.brand-name{font-size:14px;font-weight:800;color:#0F1111;line-height:1.3;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.brand-meta{font-size:11px;color:#565959;margin-bottom:6px}
-.rating-pill{display:inline-flex;align-items:center;gap:4px;background:#ECFDF5;border:1px solid #A7F3D0;color:#047857;font-size:11px;font-weight:800;padding:3px 8px;border-radius:12px}
-.product-count{font-size:10px;color:#565959;margin-top:4px}
-.open-btn{margin-top:8px;width:100%;padding:8px;border-radius:7px;font-size:12px;font-weight:800;text-align:center;display:block;text-decoration:none;border:1px solid}
-.open-btn.kitchen{background:#000;color:#fff;border-color:#000}.open-btn.store{background:#FFD814;color:#0F1111;border-color:#FCD200}
-.amazon-strip{background:#fff;border:1px solid var(--border);border-radius:10px;padding:12px 16px;margin-top:20px;display:flex;align-items:center;gap:12px;overflow:hidden}
-.strip-track{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;flex:1}
-.strip-track::-webkit-scrollbar{display:none}
-.strip-item{min-width:90px;text-align:center;flex-shrink:0}
-.strip-logo{width:48px;height:48px;border-radius:50%;background:#F7F8F8;margin:0 auto 6px auto;display:grid;place-items:center;overflow:hidden;border:1px solid #F0F2F2}
-.strip-name{font-size:10px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Top 20 Brands | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--bh-navy:#0B192C;--bh-navy2:#132946;--bh-yellow:#F59E0B;--bh-green:#059669;--glass:rgba(255,255,255,.66);--glass-border:rgba(255,255,255,.72);--ink:#172235;--muted:#64748b;--canvas:#eaf0f7}
+*{box-sizing:border-box}html{min-height:100%;overflow-x:hidden}body{margin:0;min-height:100vh;padding-top:94px;background:radial-gradient(ellipse at 12% 8%,rgba(245,158,11,.16),transparent 34%),radial-gradient(ellipse at 88% 18%,rgba(59,130,246,.15),transparent 35%),linear-gradient(135deg,#eaf0f7,#dfe8f2 55%,#eef2f7);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.bh-sticky-wrap{position:fixed;inset:0 0 auto;z-index:10000;background:rgba(11,25,44,.76);backdrop-filter:blur(24px) saturate(170%);-webkit-backdrop-filter:blur(24px) saturate(170%);border-bottom:1px solid rgba(255,255,255,.18);box-shadow:0 10px 32px rgba(8,20,38,.16)}
+.top-nav{height:50px;padding:8px 18px;display:flex;align-items:center;gap:12px;color:#fff}.brand{font-size:22px;font-weight:900;letter-spacing:-.7px;color:#fff;text-decoration:none}.brand span{color:var(--bh-yellow)}
+.nav2{height:44px;padding:0 12px;display:flex;align-items:center;gap:5px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;background:rgba(19,41,70,.48)}.nav2::-webkit-scrollbar{display:none}.nav2 a{color:#f8fafc;padding:9px 12px;font-size:12px;font-weight:750;text-decoration:none;border:1px solid transparent;border-radius:10px;display:inline-flex;align-items:center;gap:6px;flex-shrink:0}.nav2 a:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.2)}
+.container{max-width:1220px;width:100%;margin:0 auto;padding:22px 16px 32px}.glass{background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px) saturate(155%);-webkit-backdrop-filter:blur(18px) saturate(155%);box-shadow:0 12px 34px rgba(24,43,68,.08)}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:30px 26px;margin-bottom:18px;color:#fff;background:linear-gradient(125deg,rgba(11,25,44,.94),rgba(19,41,70,.84));border:1px solid rgba(255,255,255,.2);box-shadow:0 18px 44px rgba(11,25,44,.2)}.hero:after{content:"";position:absolute;width:280px;height:280px;right:-70px;top:-150px;border-radius:50%;background:rgba(245,158,11,.17);filter:blur(8px)}.hero h1{position:relative;z-index:1;margin:0 0 8px;font-size:clamp(22px,3vw,30px);font-weight:900;letter-spacing:-.8px;display:flex;align-items:center;gap:10px}.hero p{position:relative;z-index:1;margin:0;color:#dbe6f4;font-size:13px;line-height:1.6;max-width:650px}.hero-stats{position:relative;z-index:1;display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}.stat{min-width:105px;padding:11px 14px;border-radius:14px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.17);backdrop-filter:blur(12px)}.stat b{display:block;color:#ffd166;font-size:19px}.stat span{font-size:10px;color:#cbd5e1;font-weight:700}
+.filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;margin-bottom:16px;border-radius:18px}.filters-label{font-size:12px;font-weight:850;display:flex;align-items:center;gap:6px}.filter-btn{padding:8px 14px;border-radius:999px;font-size:11px;font-weight:800;border:1px solid rgba(148,163,184,.35);background:rgba(255,255,255,.68);color:#26364d;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:.2s}.filter-btn:hover{transform:translateY(-1px);border-color:var(--bh-yellow)}.filter-btn.active{background:var(--bh-navy);color:#fff;border-color:var(--bh-navy)}.filter-summary{margin-left:auto;font-size:10px;color:var(--muted);font-weight:700}
+.leaderboard-grid{display:grid;grid-template-columns:1fr;gap:14px}@media(min-width:680px){.leaderboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(min-width:1050px){.leaderboard-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.brand-rank-card{position:relative;display:flex;gap:13px;min-width:0;padding:16px;border-radius:20px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.84);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 10px 28px rgba(24,43,68,.08);transition:transform .2s,box-shadow .2s,border-color .2s}.brand-rank-card:hover{transform:translateY(-3px);box-shadow:0 18px 36px rgba(24,43,68,.14);border-color:rgba(245,158,11,.7)}.brand-rank-card.top1{border:1.5px solid rgba(234,179,8,.8);background:linear-gradient(135deg,rgba(255,250,220,.82),rgba(255,255,255,.72))}.brand-rank-card.top2{border:1.5px solid rgba(148,163,184,.75)}.brand-rank-card.top3{border:1.5px solid rgba(180,103,48,.65)}
+.rank-number{position:absolute;top:10px;left:10px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#24364e;color:#fff;font-size:11px;font-weight:900;box-shadow:0 4px 10px rgba(0,0,0,.15)}.rank-number.top1{background:linear-gradient(135deg,#facc15,#f59e0b);color:#352500;width:31px;height:31px}.rank-number.top2{background:linear-gradient(135deg,#e2e8f0,#94a3b8);color:#1e293b}.rank-number.top3{background:linear-gradient(135deg,#d99a64,#9a552b)}
+.brand-logo{width:70px;height:70px;flex:0 0 70px;margin-top:20px;border-radius:20px;overflow:hidden;display:grid;place-items:center;background:rgba(255,255,255,.8);border:1px solid rgba(148,163,184,.25);font-size:23px;font-weight:900;color:#34445b}.brand-logo img{width:100%;height:100%;object-fit:cover}.brand-info{flex:1;min-width:0;margin-top:20px}.brand-name{font-size:13px;font-weight:900;line-height:1.35;color:#172235;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}.brand-meta,.product-count{font-size:10px;color:#64748b;margin-bottom:7px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}.rating-pill{display:inline-flex;align-items:center;gap:4px;background:rgba(5,150,105,.1);border:1px solid rgba(5,150,105,.25);color:#047857;font-size:10px;font-weight:850;padding:5px 9px;border-radius:999px}.product-count{margin-top:7px;margin-bottom:0}.open-btn{margin-top:10px;width:100%;padding:9px;border-radius:11px;font-size:11px;font-weight:900;text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;border:1px solid;transition:.2s}.open-btn.kitchen{background:#0b192c;color:#fff;border-color:#0b192c}.open-btn.store{background:#fbbf24;color:#172235;border-color:#f59e0b}.open-btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.emoji-glass{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 auto;border-radius:10px;background:rgba(255,255,255,.3);border:1px solid rgba(255,255,255,.38);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 10px rgba(0,0,0,.06);backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);font-size:14px;line-height:1}.emoji-glass.sm{width:27px;height:27px;font-size:13px}.emoji-glass.xs{width:22px;height:22px;border-radius:7px;font-size:11px}.emoji-glass.lg{width:42px;height:42px;border-radius:14px;font-size:19px;background:rgba(245,158,11,.17);border-color:rgba(245,158,11,.32)}
+.flash-strip{display:flex;align-items:center;gap:12px;margin-top:20px;padding:13px 16px;border-radius:18px}.strip-track{display:flex;gap:16px;overflow-x:auto;scrollbar-width:none;flex:1}.strip-track::-webkit-scrollbar{display:none}.strip-item{min-width:86px;text-align:center;flex-shrink:0;text-decoration:none;color:#24364e}.strip-logo{width:46px;height:46px;border-radius:15px;background:rgba(255,255,255,.75);margin:0 auto 6px;display:grid;place-items:center;overflow:hidden;border:1px solid rgba(148,163,184,.25);font-weight:900}.strip-logo img{width:100%;height:100%;object-fit:cover}.strip-name{font-size:10px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:86px}footer{margin-top:28px;text-align:center;color:#718096;font-size:11px;padding:20px;border-top:1px solid rgba(148,163,184,.25)}
+.night-theme body{background:radial-gradient(ellipse at 12% 8%,rgba(29,155,240,.13),transparent 34%),linear-gradient(135deg,#101b2a,#15202b);color:#f7f9f9}.night-theme .filters,.night-theme .brand-rank-card,.night-theme .flash-strip{background:rgba(30,39,50,.72);border-color:rgba(255,255,255,.12)}.night-theme .brand-name,.night-theme .strip-item{color:#f7f9f9}.night-theme .brand-meta,.night-theme .product-count,.night-theme .filter-summary{color:#a8b7c6}.night-theme .filter-btn{background:rgba(30,39,50,.8);color:#f7f9f9;border-color:#38444d}.night-theme .filter-btn.active{background:#1d9bf0;border-color:#1d9bf0}.night-theme .brand-logo,.night-theme .strip-logo{background:rgba(255,255,255,.08);color:#f7f9f9}
+.champion-banner{display:flex;align-items:center;gap:14px;padding:16px 18px;margin-bottom:16px;border-radius:20px;background:linear-gradient(135deg,rgba(255,250,220,.95),rgba(255,255,255,.8));border:1.5px solid rgba(234,179,8,.75);box-shadow:0 14px 34px rgba(180,83,9,.14)}
+.champion-banner.silver{background:linear-gradient(135deg,rgba(241,245,249,.95),rgba(255,255,255,.8));border-color:rgba(148,163,184,.8)}
+.champion-banner.bronze{background:linear-gradient(135deg,rgba(253,240,230,.95),rgba(255,255,255,.8));border-color:rgba(180,103,48,.7)}
+.champion-banner.top20{background:linear-gradient(135deg,rgba(236,253,245,.95),rgba(255,255,255,.8));border-color:rgba(5,150,105,.5)}
+.champion-medal{font-size:34px;line-height:1;flex:0 0 auto}
+.champion-banner b{display:block;font-size:14px;font-weight:900;color:#172235}
+.champion-banner p{margin:4px 0 0;font-size:12px;color:#475467;line-height:1.55}
+.night-theme .champion-banner{background:rgba(30,39,50,.85);border-color:rgba(245,158,11,.55)}
+.night-theme .champion-banner b{color:#f7f9f9}.night-theme .champion-banner p{color:#a8b7c6}
+@media(max-width:520px){body{padding-top:92px}.top-nav{padding:8px 12px}.container{padding:15px 12px 26px}.hero{padding:23px 18px;border-radius:19px}.hero-stats{gap:7px}.stat{min-width:calc(50% - 5px);padding:9px 11px}.filters{gap:6px}.filter-summary{width:100%;margin:4px 0 0}.brand-rank-card{padding:13px;gap:10px}.brand-logo{width:62px;height:62px;flex-basis:62px}.brand-info{min-width:0}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
+
+<link rel="stylesheet" href="{{ url_for('static', filename='css/glass-emoji.css') }}">
+<script defer src="{{ url_for('static', filename='js/glass-emoji.js') }}"></script>
 </head>
 <body>
-<div class="bh-sticky-wrap">
-<header class="top-nav">
-<a class="brand" href="/">Biz<span>Hub</span></a>
-<div style="font-size:11px;color:#CBD5E1;margin-left:8px">Top 20 Brands - Quarterly</div>
-<div style="margin-left:auto"><a href="/" style="color:#fff;font-size:12px;font-weight:700;background:rgba(255,255,255,0.1);padding:6px 12px;border-radius:6px">← Back</a></div>
-</header>
-<nav class="nav2">
-<a href="/">☰ Marketplace</a><a href="/all-stores">All Stores</a><a href="/fast-food">Fast Food</a><a href="/notifications" style="background:#fff;color:#0F1111;border-radius:6px 6px 0 0">BizHub Alerts</a><a href="/favorites">Favorites</a><a href="/orders">Orders</a>
-</nav>
-</div>
+<div class="bh-sticky-wrap"><header class="top-nav"><a class="brand" href="/">Biz<span>Hub</span></a><div style="font-size:11px;color:#dbe6f4;margin-left:5px;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">🏆</span> Top 20 Brands · Quarterly</div><div style="margin-left:auto"><a href="/" style="color:#fff;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);padding:7px 12px;border-radius:10px;text-decoration:none;border:1px solid rgba(255,255,255,.18)">← Back</a></div></header>
+<nav class="nav2"><a href="/">☰ Marketplace</a><a href="/all-stores">All Stores</a><a href="/fast-food">Fast Food</a><a href="/notifications">🔔 BizHub Alerts</a><a href="/favorites">Favorites</a><a href="/orders">Orders</a></nav></div>
 <main class="container">
-<div class="hero">
-<h1>🏆 Browse BizHub Top 20 Brands</h1>
-<p>Highest-rated stores & kitchens ranked by real customer ratings this quarter. Updated automatically every quarter.</p>
-<div class="hero-stats">
-<div class="stat"><b>{{ quarter_name }}</b><span>Current Quarter</span></div>
-<div class="stat"><b>{{ top_brands|length }}</b><span>Top Brands</span></div>
-<div class="stat"><b>{{ total_vendors }}</b><span>Vendors</span></div>
-<div class="stat"><b>{{ total_kitchens }}</b><span>Kitchens</span></div>
-</div>
-</div>
-<div class="filters">
-<span style="font-size:12px;font-weight:800">Filter:</span>
-<a href="/top-brands?filter=all" class="filter-btn {% if filter_role=='all' %}active{% endif %}"> All</a>
-<a href="/top-brands?filter=vendor" class="filter-btn {% if filter_role=='vendor' %}active{% endif %}"> Vendors</a>
-<a href="/top-brands?filter=fast_food" class="filter-btn {% if filter_role=='fast_food' %}active{% endif %}"> Kitchens</a>
-<span style="margin-left:auto;font-size:11px;color:#565959">Sorted by ⭐ Rating • {{ quarter_name }}</span>
-</div>
-<div class="leaderboard-grid">
+<section class="hero"><h1><span class="emoji-glass lg">🏆</span> Browse BizHub Top 20 Brands</h1><p>Highest-rated stores and kitchens ranked by customer ratings this quarter. <b>The Quarterly Top 20 is earned, not given</b> — every ranking is based on verified customer ratings submitted after a successfully delivered order.</p><div class="hero-stats"><div class="stat"><b>{{ quarter_name }}</b><span>Current Quarter</span></div><div class="stat"><b>{{ top_brands|length }}</b><span>Top Brands</span></div><div class="stat"><b>{{ total_vendors }}</b><span>Vendors</span></div><div class="stat"><b>{{ total_kitchens }}</b><span>Kitchens</span></div></div></section>
+{% if my_award %}
+<section class="champion-banner {{ my_award.tier }}">
+  <div class="champion-medal">{% if my_award.tier == 'gold' %}🥇{% elif my_award.tier == 'silver' %}🥈{% elif my_award.tier == 'bronze' %}🥉{% else %}🏆{% endif %}</div>
+  <div><b>{{ my_award.title }}</b><p>{{ my_award.message }}</p></div>
+</section>
+{% endif %}
+<section class="filters glass"><span class="filters-label"><span class="emoji-glass xs">🔍</span> Filter:</span><a href="/top-brands?filter=all" class="filter-btn {% if filter_role=='all' %}active{% endif %}">All</a><a href="/top-brands?filter=vendor" class="filter-btn {% if filter_role=='vendor' %}active{% endif %}">🏪 Vendors</a><a href="/top-brands?filter=fast_food" class="filter-btn {% if filter_role=='fast_food' %}active{% endif %}">🍳 Kitchens</a><span class="filter-summary">⭐ Sorted by rating · {{ quarter_name }}</span></section>
+<section class="leaderboard-grid">
 {% for brand in top_brands %}
-<div class="brand-rank-card {% if loop.index==1 %}top1{% elif loop.index==2 %}top2{% elif loop.index==3 %}top3{% endif %}">
-<div class="rank-number {% if loop.index==1 %}top1{% elif loop.index==2 %}top2{% elif loop.index==3 %}top3{% endif %}">{{ loop.index }}</div>
-<div class="brand-logo" style="margin-top:18px">
-{% if brand.company_logo %}<img src="{{ url_for('static', filename='uploads/' + brand.company_logo) }}" alt="{{ brand.business_label }}">{% else %}{{ brand.business_label[0]|upper }}{% endif %}
-</div>
-<div class="brand-info" style="margin-top:18px">
-<div class="brand-name">{{ brand.business_label }}</div>
-<div class="brand-meta">📍 {{ brand.business_location or 'Ghana' }} • @{{ brand.username }}</div>
-<div class="rating-pill">⭐ {{ "%.1f"|format(brand.avg_rating) }} • {{ brand.rating_count }} ratings</div>
-<div class="product-count">📦 {{ brand.product_count }} active • {{ brand.total_listings }} total</div>
-{% if brand.role=='Fast Food' %}<a href="/vendor/{{ brand.username }}" class="open-btn kitchen"> Open Kitchen</a>{% else %}<a href="/vendor/{{ brand.username }}" class="open-btn store">🏬 Open Store</a>{% endif %}
-</div>
-</div>
-{% else %}
-<div style="grid-column:1/-1;background:#fff;border:2px dashed #EAEDED;border-radius:12px;padding:40px;text-align:center;color:#565959">
-<div style="font-size:32px;margin-bottom:8px">⭐</div>
-<div style="font-weight:800">No rated brands yet</div>
-<div style="font-size:12px;margin-top:4px">Be first to get rated by customers!</div>
-</div>
-{% endfor %}
-</div>
-<div class="amazon-strip">
-<div style="font-size:12px;font-weight:900;white-space:nowrap">Flash Brands:</div>
-<div class="strip-track" id="flashStrip">
-{% for brand in top_brands %}<a href="/vendor/{{ brand.username }}" class="strip-item" style="text-decoration:none;color:#0F1111"><div class="strip-logo">{% if brand.company_logo %}<img src="{{ url_for('static', filename='uploads/' + brand.company_logo) }}" style="width:100%;height:100%;object-fit:cover">{% else %}{{ brand.business_label[0]|upper }}{% endif %}</div><div class="strip-name">{{ brand.business_label[:12] }}</div></a>{% endfor %}
-{% for brand in top_brands %}<a href="/vendor/{{ brand.username }}" class="strip-item" style="text-decoration:none;color:#0F1111;opacity:0.8"><div class="strip-logo">{% if brand.company_logo %}<img src="{{ url_for('static', filename='uploads/' + brand.company_logo) }}" style="width:100%;height:100%;object-fit:cover">{% else %}{{ brand.business_label[0]|upper }}{% endif %}</div><div class="strip-name">{{ brand.business_label[:12] }}</div></a>{% endfor %}
-</div>
-</div>
-<footer style="margin-top:30px;text-align:center;color:#565959;font-size:12px;padding:20px;border-top:1px solid #EAEDED">© 2026 BizHub • Top 20 Brands • Quarterly Leaderboard • Your Local Market, Unified Online</footer>
+<article class="brand-rank-card {% if loop.index==1 %}top1{% elif loop.index==2 %}top2{% elif loop.index==3 %}top3{% endif %}"><div class="rank-number {% if loop.index==1 %}top1{% elif loop.index==2 %}top2{% elif loop.index==3 %}top3{% endif %}">{{ loop.index }}</div><div class="brand-logo">{% if brand.company_logo %}<img src="{{ media_url(brand.company_logo) }}" alt="{{ brand.business_label }}">{% else %}{{ (brand.business_label or brand.username or '?')[0]|upper }}{% endif %}</div><div class="brand-info"><div class="brand-name">{{ brand.business_label }}</div><div class="brand-meta"><span class="emoji-glass xs">📍</span> {{ brand.business_location or 'Ghana' }} · @{{ brand.username }}</div><div class="rating-pill">{% if brand.rating_count %}⭐ {{ '%.1f'|format(brand.avg_rating or 0) }} · {{ brand.rating_count }} ratings{% else %}⭐ New · awaiting first rating{% endif %}</div><div class="product-count">📦 {{ brand.product_count }} active · {{ brand.total_listings }} total listings</div>{% if brand.role=='Fast Food' %}<a href="/vendor/{{ brand.username }}" class="open-btn kitchen">🍳 Open Kitchen</a>{% else %}<a href="/vendor/{{ brand.username }}" class="open-btn store">🏬 Open Store</a>{% endif %}</div></article>
+{% else %}<div class="brand-rank-card glass" style="grid-column:1/-1;justify-content:center;text-align:center;padding:38px"><div><span class="emoji-glass lg">⭐</span><div style="font-weight:900;margin-top:9px">No rated brands yet</div><div style="font-size:12px;color:var(--muted);margin-top:5px">Be among the first brands to receive customer ratings.</div></div></div>{% endfor %}
+</section>
+<section class="flash-strip glass"><div style="font-size:11px;font-weight:900;white-space:nowrap;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">🔥</span> Flash Brands:</div><div class="strip-track" id="flashStrip">{% for brand in top_brands %}<a href="/vendor/{{ brand.username }}" class="strip-item"><div class="strip-logo">{% if brand.company_logo %}<img src="{{ media_url(brand.company_logo) }}" alt="">{% else %}{{ (brand.business_label or brand.username or '?')[0]|upper }}{% endif %}</div><div class="strip-name">{{ brand.business_label[:12] }}</div></a>{% endfor %}{% for brand in top_brands %}<a href="/vendor/{{ brand.username }}" class="strip-item" aria-hidden="true"><div class="strip-logo">{% if brand.company_logo %}<img src="{{ media_url(brand.company_logo) }}" alt="">{% else %}{{ (brand.business_label or brand.username or '?')[0]|upper }}{% endif %}</div><div class="strip-name">{{ brand.business_label[:12] }}</div></a>{% endfor %}</div></section>
+<footer>© 2026 BizHub Market · Top 20 Brands · Quarterly Leaderboard · Tozots Enterprise</footer>
 </main>
+<script>(function(){const track=document.getElementById('flashStrip');if(!track||track.scrollWidth<=track.clientWidth)return;let pos=0;const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduced)return;setInterval(()=>{if(track.matches(':hover'))return;pos+=1;track.scrollLeft=pos;if(pos>=track.scrollWidth/2){pos=0;track.scrollTo({left:0,behavior:'auto'});}},35);})();</script>
+{% if celebrate and my_award and celebrate == my_award.tier %}
+<div id="bhConfetti" aria-hidden="true"></div>
 <script>
 (function(){
-const track=document.getElementById('flashStrip');
-if(!track)return;
-let pos=0;
-setInterval(()=>{
-if(track.matches(':hover'))return;
-pos+=1;track.scrollLeft=pos;
-if(pos>=track.scrollWidth/2){pos=0;track.scrollTo({left:0,behavior:'auto'})}
-},30);
+  var host=document.getElementById('bhConfetti');
+  if(!host) return;
+  if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var colors=['#F59E0B','#FACC15','#059669','#3B82F6','#EF4444','#A855F7','#FFFFFF'];
+  for(var i=0;i<150;i++){
+    var bit=document.createElement('i');
+    var size=6+Math.random()*8;
+    bit.style.cssText='position:fixed;top:-12vh;left:'+(Math.random()*100)+'vw;width:'+size+'px;height:'+(size*0.45)+'px;background:'+colors[i%colors.length]+';opacity:'+(0.75+Math.random()*0.25)+';border-radius:2px;z-index:99999;pointer-events:none;';
+    host.appendChild(bit);
+    var drift=(Math.random()-0.5)*240;
+    var spin=(Math.random()>0.5?1:-1)*(360+Math.random()*720);
+    bit.animate([
+      {transform:'translate3d(0,0,0) rotate(0deg)',opacity:1},
+      {transform:'translate3d('+drift+'px,'+(window.innerHeight+90)+'px,0) rotate('+spin+'deg)',opacity:0.9}
+    ],{duration:2600+Math.random()*2200,delay:Math.random()*900,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'});
+  }
+  window.setTimeout(function(){ host.remove(); }, 6400);
 })();
 </script>
-</body>
-</html>
+{% endif %}
+</body></html>

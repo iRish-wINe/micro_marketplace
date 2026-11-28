@@ -1,12 +1,36 @@
 <!DOCTYPE html>
 <!-- 🚀 REPLICA INJECTOR BOUNDARY PATHWAY AT THE VERY TOP OF ALL FILE TEMPLATES -->
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Manage Courier Accoubt | BizHub Market</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+ <title>BizHub Market - Manage Delivery Account | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Manage Delivery Account | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BizHub">
@@ -57,7 +81,7 @@
             color: var(--text-main) !important;
         }
 
-        html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--uber-gray-light); color: var(--uber-black); margin: 0; padding-top:64px !important; padding-bottom: 60px; min-height:100%; overflow-y:auto; overflow-x:hidden; -webkit-font-smoothing: antialiased; }
+        html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--uber-gray-light); color: var(--uber-black); margin: 0; padding-top:0 !important; padding-bottom: 60px; min-height:100%; overflow-y:auto; overflow-x:hidden; -webkit-font-smoothing: antialiased; }
         .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
 
         .bh-global-header { background: var(--uber-black); color: white; min-height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; box-sizing: border-box; position: fixed; top: 0; left:0; right:0; width:100%; z-index: 10000; box-shadow:0 2px 12px rgba(0,0,0,.4); border-bottom:2px solid #06C167; }
@@ -88,6 +112,7 @@
         
         .alert-banner { padding: 16px; border-radius: var(--radius); margin-top: 24px; font-size: 14px; font-weight: 700; line-height: 1.5; }
         .alert-success { background-color: rgba(5,163,87,0.08); color: #046A36; border: 1px solid rgba(5,163,87,0.2); }
+        .alert-error { background-color: #fff1f2; color: #991b1b; border: 1px solid #fca5a5; }
 
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
         .info-table td { padding: 10px 0; border-bottom: 1px solid var(--uber-gray-light); }
@@ -98,14 +123,79 @@
         .receipt-row:last-child { border-bottom: none; }
 
         @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .favorite-toast{position:fixed;top:72px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid #06C167;border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;}</style>
+    .favorite-toast{position:fixed;top:72px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid #06C167;border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;}
+        /* 📱 PHONE SCREEN FIT - Prevent right edges moving */
+        * { max-width: 100%; box-sizing: border-box; }
+        html { overflow-x: hidden; width: 100%; }
+        body { overflow-x: hidden; width: 100%; position: relative; margin: 0; }
+        .container { width: 100%; max-width: 100%; padding: 0 12px; overflow-x: hidden; }
+        .portal-grid { width: 100%; max-width: 100%; overflow-x: hidden; grid-template-columns: 1fr; }
+        .uber-card { width: 100%; max-width: 100%; overflow-x: hidden; word-wrap: break-word; padding: 20px 16px; }
+        .bh-global-header { width: 100%; max-width: 100%; overflow-x: hidden; padding: 0 12px; }
+        .bh-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+        .info-table, .info-table tr, .info-table td { word-break: break-word; max-width: 100%; }
+        code { word-break: break-all; white-space: pre-wrap; max-width: 100%; display: inline-block; }
+        #bizhubFleetPaymentModal, #bizhubFleetWarningModal { padding: 12px; width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
+        #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { width: 100%; max-width: 95vw; max-width: calc(100vw - 24px); margin: 0 auto; box-sizing: border-box; overflow-x: hidden; }
+        img, video, iframe { max-width: 100%; height: auto; }
+        @media (max-width: 480px) {
+            .container { padding: 0 10px; }
+            .uber-card { padding: 16px 12px; margin-bottom: 16px; }
+            .bh-global-header { padding: 0 10px; min-height: 56px; }
+            .bh-brand { font-size: 18px; }
+            .price-tag { font-size: 24px; }
+            .btn-upgrade-action { font-size: 13px; padding: 12px; }
+            #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { padding: 16px; border-radius: 12px; }
+        }
+        /* Fix long username reference */
+        .reference-code { word-break: break-all; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .delivery-membership{overflow:visible;padding:0!important;border-radius:20px}
+        .delivery-plan-content{padding:22px 24px 12px}
+        .delivery-plan-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border-radius:999px;background:#f1f3f5}
+        .delivery-plan-tab{min-height:44px;border:0;border-radius:999px;background:transparent;color:#626b78;font-size:14px;font-weight:850;cursor:pointer}
+        .delivery-plan-tab[aria-selected="true"]{background:#fff;color:#111;box-shadow:0 2px 9px rgba(15,23,42,.11)}
+        .delivery-plan-tab[data-plan="super"][aria-selected="true"]{color:#7b5a09}
+        .delivery-plan-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:18px 0}
+        .delivery-plan-kicker{display:block;margin-bottom:5px;color:#7a5a16;font-size:11px;font-weight:900;letter-spacing:.1em}
+        .delivery-plan-heading h2{margin:0 0 5px;font-size:22px;letter-spacing:-.035em}
+        .delivery-plan-heading p{margin:0;color:var(--text-muted);font-size:13px;line-height:1.5}
+        .delivery-tier-badge{flex:none;padding:7px 10px;border:1px solid #dbe3ed;border-radius:999px;color:#475569;background:#f8fafc;font-size:10px;font-weight:900;text-transform:uppercase}
+        .delivery-tier-badge.super{border-color:#f1d98f;color:#7b5a09;background:#fff9e7}
+        .delivery-benefit-heading{padding:14px 0 10px;border-bottom:1px solid #e5e7eb;color:#667085;font-size:12px;font-weight:800}
+        .delivery-benefits{display:grid;gap:0;margin:0;padding:0;list-style:none}
+        .delivery-benefits li{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #f0f2f5;color:#182230;font-size:13px;font-weight:650;line-height:1.4}
+        .delivery-benefit-check{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:#eaf8f1;color:#07834f;font-size:12px;font-weight:900}
+        .delivery-billing-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px}
+        .delivery-billing-option{position:relative;min-height:74px;padding:11px 13px;border:1px solid #d9dde3;border-radius:16px;background:#fff;color:#172033;text-align:left;cursor:pointer}
+        .delivery-billing-option[aria-pressed="true"]{border:2px solid #111;background:linear-gradient(180deg,#fff,#f6f6f6);box-shadow:0 3px 12px rgba(15,23,42,.08)}
+        .delivery-billing-price{display:block;font-size:20px;font-weight:900;letter-spacing:-.025em}
+        .delivery-billing-price small{font-size:11px;color:#687385;font-weight:700;letter-spacing:0}
+        .delivery-billing-caption{display:block;margin-top:3px;color:#687385;font-size:11px;font-weight:650}
+        .delivery-checkout-sticky{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 20px calc(13px + env(safe-area-inset-bottom));border-top:1px solid rgba(220,225,232,.88);border-radius:0 0 20px 20px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+        .delivery-checkout-total{min-width:0}
+        .delivery-checkout-total strong{display:block;color:#111;font-size:20px;font-weight:900}
+        .delivery-checkout-total span{display:block;margin-top:2px;color:#667085;font-size:10px;line-height:1.35}
+        .delivery-checkout-button{flex:none;min-width:220px;min-height:48px;padding:12px 18px;border:0;border-radius:999px;background:#111;color:#fff;font-size:13px;font-weight:850;cursor:pointer;box-shadow:0 5px 14px rgba(16,24,40,.16)}
+        .delivery-checkout-button:hover{background:#303030}
+        .delivery-checkout-note{margin:0;padding:0 20px 17px;color:#687385;font-size:10px;line-height:1.5}
+        .delivery-basic-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:14px 16px;border:1px solid #e4e8ef;border-radius:14px;background:#f8fafc}
+        .delivery-basic-plan strong{display:block;font-size:13px;color:#172033}
+        .delivery-basic-plan span,.delivery-basic-plan p{margin:3px 0 0;color:#667085;font-size:11px}
+        .night-theme .delivery-plan-content,.night-theme .delivery-membership{background:var(--bg-card);color:var(--text-main)}
+        .night-theme .delivery-plan-tabs,.night-theme .delivery-basic-plan{background:#15202b;border-color:var(--border-color)}
+        .night-theme .delivery-plan-tab[aria-selected="true"],.night-theme .delivery-billing-option{background:#1e2732;color:var(--text-main)}
+        .night-theme .delivery-benefits li,.night-theme .delivery-basic-plan strong,.night-theme .delivery-plan-heading h2{color:var(--text-main)}
+        @media(max-width:600px){.delivery-plan-content{padding:16px 16px 8px}.delivery-plan-heading h2{font-size:19px}.delivery-billing-option{min-height:70px;padding:10px}.delivery-billing-price{font-size:18px}.delivery-checkout-sticky{gap:9px;padding:10px 12px calc(10px + env(safe-area-inset-bottom))}.delivery-checkout-button{min-width:0;width:54%;padding:11px 10px;font-size:12px}.delivery-checkout-total strong{font-size:17px}.delivery-checkout-note{padding:0 12px 13px}}
+
+</style>
+{% include "_glass_emoji_assets.html" %}
 </head>
 <body>
 
     <!-- 👑 UBER PREMIUM HEADER NAVIGATION MATRIX -->
     <header class="bh-global-header">
         <a class="bh-brand" href="/delivery">
-            <span>B</span>BizHub Fleet
+            <span>B</span>BizHub Courier
         </a>
         <nav class="bh-nav">
             <a href="/">☰ Marketplace</a>
@@ -114,18 +204,19 @@
     </header>
 
     <main class="container">
+        {% if request.args.get('error') %}<div class="alert-banner alert-error" role="alert">{{ request.args.get('error') }}</div>{% endif %}
         {% if requested %}
             <div class="alert-banner alert-success">
-                ✅ <b>Premium request recorded.</b><br>
-                Send your payment receipt through WhatsApp so BizHub can activate or extend your subscription.
+                ✅ <b>Paystack checkout started.</b><br>
+                Your selected plan activates after Paystack confirms the payment.
             </div>
         {% endif %}
 
         <!-- ACCOUNT TOP HEADER OVERVIEW BLOCK -->
         <div class="uber-card" style="background: linear-gradient(135deg, var(--uber-dark) 0%, var(--uber-black) 100%); color: white; margin-top: 24px; border: none;">
             <span style="color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px;">Account Management</span>
-            <h1 style="color: white; font-size: 26px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.5px;">Premium Delivery Service</h1>
-            <p style="color: #cbd5e1; font-size: 14px; margin: 0 0 16px 0; line-height: 1.5; max-width: 700px;">Manage your delivery-service membership, review your current status, and upgrade through BizHub when you are ready.</p>
+            <h1 style="color: white; font-size: 26px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.5px;">Delivery Service Plans</h1>
+            <p style="color: #cbd5e1; font-size: 14px; margin: 0 0 16px 0; line-height: 1.5; max-width: 700px;">Choose Premium for up to 50 vendor requests per calendar month, or Super for unlimited requests.</p>
             
             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
                 <span style="background: rgba(5,163,87,0.2); color: #34D399; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(5,163,87,0.4);">
@@ -143,67 +234,111 @@
             
             <!-- COLUMN 1: SUBSCRIPTION PLANS & FEATURES -->
             <div>
-                <div class="uber-card">
-                    <!-- DYNAMIC STATUS INFO BANNERS -->
-                    {% if subscription.is_premium %}
-                        <div style="border-left: 6px solid var(--success-green); background: rgba(5,163,87,0.06); padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-                            <h3 style="color: var(--success-green); margin: 0 0 6px 0; font-size: 16px; font-weight: 800;">🥳 Premium Fleet Status Active</h3>
-                            <p style="margin: 0; font-size: 14px; font-weight: 600; color: var(--text-main);">Your active delivery route verification tags are fully unconstrained. Thank you for dispatching on BizHub! Expiration: {{ subscription.expires or 'Active' }}</p>
+                <div class="delivery-basic-plan">
+                    <div><strong><span class="emoji-glass xs">✓</span> Basic is included</strong><p>Keep using your delivery service profile and standard tools.</p></div>
+                    <strong>Free</strong>
+                </div>
+                <section class="uber-card delivery-membership" data-default-plan="{{ 'super' if subscription.code == 'super' else 'premium' }}">
+                    <div class="delivery-plan-content">
+                        <div class="delivery-plan-tabs" role="tablist" aria-label="Choose a delivery plan">
+                            <button class="delivery-plan-tab" type="button" role="tab" data-plan="premium" aria-selected="{{ 'false' if subscription.code == 'super' else 'true' }}">Premium</button>
+                            <button class="delivery-plan-tab" type="button" role="tab" data-plan="super" aria-selected="{{ 'true' if subscription.code == 'super' else 'false' }}">✦ Super</button>
                         </div>
-                    {% endif %}
-
-                    {% if requested %}
-                        <div style="border-left: 6px solid var(--uber-blue); background: rgba(39,110,241,0.06); padding: 16px; border-radius: 8px; margin-bottom: 20px;">
-                            <h3 style="margin: 0 0 4px 0; font-weight: 800; color: var(--uber-blue); font-size: 16px;">⏳ Verification Request Recorded</h3>
-                            <p style="margin: 0; font-size: 13px; font-weight: 600; color: var(--text-main);">Admin checking is active. Your premium driver matching routes will toggle open the exact moment payment references are verified.</p>
+                        <div class="delivery-plan-heading">
+                            <div>
+                                <span class="delivery-plan-kicker" id="deliveryPlanEyebrow">PREMIUM DELIVERY</span>
+                                <h2 id="deliveryPlanName">Premium</h2>
+                                <p id="deliveryPlanDescription">Grow your delivery service with reliable access to vendor requests.</p>
+                            </div>
+                            {% if subscription.is_premium %}
+                            <span class="delivery-tier-badge {% if subscription.is_super %}super{% endif %}">Your plan · {{ subscription.name }}</span>
+                            {% else %}
+                            <span class="delivery-tier-badge">Select a plan</span>
+                            {% endif %}
                         </div>
-                    {% endif %}
+                        <div class="delivery-benefit-heading"><span class="emoji-glass xs">✦</span> What’s included</div>
+                        <ul class="delivery-benefits" id="deliveryPlanBenefits" aria-live="polite">
+                            {% if subscription.code == 'super' %}
+                            <li><span class="delivery-benefit-check">✓</span>Everything included with Premium</li>
+                            <li><span class="delivery-benefit-check">✓</span>Unlimited vendor requests</li>
+                            <li><span class="delivery-benefit-check">✓</span>Gold Super badge and priority discovery placement</li>
+                            <li><span class="delivery-benefit-check">✓</span>60-day Super trial for new delivery-service registrations</li>
+                            {% else %}
+                            <li><span class="delivery-benefit-check">✓</span>Up to 50 vendor requests per calendar month</li>
+                            <li><span class="delivery-benefit-check">✓</span>Appear in vendor delivery-service searches</li>
+                            <li><span class="delivery-benefit-check">✓</span>Toggle your Available/Online status</li>
+                            <li><span class="delivery-benefit-check">✓</span>60-day Super trial for new delivery-service registrations</li>
+                            {% endif %}
+                        </ul>
 
-                    <span style="font-size:11px; font-weight:800; color:var(--accent); text-transform:uppercase; display:block; letter-spacing:0.5px;">Scale Your Logistics Revenue</span>
-                    <h2 class="uber-title" style="margin-top: 4px;">Biz Hub Driver Premium Fleet Subscriptions</h2>
-                    <p class="uber-subtitle">Unlock real-time high-density vendor request match streams, active availability toggles, premium profile verification check badges, and top-priority catalog table positions.</p>
-                    
-                    <div class="price-tag">
-                        GH₵ 20 <span>/ month after trial</span>
-                    </div>
-
-                    <div style="margin-bottom: 24px;">
-                        <div class="feature-row"><span class="feature-icon">✓</span><div>First 5 months free for eligible new Delivery Service accounts</div></div>
-                        <div class="feature-row"><span class="feature-icon">✓</span><div>Appear in vendor delivery-service searches</div></div>
-                        <div class="feature-row"><span class="feature-icon">✓</span><div>Toggle <b>'Available/Online'</b> status instantly</div></div>
-                        <div class="feature-row"><span class="feature-icon">✓</span><div>Receive vendor delivery requests through BizHub notifications and configured contact channels</div></div>
-                        <div class="feature-row"><span class="feature-icon">✓</span><div>Earn high-conversion <b>Verified Fleet</b> trust stars</div></div>
-                    </div>
-
-                    {% if subscription.is_premium %}
-                        {% if subscription.trial %}
-                            <div style="background: rgba(245,158,11,0.05); padding: 14px; border-radius: 8px; border: 1px dashed var(--accent); margin-bottom: 20px;">
-                                <b style="color: var(--accent);">🎁 Free trial active until {{ subscription.expires }}</b>
-                                <p style="margin: 5px 0 0 0; font-size: 13.5px; color: var(--text-muted);">Your account currently has full Premium routing access parameters during the 5-month free trial.</p>
-                            </div>
-                        {% else %}
-                            <div style="background: rgba(5,163,87,0.05); padding: 14px; border-radius: 8px; border: 1px dashed var(--success-green); margin-bottom: 20px;">
-                                <b style="color: var(--success-green);">👑 Premium active until {{ subscription.expires }}</b>
-                                <p style="margin: 5px 0 0 0; font-size: 13.5px; color: var(--text-muted);">Your paid subscription loop token is running smoothly across the dispatch marketplace networks.</p>
-                            </div>
+                        {% if subscription.is_super and subscription.trial %}
+                        <div class="delivery-basic-plan" style="margin-top:14px;margin-bottom:0;border-color:#f1d98f;background:#fff9e7">
+                            <div><strong>🎁 Your 60-day Super trial is active</strong><p>Super access is available through {{ subscription.expires }}.</p></div>
+                            <span>Super</span>
+                        </div>
+                        {% elif subscription.code == 'premium' and subscription.is_premium %}
+                        <div class="delivery-basic-plan" style="margin-top:14px;margin-bottom:0">
+                            <div><strong>Vendor requests this month</strong><p>Your Premium monthly usage.</p></div>
+                            <strong>{{ delivery_request_usage }} / 50</strong>
+                        </div>
                         {% endif %}
-                    {% else %}
-                        <div style="background: rgba(0,0,0,0.02); padding: 14px; border-radius: 8px; border: 1px solid var(--uber-gray-border); margin-bottom: 20px;">
-                            <b style="color: #111;">○ Plan Status: Inactive / Basic</b>
-                            <p style="margin: 5px 0 0 0; font-size: 13.5px; color: var(--text-muted);">Subscribe to activate premium feature routing matching protocols.</p>
-                        </div>
-                    {% endif %}
+                    </div>
 
-                    <button type="button" class="btn-upgrade-action" onclick="handleFleetInterception('{{ subscription.code }}', '{{ subscription.name }}');">
-                        🚀 Subscribe for Upgrade
-                    </button>
+                    <form id="deliverySubscriptionForm" method="POST" action="/tozots/hive/subscribe">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <input type="hidden" name="subscriber_type" value="delivery">
+                        <input type="hidden" id="deliverySelectedPlanInput" name="plan_type" value="{{ 'super' if subscription.code == 'super' else 'premium' }}">
+                        <input type="hidden" id="deliverySelectedCycleInput" name="billing_cycle" value="monthly">
+                        <div class="delivery-billing-choice" role="group" aria-label="Choose a billing period" style="padding:0 24px">
+                            <button class="delivery-billing-option" type="button" data-cycle="monthly" aria-pressed="true">
+                                <span class="delivery-billing-price" id="deliveryMonthlyPrice">GH₵25 <small>monthly</small></span>
+                                <span class="delivery-billing-caption">Pay month to month</span>
+                            </button>
+                            <button class="delivery-billing-option" type="button" data-cycle="yearly" aria-pressed="false">
+                                <span class="delivery-billing-price" id="deliveryYearlyPrice">GH₵270 <small>yearly</small></span>
+                                <span class="delivery-billing-caption" id="deliveryYearlySavings">Save 10% with annual billing</span>
+                            </button>
+                        </div>
+                        <fieldset class="payment-mode-choice" style="border:1px solid var(--uber-gray-border);border-radius:12px;padding:14px;margin:14px 24px;background:#f8fafc;color:#111">
+                            <legend style="font-weight:800;font-size:13px;padding:0 6px">How would you like to pay?</legend>
+                            <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
+                                <input type="radio" name="payment_mode" value="card_recurring" checked style="margin-top:3px">
+                                <span><b>Card — save and renew automatically</b><br><span style="color:#64748b">Paystack saves the card and charges it each billing period until you turn renewal off in settings.</span></span>
+                            </label>
+                            <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
+                                <input type="radio" name="payment_mode" value="wallet" style="margin-top:3px">
+                                <span><b>BizHub Wallet — fast and fee free</b><br><span style="color:#64748b">Charged instantly from your wallet balance. If you are short, we tell you exactly how much to top up and the renewal completes the moment you do.</span></span>
+                            </label>
+                            <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
+                                <input type="radio" name="payment_mode" value="manual" style="margin-top:3px">
+                                <span><b>Mobile Money — one-time</b><br><span style="color:#64748b">Pay once with MTN, Vodafone, AirtelTigo or a bank card. You renew manually.</span></span>
+                            </label>
+                        </fieldset>
+                        <div class="delivery-checkout-sticky">
+                            <div class="delivery-checkout-total"><strong id="deliveryCheckoutAmount">GH₵25</strong><span id="deliveryCheckoutPeriod">Premium · billed monthly</span></div>
+                            <button class="delivery-checkout-button" type="submit"><span class="emoji-glass xs">🔒</span> Continue to Paystack</button>
+                        </div>
+                        <p class="delivery-checkout-note">Paystack confirms payments securely. Cards renew automatically until you turn it off in settings; Mobile Money is a one-time payment.</p>
+                    </form>
                 </div>
             </div>
 
             <!-- COLUMN 2: REGISTRY PROFILE SUMMARY & HISTORY -->
             <div>
                 <div class="uber-card">
-                    <h3 style="margin-top:0; font-size:16px; font-weight:800; color:var(--uber-black); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; border-bottom:2px solid var(--uber-gray-light); padding-bottom:8px;">
+{% if billing_subscription %}
+                <div class="uber-card" style="margin-bottom:16px">
+                    <h3 style="margin:0 0 8px;font-size:15px">Payment & renewal settings</h3>
+                    <p style="font-size:13px;color:var(--text-muted);margin:0 0 10px">{% if billing_subscription.auto_deduct %}Automatic card renewal is ON.{% elif billing_subscription.status == 'Non-renewing' %}Automatic renewal is OFF. Your paid access continues until expiry.{% else %}This plan is set to manual renewal.{% endif %}</p>
+                    {% if billing_subscription.paystack_subscription_code %}
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <form method="POST" action="{{ url_for('toggle_auto_renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn-upgrade-action" style="max-width:240px">{% if billing_subscription.auto_deduct %}Turn auto-renew OFF{% else %}Turn auto-renew ON{% endif %}</button></form>
+                        <a class="btn-upgrade-action" style="max-width:240px;background:#fff;color:#111;border:1px solid #bbb" href="{{ url_for('manage_subscription_card') }}">Change saved card</a>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+                                    <h3 style="margin-top:0; font-size:16px; font-weight:800; color:var(--uber-black); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; border-bottom:2px solid var(--uber-gray-light); padding-bottom:8px;">
                         Account Overview
                     </h3>
                     <p style="font-size:13px; color:var(--text-muted); margin-top:0; margin-bottom:16px;">Your current BizHub Delivery Service account configuration metrics.</p>
@@ -217,12 +352,12 @@
                         {% endif %}
                     </table>
 
-                    <h4 style="margin-top: 20px; margin-bottom: 8px; font-size: 14px; color: var(--uber-black);">After the free trial</h4>
-                    <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 10px 0; line-height: 1.5;">The first 5 months are free for eligible new Delivery Service accounts.</p>
+                    <h4 style="margin-top: 20px; margin-bottom: 8px; font-size: 14px; color: var(--uber-black);">Plan details</h4>
+                    <p style="font-size: 13px; color: var(--text-muted); margin: 0 0 10px 0; line-height: 1.5;">New Delivery Service accounts receive 60 days of Super access from registration.</p>
                     <ul style="margin: 0; padding-left: 18px; font-size: 12px; color: var(--text-muted); line-height: 1.6;">
-                        <li>Premium access continues at <b>GH₵20 per month</b> when you subscribe.</li>
-                        <li>If Premium expires, your service will no longer be treated as Premium/available for vendor delivery-service matching loops.</li>
-                        <li>You can return right here and click <b>Subscribe to Premium</b> to renew or extend.</li>
+                        <li>Premium: <b>GH₵25 monthly</b> or GH₵270 yearly, with up to 50 vendor requests per calendar month.</li>
+                        <li>Super: <b>GH₵45 monthly</b> or GH₵459 yearly, with unlimited requests.</li>
+                        <li>Renewal is by user-approved Paystack checkout; reminder notices are sent 7 days and 3 days before expiry and on expiry.</li>
                     </ul>
                 </div>
 
@@ -252,40 +387,179 @@
         <!-- STABLE SYSTEM FOOTER DEALS INFO -->
         <div class="uber-card" style="margin-top:24px; padding:16px 20px; background:#f8fafc; border-style:dashed;">
             <p style="margin:0; font-size:13px; color:var(--text-main); line-height:1.5;">
-                <b>Need help?</b> Use the Subscribe to Premium button to open WhatsApp with your account details already prepared for BizHub. After payment, send your receipt so the account can be activated or extended.
+                <b>Need help?</b> Contact BizHub support if your Paystack payment is not reflected after verification.
             </p>
         </div>
 
         <!-- 👑 CLEAN OFFICIAL LOGISTICS PLATFORM FOOTER -->
         <footer style="margin-top: 40px; padding: 20px 0; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-            © 2026 BizHub Marketplace ·Delivery Account Management · A Product Of The TOZOTS  Company
+            © 2026 BizHub Market ·Delivery Account Management · from Tozots Enterprise
         </footer>
+        <script>
+        (() => {
+          const plans = {
+            premium: {
+              name: "Premium",
+              eyebrow: "PREMIUM DELIVERY",
+              description: "Grow your delivery service with reliable access to vendor requests.",
+              monthly: 25,
+              yearly: 270,
+              discount: 10,
+              benefits: [
+                "Up to 50 vendor requests per calendar month",
+                "Appear in vendor delivery-service searches",
+                "Toggle your Available/Online status",
+                "60-day Super trial for new delivery-service registrations"
+              ]
+            },
+            super: {
+              name: "Super",
+              eyebrow: "SUPER DELIVERY",
+              description: "Get unlimited requests and stronger visibility for your delivery service.",
+              monthly: 45,
+              yearly: 459,
+              discount: 15,
+              benefits: [
+                "Everything included with Premium",
+                "Unlimited vendor requests",
+                "Gold Super badge and priority discovery placement",
+                "60-day Super trial for new delivery-service registrations"
+              ]
+            }
+          };
+          const card = document.querySelector(".delivery-membership");
+          const planInput = document.getElementById("deliverySelectedPlanInput");
+          const cycleInput = document.getElementById("deliverySelectedCycleInput");
+          const benefits = document.getElementById("deliveryPlanBenefits");
+          if (!card || !planInput || !cycleInput || !benefits) return;
+
+          let selectedPlan = plans[card.dataset.defaultPlan] ? card.dataset.defaultPlan : "premium";
+          let selectedCycle = "monthly";
+
+          function updateCycle() {
+            const plan = plans[selectedPlan];
+            const amount = selectedCycle === "yearly" ? plan.yearly : plan.monthly;
+            cycleInput.value = selectedCycle;
+            document.getElementById("deliveryCheckoutAmount").textContent = `GH₵${amount}`;
+            document.getElementById("deliveryCheckoutPeriod").textContent = `${plan.name} · billed ${selectedCycle}`;
+            document.querySelectorAll(".delivery-billing-option").forEach((button) => {
+              button.setAttribute("aria-pressed", String(button.dataset.cycle === selectedCycle));
+            });
+          }
+
+          function updatePlan() {
+            const plan = plans[selectedPlan];
+            planInput.value = selectedPlan;
+            document.getElementById("deliveryPlanName").textContent = plan.name;
+            document.getElementById("deliveryPlanEyebrow").textContent = plan.eyebrow;
+            document.getElementById("deliveryPlanDescription").textContent = plan.description;
+            benefits.replaceChildren();
+            for (const benefit of plan.benefits) {
+              const item = document.createElement("li");
+              const check = document.createElement("span");
+              check.className = "delivery-benefit-check";
+              check.textContent = "✓";
+              item.append(check, document.createTextNode(benefit));
+              benefits.append(item);
+            }
+            document.getElementById("deliveryMonthlyPrice").innerHTML = `GH₵${plan.monthly} <small>monthly</small>`;
+            document.getElementById("deliveryYearlyPrice").innerHTML = `GH₵${plan.yearly} <small>yearly</small>`;
+            document.getElementById("deliveryYearlySavings").textContent = `GH₵${(plan.yearly / 12).toFixed(2)}/month · save ${plan.discount}%`;
+            updateCycle();
+          }
+
+          document.querySelectorAll(".delivery-plan-tab").forEach((button) => {
+            button.addEventListener("click", () => {
+              selectedPlan = button.dataset.plan;
+              document.querySelectorAll(".delivery-plan-tab").forEach((tab) => {
+                tab.setAttribute("aria-selected", String(tab === button));
+              });
+              updatePlan();
+            });
+          });
+          document.querySelectorAll(".delivery-billing-option").forEach((button) => {
+            button.addEventListener("click", () => {
+              selectedCycle = button.dataset.cycle;
+              updateCycle();
+            });
+          });
+          updatePlan();
+        })();
+        </script>
     </main>
 
     <!-- 👑 IN-APP MOBILE MONEY PAYMENT INSTRUCTIONS MODAL CONSOLE LAYOUT -->
     <div id="bizhubFleetPaymentModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 16px;" onclick="if(event.target === this) this.style.display='none';">
         <div style="background: #ffffff; color: var(--text-main); width: 100%; max-width: 480px; padding: 24px; border-radius: 16px; border: 1px solid var(--uber-gray-border); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.15); animation: modalPop 0.25s cubic-bezier(0.4, 0, 0.2, 1); text-align: left;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px dashed var(--uber-gray-border); padding-bottom: 10px;">
-                <h3 style="margin: 0; font-size: 16px; color: var(--uber-blue); font-weight: 700;">💳 Mobile Money Transfer Settlement</h3>
+                <h3 style="margin: 0; font-size: 16px; color: var(--uber-blue); font-weight: 700;">💳 Secure Paystack checkout</h3>
                 <button type="button" style="background: none; border: none; font-size: 20px; font-weight: bold; cursor: pointer; color: var(--text-muted);" onclick="document.getElementById('bizhubFleetPaymentModal').style.display='none';">✕</button>
             </div>
             
             <p style="font-size: 14px; line-height: 1.5; margin: 0 0 15px 0;">
-                To process your logistics fleet elevation and activate premium vendor-matching request privileges, please execute your wallet transaction matching the data bounds below:
+                Choose a plan and continue to Paystack. Access is granted after payment verification.
             </p>
             
-            <div style="background: rgba(245, 158, 11, 0.05); border: 1px solid rgba(245, 158, 11, 0.2); padding: 14px; border-radius: 8px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-size: 13px;"><b>💸 Payable Value:</b> <span style="color: var(--success-green); font-weight: 800;">GH₵ 20.00 / 30 Days</span></div>
-                <div style="font-size: 13px;"><b>📱 BizHub MoMo Mobile:</b> <code style="font-size: 14px; font-weight: 800; background: #e2e8f0; padding: 2px 6px; border-radius: 4px; color: #111;">0558272972</code></div>
-                <div style="font-size: 13px;"><b>📌 Required Reference ID:</b> <code style="font-size: 13px; font-weight: 800; background: #fee2e2; padding: 2px 6px; border-radius: 4px; color: #cc0c39;">{{ user.username }} - Upgrade my delivery service</code></div>
+            <div style="background: linear-gradient(135deg,#000 0%,#1A1A1A 100%); border: 2px solid #FFD814; padding: 14px; border-radius: 12px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
+                <div style="font-size: 13px;color:#FFD814"><b>🐝 Delivery subscription checkout</b></div>
+                <div style="font-size: 13px;color:#fff"><b>💸 Premium monthly:</b> <span style="color: #FFD814; font-weight: 800;">GH₵25.00</span></div>
+                <div style="font-size:11px;color:#ddd">New delivery accounts receive 60 days of Super from registration. Renewal requires a new checkout.</div>
+            </div>
+            <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:12px;margin-bottom:12px">
+                <div style="font-size:12px;font-weight:800">💳 Secure Paystack checkout</div>
+                <div style="font-size:10px;color:#666;margin-top:6px">Available payment methods are shown by Paystack at checkout. Renewal requires a new checkout.</div>
             </div>
 
-            <form method="POST" action="/request-premium" style="margin: 0;">
+            <form method="POST" action="/tozots/hive/subscribe" style="margin: 0;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="subscriber_type" value="delivery">
+                <input type="hidden" name="plan_type" value="premium">
+                <input type="hidden" name="payment_mode" value="manual">
                 <button type="submit" class="btn-upgrade-action" style="background: #000000; border-color: #000000; color: white; margin-top: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
-                    ✔️ I Have Made The Payment
+                    Continue to Paystack — GH₵25 monthly
                 </button>
             </form>
+        <!-- 🐝 Download TOZOTS Hive - Instant Install -->
+        <div style="margin-top:16px;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);border:2px solid #FFD814;border-radius:14px;padding:14px;text-align:center">
+          <a href="/tozots/hive" id="downloadHiveBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#FFD814;color:#000;padding:12px 16px;border-radius:10px;font-weight:900;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(255,216,20,0.3)">
+            📲 Download TOZOTS Hive — Install on Phone
+          </a>
+          <div style="margin-top:10px;background:rgba(255,216,20,0.08);border:1px solid rgba(255,216,20,0.2);border-radius:8px;padding:8px 10px;text-align:left">
+            <p style="font-size:10px;color:#FFD814;margin:0 0 4px 0;font-weight:800;letter-spacing:0.3px">🛡️ HOW HIVE ENFORCES SAVING — 50% EXPENDITURE RULE:</p>
+            <p style="font-size:10px;color:#ccc;margin:0;line-height:1.6">
+              Your Hive is a personal electronic safe. You can only spend <b style="color:#FFD814">50% of your monthly income per month</b>. Income GH₵2000 → Spend GH₵1000 max. Remaining GH₵1000 stays locked.<br>
+              Don't touch for 1 month → 100% available next month (GH₵2000), 2 months → 150% (GH₵3000), 3 months → 200% (GH₵4000), max 300% (6 months cap). Forces saving.<br>
+              <b style="color:#FFD814">1% Charge:</b> When you deposit into YOUR OWN Hive, 1% of day's total deposits collected at 00:05 next day to TOZOTS Hive admin — cheat-proof. Full amount given immediately, fee at dawn.
+            </p>
+          </div>
+          <p style="font-size:9px;color:#666;margin:8px 0 0 0">Tap to open TOZOTS Hive → Tap browser menu → "Add to Home Screen" or "Install App" → Instant install on phone like native app — 12-digit PIN + Face protected</p>
+        </div>
+        <script>
+        // Instant install handler for TOZOTS Hive PWA
+        let hiveDeferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          hiveDeferredPrompt = e;
+          const btn = document.getElementById('downloadHiveBtn');
+          if(btn) {
+            btn.innerHTML = '📲 Install TOZOTS Hive Now — Tap to Install';
+            btn.style.background = '#06C167';
+            btn.style.color = '#fff';
+          }
+        });
+        document.getElementById('downloadHiveBtn')?.addEventListener('click', async (e) => {
+          if(hiveDeferredPrompt) {
+            e.preventDefault();
+            hiveDeferredPrompt.prompt();
+            const {outcome} = await hiveDeferredPrompt.userChoice;
+            if(outcome === 'accepted') {
+              window.location.href = '/tozots/hive';
+            }
+            hiveDeferredPrompt = null;
+          }
+        });
+        </script>
+
         </div>
     </div>
 
@@ -301,7 +575,7 @@
                 <div style="font-size: 48px; margin-bottom: 10px;">👑</div>
                 <b style="font-size: 16px; display: block; margin-bottom: 8px;">Your Carrier Account is on Premium Level</b>
                 <p style="font-size: 13.5px; color: var(--text-muted); line-height: 1.5; margin: 0 0 20px 0;">
-                    Your premium trial or paid operational routing token is fully active on the marketplace! There is no need to make a duplicate transaction right now. Please wait until your active access cycle approaches expiration before applying extensions.
+                    Your {{ subscription.name }} subscription is active through {{ subscription.expires or 'the current access period' }}. You can renew with a new Paystack checkout.
                 </p>
             </div>
 
@@ -321,5 +595,44 @@
         }
     </script>
 
+
+
+{% if request.args.get('ask_autorenew') %}
+<div id="autoRenewPrompt" class="ar-overlay" role="dialog" aria-modal="true" aria-labelledby="arTitle">
+  <div class="ar-card">
+    <div class="ar-icon" aria-hidden="true">🔁</div>
+    <h2 id="arTitle">Payment received — one quick question</h2>
+    <p class="ar-lead">Would you like your subscription to renew automatically?</p>
+    <ul class="ar-list">
+      <li><b>Yes</b> — we charge your saved method (wallet balance or card) before the plan lapses. You can turn it off any time.</li>
+      <li><b>No</b> — your plan runs to the end of the paid period, then lapses. You renew in one tap whenever you are ready.</li>
+    </ul>
+    <form method="post" action="{{ url_for('subscription_auto_renew_choice') }}" class="ar-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" name="auto_renew" value="yes" class="ar-btn ar-yes">Yes, renew automatically</button>
+      <button type="submit" name="auto_renew" value="no" class="ar-btn ar-no">No, I will renew myself</button>
+    </form>
+    <p class="ar-fine">You will only be asked once. Change your mind later from your plan page.</p>
+  </div>
+</div>
+<style>
+.ar-overlay{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.62);backdrop-filter:blur(4px);overflow-y:auto}
+.ar-card{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 30px 70px -20px rgba(15,23,42,.5);text-align:center;animation:arIn .2s ease-out}
+@keyframes arIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.ar-icon{font-size:30px;line-height:1;margin-bottom:8px}
+.ar-card h2{margin:0 0 6px;font-size:19px;font-weight:900;color:#0F172A;letter-spacing:-.02em}
+.ar-lead{margin:0 0 14px;font-size:13.5px;color:#475569;font-weight:700}
+.ar-list{margin:0 0 18px;padding:0;list-style:none;text-align:left;display:grid;gap:9px}
+.ar-list li{font-size:12.5px;line-height:1.55;color:#475569;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:10px 12px}
+.ar-list b{color:#0F172A}
+.ar-actions{display:grid;gap:9px}
+.ar-btn{width:100%;padding:13px 16px;border-radius:12px;border:0;font-size:13.5px;font-weight:900;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.ar-btn:hover{transform:translateY(-1px)}
+.ar-yes{background:#0F172A;color:#fff;box-shadow:0 8px 20px -8px rgba(15,23,42,.6)}
+.ar-no{background:#F1F5F9;color:#334155;border:1px solid #E2E8F0}
+.ar-fine{margin:14px 0 0;font-size:11px;color:#94A3B8;font-weight:600}
+@media(max-width:480px){.ar-card{padding:22px 16px;border-radius:16px}.ar-card h2{font-size:17px}}
+</style>
+{% endif %}
 </body>
 </html>

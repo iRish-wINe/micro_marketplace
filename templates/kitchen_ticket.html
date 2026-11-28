@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizHub Market - {{ ticket_kind }} · Order #{{ order['id'] }} | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - {{ ticket_kind }} · Order #{{ order['id'] }} | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#131921">
+{% include "_glass_emoji_assets.html" %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
+<script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  :root{--ink:#111827;--muted:#6b7280;--line:#d1d5db;--amber:#b45309;--amber-bg:#fef3c7;--paper:#fffdf8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(900px 500px at 50% -10%,#1e293b 0%,#0f172a 55%,#0b1220 100%);font-family:"Segoe UI",Arial,sans-serif;color:var(--ink);padding:20px 14px 118px;display:flex;flex-direction:column;align-items:center}
+  .back{display:inline-flex;align-self:flex-start;color:#cbd5e1;font-size:12px;font-weight:700;text-decoration:none;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);padding:8px 12px;border-radius:10px;margin-bottom:12px}
+  .ticket{width:min(100%,400px);background:var(--paper);border-radius:6px;box-shadow:0 26px 50px -18px rgba(0,0,0,.65);padding:22px 20px 24px;font-family:ui-monospace,SFMono-Regular,"Courier New",monospace;position:relative;overflow:hidden}
+  .ticket::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(0deg,rgba(17,24,39,.018) 0 1px,transparent 1px 3px);pointer-events:none}
+  .ticket-head{text-align:center;position:relative}
+  .brand-logo{width:58px;height:58px;border-radius:14px;object-fit:cover;display:block;margin:0 auto 8px;border:1px solid var(--line);background:#fff}
+  .brand-logo-fallback{display:flex;align-items:center;justify-content:center;font-size:28px;background:#f8fafc}
+  .kind{display:inline-block;font-size:9px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;background:#131921;color:#fff;padding:3px 10px;border-radius:999px;margin-bottom:8px}
+  .ticket-head h1{font-family:"Segoe UI",Arial,sans-serif;font-size:19px;font-weight:900;letter-spacing:-.01em;margin:0;color:#111827}
+  .motto{margin:5px 0 0;font-size:11px;font-style:italic;color:#475467}
+  .loc{margin:3px 0 0;font-size:10.5px;color:var(--muted)}
+  .seller{margin:3px 0 0;font-size:10px;color:var(--muted)}
+  .orderline{margin:10px 0 0;font-size:12px;font-weight:800;color:#111827;letter-spacing:.02em}
+  .dash{border:0;border-top:2px dashed #d8dee8;margin:14px 0}
+  .meta{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--muted);line-height:1.5}
+  .meta b{display:block;font-size:12px;color:#111827}
+  .items{width:100%;border-collapse:collapse}
+  .items th{font-size:9px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);text-align:left;padding:0 0 6px}
+  .items td{padding:7px 0;border-bottom:1px dashed #e6ebf2;vertical-align:top;font-size:12.5px}
+  .items td.qty{width:34px;font-weight:900}
+  .items td.amt{text-align:right;white-space:nowrap;font-weight:800}
+  .item-name{font-weight:800;color:#111827}
+  .vendor{font-size:10px;color:var(--muted);font-weight:700;margin-top:2px}
+  .note{margin-top:6px;background:var(--amber-bg);border:1px dashed #d97706;border-radius:6px;padding:6px 8px}
+  .note .tag{display:block;font-size:8px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:var(--amber);margin-bottom:2px}
+  .note .txt{font-size:11px;font-weight:700;color:#78350f;line-height:1.45;word-break:break-word}
+  .total{display:flex;justify-content:space-between;font-size:14px;font-weight:900;padding-top:12px;border-top:2px dashed #d8dee8;margin-top:12px}
+  .barcode{margin:18px auto 0;height:38px;width:78%;background:repeating-linear-gradient(90deg,#111827 0 2px,transparent 2px 4px,#111827 4px 5px,transparent 5px 9px);opacity:.85}
+  .barcode-num{text-align:center;font-size:9.5px;letter-spacing:3px;color:#475467;margin-top:5px}
+  .foot{margin-top:14px;font-size:9.5px;color:var(--muted);text-align:center;line-height:1.6}
+  .actions{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;gap:8px;justify-content:center;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(15,23,42,.82);backdrop-filter:blur(14px);border-top:1px solid rgba(255,255,255,.08)}
+  .act{border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:44px}
+  .act.primary{background:#FFD814;border-color:#FFD814;color:#111827}
+  .act:disabled{opacity:.6;cursor:wait}
+  .hint{width:min(100%,400px);margin:12px auto 0;text-align:center;font-size:11px;color:#94a3b8;line-height:1.5}
+  @media (min-width:641px){
+    body{padding-bottom:40px}
+    .actions{position:static;background:transparent;backdrop-filter:none;border:0;padding:16px 0 0;width:min(100%,400px)}
+    .act{background:#fff;color:#111827;border-color:#dce3ec}
+    .act.primary{background:#131921;border-color:#131921;color:#fff}
+  }
+  @media print{
+    body{background:#fff;padding:0;display:block}
+    .ticket{width:80mm;box-shadow:none;border-radius:0;padding:6mm 4mm;margin:0 auto}
+    .actions,.back,.hint{display:none}
+    .note{border-color:#000}
+  }
+</style>
+</head>
+<body>
+{% set gift = order_gift(order.id) if order is defined else {} %}
+{% if gift and gift.recipient_name %}
+<div style="margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#FFF7ED;border:2px dashed #F59E0B;color:#7C2D12">
+  <div style="font-size:13px;font-weight:900;letter-spacing:.02em">🎁 GIFT ORDER — DO NOT ASK THE BUYER FOR DELIVERY DETAILS</div>
+  <div style="margin-top:6px;font-size:12px;line-height:1.6">
+    <div><b>Receiver:</b> {{ gift.recipient_name }}</div>
+    {% if gift.recipient_phone %}<div><b>Contact:</b> {{ gift.recipient_phone }}</div>{% endif %}
+    {% if gift.recipient_address %}<div><b>Deliver to:</b> {{ gift.recipient_address }}</div>{% endif %}
+    {% if gift.wrap %}<div><b>Wrap:</b> {{ gift.wrap|capitalize }} theme</div>{% endif %}
+    {% if gift.note %}<div style="margin-top:6px;padding:8px 10px;border-radius:8px;background:#fff;border:1px solid #FED7AA"><b>Gift note:</b> “{{ gift.note }}”</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+<a class="back" href="{{ url_for('order_history') }}">← Back to orders</a>
+
+<div class="ticket" id="ticket">
+  <div class="ticket-head">
+    {% if brand and brand.get('company_logo') %}
+    <img class="brand-logo" src="{{ brand['company_logo']|product_image_url(160, false) }}" alt="{{ (brand.get('company_name') or brand['username'])|e }}" crossorigin="anonymous">
+    {% elif brand %}
+    <div class="brand-logo brand-logo-fallback" aria-hidden="true">{{ '🍔' if brand.get('role') == 'Fast Food' else '🏪' }}</div>
+    {% endif %}
+    <div class="kind">{{ ticket_kind }}</div>
+    <h1>{{ (brand.get('company_name') or brand['username']) if brand else 'BizHub Market' }}</h1>
+    {% if brand and brand.get('store_motto') %}<p class="motto">“{{ brand['store_motto']|e }}”</p>{% endif %}
+    {% if brand and brand.get('business_location') %}<p class="loc">📍 {{ brand['business_location']|e }}</p>{% endif %}
+    {% if brand %}<p class="seller">Seller: {{ brand['username'] }}{% if brand.get('whatsapp_number') %} · {{ brand['whatsapp_number'] }}{% endif %}</p>{% endif %}
+    <p class="orderline">ORDER #{{ order['id'] }}{% if order.get('created_at') %} · {{ order['created_at'][:16]|replace('T',' ') }}{% endif %}</p>
+  </div>
+
+  <hr class="dash">
+
+  <div class="meta">
+    <div><span>Customer</span><b>@{{ order['customer_username'] }}</b></div>
+    <div style="text-align:right"><span>Payment</span><b>{{ order['payment_status'] }}</b></div>
+  </div>
+  {% if order.get('delivery_address') %}<div style="font-size:10.5px;color:#475467;margin-top:8px;line-height:1.5"><b>Deliver to:</b> {{ order['delivery_address'] }}</div>{% endif %}
+
+  <hr class="dash">
+
+  <table class="items">
+    <thead><tr><th>Qty</th><th>Item</th><th style="text-align:right">Amount</th></tr></thead>
+    <tbody>
+    {% for item in items %}
+      <tr>
+        <td class="qty">{{ item['quantity'] }}</td>
+        <td>
+          <div class="item-name">{{ item['title'] }}</div>
+          {% if not is_vendor and item.get('vendor_name') %}<div class="vendor">{{ item['vendor_name'] }}</div>{% endif %}
+          {% if item.get('serving_note') %}
+          <div class="note"><span class="tag">🍽️ Serving note</span><span class="txt">{{ item['serving_note']|e }}</span></div>
+          {% endif %}
+        </td>
+        <td class="amt">GH₵{{ "%.2f"|format(item['price']|float * item['quantity']|int) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="total"><span>TOTAL</span><span>GH₵{{ "%.2f"|format(order['total']|float or 0) }}</span></div>
+
+  <div class="barcode" aria-hidden="true"></div>
+  <div class="barcode-num">ORDER-{{ '%06d'|format(order['id']|int) }}</div>
+
+  <div class="foot">Thank you for your order<br>{{ (brand.get('company_name') or brand['username']) if brand else 'BizHub Market' }} · BizHub<br>Printed {{ printed_at.strftime('%d %b %Y, %H:%M') }} UTC</div>
+</div>
+
+<p class="hint">Tap <b>Download</b> to save this ticket as an image, or long-press the ticket to screenshot it.</p>
+
+<div class="actions">
+  <button type="button" class="act primary" id="downloadBtn" onclick="downloadTicket()">📥 Download</button>
+  <button type="button" class="act" id="shareBtn" onclick="shareTicket()">📤 Share</button>
+  <button type="button" class="act" onclick="window.print()">🖨️ Print</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script>
+const TICKET_FILE='ticket-order-{{ order["id"] }}.png';
+function ticketCanvas(){
+  if(!window.html2canvas) return Promise.reject(new Error('html2canvas unavailable'));
+  return html2canvas(document.getElementById('ticket'),{
+    scale: Math.min(3, Math.max(2, window.devicePixelRatio||1)),
+    backgroundColor:'#fffdf8',
+    useCORS:true,
+    logging:false
+  });
+}
+async function downloadTicket(){
+  const btn=document.getElementById('downloadBtn');
+  const label=btn.textContent;
+  btn.disabled=true; btn.textContent='Preparing…';
+  try{
+    const canvas=await ticketCanvas();
+    const a=document.createElement('a');
+    a.href=canvas.toDataURL('image/png');
+    a.download=TICKET_FILE;
+    document.body.appendChild(a); a.click(); a.remove();
+    btn.textContent='✓ Saved';
+    setTimeout(()=>{btn.textContent=label;btn.disabled=false;},1600);
+  }catch(e){
+    btn.textContent=label; btn.disabled=false;
+    window.print();
+  }
+}
+async function shareTicket(){
+  const btn=document.getElementById('shareBtn');
+  const label=btn.textContent;
+  btn.disabled=true; btn.textContent='Preparing…';
+  try{
+    const canvas=await ticketCanvas();
+    const blob=await new Promise(res=>canvas.toBlob(res,'image/png'));
+    if(!blob) throw new Error('no blob');
+    const file=new File([blob],TICKET_FILE,{type:'image/png'});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:'Order #{{ order["id"] }} ticket'});
+      btn.textContent='✓ Shared';
+    }else{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob); a.download=TICKET_FILE;
+      document.body.appendChild(a); a.click(); a.remove();
+      btn.textContent='✓ Saved';
+    }
+    setTimeout(()=>{btn.textContent=label;btn.disabled=false;},1600);
+  }catch(e){
+    btn.textContent=label; btn.disabled=false;
+  }
+}
+</script>
+</body>
+</html>

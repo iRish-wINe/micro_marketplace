@@ -1,66 +1,1217 @@
-<!doctype html>
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
-
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0B192C">
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
-    <title>Rules & Regulations | BizHub</title>
-    <style>
-        :root { --navy:#0B192C; --orange:#F59E0B; --blue:#1D4ED8; --bg:#EAEDED; --text:#0F172A; --muted:#64748B; --border:#D5D9D9; }
-        * { box-sizing:border-box; }
-        body { margin:0; padding:env(safe-area-inset-top) 16px calc(30px + env(safe-area-inset-bottom)); background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
-        .nav, .wrap { max-width:920px; margin:0 auto; }
-        .nav { padding:16px 0; display:flex; justify-content:space-between; align-items:center; gap:14px; }
-        .brand { color:var(--navy); font-size:22px; font-weight:900; text-decoration:none; }
-        .brand span { color:var(--orange); }
-        .nav a:last-child { color:var(--blue); font-size:12px; font-weight:800; text-decoration:none; }
-        .hero { margin:24px 0 16px; padding:30px; border-radius:12px; background:var(--navy); color:#fff; }
-        .hero h1 { margin:0 0 8px; font-size:30px; }
-        .hero p { margin:0; color:#CBD5E1; line-height:1.6; font-size:14px; }
-        .updated { margin-top:14px; color:#94A3B8; font-size:11px; }
-        .layout { display:grid; grid-template-columns:220px 1fr; gap:16px; align-items:start; }
-        .toc, .section { background:#fff; border:1px solid var(--border); border-radius:10px; box-shadow:0 3px 12px rgba(0,0,0,.05); }
-        .toc { padding:16px; position:sticky; top:16px; }
-        .toc strong { display:block; margin-bottom:10px; font-size:12px; }
-        .toc a { display:block; padding:7px 0; color:var(--blue); font-size:12px; text-decoration:none; }
-        .section { padding:22px; margin-bottom:12px; scroll-margin-top:16px; }
-        .section h2 { margin:0 0 9px; font-size:18px; }
-        .section p, .section li { color:#475569; font-size:13px; line-height:1.7; }
-        .section p { margin:7px 0; }
-        .section ul { margin:8px 0 0; padding-left:20px; }
-        .notice { border-left:4px solid var(--orange); background:#FFF7ED; }
-        .footer { padding:22px 0 8px; color:var(--muted); text-align:center; font-size:11px; }
-        @media(max-width:700px) { .layout { grid-template-columns:1fr; } .toc { position:static; } .hero { padding:24px; } .hero h1 { font-size:25px; } }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BizHub Market - Rules & Regulations | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Rules & Regulations | Ghana Marketplace">
+<meta property="og:description" content="Browse and understand the rules and regulations of BizHub Market, Ghana's fastest growing online marketplace.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@600;700;800;900&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #0B192C;
+      --navy-light: #1E2E42;
+      --amber: #F59E0B;
+      --amber-dark: #D97706;
+      --blue: #1D4ED8;
+      --bg: #F8FAFC;
+      --card-bg: #FFFFFF;
+      --text-main: #0F172A;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(11,25,44,0.06);
+      --shadow-md: 0 4px 14px rgba(11,25,44,0.08);
+      --shadow-lg: 0 10px 25px rgba(11,25,44,0.12);
+      --font-heading: 'Urbanist', -apple-system, sans-serif;
+      --font-body: 'Work Sans', -apple-system, sans-serif;
+      --content-size: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--font-body);
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      font-size: var(--content-size);
+    }
+
+    /* Sticky Header Bar */
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+    .header-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 20px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--amber);
+      font-weight: 900;
+      font-size: 18px;
+    }
+    .brand-name {
+      font-family: var(--font-heading);
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--navy);
+      line-height: 1;
+    }
+    .brand-name span { color: var(--amber); }
+    .brand-sub {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    /* Header Search */
+    .header-search {
+      flex: 1;
+      max-width: 420px;
+      position: relative;
+    }
+    .header-search input {
+      width: 100%;
+      padding: 8px 14px 8px 36px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #F1F5F9;
+      font-size: 13px;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .header-search input:focus {
+      background: #FFF;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(29,78,216,0.12);
+    }
+    .search-icon-svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #94A3B8;
+      width: 16px;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    /* Controls */
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .font-btns {
+      display: flex;
+      background: #F1F5F9;
+      border-radius: 8px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+    .font-btn {
+      border: none;
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 6px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    .font-btn.active {
+      background: #FFF;
+      color: var(--navy);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.06);
+    }
+    .back-btn {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--blue);
+      color: #FFF;
+      text-decoration: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { background: #173eb6; }
+
+    /* Reading Progress Bar */
+    .reading-progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #E2E8F0;
+      position: relative;
+    }
+    .reading-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), #FBBF24, var(--blue));
+      transition: width 0.1s ease-out;
+    }
+
+    /* Layout */
+    .page-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    .hero-card {
+      background: var(--navy);
+      color: #FFF;
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245,158,11,0.15);
+      border: 1px solid rgba(245,158,11,0.3);
+      color: var(--amber);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero-card h1 {
+      font-family: var(--font-heading);
+      font-size: 32px;
+      font-weight: 800;
+      margin-bottom: 8px;
+      letter-spacing: -0.5px;
+    }
+    .hero-card p {
+      color: #CBD5E1;
+      font-size: 15px;
+      max-width: 720px;
+      margin-bottom: 20px;
+    }
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.7);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-size: 12px;
+      margin-bottom: 16px;
+    }
+    .metric-label { font-size: 10px; color: #94A3B8; text-transform: uppercase; font-weight: 700; }
+    .metric-val { font-weight: 800; color: #FFF; font-size: 13px; }
+    .metric-val.highlight { color: #34D399; }
+    .hero-meta {
+      font-size: 12px;
+      color: #94A3B8;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      padding-top: 12px;
+    }
+    .hero-meta strong { color: var(--amber); }
+
+    /* Notice Card */
+    .notice-card {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-left: 5px solid var(--amber);
+      border-radius: var(--radius-md);
+      padding: 16px 20px;
+      font-size: 13px;
+      color: #78350F;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .notice-card strong { color: #451A03; }
+
+    /* Category Filter Pills */
+    .category-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+    .category-pill {
+      background: #FFF;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+    .category-pill:hover { background: #F1F5F9; }
+    .category-pill.active {
+      background: var(--navy);
+      color: #FFF;
+      border-color: var(--navy);
+    }
+
+    /* Main Grid */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .toc-sidebar { display: none; }
+      .header-search { display: none; }
+    }
+
+    /* TOC Sidebar */
+    .toc-sidebar {
+      position: sticky;
+      top: 84px;
+      background: #FFF;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .toc-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .toc-list { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--text-main);
+      text-decoration: none;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .toc-link:hover { background: #F1F5F9; }
+    .toc-link.active {
+      background: var(--navy);
+      color: #FFF;
+      font-weight: 700;
+    }
+    .toc-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: #E2E8F0;
+      color: var(--navy);
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .toc-link.active .toc-num {
+      background: var(--amber);
+      color: var(--navy);
+    }
+
+    /* Policy Cards */
+    .policy-card {
+      background: #FFF;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+      overflow: hidden;
+      scroll-margin-top: 80px;
+      transition: box-shadow 0.2s;
+    }
+    .policy-card:hover { box-shadow: var(--shadow-md); }
+    .policy-header {
+      padding: 18px 22px;
+      background: #F8FAFC;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .policy-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .policy-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--navy);
+      color: #FFF;
+      font-family: var(--font-heading);
+      font-weight: 900;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .policy-title {
+      font-family: var(--font-heading);
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+    .policy-body {
+      padding: 20px 24px;
+      display: block;
+    }
+    .policy-body.collapsed { display: none; }
+    .policy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .policy-list li {
+      position: relative;
+      padding-left: 18px;
+      font-size: 14px;
+      color: #334155;
+    }
+    .policy-list li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 9px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+    }
+
+    /* Copy Link Button */
+    .copy-btn {
+      background: transparent;
+      border: 1px solid #CBD5E1;
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .copy-btn:hover { background: #E2E8F0; color: var(--navy); }
+
+    /* Clause Sub-blocks for BizRides */
+    .clause-block {
+      background: #F8FAFC;
+      border: 1px solid #E2E8F0;
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .clause-block h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .clause-block h4::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--amber);
+      border-radius: 50%;
+    }
+    .clause-points {
+      list-style: disc;
+      padding-left: 20px;
+      font-size: 13px;
+      color: #475569;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    /* Interactive Fare Calculator */
+    .calc-box {
+      background: linear-gradient(135deg, #0B192C, #1E293B);
+      color: #FFF;
+      border-radius: var(--radius-md);
+      padding: 22px;
+      margin-top: 20px;
+      border: 1px solid #334155;
+    }
+    .calc-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #334155;
+      padding-bottom: 10px;
+    }
+    .calc-badge {
+      background: rgba(52, 211, 153, 0.2);
+      color: #34D399;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .calc-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 640px) { .calc-grid { grid-template-columns: 1fr; } }
+    .calc-field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #94A3B8;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .calc-field select, .calc-field input[type="range"] {
+      width: 100%;
+      background: #0F172A;
+      color: #FFF;
+      border: 1px solid #334155;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      outline: none;
+    }
+    .calc-result {
+      background: rgba(15, 23, 42, 0.8);
+      border-radius: var(--radius-sm);
+      border: 1px solid #334155;
+      padding: 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .calc-total {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--amber);
+      font-family: var(--font-heading);
+      margin: 4px 0;
+    }
+
+    /* Highlight Search Marks */
+    mark {
+      background: #FDE68A;
+      color: #0F172A;
+      padding: 1px 3px;
+      border-radius: 3px;
+    }
+
+    /* Floating Back to Top */
+    .back-to-top {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--navy);
+      color: var(--amber);
+      border: none;
+      box-shadow: var(--shadow-lg);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      pointer-events: none;
+      z-index: 90;
+    }
+    .back-to-top.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .back-to-top:hover { background: #17263c; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+      background: #FFF;
+    }
+  </style>
 </head>
 <body>
-    <nav class="nav"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><a href="{{ url_for('home') }}">Back to Market</a></nav>
-    <main class="wrap">
-        <header class="hero"><h1>Rules &amp; Regulations</h1><p>These rules keep BizHub useful, honest, and safe for customers, vendors, fast-food kitchens, and delivery services.</p><div class="updated">Effective date: 2 September 2026</div></header>
-        <div class="layout">
-            <aside class="toc"><strong>On this page</strong><a href="#accounts">Accounts</a><a href="#listings">Listings</a><a href="#orders">Orders &amp; payments</a><a href="#delivery">Delivery services</a><a href="#conduct">Conduct</a><a href="#privacy">Privacy</a><a href="#enforcement">Enforcement</a></aside>
-            <div>
-                <section class="section notice"><h2>Important</h2><p>BizHub connects people and businesses. It does not take ownership of listed products, guarantee a seller or delivery provider, or replace your responsibility to check details before paying or sharing information.</p></section>
-                <section class="section" id="accounts"><h2>1. Accounts</h2><ul><li>Provide accurate registration details and keep your password private.</li><li>One person or business must not impersonate another account.</li><li>You are responsible for activity performed through your account.</li><li>Use the correct account type: Customer, Vendor, Fast Food, or Delivery Service.</li></ul></section>
-                <section class="section" id="listings"><h2>2. Product and food listings</h2><ul><li>List only lawful products, meals, and services that you are authorized to sell.</li><li>Descriptions, prices, stock, photos, videos, locations, and business names must be truthful and current.</li><li>Do not upload stolen, abusive, deceptive, infringing, dangerous, or illegal content.</li><li>Vendors must update stock and remove items that are no longer available.</li></ul></section>
-                <section class="section" id="orders"><h2>3. Orders and payments</h2><ul><li>Customers should confirm the seller, item, price, delivery terms, and payment instructions before paying.</li><li>Vendors must communicate honestly and must not mark an order paid unless payment has been received.</li><li>BizHub does not guarantee a private payment made between users. Keep payment evidence and report suspected fraud.</li><li>Refunds, cancellations, and disputes should first be discussed between the parties and may be reviewed by BizHub.</li></ul></section>
-                <section class="section" id="delivery"><h2>4. Delivery services</h2><ul><li>Delivery providers must keep their company name, phone number, location, service area, and delivery type accurate.</li><li>Only active Premium Delivery providers appear as available to vendors.</li><li>Providers must set Available only when they can accept delivery requests.</li><li>Vendors should confirm fees, timing, pickup details, and responsibility for loss before engaging an agent.</li></ul></section>
-                <section class="section" id="conduct"><h2>5. Respectful conduct</h2><ul><li>No harassment, threats, spam, scams, discriminatory abuse, or unwanted contact.</li><li>Do not misuse phone numbers, WhatsApp links, email addresses, or account information.</li><li>Do not attempt to bypass subscriptions, manipulate listings, scrape data, or interfere with the service.</li></ul></section>
-                <section class="section" id="privacy"><h2>6. Privacy and communication</h2><p>Use personal information only to complete legitimate BizHub activity. Do not publish another person’s private information without permission. Users may receive account notifications and, where enabled, email, WhatsApp, Firebase, or browser push notifications.</p></section>
-                <section class="section" id="enforcement"><h2>7. Reports and enforcement</h2><p>Report a suspicious listing, account, payment request, or message through BizHub support. BizHub may hide content, restrict contact, suspend accounts, cancel access, or remove accounts that break these rules or create risk for others.</p><p>These rules are practical marketplace guidelines and do not replace professional legal advice. BizHub may update them as the service develops.</p></section>
-            </div>
+
+  <!-- Sticky Header Bar -->
+  <header class="sticky-header">
+    <div class="header-inner">
+      <div class="brand-wrap">
+        <div class="brand-icon">BH</div>
+        <div>
+          <div class="brand-name">Biz<span>Hub</span></div>
+          <div class="brand-sub">Market Rules</div>
         </div>
-        <div class="footer">    © 2026 BizHub Marketplace · Your Local Market, Unified Online · A Product Of The TOZOTS Company · <a href="mailto:contactBizHub@proton.me">Contact support</a></div>
-    </main>
+      </div>
+
+      <!-- Center Search -->
+      <div class="header-search">
+        <svg class="search-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="text" id="searchInput" placeholder="Search rules (e.g. BizRides, refund, MoMo, DVLA)..." oninput="handleSearch()">
+      </div>
+
+      <!-- Actions -->
+      <div class="header-controls">
+        <div class="font-btns">
+          <button class="font-btn" onclick="setFontSize(12)">A-</button>
+          <button class="font-btn active" onclick="setFontSize(14)">A</button>
+          <button class="font-btn" onclick="setFontSize(16)">A+</button>
+        </div>
+        <a href="/" class="back-btn">
+          Back to Market
+        </a>
+      </div>
+    </div>
+
+    <!-- Reading Progress Bar -->
+    <div class="reading-progress-bar">
+      <div class="reading-progress-fill" id="progressFill"></div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="page-wrap">
+    <!-- Hero Banner -->
+    <section class="hero-card">
+      <div class="hero-badge">Official Policy & Operating Guidelines</div>
+      <h1>Rules & Regulations</h1>
+      <p>These rules keep BizHub useful, honest, and safe for customers, vendors, fast-food kitchens, and delivery services.</p>
+
+      <div class="hero-metrics">
+        <div>
+          <div class="metric-label">Policy Areas</div>
+          <div class="metric-val">8 Standards</div>
+        </div>
+        <div>
+          <div class="metric-label">Coverage</div>
+          <div class="metric-val">All 16 Regions</div>
+        </div>
+        <div>
+          <div class="metric-label">Driver Fee</div>
+          <div class="metric-val highlight">0% Commission</div>
+        </div>
+        <div>
+          <div class="metric-label">Effective Date</div>
+          <div class="metric-val">Sept 2026</div>
+        </div>
+      </div>
+
+      <div class="hero-meta">
+        Effective date: <strong>2 September 2026</strong> &nbsp;|&nbsp; 
+        Updated: <strong>BizRides Ghana Whole Ghana — 14 May 2026</strong>
+      </div>
+    </section>
+
+    <!-- Notice -->
+    <div class="notice-card">
+      <strong>Important Marketplace Notice:</strong> BizHub connects people and businesses. It does not take ownership of listed products, guarantee a seller or delivery provider, or replace your responsibility to check details before paying or sharing information.
+    </div>
+
+    <!-- Category Pills -->
+    <div class="category-pills">
+      <button class="category-pill active" onclick="filterCategory('all', this)">All Rules (8)</button>
+      <button class="category-pill" onclick="filterCategory('accounts', this)">Accounts</button>
+      <button class="category-pill" onclick="filterCategory('listings', this)">Listings</button>
+      <button class="category-pill" onclick="filterCategory('orders', this)">Orders & Payments</button>
+      <button class="category-pill" onclick="filterCategory('delivery', this)">Delivery</button>
+      <button class="category-pill" onclick="filterCategory('conduct', this)">Conduct</button>
+      <button class="category-pill" onclick="filterCategory('privacy', this)">Privacy</button>
+      <button class="category-pill" onclick="filterCategory('bizrides', this)">BizRides Ghana</button>
+      <button class="category-pill" onclick="filterCategory('enforcement', this)">Enforcement</button>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+      <!-- Sticky Sidebar TOC -->
+      <aside class="toc-sidebar">
+        <div class="toc-title">
+          <span>Table of Contents</span>
+          <span>8 Clauses</span>
+        </div>
+        <ul class="toc-list" id="tocList">
+          <li><a href="#accounts" class="toc-link"><span class="toc-num">1</span> Accounts</a></li>
+          <li><a href="#listings" class="toc-link"><span class="toc-num">2</span> Product & Food Listings</a></li>
+          <li><a href="#orders" class="toc-link"><span class="toc-num">3</span> Orders & Payments</a></li>
+          <li><a href="#delivery" class="toc-link"><span class="toc-num">4</span> Delivery Services</a></li>
+          <li><a href="#conduct" class="toc-link"><span class="toc-num">5</span> Respectful Conduct</a></li>
+          <li><a href="#privacy" class="toc-link"><span class="toc-num">6</span> Privacy & Communication</a></li>
+          <li><a href="#bizrides" class="toc-link"><span class="toc-num">8</span> BizRides Ghana Rules</a></li>
+          <li><a href="#enforcement" class="toc-link"><span class="toc-num">7</span> Reports & Enforcement</a></li>
+          <li><a href="#contact-support" class="toc-link" style="color: #D97706; font-weight: 800;"><span class="toc-num" style="background:#F59E0B; color:#0B192C;">★</span> Contact Support</a></li>
+        </ul>
+      </aside>
+
+      <!-- Content Column -->
+      <div id="policyContainer">
+
+        <!-- 1. Accounts -->
+        <article class="policy-card" id="accounts" data-category="accounts">
+          <div class="policy-header" onclick="toggleCollapse('accounts-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">1</div>
+              <h2 class="policy-title">Accounts</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('accounts', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="accounts-body">
+            <ul class="policy-list">
+              <li>Provide accurate registration details and keep your password private.</li>
+              <li>One person or business must not impersonate another account.</li>
+              <li>You are responsible for activity performed through your account.</li>
+              <li>Use the correct account type: Customer, Vendor, Fast Food, or Delivery Service.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 2. Listings -->
+        <article class="policy-card" id="listings" data-category="listings">
+          <div class="policy-header" onclick="toggleCollapse('listings-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">2</div>
+              <h2 class="policy-title">Product and food listings</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('listings', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="listings-body">
+            <ul class="policy-list">
+              <li>List only lawful products, meals, and services that you are authorized to sell.</li>
+              <li>Descriptions, prices, stock, photos, videos, locations, and business names must be truthful and current.</li>
+              <li>Do not upload stolen, abusive, deceptive, infringing, dangerous, or illegal content.</li>
+              <li>Vendors must update stock and remove items that are no longer available.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 3. Orders and Payments -->
+        <article class="policy-card" id="orders" data-category="orders">
+          <div class="policy-header" onclick="toggleCollapse('orders-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">3</div>
+              <h2 class="policy-title">Orders and payments</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('orders', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="orders-body">
+            <ul class="policy-list">
+              <li>Customers should confirm the seller, item, price, delivery terms, and payment instructions before paying.</li>
+              <li>Vendors must communicate honestly and must not mark an order paid unless payment has been received.</li>
+              <li>BizHub does not guarantee a private payment made between users. Keep payment evidence and report suspected fraud.</li>
+              <li>Refunds, cancellations, and disputes should first be discussed between the parties and may be reviewed by BizHub.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 4. Delivery Services -->
+        <article class="policy-card" id="delivery" data-category="delivery">
+          <div class="policy-header" onclick="toggleCollapse('delivery-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">4</div>
+              <h2 class="policy-title">Delivery services</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('delivery', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="delivery-body">
+            <ul class="policy-list">
+              <li>Delivery providers must keep their company name, phone number, location, service area, and delivery type accurate.</li>
+              <li>Only active Premium Delivery providers appear as available to vendors.</li>
+              <li>Providers must set Available only when they can accept delivery requests.</li>
+              <li>Vendors should confirm fees, timing, pickup details, and responsibility for loss before engaging an agent.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 5. Respectful conduct -->
+        <article class="policy-card" id="conduct" data-category="conduct">
+          <div class="policy-header" onclick="toggleCollapse('conduct-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">5</div>
+              <h2 class="policy-title">Respectful conduct</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('conduct', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="conduct-body">
+            <ul class="policy-list">
+              <li>No harassment, threats, spam, scams, discriminatory abuse, or unwanted contact.</li>
+              <li>Do not misuse phone numbers, WhatsApp links, email addresses, or account information.</li>
+              <li>Do not attempt to bypass subscriptions, manipulate listings, scrape data, or interfere with the service.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 6. Privacy and communication -->
+        <article class="policy-card" id="privacy" data-category="privacy">
+          <div class="policy-header" onclick="toggleCollapse('privacy-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">6</div>
+              <h2 class="policy-title">Privacy and communication</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('privacy', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="privacy-body">
+            <ul class="policy-list">
+              <li>Use personal information only to complete legitimate BizHub activity. Do not publish another person’s private information without permission.</li>
+              <li>Users may receive account notifications and, where enabled, email, WhatsApp, Firebase, or browser push notifications.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 8. BizRides Ghana -->
+        <article class="policy-card" id="bizrides" data-category="bizrides">
+          <div class="policy-header" onclick="toggleCollapse('bizrides-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">8</div>
+              <h2 class="policy-title">BizRides Ghana — Driver & Rider Rules (Whole Ghana)</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('bizrides', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="bizrides-body">
+            <p style="font-size:13px; color:#475569; margin-bottom: 12px;">
+              Effective: Ghana-wide — All 16 Regions (Accra, Kumasi, Takoradi, Cape Coast, Koforidua, Ho, Tamale etc). Fares match Bolt/Yango Ghana.
+            </p>
+
+            <div class="clause-block">
+              <h4>8.1 Driver Eligibility</h4>
+              <ul class="clause-points">
+                <li>Must be 18+ with Ghana Card / Passport</li>
+                <li>Valid DVLA Driver's License: Class A for Moto (Okada), Class B for Taxi/Tricycle (Pragya)</li>
+                <li>Valid number plate: GT, AS, WR, CR, ER, VR, NR, BA etc. e.g. GT 1234-22 — must match vehicle</li>
+                <li>Vehicle must have valid Insurance + Roadworthy certificate</li>
+                <li>Full details required: Full name, Phone (MoMo), Region, Town/City, Plate Number, License No, Ghana Card No</li>
+                <li>Phone with GPS + data — location must stay ON when Online</li>
+              </ul>
+            </div>
+
+            <div class="clause-block">
+              <h4>8.2 Vehicle Verification</h4>
+              <ul class="clause-points">
+                <li>Plate number verified by Admin via DVLA check — fake plate = instant ban</li>
+                <li>License number must be verifiable with DVLA</li>
+                <li>Moto: 2 helmets (driver + rider), Taxi/Tricycle: seatbelts</li>
+                <li>No broken lights, brakes, or expired documents — cannot go Online if expired</li>
+              </ul>
+            </div>
+
+            <div class="clause-block">
+              <h4>8.3 Driver Conduct & Safety (Ghana MTTD Laws)</h4>
+              <ul class="clause-points">
+                <li>MANDATORY: Keep GPS location ON when Online — updates every 5 seconds. If OFF &gt;2 mins while Online, auto Offline</li>
+                <li>No alcohol/drugs while driving — zero tolerance, MTTD will arrest</li>
+                <li>No phone calls while riding/driving — park or use headset</li>
+                <li>Speed limits: Moto 50km/h in town, Taxi 50km/h town / 90km/h highway per Ghana law</li>
+                <li>No overloading: Moto 1 passenger, Tricycle 3 passengers, Taxi per seat capacity</li>
+                <li>Fare fixed by app (same as Bolt/Yango): Base + per km — no extra charges unless rider changes destination</li>
+                <li>3 verified rider complaints = warning, 5 complaints = suspension</li>
+              </ul>
+            </div>
+
+            <div class="clause-block">
+              <h4>8.4 Rider Rules</h4>
+              <ul class="clause-points">
+                <li>Provide accurate pickup/dropoff anywhere in Ghana — select region first (Accra, Kumasi etc)</li>
+                <li>Be at pickup point — driver waits max 5 minutes</li>
+                <li>No fake requests — fake request = account block</li>
+                <li>Pay fare shown — Cash or MoMo as selected — fares: Accra Moto GH₵6 base + GH₵1.8/km, Taxi GH₵10 base + GH₵3.2/km; Kumasi Moto GH₵5.5 base + GH₵1.7/km, Taxi GH₵9 base + GH₵3.0/km; Other cities (Takoradi, Cape Coast, Koforidua, Ho, Tamale) Moto GH₵5 base + GH₵1.5/km, Taxi GH₵8 base + GH₵2.8/km — min fares apply</li>
+                <li>Wear helmet (Moto) / seatbelt (Taxi), no illegal items</li>
+                <li>Report unsafe driving via BizHub support</li>
+              </ul>
+            </div>
+
+            <div class="clause-block">
+              <h4>8.5 Subscription & Payment (Ghana)</h4>
+              <ul class="clause-points">
+                <li>First 2 months FREE for all new drivers (60 days from registration)</li>
+                <li>After free: Moto GH₵30, Tricycle GH₵20, Taxi GH₵50 per 30 days</li>
+                <li>Pay via MoMo to BizHub official, enter Transaction ID + Plate Number</li>
+                <li>Admin verifies by plate — auto-extends 30 days, you keep 100% of ride fares (no per-trip commission like Bolt 20% / Yango 15%)</li>
+                <li>Expired subscription = cannot go Online or accept rides</li>
+              </ul>
+            </div>
+
+            <div class="clause-block">
+              <h4>8.6 Location & Data (Ghana-wide)</h4>
+              <ul class="clause-points">
+                <li>App tracks location every 5 sec when Online — required to show you to nearby riders in your region</li>
+                <li>Location data used only for ride matching in Ghana, not sold</li>
+                <li>Whole Ghana coverage — set your service region correctly: Greater Accra, Ashanti, Western, Central, Eastern, Volta, Bono, Northern etc</li>
+              </ul>
+            </div>
+
+            <!-- Integrated Live Fare Estimator -->
+            <div class="calc-box">
+              <div class="calc-title">
+                <span>BizRides Ghana Live Fare Estimator</span>
+                <span class="calc-badge">0% Commission</span>
+              </div>
+              <div class="calc-grid">
+                <div>
+                  <div class="calc-field">
+                    <label>Region / City:</label>
+                    <select id="calcCity" onchange="calculateFare()">
+                      <option value="accra">Accra (Greater Accra)</option>
+                      <option value="kumasi">Kumasi (Ashanti)</option>
+                      <option value="other">Other Regional Cities (Takoradi, Cape Coast, etc.)</option>
+                    </select>
+                  </div>
+                  <div class="calc-field" style="margin-top:10px;">
+                    <label>Vehicle Type:</label>
+                    <select id="calcVehicle" onchange="calculateFare()">
+                      <option value="moto">Moto (Okada)</option>
+                      <option value="tricycle">Pragya (Tricycle)</option>
+                      <option value="taxi">Taxi / Car</option>
+                    </select>
+                  </div>
+                  <div class="calc-field" style="margin-top:10px;">
+                    <label>Distance: <span id="distVal" style="color:#F59E0B; font-weight:800;">5 km</span></label>
+                    <input type="range" id="calcDist" min="1" max="40" value="5" oninput="document.getElementById('distVal').innerText=this.value+' km'; calculateFare();">
+                  </div>
+                </div>
+
+                <div class="calc-result">
+                  <div style="font-size:11px; text-transform:uppercase; color:#94A3B8; font-weight:700;">Estimated Rider Fare</div>
+                  <div class="calc-total" id="fareTotal">GH₵ 15.00</div>
+                  <div style="font-size:11px; color:#34D399; font-weight:600;">100% Kept by Driver (GH₵0 BizHub Fee)</div>
+                  <div style="font-size:10px; color:#94A3B8; margin-top:6px;">60 Days Free Trial, then GH₵20-50/mo</div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </article>
+
+        <!-- 7. Reports and Enforcement -->
+        <article class="policy-card" id="enforcement" data-category="enforcement">
+          <div class="policy-header" onclick="toggleCollapse('enforcement-body')">
+            <div class="policy-title-wrap">
+              <div class="policy-num">7</div>
+              <h2 class="policy-title">Reports and enforcement</h2>
+            </div>
+            <button class="copy-btn" onclick="copyLink('enforcement', event)">Copy Link</button>
+          </div>
+          <div class="policy-body" id="enforcement-body">
+            <ul class="policy-list">
+              <li>Report a suspicious listing, account, payment request, or message through BizHub support.</li>
+              <li>BizHub may hide content, restrict contact, suspend accounts, cancel access, or remove accounts that break these rules or create risk for others.</li>
+              <li>These rules are practical marketplace guidelines and do not replace professional legal advice. BizHub may update them as the service develops.</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- 🌟 CONTACT BIZHUB OFFICIAL SUPPORT -->
+        <article class="policy-card" id="contact-support" style="border: 2px solid #F59E0B; background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);">
+          <div class="policy-header" style="background: #0B192C; color: #FFF;">
+            <div class="policy-title-wrap">
+              <div class="policy-num" style="background: #F59E0B; color: #0B192C;">★</div>
+              <div>
+                <h2 class="policy-title" style="color: #FFF; font-size: 19px;">Contact BizHub Official Support</h2>
+                <div style="font-size: 11px; color: #FCD34D; font-weight: 700; margin-top: 2px;">Fast Resolution for Accounts, Orders, Safety & BizRides</div>
+              </div>
+            </div>
+            <span style="background: rgba(245, 158, 11, 0.2); color: #F59E0B; border: 1px solid rgba(245, 158, 11, 0.4); padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;">Active 24/7</span>
+          </div>
+          <div class="policy-body" style="padding: 24px;">
+            <p style="font-size: 14px; color: #334155; margin-bottom: 20px;">
+              Have a question about these policies, need to report a scammer, or need assistance with your vendor account or BizRides driver subscription? Choose your preferred direct contact channel below:
+            </p>
+
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+              <!-- WhatsApp Support Card -->
+              <div style="background: #FFFFFF; border: 1.5px solid #BBF7D0; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <div style="width: 36px; height: 36px; border-radius: 10px; background: #25D366; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 20px; font-weight: 900;">
+                        ✆
+                      </div>
+                      <div>
+                        <div style="font-weight: 800; font-size: 15px; color: #0B192C;">WhatsApp Support</div>
+                        <div style="font-size: 11px; color: #059669; font-weight: 700;">Instant Chat & Verification</div>
+                      </div>
+                    </div>
+                    <span style="background: #ECFDF5; color: #059669; border: 1px solid #A7F3D0; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 20px;">Fastest</span>
+                  </div>
+                  <div style="font-size: 18px; font-weight: 900; color: #0F172A; font-family: var(--font-heading); letter-spacing: 0.5px; margin-bottom: 6px;">
+                    0551291358
+                  </div>
+                  <div style="font-size: 12px; color: #64748B; margin-bottom: 16px;">
+                    Ghana Intl: <strong>+233 55 129 1358</strong> · MoMo subscriptions, driver registration, ride disputes & fast support.
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                  <a href="https://wa.me/233551291358?text=Hello%20BizHub%20Support%2C%20I%20need%20assistance%20regarding%20the%20marketplace%20rules" target="_blank" rel="noopener noreferrer" style="flex: 1; text-align: center; background: #25D366; color: #FFF; text-decoration: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(37, 211, 102, 0.3);">
+                    Open WhatsApp Chat
+                  </a>
+                  <button onclick="navigator.clipboard.writeText('0551291358'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000)" style="background: #F1F5F9; border: 1px solid #CBD5E1; color: #334155; padding: 10px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                    Copy
+                  </button>
+                </div>
+              </div>
+
+              <!-- Email Support Card -->
+              <div style="background: #FFFFFF; border: 1.5px solid #BFDBFE; border-radius: 12px; padding: 20px; box-shadow: 0 4px 12px rgba(29, 78, 216, 0.08); display: flex; flex-direction: column; justify-content: space-between;">
+                <div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <div style="width: 36px; height: 36px; border-radius: 10px; background: #1D4ED8; display: flex; align-items: center; justify-content: center; color: #FFF; font-size: 18px; font-weight: 900;">
+                        ✉
+                      </div>
+                      <div>
+                        <div style="font-weight: 800; font-size: 15px; color: #0B192C;">Official Email Support</div>
+                        <div style="font-size: 11px; color: #1D4ED8; font-weight: 700;">Formal Inquiries & Legal</div>
+                      </div>
+                    </div>
+                    <span style="background: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 20px;">Official</span>
+                  </div>
+                  <div style="font-size: 15px; font-weight: 800; color: #0F172A; font-family: monospace; word-break: break-all; margin-bottom: 6px;">
+                    support@bizhubmarket.shop
+                  </div>
+                  <div style="font-size: 12px; color: #64748B; margin-bottom: 16px;">
+                    Official mailbox for policy inquiries, formal fraud reports, store suspensions & intellectual property claims.
+                  </div>
+                </div>
+
+                <div style="display: flex; gap: 8px;">
+                  <a href="mailto:support@bizhubmarket.shop?subject=BizHub%20Support%20Inquiry%20-%20Rules%20and%20Policies" style="flex: 1; text-align: center; background: #1D4ED8; color: #FFF; text-decoration: none; padding: 10px 14px; border-radius: 8px; font-size: 13px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.3);">
+                    Send Email
+                  </a>
+                  <button onclick="navigator.clipboard.writeText('support@bizhubmarket.shop'); this.innerText='Copied!'; setTimeout(()=>this.innerText='Copy', 2000)" style="background: #F1F5F9; border: 1px solid #CBD5E1; color: #334155; padding: 10px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;">
+                    Copy
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top: 16px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #64748B;">
+              <div>🔒 All communications are recorded for security, compliance, and dispute resolution.</div>
+              <div style="font-weight: 700; color: #0B192C;">Tozots Enterprise · BizHub Team</div>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Back to Top Button -->
+  <button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="Back to top">↑</button>
+
+  <!-- Footer -->
+  <footer>
+    <div style="font-weight:900; font-size:16px; color:#0B192C; margin-bottom:6px;">
+      Biz<span style="color:#F59E0B">Hub</span> Market
+    </div>
+    <div>Your Local Market, Unified Online · from Tozots Enterprise</div>
+    <div style="margin-top:4px;">© 2026 BizHub Market. All rights reserved.</div>
+  </footer>
+
+  <script>
+    // Reading Progress & Back to Top & ScrollSpy
+    window.addEventListener('scroll', () => {
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const progress = (window.scrollY / docHeight) * 100;
+      document.getElementById('progressFill').style.width = Math.min(100, Math.max(0, progress)) + '%';
+
+      const backToTop = document.getElementById('backToTop');
+      if (window.scrollY > 300) {
+        backToTop.classList.add('show');
+      } else {
+        backToTop.classList.remove('show');
+      }
+
+      // Scrollspy
+      const cards = document.querySelectorAll('.policy-card');
+      const links = document.querySelectorAll('.toc-link');
+      let currentId = '';
+      cards.forEach(card => {
+        const top = card.offsetTop - 120;
+        if (window.scrollY >= top) {
+          currentId = card.id;
+        }
+      });
+      links.forEach(link => {
+        if (link.getAttribute('href') === '#' + currentId) {
+          link.classList.add('active');
+        } else {
+          link.classList.remove('active');
+        }
+      });
+    });
+
+    // Font size adjuster
+    function setFontSize(size) {
+      document.body.style.fontSize = size + 'px';
+      document.querySelectorAll('.font-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.innerText.includes(size === 12 ? 'A-' : size === 16 ? 'A+' : 'A'));
+      });
+    }
+
+    // Toggle collapse
+    function toggleCollapse(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('collapsed');
+    }
+
+    // Copy section anchor
+    function copyLink(id, e) {
+      e.stopPropagation();
+      const url = window.location.origin + window.location.pathname + '#' + id;
+      navigator.clipboard.writeText(url).then(() => {
+        alert('Section link copied to clipboard: ' + url);
+      });
+    }
+
+    // Category filter
+    function filterCategory(cat, btn) {
+      document.querySelectorAll('.category-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const cards = document.querySelectorAll('.policy-card');
+      cards.forEach(card => {
+        if (cat === 'all' || card.getAttribute('data-category') === cat) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    // Search filter
+    function handleSearch() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const cards = document.querySelectorAll('.policy-card');
+      cards.forEach(card => {
+        const text = card.innerText.toLowerCase();
+        if (!q || text.includes(q)) {
+          card.style.display = 'block';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    }
+
+    // Fare calculation logic
+    function calculateFare() {
+      const city = document.getElementById('calcCity').value;
+      const vehicle = document.getElementById('calcVehicle').value;
+      const dist = parseFloat(document.getElementById('calcDist').value);
+
+      let base = 6, perKm = 1.8, minF = 8;
+      if (city === 'accra') {
+        if (vehicle === 'moto') { base = 6; perKm = 1.8; minF = 8; }
+        else if (vehicle === 'tricycle') { base = 7; perKm = 2.2; minF = 8; }
+        else { base = 10; perKm = 3.2; minF = 15; }
+      } else if (city === 'kumasi') {
+        if (vehicle === 'moto') { base = 5.5; perKm = 1.7; minF = 7.5; }
+        else if (vehicle === 'tricycle') { base = 6.5; perKm = 2.0; minF = 7.5; }
+        else { base = 9; perKm = 3.0; minF = 14; }
+      } else {
+        if (vehicle === 'moto') { base = 5; perKm = 1.5; minF = 7; }
+        else if (vehicle === 'tricycle') { base = 6; perKm = 1.8; minF = 7; }
+        else { base = 8; perKm = 2.8; minF = 12; }
+      }
+
+      const total = Math.max(minF, base + dist * perKm);
+      document.getElementById('fareTotal').innerText = 'GH₵ ' + total.toFixed(2);
+    }
+  </script>
 </body>
 </html>

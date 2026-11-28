@@ -1,19 +1,42 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
-        <title>Report {{ target.company_name or target.username }} | BizHub</title>
-            <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
+<title>BizHub Market - Report {{ target.company_name or target.username }} | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Report {{ target.company_name or target.username }}">
+<meta property="og:description" content="Report {{ target.company_name or target.username }} on BizHub Market.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BizHub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
     
-        <style>body{font-family:system-ui,sans-serif;background:#f4f7fb;color:#172033;margin:0;padding:24px}.wrap{max-width:620px;margin:auto}.card{background:#fff;border:1px solid #dbe3ed;border-radius:12px;padding:24px;box-shadow:0 4px 18px #0000000c}label{display:block;font-size:12px;font-weight:800;color:#475569;margin:16px 0 6px}select,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}textarea{min-height:150px;resize:vertical}.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}button,a{padding:10px 14px;border-radius:7px;border:1px solid #dbe3ed;background:#fff;color:#1d4ed8;text-decoration:none;font-weight:800;cursor:pointer}button{background:#dc2626;color:#fff;border-color:#dc2626}.error{padding:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:7px;font-size:13px}</style></head>
+<style>body{font-family:system-ui,sans-serif;background:#f4f7fb;color:#172033;margin:0;padding:24px}.wrap{max-width:620px;margin:auto}.card{background:#fff;border:1px solid #dbe3ed;border-radius:12px;padding:24px;box-shadow:0 4px 18px #0000000c}label{display:block;font-size:12px;font-weight:800;color:#475569;margin:16px 0 6px}select,textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd5e1;border-radius:7px;font:inherit}textarea{min-height:150px;resize:vertical}.actions{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}button,a{padding:10px 14px;border-radius:7px;border:1px solid #dbe3ed;background:#fff;color:#1d4ed8;text-decoration:none;font-weight:800;cursor:pointer}button{background:#dc2626;color:#fff;border-color:#dc2626}.error{padding:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:7px;font-size:13px}</style></head>
 <body><main class="wrap"><div class="card"><h1>Report {{ target.company_name or target.username }}</h1><p>Tell BizHub what happened. Reports are reviewed by an admin before action is taken.</p>{% if report_error %}<div class="error">{{ report_error }}</div>{% endif %}<form method="post">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label for="category">Report category</label><select id="category" name="category"><option>Fraud or payment</option><option>Unsafe or abusive conduct</option><option>Misleading listing</option><option>Spam</option><option>Other</option></select><label for="description">What happened?</label><textarea id="description" name="description" required placeholder="Include relevant order, listing, payment, or message details."></textarea><div class="actions"><button type="submit">Submit report</button><a href="{{ url_for('home') }}">Cancel</a></div></form></div>        <!-- 👑 OFFICIAL BUSINESS LOGISTICS PLATFORM FOOTER -->
-        <footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-                © 2026 BizHub Marketplace · Your Local Market, Unified Online · A Product Of The TOZOTS 🇬🇭 Company
-        </footer></main></body></html>
+<footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">© 2026 BizHub Market · Report Vendor · Tozots Enterprise
+</footer></main></body></html>

@@ -1,85 +1,216 @@
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Notifications | BizHub Market</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+<title>BizHub Market - Notifications | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.  ">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="csrf-token" content="{{ csrf_token }}">
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Notifications">
+<meta property="og:description" content="Stay updated with the latest notifications on BizHub Market.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--orange:#ff9900;--bg:#f3f4f6;--card:#fff;--border:#dbe3ed;--accent:#f59e0b;--muted:#64748b;--nav:#0b192c}
-
- /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#0F1111;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:106px !important}
-.bh-global-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:#131921;box-shadow:0 2px 12px rgba(0,0,0,0.18);width:100%}
-.bh-topbar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;width:100%;box-sizing:border-box}
+:root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--orange:#ff9900;--bg:#f3f4f6;--card:#fff;--border:#dbe3ed;--accent:#f59e0b;--muted:#64748b;--nav:#0b192c;--ink:#0F1111;--line:#e6ebf2;--shadow:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.06)}
+:root.night-theme, .night-theme body { --bg-abyssal:#15202B !important; --bg-light:#15202B !important; --bg-card:#1E2732 !important; --text-main:#F7F9F9 !important; --text-muted:#8899A6 !important; --border-color:#38444D !important; --primary:#1D9BF0 !important; --nav:#1E2732 !important;}
+.night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell { background-color:var(--bg-card) !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+.night-theme input, .night-theme select, .night-theme textarea { background-color:#15202B !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+*{box-sizing:border-box} html{overflow-x:clip;max-width:100vw} body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-top:0 !important;overflow-x:clip;max-width:100vw}
+[hidden]{display:none !important}
+.bh-global-header{position:sticky;top:0;z-index:10000;background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 2px 12px rgba(0,0,0,0.18);width:100%;max-width:100vw}
+.bh-topbar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;width:100%}
 .bh-brand{display:flex;align-items:center;gap:6px;text-decoration:none;color:#fff;font-weight:900;font-size:20px;white-space:nowrap;flex-shrink:0}
 .bh-brand span{color:var(--yellow)}
-.bh-location{min-width:110px;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;flex-shrink:0}
+.bh-location{min-width:110px;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:#fff;flex-shrink:0;background:rgba(255,255,255,0.06);backdrop-filter:blur(10px)}
 .bh-location small{display:block;font-size:9px;font-weight:800;text-transform:uppercase}
 .bh-location strong{display:block;font-size:11px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bh-search{display:flex;flex:1;max-width:600px;height:40px;border-radius:5px;overflow:hidden;background:#fff;margin:0}
+.bh-search{display:flex;flex:1;max-width:600px;height:40px;border-radius:10px;overflow:hidden;background:#fff;margin:0}
 .bh-search input{border:0;outline:0;flex:1;padding:0 12px;font-size:14px;color:#111}
-.bh-search button{width:48px;border:0;background:var(--yellow);color:#111;font-size:16px;cursor:pointer}
-.bh-subbar{min-height:42px;background:var(--navy2);display:flex;align-items:center;gap:2px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;width:100%;box-sizing:border-box;border-top:1px solid rgba(255,255,255,0.05)}
+.bh-search button{width:48px;border:0;background:var(--yellow);color:#111;font-size:16px;cursor:pointer;display:grid;place-items:center}
+.bh-subbar{min-height:42px;background:rgba(35,47,62,0.94);display:flex;align-items:center;gap:2px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;width:100%;box-sizing:border-box;border-top:1px solid rgba(255,255,255,0.05);max-width:100vw}
 .bh-subbar::-webkit-scrollbar{display:none}
-.bh-subbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 12px;border:1px solid transparent;border-radius:2px;flex-shrink:0}
-.bh-subbar a:hover{border-color:#fff}
-.bh-subbar a.top20{color:#FFD814 !important;font-weight:900;border:1px solid #FFD814;border-radius:4px;padding:6px 10px}
-.bh-location{display:flex !important}
-@media(max-width:768px){.bh-location{display:flex !important;min-width:90px !important;padding:5px 8px !important}.bh-location small{font-size:8px !important}.bh-location strong{font-size:10px !important;max-width:85px !important}.bh-topbar{gap:6px !important}}
-.notifications-wrap{max-width:700px;margin:24px auto;padding:0 16px}
-.header-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:10px}
-.clear-all-btn{background:none;border:none;color:var(--muted);font-weight:700;font-size:13px;cursor:pointer;text-decoration:underline}
-.notification-card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,0.02);cursor:pointer;transition:all 0.2s;position:relative}
-.notification-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.05)}
-.notification-card.unread{border-left:5px solid var(--accent);background:#FFFDF9}
-.card-title{font-size:15px;font-weight:800;color:var(--nav);margin:0 0 4px 0}
-.card-time{font-size:11px;color:var(--muted);font-weight:600;display:block;margin-bottom:8px}
-.card-snippet{font-size:13px;color:#334155;margin:0;line-height:1.4}
-.opened-modal-overlay{background:#fff;border:2px solid var(--accent);border-radius:12px;padding:20px;margin-bottom:24px;box-shadow:0 6px 20px rgba(0,0,0,0.06)}
-.pulse-unread{animation:pulseOrange 2s infinite}
-@keyframes pulseOrange{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,0.3)}50%{box-shadow:0 0 0 8px rgba(245,158,11,0.08)}}
-@keyframes slideUp{from{transform:translateX(-50%) translateY(40px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
+.bh-subbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 12px;border:1px solid transparent;border-radius:8px;flex-shrink:0;display:inline-flex;align-items:center;gap:6px}
+.bh-subbar a:hover{border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.06)}
+.bh-subbar a.top20{color:#FFD814 !important;font-weight:900;border:1px solid #FFD814;border-radius:8px;padding:6px 10px}
+
+/* ---------- Notification centre shell ---------- */
+.nc-wrap{max-width:860px;margin:0 auto;padding:22px 16px 64px;width:100%}
+.nc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.nc-title{display:flex;align-items:center;gap:10px;margin:0;font-size:22px;font-weight:900;letter-spacing:-.03em;color:var(--nav)}
+.nc-title .nc-bell{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(140deg,#fff,#eef2f8);border:1px solid var(--line);box-shadow:0 2px 10px rgba(15,23,42,.07);flex:0 0 auto}
+.nc-title .nc-bell svg{width:19px;height:19px;stroke:#0f172a;fill:none;stroke-width:1.8}
+.nc-sub{margin:6px 0 0;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.5}
+.nc-count{display:inline-flex;align-items:center;gap:6px;margin-left:8px;padding:3px 9px;border-radius:999px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.35);color:#92400E;font-size:11px;font-weight:900;vertical-align:middle}
+.nc-count.zero{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3);color:#065F46}
+.nc-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nc-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--border);background:#fff;color:#334155;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer;transition:background .16s,border-color .16s,transform .16s,box-shadow .16s;white-space:nowrap}
+.nc-btn:hover{background:#f8fafc;border-color:#c7d2e0}
+.nc-btn:active{transform:translateY(1px)}
+.nc-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.nc-btn.primary{background:var(--nav);border-color:var(--nav);color:#fff}
+.nc-btn.primary:hover{background:#16233a;border-color:#16233a}
+.nc-btn.danger{color:#B91C1C;border-color:#FECACA;background:#FFF5F5}
+.nc-btn.danger:hover{background:#FEE2E2;border-color:#FCA5A5}
+.nc-btn[disabled]{opacity:.55;cursor:not-allowed}
+.nc-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Toolbar ---------- */
+.nc-toolbar{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.86);border:1px solid var(--line);box-shadow:var(--shadow);margin-bottom:18px}
+.nc-search{position:relative;display:flex;align-items:center}
+.nc-search svg{position:absolute;left:12px;width:16px;height:16px;stroke:#94a3b8;fill:none;stroke-width:2;pointer-events:none}
+.nc-search input{width:100%;height:42px;padding:0 38px 0 36px;border-radius:11px;border:1px solid var(--border);background:#fff;font-family:inherit;font-size:14px;color:var(--ink);outline:none;transition:border-color .16s,box-shadow .16s}
+.nc-search input:focus{border-color:#93b4f7;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.nc-search input::placeholder{color:#94a3b8}
+.nc-search .nc-clear{position:absolute;right:8px;width:26px;height:26px;border:0;border-radius:8px;background:transparent;color:#94a3b8;font-size:15px;cursor:pointer;display:grid;place-items:center}
+.nc-search .nc-clear:hover{background:#f1f5f9;color:#475569}
+.nc-chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.nc-chips::-webkit-scrollbar{display:none}
+.nc-chip{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:#fff;color:#475569;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .16s}
+.nc-chip:hover{border-color:#c7d2e0;background:#f8fafc}
+.nc-chip[aria-selected="true"]{background:var(--nav);border-color:var(--nav);color:#fff}
+.nc-chip .nc-chip-n{font-size:10.5px;font-weight:900;padding:1px 6px;border-radius:999px;background:rgba(15,23,42,.08);color:inherit}
+.nc-chip[aria-selected="true"] .nc-chip-n{background:rgba(255,255,255,.2)}
+
+/* ---------- Feed ---------- */
+.nc-group{margin-bottom:22px}
+.nc-group-label{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#7c8aa0}
+.nc-group-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.nc-card{position:relative;display:flex;align-items:flex-start;gap:12px;padding:14px;border-radius:15px;background:#fff;border:1px solid var(--line);box-shadow:0 1px 2px rgba(15,23,42,.04);cursor:pointer;transition:border-color .16s,box-shadow .16s,transform .16s;margin-bottom:9px}
+.nc-card:hover{border-color:#c9d6e8;box-shadow:0 6px 20px rgba(15,23,42,.08);transform:translateY(-1px)}
+.nc-card:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+.nc-card.is-unread{background:linear-gradient(180deg,#fffdf7,#fff);border-color:#f3d9a4}
+.nc-card.is-unread::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+.nc-tile{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;font-size:19px;line-height:1;flex:0 0 auto;border:1px solid rgba(15,23,42,.06);background:#f1f5f9}
+.nc-tile.tone-amber{background:#FFF7E6;border-color:#FDE3B0}
+.nc-tile.tone-blue{background:#EFF6FF;border-color:#CFE0FB}
+.nc-tile.tone-violet{background:#F5F3FF;border-color:#DDD6FE}
+.nc-tile.tone-rose{background:#FFF1F2;border-color:#FECDD3}
+.nc-tile.tone-slate{background:#F1F5F9;border-color:#E2E8F0}
+.nc-tile.tone-red{background:#FEF2F2;border-color:#FECACA}
+.nc-tile.tone-gold{background:linear-gradient(140deg,#FFF7D6,#FFE9A8);border-color:#E9C46A}
+.nc-tile.tone-silver{background:linear-gradient(140deg,#F8FAFC,#E2E8F0);border-color:#CBD5E1}
+.nc-tile.tone-bronze{background:linear-gradient(140deg,#FDF0E6,#F6D9C0);border-color:#E0B48C}
+.nc-tile.tone-top20{background:linear-gradient(140deg,#ECFDF5,#D1FAE5);border-color:#A7F3D0}
+.nc-card-main{flex:1;min-width:0}
+.nc-card-top{display:flex;align-items:flex-start;gap:8px}
+.nc-card-title{margin:0;font-size:14px;font-weight:800;color:var(--nav);line-height:1.35;letter-spacing:-.01em;flex:1;min-width:0;overflow-wrap:anywhere}
+.nc-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);flex:0 0 auto;margin-top:5px;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.nc-card-snippet{margin:4px 0 0;font-size:12.5px;line-height:1.5;color:#4b5b70;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.nc-card-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;font-size:11px;font-weight:700;color:#8494a8}
+.nc-type{padding:2px 8px;border-radius:999px;background:#f1f5f9;border:1px solid #e6ebf2;color:#526176;font-size:10.5px;font-weight:800;letter-spacing:.01em}
+.nc-rank{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;border:1px solid transparent}
+.nc-rank.tier-gold{background:#FFF7D6;border-color:#E9C46A;color:#8A5A00}
+.nc-rank.tier-silver{background:#F1F5F9;border-color:#CBD5E1;color:#475569}
+.nc-rank.tier-bronze{background:#FDF0E6;border-color:#E0B48C;color:#8A4B1E}
+.nc-rank.tier-top20{background:#ECFDF5;border-color:#A7F3D0;color:#065F46}
+.nc-open{all:unset;display:block;width:100%;cursor:pointer;font:inherit;color:inherit;overflow-wrap:anywhere}
+.nc-open:focus-visible{outline:2px solid #2563eb;outline-offset:3px;border-radius:4px}
+.nc-open::after{content:"";position:absolute;inset:0;border-radius:15px;z-index:1}
+.nc-card-actions{position:relative;z-index:2;display:flex;align-items:center;gap:4px;flex:0 0 auto;opacity:0;transition:opacity .16s}
+.nc-card:hover .nc-card-actions,.nc-card:focus-within .nc-card-actions{opacity:1}
+.nc-icon-btn{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid transparent;background:transparent;color:#7c8aa0;cursor:pointer;transition:all .16s}
+.nc-icon-btn:hover{background:#f1f5f9;border-color:#e2e8f0;color:#334155}
+.nc-icon-btn.danger:hover{background:#FEF2F2;border-color:#FECACA;color:#B91C1C}
+.nc-icon-btn:focus-visible{outline:2px solid #2563eb;outline-offset:1px}
+.nc-icon-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.nc-empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:56px 24px;text-align:center;border-radius:16px;border:1px dashed #cfd9e6;background:rgba(255,255,255,.7);color:var(--muted)}
+.nc-empty .nc-empty-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:18px;background:#f1f5f9;border:1px solid #e2e8f0;font-size:24px}
+.nc-empty b{font-size:14px;color:#334155;font-weight:800}
+.nc-empty span{font-size:12.5px;max-width:340px;line-height:1.55}
+.nc-more{display:block;width:100%;min-height:44px;margin-top:4px;border-radius:12px;border:1px dashed #cfd9e6;background:rgba(255,255,255,.7);color:#475569;font-family:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+.nc-more:hover{background:#fff;border-color:#b9c8dc}
+.nc-foot{margin-top:34px;padding-top:18px;border-top:1px solid #e5e7eb;text-align:center;color:#7c8aa0;font-size:12px;font-weight:600;line-height:1.7}
+
+/* ---------- Drawer ---------- */
+.nc-scrim{position:fixed;inset:0;background:rgba(11,25,44,.42);backdrop-filter:blur(2px);opacity:0;pointer-events:none;transition:opacity .22s;z-index:100000}
+.nc-scrim.open{opacity:1;pointer-events:auto}
+.nc-drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:#fff;border-left:1px solid var(--line);box-shadow:-18px 0 48px rgba(11,25,44,.18);transform:translateX(102%);visibility:hidden;transition:transform .26s cubic-bezier(.22,.61,.36,1),visibility .26s;z-index:100001;display:flex;flex-direction:column;max-height:100dvh}
+.nc-drawer.open{transform:translateX(0);visibility:visible}
+.nc-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);flex:0 0 auto}
+.nc-drawer-type{display:inline-flex;align-items:center;gap:7px;padding:4px 10px;border-radius:999px;background:#f1f5f9;border:1px solid #e6ebf2;font-size:11px;font-weight:800;color:#526176}
+.nc-drawer-body{padding:18px 18px 8px;overflow-y:auto;flex:1;min-height:0}
+.nc-drawer h2{margin:0 0 6px;font-size:19px;font-weight:900;letter-spacing:-.02em;color:var(--nav);line-height:1.3;overflow-wrap:anywhere}
+.nc-drawer-time{margin:0 0 14px;font-size:11.5px;font-weight:700;color:#8494a8}
+.nc-drawer-msg{font-size:14px;line-height:1.65;color:#1e293b;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;border-radius:12px;background:#f8fafc;border:1px solid var(--line)}
+.nc-drawer-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:14px 16px;border-top:1px solid var(--line);background:#fbfcfe;flex:0 0 auto}
+.nc-drawer-foot .nc-btn{flex:1 1 auto}
+.nc-award{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;margin-bottom:16px;border:1.5px solid #E9C46A;background:linear-gradient(135deg,#FFFBE6,#FFF3C4)}
+.nc-award.tier-silver{border-color:#CBD5E1;background:linear-gradient(135deg,#F8FAFC,#E9EEF5)}
+.nc-award.tier-bronze{border-color:#E0B48C;background:linear-gradient(135deg,#FDF3EA,#F8E2CE)}
+.nc-award.tier-top20{border-color:#A7F3D0;background:linear-gradient(135deg,#ECFDF5,#DCFCE7)}
+.nc-award .nc-award-medal{font-size:32px;line-height:1;flex:0 0 auto}
+.nc-award b{display:block;font-size:13.5px;font-weight:900;color:#172235}
+.nc-award span{display:block;margin-top:3px;font-size:11.5px;font-weight:700;color:#5b6b80;line-height:1.5}
+
+/* ---------- Toast ---------- */
+.nc-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(16px);background:#0B192C;color:#fff;padding:11px 16px;border-radius:12px;font-size:12.5px;font-weight:800;box-shadow:0 14px 34px rgba(0,0,0,.32);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:100002;max-width:92vw;text-align:center}
+.nc-toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- Night theme ---------- */
+.night-theme body{background:radial-gradient(ellipse at 12% 8%,rgba(29,155,240,.10),transparent 34%),linear-gradient(135deg,#101b2a,#15202b);color:#F7F9F9}
+.night-theme .nc-toolbar,.night-theme .nc-card,.night-theme .nc-empty,.night-theme .nc-more{background:rgba(30,39,50,.82);border-color:#38444D;color:#F7F9F9}
+.night-theme .nc-card.is-unread{background:linear-gradient(180deg,rgba(245,158,11,.10),rgba(30,39,50,.9));border-color:rgba(245,158,11,.45)}
+.night-theme .nc-title,.night-theme .nc-card-title,.night-theme .nc-drawer h2{color:#F7F9F9}
+.night-theme .nc-sub,.night-theme .nc-card-snippet,.night-theme .nc-card-meta,.night-theme .nc-drawer-time{color:#a8b7c6}
+.night-theme .nc-search input{background:#15202B;border-color:#38444D;color:#F7F9F9}
+.night-theme .nc-chip{background:#1E2732;border-color:#38444D;color:#c7d3df}
+.night-theme .nc-chip[aria-selected="true"]{background:#1D9BF0;border-color:#1D9BF0;color:#fff}
+.night-theme .nc-type{background:#15202B;border-color:#38444D;color:#a8b7c6}
+.night-theme .nc-drawer{background:#1E2732;border-color:#38444D}
+.night-theme .nc-drawer-head,.night-theme .nc-drawer-foot{border-color:#38444D;background:#1a2430}
+.night-theme .nc-drawer-msg{background:#15202B;border-color:#38444D;color:#e6edf3}
+.night-theme .nc-btn{background:#1E2732;border-color:#38444D;color:#e6edf3}
+.night-theme .nc-btn.primary{background:#1D9BF0;border-color:#1D9BF0;color:#fff}
+.night-theme .nc-tile{background:#15202B;border-color:#38444D}
+.night-theme .nc-empty b{color:#e6edf3}
+.night-theme .nc-group-label{color:#8899A6}
+.night-theme .nc-foot{border-color:#38444D;color:#8899A6}
+
+@media (max-width:767px){
+  .nc-wrap{padding:16px 12px 56px}
+  .nc-title{font-size:19px}
+  .nc-head-actions{width:100%}
+  .nc-head-actions .nc-btn{flex:1 1 auto}
+  .nc-card{padding:12px;gap:10px}
+  .nc-tile{width:38px;height:38px;font-size:17px;border-radius:11px}
+  .nc-card-actions{opacity:1}
+  .nc-drawer{top:auto;left:0;right:0;bottom:0;width:100%;max-height:88dvh;border-left:0;border-top:1px solid var(--line);border-radius:20px 20px 0 0;transform:translateY(102%)}
+  .nc-drawer.open{transform:translateY(0)}
+  .nc-drawer-body{padding:16px 16px 6px}
+  .nc-drawer-foot{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}}
 </style>
+{% include "_glass_emoji_assets.html" ignore missing %}
 </head>
 <body>
 
 <div class="bh-global-header">
 <div class="bh-topbar">
 <a class="bh-brand" href="/">Biz<span>Hub</span></a>
-<div class="bh-location"><span style="font-size:16px">📍</span><div style="line-height:1.1">
+<div class="bh-location"><span class="emoji-glass sm">📍</span><div style="line-height:1.1">
 {% if session.get('role') == 'Delivery Service' %}
 <small style="color:#FEBD69">Dispatching from</small><strong>{{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else '') or 'Ghana' }}</strong>
 {% elif session.get('role') in ['Vendor','Fast Food'] %}
@@ -88,162 +219,562 @@ body{margin:0;background:var(--bg);color:#0F1111;font-family:'Segoe UI',system-u
 <small style="color:#C7D0D9">Ordering from</small><strong>{{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}</strong>
 {% endif %}
 </div></div>
-<form method="GET" action="/" class="bh-search"><input type="text" name="company_search" placeholder="Search BizHub..."><button type="submit">🔍</button></form>
-<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">{% if session.get('username') %}<span style="font-size:11px;font-weight:700;color:var(--yellow)">👤 {{ session['username'] }}</span>{% else %}<a href="/login" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}</div>
+<form method="GET" action="/" class="bh-search"><input type="text" name="company_search" placeholder="Search BizHub..."><button type="submit"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🔍</span></button></form>
+<div style="display:flex;align-items:center;gap:8px;flex-shrink:0">{% if session.get('username') %}<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--yellow)"><span class="emoji-glass xs">👤</span> {{ session['username'] }}</span>{% else %}<a href="/login" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}</div>
 </div>
-<nav class="bh-subbar">
-<a href="{{ url_for('home') }}">☰ Marketplace</a>
-<a href="/">Today's Deals</a>
-<a href="/top-brands" class="top20">🏆 Top 20 Brands</a>
-<a href="/all-stores">All Stores</a>
-<a href="/fast-food">Fast Food</a>
-<a href="/cart">🛒 Cart</a>
-<a href="/favorites">Favorites</a>
-<a href="/notifications" style="background:#fff;color:#0F1111 !important;border-radius:6px">🔔 BizHub Alerts</a>
-<a href="/orders">Orders</a>
-<a href="/settings">Your Account</a>
-</nav>
+<nav class="bh-subbar">{% include "_market_nav_links.html" ignore missing %}</nav>
 </div>
 
-<div id="amazonOverlay" style="position:fixed;inset:0;background:rgba(5,12,22,0.65);z-index:99999;display:none" onclick="this.style.display='none'; document.getElementById('amazonDrawer').style.left='-340px'">
-<div id="amazonDrawer" style="width:340px;height:100%;background:#fff;position:absolute;top:0;left:-340px;transition:left 0.25s ease" onclick="event.stopPropagation()"><div style="background:#131921;padding:18px 24px;color:#fff;border-bottom:3px solid #F59E0B"><b>Hello, @{{ session.get('username') }}</b></div></div>
-</div>
+<main class="nc-wrap">
 
-<main class="notifications-wrap">
+  <header class="nc-head">
+    <div style="min-width:0">
+      <h1 class="nc-title">
+        <span class="nc-bell" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        Notifications
+        <span class="nc-count {% if not unread_count %}zero{% endif %}" id="ncUnreadBadge">{{ unread_count }} unread</span>
+      </h1>
+      <p class="nc-sub">
+        {{ total_count }} message{% if total_count != 1 %}s{% endif %} in your centre ·
+        {% if session.get('role') in ['Vendor','Fast Food'] %}Delivering from {{ user.business_location or 'Ghana' }}{% elif session.get('role') == 'Delivery Service' %}Dispatching from {{ (service.operating_location if service is defined and service else '') or 'Ghana' }}{% else %}Ordering from {{ user.business_location or 'Ghana' }}{% endif %}
+      </p>
+    </div>
+    <div class="nc-head-actions">
+      <button type="button" class="nc-btn" id="ncMarkAll" {% if not unread_count %}disabled{% endif %}>
+        <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg> Mark all read
+      </button>
+      <button type="button" class="nc-btn danger" id="ncClearRead" {% if not notifications %}disabled{% endif %}>
+        <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg> Clear read
+      </button>
+    </div>
+  </header>
 
-{% if opened_notification_id %}
-{% for n in notifications %}
-{% if n.id == opened_notification_id %}
-<div class="opened-modal-overlay">
-<span style="font-size:11px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:0.5px">📋 Opened Alert Details</span>
-<h2 style="margin:4px 0 6px 0;font-size:20px;font-weight:800;color:var(--nav)">{{ n.title }}</h2>
-<span class="card-time">📅 Received: {{ n.created_at }}</span>
-<div style="font-size:15px;line-height:1.6;color:#1e293b;background:#f8fafc;padding:16px;border-radius:8px;border:1px solid var(--border);margin-top:12px;white-space:pre-wrap">{{ n.message }}</div>
-<button style="background:#334155;color:#fff;font-weight:800;border:none;padding:10px 16px;border-radius:6px;margin-top:15px;cursor:pointer" onclick="window.location.href='/notifications'">✕ Close Message</button>
-</div>
-{% endif %}
-{% endfor %}
-{% endif %}
+  <section class="nc-toolbar" aria-label="Filter notifications">
+    <div class="nc-search">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="ncSearch" placeholder="Search messages, brands, orders…" autocomplete="off" aria-label="Search notifications">
+      <button type="button" class="nc-clear" id="ncSearchClear" aria-label="Clear search" hidden>✕</button>
+    </div>
+    <div class="nc-chips" role="tablist" aria-label="Notification filters">
+      <button type="button" class="nc-chip" role="tab" data-filter="all" aria-selected="true">All <span class="nc-chip-n">{{ total_count }}</span></button>
+      <button type="button" class="nc-chip" role="tab" data-filter="unread" aria-selected="false">Unread <span class="nc-chip-n" id="ncChipUnread">{{ unread_count }}</span></button>
+      {% if awards %}<button type="button" class="nc-chip" role="tab" data-filter="awards" aria-selected="false">🏆 Awards</button>{% endif %}
+      {% for chip in type_filters %}
+      <button type="button" class="nc-chip" role="tab" data-filter="{{ chip.key }}" aria-selected="false">{{ chip.label }} <span class="nc-chip-n">{{ chip.count }}</span></button>
+      {% endfor %}
+    </div>
+  </section>
 
-<div class="header-row">
-<h3 style="margin:0;font-size:18px;font-weight:800">🔔 Notifications Center Feed ({% if unread_count %}{{ unread_count }}{% else %}0{% endif %} unread) • {% if session.get('role') in ['Vendor','Fast Food'] %}Delivering from {{ user.business_location or 'Ghana' }}{% elif session.get('role') == 'Delivery Service' %}Dispatching from {{ (service.operating_location if service is defined and service else '') or 'Ghana' }}{% else %}Ordering from {{ user.business_location or 'Ghana' }}{% endif %}</h3>
-{% if notifications %}
-<form method="POST" action="/notifications/read-all" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="clear-all-btn">✓ Mark All as Read</button></form>
-{% endif %}
-</div>
+  <div class="nc-feed" id="ncFeed" data-open-id="{{ opened_notification_id or '' }}">
+    {% for group in notification_groups %}
+    <section class="nc-group" data-group>
+      <h2 class="nc-group-label">{{ group.label }}</h2>
+      {% for n in group.entries %}
+      <article class="nc-card {% if not n.is_read %}is-unread{% endif %}"
+               data-id="{{ n.id }}"
+               data-type="{{ n.type }}"
+               data-read="{{ 1 if n.is_read else 0 }}"
+               data-ts="{{ n.created_at }}"
+               data-award="{{ n.award.tier if n.award else '' }}">
+        <span class="nc-tile tone-{{ n.tone }}" aria-hidden="true">{{ n.icon }}</span>
+        <div class="nc-card-main">
+          <div class="nc-card-top">
+            <h3 class="nc-card-title"><a class="nc-open" href="/notifications/{{ n.id }}">{{ n.title }}</a></h3>
+            {% if not n.is_read %}<span class="nc-dot" aria-hidden="true"></span>{% endif %}
+          </div>
+          <p class="nc-card-snippet">{{ n.message }}</p>
+          <div class="nc-card-meta">
+            <span class="nc-type">{{ n.type_label }}</span>
+            {% if n.award %}<span class="nc-rank tier-{{ n.award.tier }}">🏆 #{{ n.award.rank }}</span>{% endif %}
+            <span aria-hidden="true">·</span>
+            <time class="nc-time" datetime="{{ n.created_at }}">{{ n.created_label }}</time>
+          </div>
+        </div>
+        <div class="nc-card-actions">
+          <button type="button" class="nc-icon-btn" data-action="toggle-read" title="{{ 'Mark as unread' if n.is_read else 'Mark as read' }}" aria-label="{{ 'Mark as unread' if n.is_read else 'Mark as read' }}">
+            {% if n.is_read %}<svg viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8"/><path d="M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"/></svg>{% else %}<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>{% endif %}
+          </button>
+          <button type="button" class="nc-icon-btn danger" data-action="delete" title="Delete notification" aria-label="Delete notification">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>
+          </button>
+        </div>
+        <div class="nc-payload" hidden>
+          <div data-field="title">{{ n.title }}</div>
+          <div data-field="message">{{ n.message }}</div>
+          <div data-field="time">{{ n.created_label }}</div>
+          <div data-field="type">{{ n.type_label }}</div>
+          <div data-field="link">{{ n.link or '' }}</div>
+          <div data-field="award-tier">{{ n.award.tier if n.award else '' }}</div>
+          <div data-field="award-title">{{ n.award.title if n.award else '' }}</div>
+          <div data-field="award-rank">{{ n.award.rank if n.award else '' }}</div>
+          <div data-field="award-quarter">{{ n.award.quarter_key if n.award else '' }}</div>
+        </div>
+      </article>
+      {% endfor %}
+    </section>
+    {% endfor %}
+  </div>
 
-<!-- Guide -->
-<div style="background:#fff;border:1px solid #EAEDED;border-radius:10px;padding:14px 16px;margin-bottom:16px;display:flex;gap:10px;align-items:center">
-<div style="width:32px;height:32px;background:#000;border-radius:8px;display:grid;place-items:center;color:#fff;font-weight:900">🔔</div>
-<div style="flex:1"><div style="font-size:13px;font-weight:800">How BizHub Alerts Work — BizHub Marketplace</div><div style="font-size:11px;color:#565959">All roles • WhatsApp + In-app • Sound + Popup • Header sticky on phone + desktop</div></div>
-</div>
+  <div class="nc-empty" id="ncEmpty" {% if notifications %}hidden{% endif %}>
+    <span class="nc-empty-icon" aria-hidden="true">📭</span>
+    <b id="ncEmptyTitle">{% if notifications %}Nothing matches that filter{% else %}Your inbox is clean{% endif %}</b>
+    <span id="ncEmptyText">{% if notifications %}Try a different search term or switch back to All.{% else %}New orders, delivery updates and BizHub announcements will land here.{% endif %}</span>
+  </div>
 
-<div style="display:flex;flex-direction:column">
-{% for n in notifications %}
-<div class="notification-card {% if n.is_read == 0 %}unread pulse-unread{% endif %}" onclick="document.getElementById('openForm-{{ n.id }}').submit();">
-<form id="openForm-{{ n.id }}" method="POST" action="/notifications/{{ n.id }}/open" style="display:none"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"></form>
-<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><h4 class="card-title">{% if 'delivery' in n.notification_type|lower %}🚚 {% elif 'order' in n.title|lower %}📦 {% else %}🔔 {% endif %}{{ n.title }}</h4>{% if n.is_read == 0 %}<span style="background:#F59E0B;color:#fff;font-size:9px;font-weight:900;padding:2px 6px;border-radius:10px">New</span>{% endif %}</div>
-<span class="card-time">⏱️ {{ n.created_at }} • {{ n.notification_type }} • {% if session.get('role') in ['Vendor','Fast Food'] %}Delivering from {{ user.business_location or 'Ghana' }}{% elif session.get('role') == 'Delivery Service' %}Dispatching from{% else %}Ordering from{% endif %}</span>
-<p class="card-snippet">{{ n.message|truncate(120) }}</p>
-{% if 'delivery' in n.notification_type|lower %}<div style="margin-top:10px;display:flex;gap:6px" onclick="event.stopPropagation()"><a href="https://wa.me/?text={{ ('BizHub: '+n.title)|urlencode }}" target="_blank" style="background:#25D366;color:#fff;text-decoration:none;padding:8px 10px;border-radius:6px;font-size:11px;font-weight:800">💬 WhatsApp</a></div>{% endif %}
-</div>
-{% else %}
-<div style="padding:48px 24px;text-align:center;color:var(--muted);background:#fff;border-radius:10px;border:2px dashed var(--border)">📭 Inbox clean. No notifications.</div>
-{% endfor %}
-</div>
+  <button type="button" class="nc-more" id="ncMore" hidden>Show older notifications</button>
 
-<footer style="margin-top:40px;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;color:#64748b;font-size:13px;font-weight:600"><footer style="margin-top:40px;padding-top:20px;border-top:1px solid #e5e7eb;text-align:center;color:#64748b;font-size:13px;font-weight:600">© 2026 BizHub Marketplace · BizHub Alerts · A Subsidiary Of The TOZOTS Company</footer>
+  <footer class="nc-foot">
+    © 2026 BizHub Market · Notifications · from Tozots Enterprise<br>
+    Alerts reach you in-app, by email and by phone push · sound + popup on new messages
+  </footer>
 </main>
+
+<div class="nc-scrim" id="ncScrim"></div>
+<aside class="nc-drawer" id="ncDrawer" role="dialog" aria-modal="true" aria-labelledby="ncDrawerTitle" aria-hidden="true">
+  <div class="nc-drawer-head">
+    <span class="nc-drawer-type" id="ncDrawerType">Message</span>
+    <button type="button" class="nc-icon-btn" id="ncDrawerClose" aria-label="Close message">
+      <svg viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="nc-drawer-body">
+    <div class="nc-award" id="ncDrawerAward" hidden>
+      <span class="nc-award-medal" id="ncDrawerMedal" aria-hidden="true">🏆</span>
+      <div style="min-width:0"><b id="ncDrawerAwardTitle"></b><span id="ncDrawerAwardText"></span></div>
+    </div>
+    <h2 id="ncDrawerTitle"></h2>
+    <p class="nc-drawer-time" id="ncDrawerTime"></p>
+    <div class="nc-drawer-msg" id="ncDrawerMsg"></div>
+  </div>
+  <div class="nc-drawer-foot">
+    <a class="nc-btn primary" id="ncDrawerLink" href="#" hidden>Open</a>
+    <button type="button" class="nc-btn" id="ncDrawerToggleRead">Mark as unread</button>
+    <button type="button" class="nc-btn danger" id="ncDrawerDelete">Delete</button>
+  </div>
+</aside>
+
+<div class="nc-toast" id="ncToast" role="status" aria-live="polite"></div>
+<div id="ncConfetti" aria-hidden="true"></div>
 
 <audio id="notifSound" preload="auto"><source src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" type="audio/mpeg"></audio>
 <script>
-document.addEventListener('DOMContentLoaded',function(){
-const unread=document.querySelectorAll('.notification-card.unread').length || {{ unread_count or 0 }};
-if(unread>0){
-try{const a=document.getElementById('notifSound');if(a){a.volume=0.7;a.play().catch(()=>{});setTimeout(()=>a.play().catch(()=>{}),400)}if(navigator.vibrate)navigator.vibrate([200,80,200])}catch(e){}
-if(!document.getElementById('globalNotifBanner')){
-const b=document.createElement('div');b.id='globalNotifBanner';b.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#0B192C;color:#fff;padding:0;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,0.35);z-index:9999;display:flex;align-items:stretch;max-width:92%;width:400px;overflow:hidden;border:1px solid #1E293B;animation:slideUp 0.4s ease';
-b.innerHTML=`<div style="width:52px;background:#F59E0B;display:grid;place-items:center;font-size:22px">🔔</div><div style="flex:1;padding:12px"><div style="font-weight:900;font-size:12px">${unread} New Notification${unread>1?'s':''}! • ${'{{ session.get("role") }}'=='Vendor'?'Delivering from':('{{ session.get("role") }}'=='Delivery Service'?'Dispatching from':'Ordering from')}</div><div style="font-size:11px;color:#94A3B8;margin-top:2px">Tap to view • Sound on 🔊</div><div style="margin-top:8px;display:flex;gap:6px"><button onclick="window.scrollTo({top:0,behavior:'smooth'});this.closest('#globalNotifBanner').remove()" style="background:#fff;color:#000;border:none;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:800;flex:1;cursor:pointer">View</button><button onclick="this.closest('#globalNotifBanner').remove()" style="background:rgba(255,255,255,0.1);color:#fff;border:1px solid rgba(255,255,255,0.15);padding:6px 8px;border-radius:6px;font-size:11px;cursor:pointer">Dismiss</button></div></div><button onclick="this.closest('#globalNotifBanner').remove()" style="background:transparent;border:none;color:#64748B;width:30px;display:grid;place-items:center;cursor:pointer">✕</button>`;
-document.body.appendChild(b);setTimeout(()=>{if(b.parentElement){b.style.opacity='0';b.style.transform='translateX(-50%) translateY(20px)';b.style.transition='all 0.4s';setTimeout(()=>b.remove(),400)}},10000)
-}
-}
-});
-</script>
+(function(){
+  'use strict';
+  var CSRF = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var feed = document.getElementById('ncFeed');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.nc-card'));
+  var searchInput = document.getElementById('ncSearch');
+  var searchClear = document.getElementById('ncSearchClear');
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.nc-chip'));
+  var emptyBox = document.getElementById('ncEmpty');
+  var emptyTitle = document.getElementById('ncEmptyTitle');
+  var emptyText = document.getElementById('ncEmptyText');
+  var moreBtn = document.getElementById('ncMore');
+  var badge = document.getElementById('ncUnreadBadge');
+  var chipUnread = document.getElementById('ncChipUnread');
+  var markAllBtn = document.getElementById('ncMarkAll');
+  var clearReadBtn = document.getElementById('ncClearRead');
+  var drawer = document.getElementById('ncDrawer');
+  var scrim = document.getElementById('ncScrim');
+  var toastEl = document.getElementById('ncToast');
+  var PAGE = 20;
 
+  var state = { filter: 'all', query: '', limit: PAGE, active: null };
 
-<!-- 🔔 FIREBASE FCM - REAL PUSH + SOUND + VIBRATE FOR PWA -->
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-analytics.js";
-  import { getMessaging, getToken, onMessage } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-messaging.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyCyutGoQfbfBOqJd5GstrfFuz1J2x1yIi4",
-    authDomain: "bizhub-market.firebaseapp.com",
-    projectId: "bizhub-market",
-    storageBucket: "bizhub-market.firebasestorage.app",
-    messagingSenderId: "815993881097",
-    appId: "1:815993881097:web:92711c0ebbacea9362eed8",
-    measurementId: "G-QCMSD9TYVZ"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-  const messaging = getMessaging(app);
-
-  // Register SW for FCM
-  if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/firebase-messaging-sw.js')
-      .then(reg => {
-        console.log('FCM SW registered', reg);
-        // Request notification permission
-        Notification.requestPermission().then(permission => {
-          if (permission === 'granted') {
-            console.log('Notification permission granted');
-            // Get FCM token
-            getToken(messaging, { vapidKey: 'BB0Dqp6bA0Olln1lXnmtq4NdP0q2A3gdoOljyKziBDIHrTf3dAilbZN2iMo2rMikjSwZZJAjJ5XNQ5k5rzid-3g', serviceWorkerRegistration: reg })
-              .then(currentToken => {
-                if (currentToken) {
-                  console.log('FCM Token:', currentToken);
-                  // SEND THIS TOKEN TO YOUR BACKEND - save to users table
-                  fetch('/save-fcm-token', {
-                    method: 'POST',
-                    headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({token: currentToken})
-                  });
-                } else {
-                  console.log('No token');
-                }
-              }).catch(err => console.log('Token error', err));
-          }
-        });
-      }).catch(err => console.log('SW reg fail', err));
+  /* ---------- helpers ---------- */
+  function payload(card){
+    var out = {};
+    card.querySelectorAll('.nc-payload [data-field]').forEach(function(node){
+      out[node.getAttribute('data-field')] = node.textContent.trim();
+    });
+    return out;
+  }
+  function toast(message){
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+  function post(url, body){
+    return fetch(url, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-CSRF-Token': CSRF,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: body || ''
+    }).then(function(response){
+      if (!response.ok) throw new Error('Request failed');
+      return response.json();
+    });
+  }
+  function setBadge(count){
+    var n = Math.max(0, Number(count) || 0);
+    if (badge){
+      badge.textContent = n + ' unread';
+      badge.classList.toggle('zero', n === 0);
+    }
+    if (chipUnread) chipUnread.textContent = n;
+    refreshBulkButtons();
+  }
+  function refreshBulkButtons(){
+    var unread = Number((badge ? badge.textContent : '0').replace(/[^0-9]/g, '')) || 0;
+    if (markAllBtn) markAllBtn.disabled = unread === 0;
+    if (clearReadBtn) clearReadBtn.disabled = !cards.some(function(card){ return card.dataset.read === '1'; });
+  }
+  function safeLink(value){
+    if (!value) return '';
+    if (value.charAt(0) === '/' && value.charAt(1) !== '/') return value;
+    if (/^https?:\/\//i.test(value)) return value;
+    return '';
+  }
+  function relative(iso){
+    var stamp = Date.parse(iso);
+    if (!stamp) return '';
+    var diff = Math.max(0, Date.now() - stamp);
+    var mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return mins + 'm ago';
+    var hours = Math.floor(mins / 60);
+    if (hours < 24) return hours + 'h ago';
+    var days = Math.floor(hours / 24);
+    if (days < 7) return days + 'd ago';
+    return '';
   }
 
-  // Foreground messages - when PWA is open
-  onMessage(messaging, (payload) => {
-    console.log('Foreground FCM', payload);
-    // Play sound + vibrate + modal same as existing
-    try {
-      const a = document.getElementById('notifSound');
-      if (a) { a.volume=0.8; a.currentTime=0; a.play().catch(()=>{}); setTimeout(()=>a.play().catch(()=>{}),300); }
-      if (navigator.vibrate) navigator.vibrate([300,100,300]);
-    } catch(e){}
-
-    // Show floating banner with payload
-    const title = payload.notification?.title || payload.data?.title || 'New BizHub Alert!';
-    const body = payload.notification?.body || payload.data?.body || 'You have a new notification';
-    
-    if (!document.getElementById('fcmBanner')) {
-      const b = document.createElement('div');
-      b.id='fcmBanner';
-      b.style.cssText='position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;padding:0;border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.4);z-index:99999;display:flex;align-items:stretch;max-width:92%;width:400px;overflow:hidden;border:2px solid #06C167;animation:slideUp 0.4s ease';
-      b.innerHTML=`<div style="width:52px;background:#06C167;display:grid;place-items:center;font-size:22px">🔔</div><div style="flex:1;padding:12px"><div style="font-weight:900;font-size:13px">${title}</div><div style="font-size:11px;color:#9CA3AF;margin-top:3px">${body}</div><div style="margin-top:8px;display:flex;gap:6px"><button onclick="window.location.reload()" style="background:#fff;color:#000;border:none;padding:6px 12px;border-radius:6px;font-size:11px;font-weight:800;flex:1;cursor:pointer">View</button><button onclick="this.closest('#fcmBanner').remove()" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.2);padding:6px 10px;border-radius:6px;font-size:11px;cursor:pointer">Dismiss</button></div></div><button onclick="this.closest('#fcmBanner').remove()" style="background:transparent;border:none;color:#6B7280;width:30px;display:grid;place-items:center;cursor:pointer">✕</button>`;
-      document.body.appendChild(b);
-      setTimeout(()=>{ if(b.parentElement){ b.style.opacity='0'; b.style.transform='translateX(-50%) translateY(20px)'; b.style.transition='all 0.4s'; setTimeout(()=>b.remove(),400)}},10000);
+  /* ---------- read state ---------- */
+  function paintRead(card, read){
+    card.dataset.read = read ? '1' : '0';
+    card.classList.toggle('is-unread', !read);
+    var dot = card.querySelector('.nc-dot');
+    if (read && dot) dot.remove();
+    if (!read && !dot){
+      var top = card.querySelector('.nc-card-top');
+      if (top){
+        var fresh = document.createElement('span');
+        fresh.className = 'nc-dot';
+        fresh.setAttribute('aria-hidden', 'true');
+        top.appendChild(fresh);
+      }
     }
-  });
-</script>
+    var toggle = card.querySelector('[data-action="toggle-read"]');
+    if (toggle){
+      var label = read ? 'Mark as unread' : 'Mark as read';
+      toggle.title = label;
+      toggle.setAttribute('aria-label', label);
+      toggle.innerHTML = read
+        ? '<svg viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 0 0 2.22 0L21 8"/><path d="M5 19h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2z"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>';
+    }
+    var opener = card.querySelector('.nc-open');
+    if (opener) opener.setAttribute('aria-label', (payload(card).title || '') + ' — ' + (read ? 'read' : 'unread'));
+  }
+  function toggleRead(card){
+    var read = card.dataset.read === '1';
+    var id = card.dataset.id;
+    return post('/notifications/' + id + (read ? '/unread' : '/read'))
+      .then(function(data){
+        paintRead(card, !read);
+        setBadge(data.unread_count);
+        toast(read ? 'Marked as unread' : 'Marked as read');
+        applyFilters();
+      })
+      .catch(function(){ toast('Could not update that message. Try again.'); });
+  }
+  function deleteCard(card){
+    var id = card.dataset.id;
+    post('/notifications/' + id + '/delete')
+      .then(function(data){
+        card.style.transition = 'opacity .18s, transform .18s';
+        card.style.opacity = '0';
+        card.style.transform = 'translateX(12px)';
+        setTimeout(function(){
+          card.remove();
+          cards = cards.filter(function(item){ return item !== card; });
+          setBadge(data.unread_count);
+          applyFilters();
+        }, 180);
+        toast('Notification deleted');
+      })
+      .catch(function(){ toast('Could not delete that message. Try again.'); });
+  }
 
+  /* ---------- filtering ---------- */
+  function matches(card){
+    if (state.filter === 'unread' && card.dataset.read !== '0') return false;
+    if (state.filter === 'awards' && !card.dataset.award) return false;
+    if (state.filter !== 'all' && state.filter !== 'unread' && state.filter !== 'awards' && card.dataset.type !== state.filter) return false;
+    if (state.query && (card._search || '').indexOf(state.query) === -1) return false;
+    return true;
+  }
+  function applyFilters(){
+    var matched = 0;
+    var revealed = 0;
+    cards.forEach(function(card){
+      if (!matches(card)){ card.hidden = true; return; }
+      matched += 1;
+      revealed += 1;
+      card.hidden = revealed > state.limit;
+    });
+    document.querySelectorAll('[data-group]').forEach(function(group){
+      var any = Array.prototype.some.call(group.querySelectorAll('.nc-card'), function(card){ return !card.hidden; });
+      group.hidden = !any;
+    });
+    if (emptyBox){
+      emptyBox.hidden = matched > 0;
+      if (matched === 0){
+        var searching = !!state.query;
+        emptyTitle.textContent = searching ? 'No messages match “' + state.query + '”' : 'Nothing in this filter';
+        emptyText.textContent = searching ? 'Try a shorter search term or switch back to All.' : 'Switch back to All to see every message in your centre.';
+      }
+    }
+    if (moreBtn){
+      var remaining = matched - state.limit;
+      moreBtn.hidden = remaining <= 0;
+      moreBtn.textContent = 'Show older notifications (' + remaining + ' more)';
+    }
+  }
+
+  /* ---------- celebration ---------- */
+  function confetti(){
+    var host = document.getElementById('ncConfetti');
+    if (!host) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var colors = ['#F59E0B','#FACC15','#059669','#3B82F6','#EF4444','#A855F7','#FFFFFF'];
+    for (var i = 0; i < 140; i++){
+      var bit = document.createElement('i');
+      var size = 6 + Math.random() * 8;
+      bit.style.cssText = 'position:fixed;top:-12vh;left:' + (Math.random() * 100) + 'vw;width:' + size + 'px;height:' + (size * 0.45) + 'px;background:' + colors[i % colors.length] + ';opacity:' + (0.75 + Math.random() * 0.25) + ';border-radius:2px;z-index:100003;pointer-events:none;';
+      host.appendChild(bit);
+      var drift = (Math.random() - 0.5) * 240;
+      var spin = (Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 720);
+      bit.animate([
+        { transform: 'translate3d(0,0,0) rotate(0deg)', opacity: 1 },
+        { transform: 'translate3d(' + drift + 'px,' + (window.innerHeight + 90) + 'px,0) rotate(' + spin + 'deg)', opacity: 0.9 }
+      ], { duration: 2600 + Math.random() * 2200, delay: Math.random() * 700, easing: 'cubic-bezier(.22,.61,.36,1)', fill: 'forwards' });
+    }
+    setTimeout(function(){ host.innerHTML = ''; }, 6200);
+  }
+  function celebrate(tier, title, rank){
+    var box = document.getElementById('ncDrawerAward');
+    if (!box) return;
+    var medal = document.getElementById('ncDrawerMedal');
+    var heading = document.getElementById('ncDrawerAwardTitle');
+    var copy = document.getElementById('ncDrawerAwardText');
+    var medals = { gold: '🥇', silver: '🥈', bronze: '🥉', top20: '🏆' };
+    var lines = {
+      gold: 'You are the vendor controlling BizHub this quarter. Keep it up with your high rated services!',
+      silver: 'Second place on the quarterly Top 20 Brands leaderboard. Keep it up with your high rated services!',
+      bronze: 'Third place on the quarterly Top 20 Brands leaderboard. Keep it up with your high rated services!',
+      top20: 'You made the quarterly Top 20 Brands leaderboard. Keep it up with your high rated services!'
+    };
+    box.hidden = false;
+    box.className = 'nc-award tier-' + (tier || 'top20');
+    if (medal) medal.textContent = medals[tier] || '🏆';
+    if (heading) heading.textContent = title || 'BizHub award';
+    if (copy) copy.textContent = (rank ? 'Ranked #' + rank + '. ' : '') + (lines[tier] || lines.top20);
+    if (tier === 'gold') confetti();
+  }
+
+  /* ---------- drawer ---------- */
+  function openDrawer(card){
+    var data = payload(card);
+    state.active = card;
+    document.getElementById('ncDrawerType').textContent = data.type || 'Message';
+    document.getElementById('ncDrawerTitle').textContent = data.title || '';
+    document.getElementById('ncDrawerTime').textContent = data.time || '';
+    document.getElementById('ncDrawerMsg').textContent = data.message || '';
+    var awardBox = document.getElementById('ncDrawerAward');
+    if (data['award-tier']){
+      celebrate(data['award-tier'], data['award-title'], data['award-rank']);
+    } else if (awardBox){
+      awardBox.hidden = true;
+    }
+    var link = document.getElementById('ncDrawerLink');
+    if (link){
+      var target = safeLink(data.link);
+      if (target){
+        link.href = target;
+        link.hidden = false;
+        link.textContent = data['award-tier'] ? 'View the leaderboard' : 'Open';
+      } else {
+        link.hidden = true;
+      }
+    }
+    var toggle = document.getElementById('ncDrawerToggleRead');
+    if (toggle) toggle.textContent = card.dataset.read === '1' ? 'Mark as unread' : 'Mark as read';
+    drawer.classList.add('open');
+    drawer.setAttribute('aria-hidden', 'false');
+    scrim.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (card.dataset.read === '0'){
+      post('/notifications/' + card.dataset.id + '/read')
+        .then(function(res){ paintRead(card, true); setBadge(res.unread_count); applyFilters(); })
+        .catch(function(){});
+    }
+    var closeBtn = document.getElementById('ncDrawerClose');
+    if (closeBtn) closeBtn.focus();
+  }
+  function closeDrawer(){
+    drawer.classList.remove('open');
+    drawer.setAttribute('aria-hidden', 'true');
+    scrim.classList.remove('open');
+    document.body.style.overflow = '';
+    if (state.active){
+      var opener = state.active.querySelector('.nc-open');
+      if (opener) opener.focus();
+    }
+    state.active = null;
+  }
+
+  /* ---------- wiring ---------- */
+  cards.forEach(function(card){
+    var data = payload(card);
+    card._search = [data.title, data.message, data.type].join(' ').toLowerCase();
+    var time = card.querySelector('.nc-time');
+    if (time){
+      var rel = relative(card.dataset.ts);
+      if (rel){ time.title = time.textContent; time.textContent = rel; }
+    }
+    var opener = card.querySelector('.nc-open');
+    if (opener) opener.addEventListener('click', function(event){
+      // Without JavaScript the link opens the message server-side.
+      event.preventDefault();
+      openDrawer(card);
+    });
+    card.querySelectorAll('[data-action]').forEach(function(button){
+      button.addEventListener('click', function(event){
+        event.stopPropagation();
+        if (button.getAttribute('data-action') === 'delete') deleteCard(card);
+        else toggleRead(card);
+      });
+    });
+  });
+
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      chips.forEach(function(other){ other.setAttribute('aria-selected', 'false'); });
+      chip.setAttribute('aria-selected', 'true');
+      state.filter = chip.getAttribute('data-filter');
+      state.limit = PAGE;
+      applyFilters();
+    });
+  });
+
+  if (searchInput){
+    searchInput.addEventListener('input', function(){
+      state.query = searchInput.value.trim().toLowerCase();
+      state.limit = PAGE;
+      if (searchClear) searchClear.hidden = !state.query;
+      applyFilters();
+    });
+  }
+  if (searchClear){
+    searchClear.addEventListener('click', function(){
+      searchInput.value = '';
+      state.query = '';
+      searchClear.hidden = true;
+      state.limit = PAGE;
+      applyFilters();
+      searchInput.focus();
+    });
+  }
+  if (moreBtn){
+    moreBtn.addEventListener('click', function(){
+      state.limit += PAGE;
+      applyFilters();
+    });
+  }
+
+  if (markAllBtn){
+    markAllBtn.addEventListener('click', function(){
+      markAllBtn.disabled = true;
+      post('/notifications/read-all')
+        .then(function(data){
+          cards.forEach(function(card){ paintRead(card, true); });
+          setBadge(data.unread_count);
+          applyFilters();
+          toast('All notifications marked as read');
+        })
+        .catch(function(){ markAllBtn.disabled = false; toast('Could not mark everything read. Try again.'); });
+    });
+  }
+  if (clearReadBtn){
+    clearReadBtn.addEventListener('click', function(){
+      if (!window.confirm('Remove every notification you have already read? Unread messages stay.')) return;
+      clearReadBtn.disabled = true;
+      post('/notifications/clear-read')
+        .then(function(data){
+          cards = cards.filter(function(card){
+            if (card.dataset.read === '1'){ card.remove(); return false; }
+            return true;
+          });
+          setBadge(data.unread_count);
+          applyFilters();
+          refreshBulkButtons();
+          toast(data.removed ? data.removed + ' read notification' + (data.removed === 1 ? '' : 's') + ' cleared' : 'Nothing to clear');
+        })
+        .catch(function(){ refreshBulkButtons(); toast('Could not clear read messages. Try again.'); });
+    });
+  }
+
+  var drawerToggle = document.getElementById('ncDrawerToggleRead');
+  if (drawerToggle){
+    drawerToggle.addEventListener('click', function(){
+      if (!state.active) return;
+      var card = state.active;
+      toggleRead(card).then(function(){
+        drawerToggle.textContent = card.dataset.read === '1' ? 'Mark as unread' : 'Mark as read';
+      });
+    });
+  }
+  var drawerDelete = document.getElementById('ncDrawerDelete');
+  if (drawerDelete){
+    drawerDelete.addEventListener('click', function(){
+      if (!state.active) return;
+      var card = state.active;
+      closeDrawer();
+      deleteCard(card);
+    });
+  }
+  var drawerClose = document.getElementById('ncDrawerClose');
+  if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
+  if (scrim) scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function(event){
+    if (event.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+  });
+
+  /* ---------- first paint ---------- */
+  applyFilters();
+
+  // Deep link from a push or email: open the message that was announced.
+  var openId = feed ? feed.getAttribute('data-open-id') : '';
+  if (openId){
+    var target = cards.filter(function(card){ return card.dataset.id === openId; })[0];
+    if (target) setTimeout(function(){ openDrawer(target); }, 220);
+  }
+
+  // A champion arriving from a push/email link celebrates straight away.
+  var params = new URLSearchParams(window.location.search);
+  var celebrateTier = (params.get('celebrate') || '').toLowerCase();
+  if (celebrateTier){
+    var awardCard = cards.filter(function(card){ return card.dataset.award === celebrateTier; })[0];
+    if (awardCard) setTimeout(function(){ openDrawer(awardCard); }, 260);
+  }
+
+  // New-message cue: sound + haptic once per page load when something is unread.
+  var unreadNow = Number((badge ? badge.textContent : '0').replace(/[^0-9]/g, '')) || 0;
+  if (unreadNow > 0){
+    try {
+      var audio = document.getElementById('notifSound');
+      if (audio){ audio.volume = 0.55; audio.play().catch(function(){}); }
+      if (navigator.vibrate) navigator.vibrate([160, 70, 160]);
+    } catch (error) {}
+  }
+})();
+</script>
 </body>
 </html>

@@ -1,207 +1,404 @@
 <!DOCTYPE html>
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Account Settings | BizHub Marketplace</title>
-    <meta name="csrf-token" content="{{ csrf_token}}">
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BizHub Market - Settings | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Settings | Ghana Marketplace">
+<meta property="og:description" content="Manage your BizHub Market settings and preferences.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="csrf-token" content="{{ csrf_token }}">
+<meta name="theme-color" content="#0B192C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--nav:#131921;--nav2:#232f3e;--yellow:#febd69;--bg-body:#F4F7FB;--bg-card:#FFFFFF;--text-main:#0F172A;--text-muted:#565959;--border-color:#D5D9D9;--accent-green:#06C167;--danger-red:#DC2626;--primary-blue:#1D9BF0;--nav-bg:#0B192C}
-:root.night-theme{--bg-body:#15202B !important;--bg-card:#1E2732 !important;--text-main:#F7F9F9 !important;--text-muted:#8899A6 !important;--border-color:#38444D !important;--nav-bg:#1E2732 !important;--nav:#1E2732 !important;--nav2:#15202B !important}
-*{box-sizing:border-box}
-body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg-body);color:var(--text-main);margin:0;padding:106px 0 40px;overflow-x:hidden}
-.bh-global-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:var(--nav);box-shadow:0 2px 12px rgba(0,0,0,.18);width:100%}
-.bh-topbar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}
-.bh-brand{font-size:22px;font-weight:900;color:#fff;text-decoration:none}.bh-brand span{color:#ff9900}
-.bh-location{display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,.2);border-radius:4px;color:#fff}
-.bh-location small{display:block;font-size:9px;font-weight:800;text-transform:uppercase;color:#FEBD69} .bh-location strong{display:block;font-size:11px;font-weight:800}
-.bh-search{display:flex;flex:1;max-width:500px;height:40px;border-radius:5px;overflow:hidden;background:#fff}.bh-search input{border:0;outline:0;flex:1;padding:0 12px;font-size:14px}.bh-search button{width:48px;border:0;background:var(--yellow);cursor:pointer}
-.bh-subbar{min-height:42px;background:var(--nav2);display:flex;align-items:center;gap:2px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.bh-subbar::-webkit-scrollbar{display:none}
-.bh-subbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 12px;border:1px solid transparent;border-radius:2px;flex-shrink:0}.bh-subbar a.active{background:#fff;color:#0F1111 !important;border-radius:6px}
-.container{width:100%;max-width:1000px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column;gap:20px}
-.nav-actions-row{display:flex;gap:10px;margin-bottom:5px}
-.top-btn{text-decoration:none;font-size:13px;font-weight:700;padding:8px 16px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;border:none;cursor:pointer}
-.btn-back{background:var(--nav-bg);color:#fff;border:1px solid var(--border-color)} .btn-mystore{background:var(--accent-green);color:#fff}
-.card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.card-header-group{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-bottom:6px}
-.card-tag{font-size:11px;font-weight:800;color:var(--accent-green);text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;display:block}
-.card h2{margin:0;font-size:24px;font-weight:800;color:var(--text-main)} .card h3{margin:0 0 4px;font-size:16px;font-weight:800;display:flex;align-items:center;gap:6px}
-.card-caption{font-size:13px;color:var(--text-muted);margin:0 0 20px;line-height:1.4}
-.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
-.form-group{display:flex;flex-direction:column}
-.form-group label{font-size:11px;font-weight:800;text-transform:uppercase;margin-bottom:6px;color:var(--nav-bg);letter-spacing:.3px}
-.night-theme .form-group label{color:var(--text-muted)}
-.form-control{width:100%;padding:11px 14px;border:1px solid var(--border-color);border-radius:6px;font-size:14px;outline:none;background:var(--bg-body);color:var(--text-main)}
-.form-control:focus{border-color:var(--primary-blue);box-shadow:0 0 0 3px rgba(29,155,240,.15)}
-.help-note{font-size:11px;color:var(--text-muted);margin-top:5px}
-.appearance-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:500px}
-.mode-label{cursor:pointer;position:relative;display:block;margin:0}.mode-label input{position:absolute;top:12px;right:12px;z-index:5}
-.mode-card{padding:16px;border-radius:10px;text-align:center;transition:all .2s ease;background:var(--bg-card);border:2px solid var(--border-color)}
-.mode-card.active-day{border-color:var(--accent-green) !important;box-shadow:0 0 0 3px rgba(6,193,103,.15)} .mode-card.active-night{border-color:var(--primary-blue) !important;box-shadow:0 0 0 3px rgba(29,155,240,.15)}
-.btn-logout{background:var(--danger-red);color:#fff;padding:10px 20px;font-weight:700;font-size:13px;border-radius:6px;border:none;cursor:pointer;text-decoration:none}
-.btn-whatsapp-reset{display:inline-flex;align-items:center;gap:8px;background:#00A884;color:#fff;text-decoration:none;padding:10px 16px;border-radius:20px;font-weight:700;font-size:13px;border:none;margin-top:5px;width:fit-content}
-.bottom-action-bar{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:10px}
-.btn-cancel{background:none;border:none;color:var(--text-main);font-weight:600;font-size:13px;cursor:pointer;text-decoration:none;padding:10px 16px;border-radius:6px}
-.btn-cancel:hover{background:rgba(0,0,0,.04)}
-.btn-save-master{background:var(--accent-green);color:#fff;border:none;font-weight:800;font-size:14px;padding:12px 24px;border-radius:8px;cursor:pointer;box-shadow:0 2px 8px rgba(6,193,103,.3)}
-.alert{padding:12px 14px;border-radius:8px;font-size:13px;font-weight:700;margin-bottom:12px}
-.alert-error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b} .alert-success{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46}
-.footer{margin-top:40px;padding:20px 0;border-top:1px solid var(--border-color);text-align:center;color:var(--text-muted);font-size:13px;font-weight:600}
+:root{--nav:#0F172A;--nav2:#1E293B;--bg:#F0F4FF;--card:rgba(255,255,255,.82);--border:rgba(203,213,225,.7);--text:#0F172A;--muted:#64748B;--green:#06C167;--blue:#6366F1;--purple:#8B5CF6;--orange:#F59E0B;--red:#EF4444;--r:20px;--shadow:0 8px 32px rgba(31,38,135,.08),0 1px 2px rgba(0,0,0,.04);--glass:blur(24px) saturate(180%)}
+:root.night-theme{--bg:#0B1120;--card:rgba(30,41,59,.82);--border:rgba(255,255,255,.12);--text:#F1F5F9;--muted:#94A3B8;--nav:#0B1120;--nav2:#151E32}
+*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;overflow-x:hidden}body{font-family:Inter,system-ui,-apple-system,sans-serif;background:radial-gradient(1200px 600px at 10% -10%,#C7D2FE 0%,transparent 60%),radial-gradient(1000px 500px at 90% 0%,#FDE68A 0%,transparent 50%),radial-gradient(800px 400px at 50% 100%,#A7F3D0 0%,transparent 60%),var(--bg);color:var(--text);min-height:100vh;line-height:1.5}
+.night-theme body{background:radial-gradient(1000px 600px at 10% -10%,rgba(99,102,241,.15) 0%,transparent 60%),radial-gradient(800px 400px at 90% 0%,rgba(245,158,11,.1) 0%,transparent 50%),var(--bg)}
+.bh-head{position:sticky;top:0;z-index:100;backdrop-filter:var(--glass);background:rgba(15,23,42,.9);border-bottom:1px solid rgba(255,255,255,.08)}.bh-top{height:58px;max-width:1180px;margin:auto;padding:0 18px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:900;font-size:21px;color:#fff;text-decoration:none}.brand b{color:#FF9900}.pill{font-size:10px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.95);color:#0F172A}.bh-sub{height:42px;background:rgba(30,41,59,.94);display:flex;align-items:center;gap:4px;padding:0 max(16px,calc((100% - 1144px)/2));overflow-x:auto;scrollbar-width:none}.bh-sub::-webkit-scrollbar{display:none}.bh-sub a{color:#fff;text-decoration:none;font-size:12px;font-weight:600;padding:7px 12px;border-radius:10px;opacity:.78;white-space:nowrap}.bh-sub a.on{background:#fff;color:#0F172A;opacity:1}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 14px 48px;width:100%}.page-intro{margin:4px 2px 16px}.page-intro h1{font-size:24px;letter-spacing:-.7px;margin:0;font-weight:900}.page-intro p{font-size:12px;color:var(--muted);margin:5px 0 0}
+.nav-pills{position:sticky;top:112px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:10px 0 14px;margin-bottom:8px;scrollbar-width:none}.nav-pills::-webkit-scrollbar{display:none}.nav-pill{flex-shrink:0;display:flex;align-items:center;gap:7px;padding:9px 13px;border-radius:999px;background:var(--card);backdrop-filter:var(--glass);border:1px solid var(--border);box-shadow:var(--shadow);font-size:12px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .2s}.nav-pill.active{background:var(--text);color:var(--bg);border-color:var(--text)}.nav-pill .emo{width:25px;height:25px;display:grid;place-items:center;border-radius:9px;background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.6);font-size:14px}.night-theme .nav-pill .emo{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}
+.settings-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}.glass{background:var(--card);backdrop-filter:var(--glass);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:18px;width:100%;position:relative;min-width:0}.glass h2{margin:0;font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px}.glass h2 .ico{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:18px;background:linear-gradient(135deg,#fff,rgba(255,255,255,.6));border:1px solid rgba(255,255,255,.8);box-shadow:0 4px 12px rgba(0,0,0,.06)}.night-theme .glass h2 .ico{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12)}.desc{font-size:12px;color:var(--muted);margin:6px 0 16px;line-height:1.5}.tag{font-size:9px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:4px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:4px;margin-bottom:8px;border:1px solid}.tag-green{color:#065F46;background:rgba(6,193,103,.12);border-color:rgba(6,193,103,.2)}.tag-blue{color:#3730A3;background:rgba(99,102,241,.12);border-color:rgba(99,102,241,.2)}.tag-purple{color:#5B21B6;background:rgba(139,92,246,.12);border-color:rgba(139,92,246,.2)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.fg{display:flex;flex-direction:column;gap:6px;min-width:0}.fg label{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)}.fc{width:100%;min-width:0;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:rgba(255,255,255,.6);backdrop-filter:blur(12px);color:var(--text);font-size:13px;outline:none;transition:all .2s}.night-theme .fc{background:rgba(15,23,42,.4);color:var(--text)}.fc:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(99,102,241,.12)}.help{font-size:10px;color:var(--muted);line-height:1.4}
+.hours{display:flex;flex-direction:column;gap:8px}.hr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.5);border:1px solid var(--border);min-width:0}.night-theme .hr{background:rgba(30,41,59,.4)}.hr.on{background:rgba(255,255,255,.85);border-color:var(--blue)}.hr input[type=checkbox]{width:18px;height:18px;accent-color:var(--blue)}.hr .d{font-size:12px;font-weight:800;min-width:36px}.hr input[type=time]{min-width:0;flex:1;padding:8px 6px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.7);font-size:12px;color:var(--text)}.hr input[type=time]:disabled{opacity:.35}
+.sub-box{border-radius:16px;padding:14px;border:1px solid;display:flex;gap:12px;align-items:flex-start}.sub-super{background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(99,102,241,.15));border-color:rgba(139,92,246,.25)}.sub-premium{background:linear-gradient(135deg,rgba(6,193,103,.12),rgba(16,185,129,.12));border-color:rgba(6,193,103,.25)}.sub-basic{background:linear-gradient(135deg,rgba(245,158,11,.12),rgba(251,191,36,.12));border-color:rgba(245,158,11,.25)}.sub-icon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex-shrink:0;background:rgba(255,255,255,.65);border:1px solid var(--border)}.sub-title{font-weight:800;font-size:14px}.sub-detail{font-size:12px;margin-top:3px;color:var(--muted)}.usage-track{height:9px;border-radius:999px;background:rgba(100,116,139,.18);overflow:hidden;margin:9px 0 5px}.usage-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#06C167,#6366F1);width:0}
+.appear{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:460px}.th{border-radius:16px;padding:14px;text-align:center;cursor:pointer;background:rgba(255,255,255,.5);border:2px solid var(--border);transition:all .2s}.th.on{border-color:var(--blue);background:rgba(255,255,255,.85)}.night-theme .th{background:rgba(30,41,59,.4)}.th .box{height:32px;border-radius:10px;margin-top:8px;border:1px solid var(--border)}
+.btn{padding:11px 18px;border-radius:12px;font-size:13px;font-weight:700;border:1px solid;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:all .2s}.btn-p{background:var(--text);color:var(--bg);border-color:var(--text)}.btn-g{background:rgba(255,255,255,.6);color:var(--text);border-color:var(--border)}.btn-d{background:rgba(254,242,242,.8);color:#991B1B;border-color:rgba(254,202,202,.8)}.alert{padding:12px 14px;border-radius:14px;font-size:12px;font-weight:600;margin-bottom:14px;border:1px solid}.alert-s{background:rgba(236,253,245,.8);border-color:rgba(167,243,208,.8);color:#065F46}.alert-e{background:rgba(254,242,242,.8);border-color:rgba(254,202,202,.8);color:#991B1B}.badge{font-size:10px;font-weight:800;padding:4px 9px;border-radius:999px;border:1px solid}.b-open{background:rgba(236,253,245,.8);color:#065F46;border-color:rgba(167,243,208,.8)}.b-closed{background:rgba(254,242,242,.8);color:#991B1B;border-color:rgba(254,202,202,.8)}.form-actions{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px}
+.bizhub-contact-footer{background:#131A22;color:#fff;padding:24px 16px 14px;margin-top:36px;text-align:center;font-size:11px}
+@media(min-width:600px){.wrap{padding:26px 22px 54px}.glass{padding:21px}.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:900px){.wrap{padding:30px 24px 64px}.page-intro h1{font-size:29px}.settings-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.glass{padding:24px}.glass.span-2{grid-column:1/-1}.hours{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.nav-pills{top:100px}}
+@media(min-width:1200px){.settings-form{gap:20px}.glass{padding:26px}}
+@media(max-width:420px){.glass{padding:15px}.hr{gap:6px;padding:9px 7px}.hr .d{min-width:31px}.hr input[type=time]{font-size:11px}.btn{padding:10px 13px}}
 </style>
 </head>
 <body>
-
-<div class="bh-global-header">
-<div class="bh-topbar">
-<a class="bh-brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a>
-<div class="bh-location"><small>Settings</small><strong>Account</strong></div>
-<form class="bh-search" method="GET" action="{{ url_for('home') }}"><input name="company_search" placeholder="Search..."><button>🔍</button></form>
-<div style="color:#febd69;font-size:11px;font-weight:700">👤 {{ user.username }}</div>
+<div class="bh-head"><div class="bh-top"><a class="brand" href="{{ url_for('home') }}">Biz<b>Hub</b></a><div style="display:flex;gap:8px;align-items:center"><span class="pill">{{ user.role }}</span><a href="{{ url_for('home') }}" style="color:#fff;text-decoration:none;font-size:12px;font-weight:600">← Market</a></div></div><div class="bh-sub"><a href="{{ url_for('home') }}">Market</a><a href="{{ url_for('cart_page') }}">Cart</a><a class="on">Settings</a><a href="{{ url_for('logout') }}">Log out</a></div></div>
+<div class="wrap">
+  <div class="page-intro"><h1>Account settings</h1><p>Manage your BizHub profile, business, subscription and security.</p></div>
+  <div class="nav-pills" id="pills"><button type="button" class="nav-pill active" data-go="profile"><span class="emo">👤</span> Profile</button>
+  {% if user.role in ['Vendor','Fast Food'] %}<button type="button" class="nav-pill" data-go="business"><span class="emo">🏪</span> Business</button><button type="button" class="nav-pill" data-go="hours"><span class="emo">⏰</span> Hours</button><button type="button" class="nav-pill" data-go="catalog"><span class="emo">📦</span> Catalog</button><button type="button" class="nav-pill" data-go="coverage"><span class="emo">📍</span> Coverage</button><button type="button" class="nav-pill" data-go="payments"><span class="emo">💰</span> Payments</button><button type="button" class="nav-pill" data-go="premium"><span class="emo">💎</span> Plan</button>{% endif %}
+  {% if user.role == 'Delivery Service' %}<button type="button" class="nav-pill" data-go="business"><span class="emo">🚚</span> Service</button><button type="button" class="nav-pill" data-go="delivery-contact"><span class="emo">📞</span> Contact</button><button type="button" class="nav-pill" data-go="delivery-payment"><span class="emo">💰</span> Payments</button><button type="button" class="nav-pill" data-go="delivery-plan"><span class="emo">📦</span> Delivery plan</button>{% endif %}
+  {% if user.role == 'Customer' %}<button type="button" class="nav-pill" data-go="delivery"><span class="emo">📍</span> Delivery area</button><button type="button" class="nav-pill" data-go="appear"><span class="emo">🎨</span> Theme</button>{% endif %}<button type="button" class="nav-pill" data-go="security"><span class="emo">🔒</span> Security</button></div>
+  <form id="settingsForm" class="settings-form" method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    {% if request.args.get('updated') == '1' %}<div class="alert alert-s" style="grid-column:1/-1">✨ Saved successfully {% if request.args.get('password_changed') %}• Password changed{% endif %}</div>{% endif %}{% if settings_error %}<div class="alert alert-e" style="grid-column:1/-1">⚠️ {{ settings_error }}</div>{% endif %}
+    <section class="glass" id="sec-profile"><span class="tag tag-green">🌟 Account</span><h2><span class="ico">👤</span> Profile</h2><p class="desc">Your BizHub identity. Used across the marketplace.</p><div class="grid2"><div class="fg"><label>Username *</label><input class="fc" name="username" value="{{ user.username|e }}" placeholder="Choose a username" minlength="3" maxlength="40" pattern="[A-Za-z0-9_.-]{3,40}"></div><div class="fg"><label>Email *</label><input class="fc" type="email" name="email" value="{{ user.email|e }}" placeholder="you@example.com"></div><div class="fg"><label>WhatsApp / Phone {% if user.role in ['Vendor','Fast Food'] %}*{% endif %}</label>{% if user.role == 'Delivery Service' %}<input class="fc" value="{{ user.whatsapp_number|e }}" disabled style="opacity:.6"><span class="help">Edit in Contact details below</span>{% else %}<input class="fc" name="whatsapp_number" value="{{ (user.whatsapp_number or (delivery_service.phone_number if delivery_service else ''))|e }}" placeholder="024...">{% endif %}{% if user.role in ['Vendor','Fast Food'] %}<span class="help">Required for payments</span>{% else %}<span class="help">For order updates</span>{% endif %}</div><div class="fg"><label>Role</label><input class="fc" value="{{ user.role }}" disabled style="opacity:.6"></div></div></section>
+    {% if user.role in ['Vendor','Fast Food'] or user.role == 'Delivery Service' %}<section class="glass" id="sec-business"><span class="tag tag-blue">{% if user.role == 'Delivery Service' %}🚚 Delivery{% else %}🏪 Business{% endif %}</span><h2><span class="ico">{% if user.role == 'Delivery Service' %}🚚{% else %}🏪{% endif %}</span> {% if user.role == 'Delivery Service' %}Delivery Service{% else %}Business Details{% endif %}</h2><p class="desc">{% if user.role == 'Delivery Service' %}Your service brand details.{% else %}Store name, location and logo.{% endif %}</p><div class="grid2"><div class="fg"><label>{% if user.role == 'Delivery Service' %}Service Name{% else %}Company Name{% endif %}</label><input class="fc" name="company_name" value="{{ (user.company_name or (delivery_service.service_name if delivery_service else ''))|e }}" placeholder="Your business or service name"></div><div class="fg"><label>Business Location</label><input class="fc" name="business_location" value="{{ (user.business_location or (delivery_service.operating_location if delivery_service else ''))|e }}" placeholder="Accra, Kumasi..."></div>{% if user.role in ['Vendor','Fast Food'] %}<div class="fg" style="grid-column:1/-1"><label>Business Logo (PNG/JPG/WEBP/GIF)</label><input type="file" name="company_logo" class="fc" accept="image/png,image/jpeg,image/webp,image/gif" style="padding:8px">{% if user.company_logo %}<span class="help" style="color:#06C167">✨ Current: {{ user.company_logo|e }}</span><img src="{{ media_url(user.company_logo) }}" alt="Current logo" style="width:48px;height:48px;border-radius:10px;object-fit:cover;margin-top:6px;display:block">{% endif %}</div>{% endif %}</div></section>{% endif %}
+    {% if user.role in ['Vendor','Fast Food'] %}<section class="glass span-2" id="sec-payout"><span class="tag tag-green">💳 Paystack split</span><h2><span class="ico">🏦</span> Customer payment route</h2><p class="desc">Add a bank payout route to receive customer payments. Marketplace Paystack checkout sends the configured 2% platform fee to BizHub Hive after payment confirmation.</p>
+      {% if request.args.get('paystack_connected') %}<div class="alert alert-s">✓ Paystack payout account connected.</div>{% endif %}
+      {% if request.args.get('paystack_error') %}<div class="alert alert-e">{{ request.args.get('paystack_error') }}</div>{% endif %}
+      {% if user.paystack_subaccount_code %}<div class="alert alert-s">Connected{% if user.bank_account_name %} to {{ user.bank_account_name|e }}{% endif %}{% if user.bank_account_number %} · account ending {{ user.bank_account_number[-4:] }}{% endif %}</div>{% else %}<div class="alert alert-e">No Paystack payout account is connected yet. Orders can’t be paid through the marketplace until setup succeeds.</div>{% endif %}
+      <div class="inline-subform" data-action="{{ url_for('vendor_paystack_subaccount') }}" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="fg"><label for="payoutBankCode">Paystack bank code</label><input id="payoutBankCode" class="fc" name="bank_code" list="paystackBankOptions" value="{{ user.paystack_bank_code or '' }}" placeholder="Select or enter bank code"><datalist id="paystackBankOptions">{% for bank in paystack_banks %}<option value="{{ bank.code }}" label="{{ bank.name }}"></option>{% endfor %}</datalist></div>
+        <div class="fg"><label for="payoutAccountNumber">Bank account number</label><input id="payoutAccountNumber" class="fc" name="account_number" value="{{ user.bank_account_number or '' }}" placeholder="Account number" autocomplete="off"></div>
+        <button class="btn btn-p js-subform-submit" type="button" {% if not paystack_banks %}title="Paystack bank list unavailable; enter the provider code manually"{% endif %}>Connect Paystack payout</button>
+      </div>
+      <p class="help">Customers choose an enabled payment method at Paystack checkout. Vendor settlement currently requires a bank subaccount; card and direct MoMo destinations are not configured as split payout accounts.</p>
+    </section>{% endif %}
+    {% if user.role in ['Vendor','Fast Food'] %}<section class="glass span-2" id="sec-payments"><span class="tag tag-green">💰 Payout details</span><h2><span class="ico">💰</span> Where you collect payments</h2><p class="desc">Your Mobile Money or bank account for direct payments and refunds. The Paystack split route above still handles card checkout.</p><div class="grid2"><div class="fg"><label for="vpMethod">Payout method</label><select id="vpMethod" name="payout_method" class="fc" onchange="payMethod()"><option value="momo" {% if (user.payout_method or 'momo') == 'momo' %}selected{% endif %}>Mobile Money</option><option value="bank" {% if user.payout_method == 'bank' %}selected{% endif %}>Bank account</option></select><span class="help">WhatsApp for payment confirmation is set in Profile.</span></div><div class="fg"><label>Current route</label><input class="fc" value="{% if user.payout_method == 'bank' %}{{ (user.bank_name or 'Bank')|e }}{% if user.bank_account_number %} •••• {{ user.bank_account_number[-4:] }}{% endif %}{% elif user.momo_number %}{{ (user.momo_network or 'MoMo')|e }} •••• {{ user.momo_number[-4:] }}{% else %}Not set yet{% endif %}" disabled style="opacity:.7"></div></div><div id="vpMomo" style="margin-top:12px;{% if user.payout_method == 'bank' %}display:none{% endif %}"><div class="grid2"><div class="fg"><label>MoMo network</label><select name="momo_network" class="fc"><option value="">Select network</option>{% for net in ['MTN','Telecel','AirtelTigo','Glo'] %}<option value="{{ net }}" {% if user.momo_network == net %}selected{% endif %}>{{ net }}</option>{% endfor %}</select></div><div class="fg"><label>MoMo number</label><input class="fc" name="momo_number" value="{{ (user.momo_number or '')|e }}" placeholder="024 123 4567" inputmode="tel"></div><div class="fg"><label>MoMo account name</label><input class="fc" name="momo_name" value="{{ (user.momo_name or '')|e }}" placeholder="Name on the MoMo account"></div><div class="fg"><label>Account type</label><select name="momo_type" class="fc"><option value="personal" {% if (user.momo_type or 'personal') == 'personal' %}selected{% endif %}>Personal</option><option value="merchant" {% if user.momo_type == 'merchant' %}selected{% endif %}>Merchant</option></select></div></div></div><div id="vpBank" style="margin-top:12px;{% if user.payout_method != 'bank' %}display:none{% endif %}"><div class="grid2"><div class="fg"><label>Bank name</label><input class="fc" name="bank_name" value="{{ (user.bank_name or '')|e }}" placeholder="e.g. GCB Bank"></div><div class="fg"><label>Account number</label><input class="fc" name="bank_account_number" value="{{ (user.bank_account_number or '')|e }}" placeholder="Account number" inputmode="numeric"></div><div class="fg" style="grid-column:1/-1"><label>Account name</label><input class="fc" name="bank_account_name" value="{{ (user.bank_account_name or '')|e }}" placeholder="Name on the bank account"></div></div></div></section>{% endif %}
+    {% if user.role in ['Vendor','Fast Food'] %}<section class="glass span-2" id="sec-hours"><div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px"><div><span class="tag tag-purple">⏰ Working schedule</span><h2><span class="ico">⏰</span> Working Hours</h2><p class="desc" style="margin-bottom:0">Structured opening and closing times. Add a second or third shift for split days, tick 24h for round-the-clock service, or paste your hours and let BizHub fill the form.</p></div><span id="hs" class="badge {% if hours_summary and hours_summary.days_open %}b-open{% else %}b-closed{% endif %}">{% if hours_summary and hours_summary.days_open %}{{ hours_summary.days_open }} days{% else %}Not set{% endif %}</span></div>
+    <div class="hours" id="hg" style="margin-top:14px">{% for day in ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'] %}{% set entry = (user.business_hours_data or {}).get(day) %}{% set is_open = entry is not none %}{% set ivs = (entry.intervals if entry else []) or [] %}{% set iv1 = ivs[0] if ivs|length > 0 else {'open':'08:00','close':'17:00'} %}<div class="hday" data-day="{{ day }}" style="display:flex;flex-direction:column;gap:6px;min-width:0"><div class="hr {% if is_open %}on{% endif %}" data-day="{{ day }}"><input type="checkbox" name="open_days" value="{{ day }}" {% if is_open %}checked{% endif %} onchange="tog(this)"><span class="d">{{ day[:3] }}</span><input type="time" name="hours_{{ day }}_open" value="{{ iv1.open }}" {% if not is_open %}disabled{% endif %}><span style="font-size:11px;opacity:.5">—</span><input type="time" name="hours_{{ day }}_close" value="{{ iv1.close }}" {% if not is_open %}disabled{% endif %}><label style="display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;color:var(--muted);white-space:nowrap"><input type="checkbox" name="hours_{{ day }}_24" value="1" {% if entry and entry.all_day %}checked{% endif %} {% if not is_open %}disabled{% endif %} onchange="tog24(this)" style="width:14px;height:14px">24h</label><button type="button" onclick="addShift(this)" title="Add a split shift" style="border:1px solid var(--border);background:rgba(255,255,255,.6);border-radius:9px;font-size:10px;font-weight:800;padding:5px 7px;cursor:pointer;color:var(--text);white-space:nowrap">+ shift</button></div>{% for iv in ivs[1:] %}<div class="hr hr-extra on" data-day="{{ day }}" data-extra="{{ loop.index + 1 }}"><span class="d"></span><input type="time" name="hours_{{ day }}_open{{ loop.index + 1 }}" value="{{ iv.open }}"><span style="font-size:11px;opacity:.5">—</span><input type="time" name="hours_{{ day }}_close{{ loop.index + 1 }}" value="{{ iv.close }}"><button type="button" onclick="removeShift(this)" title="Remove this shift" style="border:1px solid var(--border);background:rgba(255,255,255,.6);border-radius:9px;font-size:11px;font-weight:800;padding:4px 8px;cursor:pointer;color:var(--text)">×</button></div>{% endfor %}</div>{% endfor %}</div>
+    <div style="margin-top:14px;padding:12px;border-radius:14px;border:1px dashed var(--border);background:rgba(255,255,255,.35)"><label style="font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--muted)">Paste your hours (optional)</label><textarea id="hoursPaste" class="fc" rows="2" style="margin-top:6px" placeholder="Mon-Fri 8am-5pm, Sat 9am-1pm · or 8am-12pm, 1pm-5pm · or 24 Hours"></textarea><div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-g" onclick="parseHours()">✨ Fill from text</button><span id="hpmsg" class="help">Understands 8am-5pm, 08:00 - 20:00, 24 Hours, Closed, split shifts and overnight windows.</span></div></div>
+    <div style="display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap"><button type="button" class="btn btn-g" onclick="saveHours()">⚡ Save Hours Instantly</button><span id="hmsg" class="help">{% if hours_summary and hours_summary.days_open %}{{ hours_summary.days_open }} days · {{ hours_summary.weekly_hours }} hours/week{% if hours_summary.has_24h %} · includes 24h{% endif %}{% endif %}</span></div></section>
+    <section class="glass" id="sec-catalog"><h2><span class="ico">📦</span> Catalog</h2><p class="desc">How products group on your store.</p><div class="grid2"><div class="fg"><label>Catalog Mode</label><select name="catalog_mode" class="fc"><option value="Focused" {% if user.catalog_mode=='Focused' %}selected{% endif %}>Focused</option><option value="Variety" {% if user.catalog_mode=='Variety' %}selected{% endif %}>Variety</option></select></div><div class="fg"><label>Categories</label><select name="vendor_categories" multiple class="fc" style="height:90px">{% for cat in vendor_category_options %}<option value="{{ cat }}" {% if cat in vendor_categories %}selected{% endif %}>{{ cat }}</option>{% endfor %}</select></div></div></section>
+    {% if user.role in ['Vendor','Fast Food'] %}<section class="glass span-2" id="sec-coverage"><span class="tag tag-blue">📍 Order coverage</span><h2><span class="ico">📍</span> Where you take orders</h2><p class="desc">Buyers outside this area see a warning in their cart and are asked to chat you before paying. Every order still needs your approval before the buyer can pay.</p>
+      <div class="grid2">
+        <div class="fg"><label for="covMode">Coverage</label><select id="covMode" name="order_coverage" class="fc" onchange="covMode()"><option value="own_area" {% if coverage.mode == 'own_area' %}selected{% endif %}>My area only</option><option value="all_ghana" {% if coverage.mode == 'all_ghana' %}selected{% endif %}>All of Ghana</option><option value="selected" {% if coverage.mode == 'selected' %}selected{% endif %}>Selected areas</option></select><span class="help">My area only uses your business location: {{ coverage.home_town or 'not set yet' }}</span></div>
+        <div class="fg"><label>Current coverage</label><input class="fc" value="{{ coverage.label }}" disabled style="opacity:.6"></div>
+      </div>
+      <div id="covPanel" style="margin-top:14px;{% if coverage.mode != 'selected' %}display:none{% endif %}">
+        <div class="grid2">
+          <div class="fg"><label for="covRegion">Region</label><select id="covRegion" class="fc"><option value="">Select region</option>{% for r in region_names %}<option value="{{ r }}" {% if r in coverage.regions %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+          <div class="fg"><label>Towns you deliver to</label><span class="help">Tick every town. A region counts as covered only when all its towns are ticked.</span></div>
+        </div>
+        <div id="covTowns" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"></div>
+        <input type="hidden" id="covTownsValue" name="order_towns" value="{{ coverage.towns|join(',') }}">
+        <input type="hidden" id="covRegionsValue" name="order_regions" value="{{ coverage.regions|join(',') }}">
+      </div>
+    </section>{% endif %}
+    <section class="glass" id="sec-premium"><h2><span class="ico">💎</span> Subscription Plan</h2><p class="desc">Your current vendor subscription and upgrade options.</p>{% if subscription and subscription.is_super %}<div class="sub-box sub-super"><div class="sub-icon">👑</div><div style="flex:1"><div class="sub-title">{{ subscription.name or 'Super' }} Active</div><div class="sub-detail">{% if subscription.trial %}🎁 Free Super trial{% else %}Super Store{% endif %} • Until {{ subscription.expires }}</div><div class="help">Unlimited listings • Video + Live + Sparks • Top ranking</div></div></div>{% elif subscription and subscription.is_premium %}<div class="sub-box sub-premium"><div class="sub-icon">💎</div><div style="flex:1"><div class="sub-title">{{ subscription.name or 'Premium' }} Active</div><div class="sub-detail">Premium Store • Until {{ subscription.expires }}</div><div class="help">Premium store features are active.</div></div></div>{% else %}<div class="sub-box sub-basic"><div class="sub-icon">⚠️</div><div style="flex:1"><div class="sub-title">Basic Account</div><div class="sub-detail">Limited listings • Upgrade for Super/Premium.</div><a href="{{ url_for('subscription') }}" class="btn btn-p" style="margin-top:10px">👑 Upgrade to Super / Premium</a></div></div>{% endif %}
+    {% if subscription and (subscription.is_premium or subscription.is_super) %}<div style="margin-top:13px;padding:13px;border-radius:14px;background:rgba(255,255,255,.35);border:1px solid var(--border)"><b style="font-size:13px">🔁 Payment & renewal</b><div class="help" style="margin-top:5px">{% if billing_subscription and billing_subscription.auto_deduct %}Automatic card renewal is ON.{% elif billing_subscription and billing_subscription.status == 'Non-renewing' %}Automatic renewal is OFF. Your paid access remains until the expiry date.{% else %}This subscription is set to manual renewal. Mobile Money payments are always manual.{% endif %}</div>{% if billing_subscription and billing_subscription.paystack_subscription_code %}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><div class="inline-subform" data-action="{{ url_for('toggle_auto_renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-g js-subform-submit" type="button">{% if billing_subscription.auto_deduct %}Turn auto-renew OFF{% else %}Turn auto-renew ON{% endif %}</button></div><a class="btn btn-g" href="{{ url_for('manage_subscription_card') }}">Change saved card</a></div>{% endif %}</div>{% endif %}</section>{% endif %}
+    {% if user.role == 'Delivery Service' %}<section class="glass span-2" id="sec-delivery-plan"><h2><span class="ico">🚚</span> Delivery plan & monthly requests</h2><p class="desc">Your monthly vendor-request allowance. Views and searches do not use requests; submitted dispatch/contact requests do.</p>{% set used = delivery_request_usage|default(0)|int %}{% if subscription and subscription.is_super %}{% set cap = 0 %}{% set plan_label = 'Super' %}{% elif subscription and subscription.is_premium %}{% set cap = 50 %}{% set plan_label = 'Premium' %}{% else %}{% set cap = 10 %}{% set plan_label = 'Basic' %}{% endif %}<div class="sub-box {% if plan_label == 'Super' %}sub-super{% elif plan_label == 'Premium' %}sub-premium{% else %}sub-basic{% endif %}"><div class="sub-icon">{% if plan_label == 'Super' %}👑{% elif plan_label == 'Premium' %}💎{% else %}🚚{% endif %}</div><div style="flex:1"><div class="sub-title">{{ plan_label }} Delivery</div><div class="sub-detail">{% if cap == 0 %}Unlimited vendor requests{% else %}{{ used }} of {{ cap }} vendor requests used this month{% endif %}</div>{% if cap > 0 %}<div class="usage-track"><div class="usage-fill" style="width:{{ [((used / cap) * 100), 100]|min }}%"></div></div><div class="help">{% if used >= cap %}Monthly limit reached. Your service is Offline until the monthly reset.{% else %}{{ cap - used }} requests remaining this month.{% endif %} Your previous availability preference will be restored at the start of next month if you were Available before the limit.{% endif %}</div></div></div><a href="{{ url_for('delivery_subscription') }}" class="btn btn-p" style="margin-top:13px">💎 View delivery plans</a>{% if billing_subscription and billing_subscription.paystack_subscription_code %}<div style="margin-top:14px;padding:13px;border:1px solid var(--border);border-radius:13px"><b>🔁 Payment & renewal</b><div class="help" style="margin-top:5px">{% if billing_subscription.auto_deduct %}Automatic card renewal is ON.{% elif billing_subscription.status == 'Non-renewing' %}Automatic renewal is OFF; your paid access remains until expiry.{% else %}Manual renewal. Mobile Money is never auto-deducted.{% endif %}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><div class="inline-subform" data-action="{{ url_for('toggle_auto_renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-g js-subform-submit" type="button">{% if billing_subscription.auto_deduct %}Turn auto-renew OFF{% else %}Turn auto-renew ON{% endif %}</button></div><a class="btn btn-g" href="{{ url_for('manage_subscription_card') }}">Change saved card</a></div></div>{% endif %}</section>{% endif %}
+    {% if user.role == 'Delivery Service' %}<section class="glass span-2" id="sec-delivery-contact"><span class="tag tag-blue">📞 Contact</span><h2><span class="ico">📞</span> Contact details</h2><p class="desc">How vendors and customers reach you for dispatch. Your WhatsApp number is used for delivery requests and payment confirmation.</p><div class="grid2"><div class="fg"><label>Contact person</label><input class="fc" name="contact_name" value="{{ (user.contact_name or (delivery_service.contact_name if delivery_service else '') or '')|e }}" placeholder="Name of the person handling dispatch"></div><div class="fg"><label>WhatsApp / primary phone *</label><input class="fc" name="whatsapp_number" value="{{ (user.whatsapp_number or (delivery_service.phone_number if delivery_service else ''))|e }}" placeholder="024 123 4567"><span class="help">Required for delivery requests and payment confirmation</span></div><div class="fg"><label>Alternate phone</label><input class="fc" name="alternate_phone" value="{{ (user.alternate_phone or (delivery_service.alternate_phone if delivery_service else '') or '')|e }}" placeholder="Second number (optional)"></div></div></section>
+    <section class="glass span-2" id="sec-delivery-payment"><span class="tag tag-green">💳 Payment collection</span><h2><span class="ico">💰</span> Collect delivery fees & pay your plan</h2><p class="desc">Where BizHub sends your delivery earnings, and the account used for your monthly plan. Vendors already have this — delivery partners now have the same control.</p><div class="grid2"><div class="fg"><label for="dpMethod">Payout method</label><select id="dpMethod" name="payout_method" class="fc" onchange="payMethod()"><option value="momo" {% if (user.payout_method or 'momo') == 'momo' %}selected{% endif %}>Mobile Money</option><option value="bank" {% if user.payout_method == 'bank' %}selected{% endif %}>Bank account</option></select><span class="help">Delivery fees are settled to this account.</span></div><div class="fg"><label>Saved card for plan fees</label><input class="fc" value="{% if payment_card and payment_card.card_last4 %}{{ (payment_card.card_brand or 'Card')|e }} •••• {{ payment_card.card_last4 }}{% else %}No saved card yet{% endif %}" disabled style="opacity:.7"><span class="help"><a href="{{ url_for('delivery_subscription') }}">Pay or renew your plan</a>{% if payment_card and payment_card.card_last4 %} · <a href="{{ url_for('manage_subscription_card') }}">Change saved card</a>{% endif %}</span></div></div><div id="dpMomo" style="margin-top:12px;{% if user.payout_method == 'bank' %}display:none{% endif %}"><div class="grid2"><div class="fg"><label>MoMo network</label><select name="momo_network" class="fc"><option value="">Select network</option>{% for net in ['MTN','Telecel','AirtelTigo','Glo'] %}<option value="{{ net }}" {% if user.momo_network == net %}selected{% endif %}>{{ net }}</option>{% endfor %}</select></div><div class="fg"><label>MoMo number</label><input class="fc" name="momo_number" value="{{ (user.momo_number or '')|e }}" placeholder="024 123 4567" inputmode="tel"></div><div class="fg"><label>MoMo account name</label><input class="fc" name="momo_name" value="{{ (user.momo_name or '')|e }}" placeholder="Name on the MoMo account"></div><div class="fg"><label>Account type</label><select name="momo_type" class="fc"><option value="personal" {% if (user.momo_type or 'personal') == 'personal' %}selected{% endif %}>Personal</option><option value="merchant" {% if user.momo_type == 'merchant' %}selected{% endif %}>Merchant</option></select></div></div></div><div id="dpBank" style="margin-top:12px;{% if user.payout_method != 'bank' %}display:none{% endif %}"><div class="grid2"><div class="fg"><label>Bank name</label><input class="fc" name="bank_name" value="{{ (user.bank_name or '')|e }}" placeholder="e.g. GCB Bank"></div><div class="fg"><label>Account number</label><input class="fc" name="bank_account_number" value="{{ (user.bank_account_number or '')|e }}" placeholder="Account number" inputmode="numeric"></div><div class="fg" style="grid-column:1/-1"><label>Account name</label><input class="fc" name="bank_account_name" value="{{ (user.bank_account_name or '')|e }}" placeholder="Name on the bank account"></div></div></div><div class="fg" style="margin-top:12px"><label>Payment note for vendors (optional)</label><input class="fc" name="payment_note" value="{{ (delivery_service.payment_note if delivery_service else '')|e }}" placeholder="e.g. MoMo only after 6pm, or include order number"></div><div class="alert alert-s" style="margin-top:12px">💡 Delivery fees are collected on delivery. Keep this account active — it is also used to confirm your monthly plan payment.</div></section>{% endif %}
+    {% if user.role == 'Customer' %}<section class="glass span-2" id="sec-delivery"><span class="tag tag-green">📍 Delivery</span><h2><span class="ico">📍</span> Delivery area</h2><p class="desc">Where you want orders delivered. Vendors who do not serve this area show a warning in your cart before you pay.</p>
+      <div class="grid2">
+        <div class="fg"><label for="delRegion">Region</label><select id="delRegion" name="delivery_region" class="fc"><option value="">Select region</option>{% for r in region_names %}<option value="{{ r }}" {% if r == user.delivery_region %}selected{% endif %}>{{ r }}</option>{% endfor %}</select></div>
+        <div class="fg"><label for="delTown">Town</label><select id="delTown" name="delivery_town" class="fc" data-current="{{ user.delivery_town or '' }}"><option value="">Select town</option>{% for t in towns_for(user.delivery_region) %}<option value="{{ t }}" {% if t == user.delivery_town %}selected{% endif %}>{{ t }}</option>{% endfor %}</select></div>
+      </div>
+    </section>{% endif %}
+    {% if user.role == 'Customer' %}<section class="glass" id="sec-appear"><h2><span class="ico">🎨</span> Appearance</h2><p class="desc">Day / Night theme.</p><div class="appear"><label><input type="radio" name="theme" value="day" {% if app_theme=='day' or user.theme=='day' or not user.theme %}checked{% endif %} style="display:none" onchange="theme('day')"><div class="th {% if app_theme=='day' or user.theme=='day' or not user.theme %}on{% endif %}" id="td"><b>☀️ Day</b><div class="help">Light • Default</div><div class="box" style="background:linear-gradient(135deg,#F8FAFC,#E2E8F0)"></div></div></label><label><input type="radio" name="theme" value="night" {% if app_theme=='night' or user.theme=='night' %}checked{% endif %} style="display:none" onchange="theme('night')"><div class="th {% if app_theme=='night' or user.theme=='night' %}on{% endif %}" id="tn"><b>🌙 Night</b><div class="help">Dark • #0B1120</div><div class="box" style="background:linear-gradient(135deg,#1E293B,#0F172A)"></div></div></label></div></section>{% endif %}
+    <section class="glass" id="sec-language"><span class="tag tag-blue">🌍 Language</span><h2><span class="ico">🌍</span> App language</h2><p class="desc">Choose the language BizHub uses for you. Ghanaian local languages and international options are available.</p><div class="grid2"><div class="fg"><label for="appLanguage">Language</label><select id="appLanguage" name="language" class="fc"><optgroup label="Ghana local">{% for code, name in LANGUAGES.items() if code in ['tw','ga','ee','ha','fat','dag'] %}<option value="{{ code }}" {% if (user.language or 'en') == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</optgroup><optgroup label="International">{% for code, name in LANGUAGES.items() if code in ['en','fr','nl','de','es','zh'] %}<option value="{{ code }}" {% if (user.language or 'en') == code %}selected{% endif %}>{{ name }}</option>{% endfor %}</optgroup></select></div><div class="fg"><label>Current language</label><input class="fc" value="{{ LANGUAGES.get(user.language or 'en', 'English') }}" disabled style="opacity:.6"></div></div><div class="alert alert-s" style="margin-top:12px">💡 Your language preference is saved with your account. The settings page updates immediately; more pages will follow.</div></section>
+    <section class="glass" id="sec-security"><h2><span class="ico">🔒</span> Security</h2><p class="desc">Change your password securely.</p><div class="grid2"><div class="fg" style="grid-column:1/-1"><label>Current Password (required to change)</label><input type="password" name="current_password" class="fc" placeholder="Current password"></div><div class="fg"><label>New Password</label><input type="password" name="new_password" class="fc" placeholder="Leave blank to keep"></div><div class="fg"><label>Confirm New Password</label><input type="password" name="confirm_password" class="fc" placeholder="Repeat new password"></div></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a href="{{ url_for('forgot_password') }}" class="btn btn-g">📧 Reset via Email</a><span class="help">Need help? <a href="mailto:support@bizhubmarket.shop">support@bizhubmarket.shop</a></span></div></section>
+   <!-- UPDATED RESPONSIVE FORM ACTIONS -->
+    <div class="glass form-actions" style="grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; gap:10px; padding:16px 18px; margin-top:10px;">
+      <a href="{{ url_for('home') }}" class="btn btn-g">Cancel</a>
+      <button type="submit" id="saveSettingsBtn" class="btn btn-p" style="cursor:pointer; min-width:150px;">💾 Save Settings</button>
+    </div>
+  </form>
+  
 </div>
-<nav class="bh-subbar">
-<a href="{{ url_for('home') }}">☰ Marketplace</a>
-<a href="{{ url_for('promo_marketplace') }}">Today's Deals</a>
-<a href="{{ url_for('all_stores') }}">All Stores</a>
-<a href="{{ url_for('cart_page') }}">🛒 Cart {% if cart_count %}<span style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:10px;font-size:10px">{{ cart_count }}</span>{% endif %}</a>
-{% if session.get('role') in ['Vendor','Fast Food'] %}<a href="{{ url_for('vendor_profile', username=user.username) }}" style="color:#febd69">My Store</a><a href="{{ url_for('subscription') }}" style="color:#febd69">💳 Subscription</a>{% endif %}
-<a href="/notifications">🔔 BizHubAlerts</a>
-</nav>
-</div>
-
-<div class="container">
-
-<div class="nav-actions-row">
-
-
-<a href="{{ url_for('logout') }}" class="top-btn btn-logout" style="margin-left:auto">🚪 Logout</a>
-</div>
-
-{% if settings_error %}<div class="alert alert-error">⚠️ {{ settings_error }}</div>{% endif %}
-{% if updated %}<div class="alert alert-success">✅ Settings saved successfully!</div>{% endif %}
-{% if request.args.get('password_changed') %}<div class="alert alert-success">✅ Password changed successfully!</div>{% endif %}
-
-<form method="POST" action="{{ url_for('settings') }}" enctype="multipart/form-data">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-
-<!-- CARD 1: HEADER -->
-<div class="card">
-<div class="card-header-group">
-<div><span class="card-tag">Account Settings</span><h2>Manage Your BizHub Account</h2><p class="card-caption" style="margin-top:6px">Update username, email, business profile, appearance, and security. All vendors enjoy 2 months free premium from registration.</p></div>
-<div style="text-align:right"><span style="font-size:11px;background:{% if subscription and subscription.is_premium %}#ecfdf5{% else %}#fef3c7{% endif %};color:{% if subscription and subscription.is_premium %}#065f46{% else %}#92400e{% endif %};border:1px solid {% if subscription and subscription.is_premium %}#a7f3d0{% else %}#fde68a{% endif %};padding:4px 8px;border-radius:20px;font-weight:800">{{ subscription.name if subscription else 'Basic' }} {% if subscription and subscription.expires %}• {{ subscription.expires }}{% endif %}</span><div style="font-size:10px;color:var(--text-muted);margin-top:4px">@{{ user.username }} • {{ user.role }}</div></div>
-</div>
-</div>
-
-<!-- CARD 2: ACCOUNT IDENTITY -->
-<div class="card">
-<h3>👤 Account Identity</h3>
-<p class="card-caption">Change the public username and email attached to your account. Changing username updates listings, orders, ledger, notifications.</p>
-<div class="form-grid">
-<div class="form-group"><label>Username *</label><input type="text" name="username" class="form-control" value="{{ user.username|e }}" required pattern="[A-Za-z0-9_.\-]{3,40}" title="3-40 chars letters numbers _ . -"></div>
-<div class="form-group"><label>Email Address *</label><input type="email" name="email" class="form-control" value="{{ user.email|e }}" required placeholder="you@example.com"></div>
-</div>
-<div class="help-note">Username must be 3-40 chars, letters/numbers/_ . - . Email required for recovery.</div>
-</div>
-
-<!-- CARD 3: BUSINESS PROFILE -->
-<div class="card">
-<h3>🏢 Business Profile</h3>
-<p class="card-caption">Update the business information customers see. General vendors must have WhatsApp, Fast Food same.</p>
-<div class="form-grid">
-<div class="form-group"><label>Company / Business Name</label><input type="text" name="company_name" class="form-control" value="{{ user.company_name|e or '' }}" placeholder="e.g. punches lounge"></div>
-<div class="form-group"><label>Whatsapp Number {% if user.role in ['Vendor','Fast Food'] %}*{% endif %}</label><input type="tel" name="whatsapp_number" class="form-control" value="{{ user.whatsapp_number|e or '' }}" placeholder="e.g. 233203661731"></div>
-</div>
-<div class="form-group" style="margin-top:12px"><label>Company / Business Location</label><input type="text" name="business_location" class="form-control" value="{{ user.business_location|e or '' }}" placeholder="e.g. Accra, Ghana"><div class="help-note">Product listing locations can still be specified separately.</div></div>
-{% if user.role in ['Vendor','Fast Food'] %}
-<div class="form-group" style="margin-top:12px"><label>Catalog Mode</label><select name="catalog_mode" class="form-control"><option value="Focused" {% if user.catalog_mode == 'Focused' %}selected{% endif %}>Focused — Few categories</option><option value="Variety" {% if user.catalog_mode == 'Variety' %}selected{% endif %}>Variety — Many categories</option></select></div>
-<div class="form-group" style="margin-top:12px"><label>Product Ranges (keep at least 1)</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">{% for cat in vendor_category_options %}<label style="font-size:12px;background:{% if cat in vendor_categories %}#ecfdf5{% else %}#f8fafc{% endif %};border:1px solid {% if cat in vendor_categories %}#a7f3d0{% else %}#e2e8f0{% endif %};padding:6px 10px;border-radius:20px;cursor:pointer"><input type="checkbox" name="vendor_categories" value="{{ cat }}" {% if cat in vendor_categories %}checked{% endif %} style="margin-right:4px">{{ cat }}</label>{% endfor %}</div><div class="help-note">If none checked, we keep your existing ranges to avoid blocking theme/username changes.</div></div>
-{% endif %}
-<div class="form-group" style="margin-top:12px"><label>Business Logo (PNG/JPG/WEBP/GIF)</label><input type="file" name="company_logo" class="form-control" style="padding:6px" accept="image/png,image/jpeg,image/webp,image/gif">{% if user.company_logo %}<div class="help-note" style="margin-top:6px;font-weight:600;color:var(--accent-green)">Current: {{ user.company_logo|e }} — uploading new will replace old.</div>{% endif %}</div>
-</div>
-
-<!-- CARD 4: PREMIUM STORE DYNAMIC -->
-<div class="card">
-<h3>🔮 Premium Store</h3>
-<p class="card-caption">Take your Biz Hub store to the next level. 2 months free premium from registration.</p>
-{% if subscription and subscription.is_premium %}
-<div style="background:rgba(6,193,103,.08);border:1px solid rgba(6,193,103,.25);padding:14px;border-radius:8px;color:#065f46">
-<div style="font-weight:900;font-size:14px">🥳 Congratulations, You're on {{ subscription.name }}</div>
-<span style="font-weight:600;font-size:13px;display:block;margin-top:4px;color:var(--text-main)">{% if subscription.trial %}Free trial active — enjoy full premium features{% else %}Premium active — paid tier{% endif %} until {{ subscription.expires }}. After expiry, Basic = 3 listings visible.</span>
-{% if subscription.expires_iso %}<div style="font-size:11px;color:var(--text-muted);margin-top:6px">Expires ISO: {{ subscription.expires_iso }} • Registered: {{ user.registered_at or 'N/A' }} • Trial started: {{ user.trial_started_at or 'N/A' }}</div>{% endif %}
-</div>
-{% else %}
-<div style="background:#fef3c7;border:1px solid #fde68a;padding:14px;border-radius:8px;color:#92400e">
-<div style="font-weight:900">⚠️ Basic Account</div>
-<span style="font-size:12px;display:block;margin-top:4px;color:#78350f">Upgrade to Premium for unlimited listings, video uploads, promo ads, verification badge. Your 2 months free trial {% if subscription and subscription.expires %}expired on {{ subscription.expires }}{% else %}has ended{% endif %}.</span>
-<a href="{{ url_for('subscription') }}" style="display:inline-block;margin-top:8px;background:#111;color:#fff;padding:8px 14px;border-radius:6px;text-decoration:none;font-weight:800;font-size:12px">💳 Upgrade to Premium</a>
-</div>
-{% endif %}
-</div>
-
-<!-- CARD 5: APPEARANCE -->
-<div class="card">
-<h3>🎨 Appearance</h3>
-<p class="card-caption">Choose interface style. Live preview, saved on Save Settings.</p>
-<div class="appearance-grid">
-<label class="mode-label">
-<input type="radio" name="theme" value="day" {% if (app_theme == 'day' or user.theme == 'day' or not user.theme) %}checked{% endif %} onchange="switchThemeLive('day')">
-<div class="mode-card {% if app_theme == 'day' or user.theme == 'day' or not user.theme %}active-day{% endif %}" id="dayCard"><b style="font-size:14px;display:block">☀️ Day</b><span style="font-size:11px;color:var(--text-muted)">Light interface • Default</span><div style="margin-top:8px;height:30px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:6px"></div></div>
-</label>
-<label class="mode-label">
-<input type="radio" name="theme" value="night" {% if app_theme == 'night' or user.theme == 'night' %}checked{% endif %} onchange="switchThemeLive('night')">
-<div class="mode-card {% if app_theme == 'night' or user.theme == 'night' %}active-night{% endif %}" id="nightCard"><b style="font-size:14px;display:block">🌙 Night</b><span style="font-size:11px;color:var(--text-muted)">Dark • Twitter Dim #15202B</span><div style="margin-top:8px;height:30px;background:#15202B;border:1px solid #38444D;border-radius:6px"></div></div>
-</label>
-</div>
-<div class="help-note" style="margin-top:8px">Theme saved to account + session, applied on all pages via <code>app_theme</code>.</div>
-</div>
-
-<!-- CARD 6: SECURITY FIXED -->
-<div class="card">
-<h3>🔒 Security — Change Password (Old Password Required)</h3>
-<p class="card-caption">Change password securely. Old password required. Or recover via WhatsApp.</p>
-<div class="form-grid">
-<div class="form-group" style="grid-column:1/-1"><label>Current Password * (required to change password)</label><input type="password" name="current_password" class="form-control" placeholder="Enter current password to verify it's you"></div>
-<div class="form-group"><label>New Password</label><input type="password" name="new_password" class="form-control" placeholder="Leave blank to keep current • min 6 chars"></div>
-<div class="form-group"><label>Confirm New Password</label><input type="password" name="confirm_password" class="form-control" placeholder="Re-enter new password"></div>
-</div>
-<a href="https://wa.me/{{ config.PAYMENT_WHATSAPP if config is defined and config.PAYMENT_WHATSAPP else '233558272972' }}?text={{ 'Hello BizHub, I need help resetting my password for @' + user.username|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn-whatsapp-reset">💬 Reset Password via WhatsApp</a>
-<div class="help-note" style="margin-top:8px">For security, password change now requires current password. If you forgot, use WhatsApp recovery.</div>
-</div>
-
-<div class="bottom-action-bar">
-<a href="{{ url_for('home') }}" class="btn-cancel">Cancel</a>
-<button type="submit" class="btn-save-master">💾 Save Settings</button>
-</div>
-
-</form>
-</div>
-
+<footer class="bizhub-contact-footer">© 2026 BizHub Market • Settings • from Tozots Enterprise</footer>
 <script>
-function switchThemeLive(mode){
- const root=document.documentElement;
- const dayCard=document.getElementById('dayCard');
- const nightCard=document.getElementById('nightCard');
- if(mode==='night'){root.classList.add('night-theme'); if(nightCard){nightCard.classList.add('active-night'); nightCard.classList.remove('active-day')} if(dayCard){dayCard.classList.remove('active-day');} }
- else {root.classList.remove('night-theme'); if(dayCard){dayCard.classList.add('active-day');} if(nightCard){nightCard.classList.remove('active-night');} }
- // Also store in localStorage for instant preview across navigation before save
- try{localStorage.setItem('bizhub-theme', mode);}catch(e){}
+document.querySelectorAll('.nav-pill').forEach(p=>p.addEventListener('click',()=>{document.querySelectorAll('.nav-pill').forEach(x=>x.classList.remove('active'));p.classList.add('active');const el=document.getElementById('sec-'+p.dataset.go);if(el)el.scrollIntoView({behavior:'smooth',block:'start'});}));
+function tog(cb){const r=cb.closest('.hr');r.querySelectorAll('input[type=time]').forEach(i=>i.disabled=!cb.checked);r.classList.toggle('on',cb.checked);upd();}
+function upd(){const c=document.querySelectorAll('input[name=open_days]:checked').length;const b=document.getElementById('hs');if(!b)return;b.textContent=c?c+' days':'Not set';b.className='badge '+(c?'b-open':'b-closed');}upd();
+function theme(m){
+  const root=document.documentElement,d=document.getElementById('td'),n=document.getElementById('tn'),radio=document.querySelector('input[name="theme"][value="'+m+'"]');
+  if(radio)radio.checked=true;
+  root.classList.toggle('night-theme',m==='night');
+  n?.classList.toggle('on',m==='night');
+  d?.classList.toggle('on',m==='day');
+  try{localStorage.setItem('bizhub-theme',m);}catch(e){}
+  const token=document.querySelector('meta[name="csrf-token"]')?.content||'';
+  fetch('/settings/theme',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token,'X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({theme:m,csrf_token:token})})
+    .then(r=>r.json()).then(data=>{if(!data.success)console.warn('Theme not saved:',data.error||'');})
+    .catch(()=>{});
 }
-// Restore from localStorage if user hasn't saved yet
-try{
- const saved=localStorage.getItem('bizhub-theme');
- if(saved==='night' || saved==='day'){ /* preview only, server is source of truth on reload */ }
-}catch(e){}
+document.getElementById('td')?.addEventListener('click',()=>theme('day'));
+document.getElementById('tn')?.addEventListener('click',()=>theme('night'));
+async function saveHours(){const msg=document.getElementById('hmsg'),h={};document.querySelectorAll('.hr').forEach(r=>{const day=r.dataset.day,cb=r.querySelector('input[type=checkbox]');if(cb.checked){const o=r.querySelector('input[name="hours_'+day+'_open"]').value,cl=r.querySelector('input[name="hours_'+day+'_close"]').value;if(o&&cl)h[day]={open:o,close:cl};}});if(!Object.keys(h).length){msg.textContent='Select at least one day';return;}msg.textContent='Saving...';try{const token=document.querySelector('meta[name="csrf-token"]')?.content||'';const res=await fetch('/api/vendor/working-hours',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify({hours:h,csrf_token:token})});const d=await res.json();msg.textContent=d.ok?'✅ Saved '+Object.keys(d.hours).length+' days':'❌ '+(d.error||'Failed');}catch(e){msg.textContent='❌ Network error';}}
 </script>
+<script>
+document.querySelectorAll('.js-subform-submit').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var wrap = btn.closest('.inline-subform');
+    if(!wrap) return;
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = wrap.dataset.action;
+    wrap.querySelectorAll('input,select,textarea').forEach(function(field){
+      if(!field.name) return;
+      var hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = field.name;
+      hidden.value = field.value;
+      form.appendChild(hidden);
+    });
+    document.body.appendChild(form);
+    form.submit();
+  });
+});
 
-<footer class="footer">© 2026 BizHub Marketplace · Your Local Market, Unified Online · Settings</footer>
+</script>
+<script>
+(function(){
+  var TOWNS = {{ (towns_map if towns_map is defined else {})|tojson }};
+  function covMode(){
+    var m = document.getElementById('covMode');
+    var p = document.getElementById('covPanel');
+    if(m && p) p.style.display = (m.value === 'selected') ? '' : 'none';
+  }
+  window.covMode = covMode;
+
+  var regionSel = document.getElementById('covRegion');
+  var box = document.getElementById('covTowns');
+  var townsInput = document.getElementById('covTownsValue');
+  var regionsInput = document.getElementById('covRegionsValue');
+  if(regionSel && box && townsInput && regionsInput){
+    var selected = new Set((townsInput.value || '').split(',').filter(Boolean));
+    var sync = function(){
+      townsInput.value = Array.from(selected).join(',');
+      var regions = [];
+      Object.keys(TOWNS).forEach(function(r){
+        if((TOWNS[r] || []).some(function(t){ return selected.has(t); })) regions.push(r);
+      });
+      regionsInput.value = regions.join(',');
+    };
+    var render = function(){
+      var list = TOWNS[regionSel.value] || [];
+      box.innerHTML = '';
+      if(!list.length){
+        box.innerHTML = '<span class="help">Pick a region to see its towns.</span>';
+        return;
+      }
+      list.forEach(function(t){
+        var lab = document.createElement('label');
+        lab.style.cssText = 'display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.5);font-size:12px;font-weight:600;cursor:pointer';
+        var cb = document.createElement('input');
+        cb.type = 'checkbox'; cb.value = t; cb.checked = selected.has(t);
+        cb.addEventListener('change', function(){
+          if(cb.checked) selected.add(t); else selected.delete(t);
+          sync();
+        });
+        lab.appendChild(cb);
+        lab.appendChild(document.createTextNode(t));
+        box.appendChild(lab);
+      });
+    };
+    regionSel.addEventListener('change', render);
+    render(); sync();
+  }
+
+  var delRegion = document.getElementById('delRegion');
+  var delTown = document.getElementById('delTown');
+  if(delRegion && delTown){
+    var current = delTown.getAttribute('data-current') || '';
+    delRegion.addEventListener('change', function(){
+      var list = TOWNS[delRegion.value] || [];
+      delTown.innerHTML = '<option value="">Select town</option>';
+      list.forEach(function(t){
+        var o = document.createElement('option');
+        o.value = t; o.textContent = t;
+        if(t === current) o.selected = true;
+        delTown.appendChild(o);
+      });
+      current = '';
+    });
+  }
+})();
+</script>
+<script>
+function payMethod(){
+  [['dpMethod','dpMomo','dpBank'],['vpMethod','vpMomo','vpBank']].forEach(function(pair){
+    var sel=document.getElementById(pair[0]); if(!sel) return;
+    var momo=document.getElementById(pair[1]), bank=document.getElementById(pair[2]);
+    if(momo) momo.style.display = sel.value==='momo' ? '' : 'none';
+    if(bank) bank.style.display = sel.value==='bank' ? '' : 'none';
+  });
+}
+function tog(cb){
+  var box=cb.closest('.hday'); if(!box) return;
+  box.querySelectorAll('input[type=time]').forEach(function(i){ i.disabled=!cb.checked; });
+  box.querySelectorAll('input[name$="_24"]').forEach(function(i){ i.disabled=!cb.checked; });
+  box.querySelectorAll('.hr').forEach(function(r){ r.classList.toggle('on', cb.checked); });
+  upd();
+}
+function tog24(cb){
+  var box=cb.closest('.hday'); if(!box) return;
+  box.querySelectorAll('input[type=time]').forEach(function(i){ i.disabled=cb.checked; });
+}
+function addShift(btn){
+  var box=btn.closest('.hday'); if(!box) return;
+  var day=box.dataset.day, count=box.querySelectorAll('.hr').length;
+  if(count>=3){ return; }
+  var n=count+1;
+  var row=document.createElement('div');
+  row.className='hr hr-extra on'; row.dataset.day=day; row.dataset.extra=String(n);
+  row.innerHTML='<span class="d"></span><input type="time" name="hours_'+day+'_open'+n+'" value="13:00"><span style="font-size:11px;opacity:.5">—</span><input type="time" name="hours_'+day+'_close'+n+'" value="17:00"><button type="button" onclick="removeShift(this)" title="Remove this shift" style="border:1px solid var(--border);background:rgba(255,255,255,.6);border-radius:9px;font-size:11px;font-weight:800;padding:4px 8px;cursor:pointer;color:var(--text)">×</button>';
+  box.appendChild(row);
+}
+function removeShift(btn){
+  var row=btn.closest('.hr'), box=row.closest('.hday');
+  row.remove(); reindexShifts(box);
+}
+function reindexShifts(box){
+  var day=box.dataset.day;
+  box.querySelectorAll('.hr').forEach(function(row,index){
+    if(index===0) return;
+    var n=index+1; row.dataset.extra=String(n);
+    var times=row.querySelectorAll('input[type=time]');
+    if(times[0]) times[0].name='hours_'+day+'_open'+n;
+    if(times[1]) times[1].name='hours_'+day+'_close'+n;
+  });
+}
+function collectHours(){
+  var h={};
+  document.querySelectorAll('.hday').forEach(function(box){
+    var day=box.dataset.day, cb=box.querySelector('input[name=open_days]');
+    if(!cb || !cb.checked) return;
+    var is24=box.querySelector('input[name="hours_'+day+'_24"]');
+    if(is24 && is24.checked){ h[day]={all_day:true,intervals:[{open:'00:00',close:'23:59'}]}; return; }
+    var intervals=[];
+    box.querySelectorAll('.hr').forEach(function(row){
+      var times=row.querySelectorAll('input[type=time]');
+      if(times.length<2) return;
+      if(times[0].value && times[1].value) intervals.push({open:times[0].value, close:times[1].value});
+    });
+    if(intervals.length) h[day]={intervals:intervals};
+  });
+  return h;
+}
+async function saveHours(){
+  var msg=document.getElementById('hmsg'), h=collectHours();
+  if(!Object.keys(h).length){ msg.textContent='Select at least one day'; return; }
+  msg.textContent='Saving...';
+  try{
+    var token=document.querySelector('meta[name="csrf-token"]')?.content||'';
+    var res=await fetch('/api/vendor/working-hours',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify({hours:h,csrf_token:token})});
+    var d=await res.json();
+    if(d.ok){
+      msg.textContent='✅ Saved '+Object.keys(d.hours).length+' days'+(d.summary?' · '+d.summary.weekly_hours+' h/week':'');
+      var b=document.getElementById('hs');
+      if(b){ b.textContent=Object.keys(d.hours).length+' days'; b.className='badge b-open'; }
+    } else { msg.textContent='❌ '+(d.error||'Failed'); }
+  }catch(e){ msg.textContent='❌ Network error'; }
+}
+function applyHours(hours){
+  document.querySelectorAll('.hday').forEach(function(box){
+    var day=box.dataset.day, entry=hours[day];
+    var cb=box.querySelector('input[name=open_days]');
+    var is24=box.querySelector('input[name="hours_'+day+'_24"]');
+    box.querySelectorAll('.hr-extra').forEach(function(r){ r.remove(); });
+    var first=box.querySelector('.hr');
+    if(!entry){
+      if(cb) cb.checked=false;
+      if(first){ first.querySelectorAll('input[type=time]').forEach(function(i){ i.disabled=true; }); first.classList.remove('on'); }
+      if(is24){ is24.checked=false; is24.disabled=true; }
+      return;
+    }
+    if(cb) cb.checked=true;
+    if(is24){ is24.disabled=false; is24.checked=!!entry.all_day; }
+    var ivs=entry.intervals||[];
+    if(first){
+      var times=first.querySelectorAll('input[type=time]');
+      if(times[0]) times[0].value=(ivs[0]&&ivs[0].open)||'08:00';
+      if(times[1]) times[1].value=(ivs[0]&&ivs[0].close)||'17:00';
+      times.forEach(function(i){ i.disabled=!!entry.all_day; });
+      first.classList.add('on');
+    }
+    for(var i=1;i<ivs.length;i++){
+      var n=i+1, row=document.createElement('div');
+      row.className='hr hr-extra on'; row.dataset.day=day; row.dataset.extra=String(n);
+      row.innerHTML='<span class="d"></span><input type="time" name="hours_'+day+'_open'+n+'" value="'+ivs[i].open+'"><span style="font-size:11px;opacity:.5">—</span><input type="time" name="hours_'+day+'_close'+n+'" value="'+ivs[i].close+'"><button type="button" onclick="removeShift(this)" title="Remove this shift" style="border:1px solid var(--border);background:rgba(255,255,255,.6);border-radius:9px;font-size:11px;font-weight:800;padding:4px 8px;cursor:pointer;color:var(--text)">×</button>';
+      box.appendChild(row);
+    }
+  });
+  upd();
+}
+async function parseHours(){
+  var text=document.getElementById('hoursPaste').value.trim(), msg=document.getElementById('hpmsg');
+  if(!text){ msg.textContent='Paste your hours first.'; return; }
+  msg.textContent='Reading...';
+  try{
+    var token=document.querySelector('meta[name="csrf-token"]')?.content||'';
+    var res=await fetch('/api/vendor/working-hours/parse',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':token},body:JSON.stringify({text:text,csrf_token:token})});
+    var d=await res.json();
+    if(!d.ok){ msg.textContent='❌ '+(d.error||'Could not read that'); return; }
+    applyHours(d.hours);
+    msg.textContent='✅ Filled '+Object.keys(d.hours).length+' days. Review, then save.';
+  }catch(e){ msg.textContent='❌ Network error'; }
+}
+
+    // Language preference: translate the settings page labels and keep the
+    // original text so switching back to English restores it.
+    const SETTINGS_I18N = {
+      tw: {"Profile":"Profaele","Business Details":"Adwuma Nsɛm","Delivery Service":"Ɔsom Adwuma","Security":"Bammɔ","Appearance":"Nhwɛso","App language":"Kasa","Save Settings":"Sie Nhyehyɛe","Account":"Akontaabu"},
+      ga: {"Profile":"Otu","Business Details":"Nitsumɔ ŋmɛnɛ","Delivery Service":"Sɔɔmɔ Nitsumɔ","Security":"Hilɛ","Appearance":"Nɔ","App language":"Wiemɔ","Save Settings":"Kpɔmɔ Nɔ","Account":"Akɔnta"},
+      ee: {"Profile":"Ŋkɔ","Business Details":"Dɔwɔnyawo","Delivery Service":"Dɔwɔna","Security":"Dzɔdzɔ","Appearance":"Nɔnɔme","App language":"Gbe","Save Settings":"Dzra Ðoɖo","Account":"Akɔnta"},
+      ha: {"Profile":"Bayanan martaba","Business Details":"Bayanan kasuwanci","Delivery Service":"Sabis ɗin bayarwa","Security":"Tsaro","Appearance":"Kamanni","App language":"Harshe","Save Settings":"Ajiye Saituna","Account":"Asusu"},
+      fat: {"Profile":"Profaele","Business Details":"Edwuma Nsɛm","Delivery Service":"Ɔsom Edwuma","Security":"Bambɔ","Appearance":"Nhwɛdo","App language":"Kasa","Save Settings":"Sie Nhyehyɛe","Account":"Akontaabu"},
+      dag: {"Profile":"Yɛla","Business Details":"Daabiligu yɛla","Delivery Service":"Sɔŋsim tuma","Security":"Gubu","Appearance":"Nini","App language":"Zilinli","Save Settings":"Sɔŋsim","Account":"Akɔnta"},
+      fr: {"Profile":"Profil","Business Details":"Détails de l'entreprise","Delivery Service":"Service de livraison","Security":"Sécurité","Appearance":"Apparence","App language":"Langue","Save Settings":"Enregistrer les paramètres","Account":"Compte"},
+      nl: {"Profile":"Profiel","Business Details":"Bedrijfsgegevens","Delivery Service":"Bezorgdienst","Security":"Beveiliging","Appearance":"Weergave","App language":"Taal","Save Settings":"Instellingen opslaan","Account":"Account"},
+      de: {"Profile":"Profil","Business Details":"Geschäftsdaten","Delivery Service":"Lieferservice","Security":"Sicherheit","Appearance":"Erscheinungsbild","App language":"Sprache","Save Settings":"Einstellungen speichern","Account":"Konto"},
+      es: {"Profile":"Perfil","Business Details":"Datos del negocio","Delivery Service":"Servicio de entrega","Security":"Seguridad","Appearance":"Apariencia","App language":"Idioma","Save Settings":"Guardar configuración","Account":"Cuenta"},
+      zh: {"Profile":"个人资料","Business Details":"商家详情","Delivery Service":"配送服务","Security":"安全","Appearance":"外观","App language":"语言","Save Settings":"保存设置","Account":"账户"}
+    };
+    const settingsOriginalText = new Map();
+    function applySettingsLanguage(code) {
+      document.documentElement.lang = code || 'en';
+      const dict = SETTINGS_I18N[code] || {};
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const parent = node.parentElement;
+          if (!parent || parent.closest('script, style, textarea, select')) return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(node => {
+        if (!settingsOriginalText.has(node)) settingsOriginalText.set(node, node.nodeValue);
+        const original = settingsOriginalText.get(node);
+        const key = original.trim();
+        node.nodeValue = dict[key] ? original.replace(key, dict[key]) : original;
+      });
+    }
+    const appLanguageSelect = document.getElementById('appLanguage');
+    if (appLanguageSelect) {
+      appLanguageSelect.addEventListener('change', () => applySettingsLanguage(appLanguageSelect.value));
+      applySettingsLanguage(appLanguageSelect.value);
+    }
+    // Give every empty field a helpful placeholder derived from its label.
+    document.querySelectorAll('#settingsForm input:not([type=hidden]):not([type=file]):not([type=checkbox]):not([type=radio]), #settingsForm textarea').forEach(input => {
+      if (!input.value && !input.placeholder) {
+        const label = input.closest('.fg')?.querySelector('label');
+        if (label) input.placeholder = label.textContent.replace('*', '').trim();
+      }
+    });
+</script>
 </body>
 </html>

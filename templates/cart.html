@@ -1,65 +1,99 @@
 <!doctype html>
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
-<title>Your Cart | BizHub Market</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+<title>BizHub Market - Cart | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Cart | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+{% if mapbox_access_token %}<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"><script defer src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>{% endif %}
+{% if google_places_api_key %}<script>window.initBizHubPlaces=function(){window.bizhubPlacesReady=true;};</script><script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key|urlencode }}&libraries=places&callback=initBizHubPlaces&language=en&region=GH"></script>{% endif %}
 <style>
 :root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--bg:#eaeded;--card:#fff;--text:#172033;--muted:#667085;--border:#d5d9d9;--success:#067647;--danger:#b42318;--soft:#f7f8fa}
-
- /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:106px !important}
-.bh-global-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:var(--navy);box-shadow:0 2px 12px rgba(0,0,0,0.18)}
-.bh-topbar{min-height:64px;background:var(--navy);display:flex;align-items:center;gap:10px;padding:8px 14px}
+:root.night-theme, .night-theme body { --bg-abyssal:#15202B !important; --bg-light:#15202B !important; --bg-card:#1E2732 !important; --text-main:#F7F9F9 !important; --text-muted:#8899A6 !important; --border-color:#38444D !important; --primary:#1D9BF0 !important; --nav:#1E2732 !important;}
+.night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell { background-color:var(--bg-card) !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+.night-theme input, .night-theme select, .night-theme textarea { background-color:#15202B !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+*{box-sizing:border-box} html{overflow-x:clip;max-width:100vw} body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-top:0 !important;overflow-x:clip;max-width:100vw}
+.bh-global-header{position:sticky;top:0;z-index:10000;background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 2px 12px rgba(0,0,0,0.18);width:100%;max-width:100vw}
+.bh-topbar{min-height:64px;background:transparent;display:flex;align-items:center;gap:10px;padding:8px 14px}
 .bh-brand{display:flex;align-items:center;gap:7px;text-decoration:none;color:#fff;font-weight:900;font-size:22px;white-space:nowrap}
-.bh-location{min-width:110px;display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,0.2);border-radius:4px;color:#fff;flex-shrink:0}
+.bh-location{min-width:110px;display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:#fff;flex-shrink:0;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px)}
 .bh-location small{display:block;color:#febd69;font-size:9px;font-weight:800;text-transform:uppercase}
 .bh-location strong{display:block;font-size:11px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bh-search{display:flex;flex:1;min-width:150px;height:42px;border-radius:5px;overflow:hidden;background:#fff}
+.bh-search{display:flex;flex:1;min-width:150px;height:42px;border-radius:10px;overflow:hidden;background:#fff}
 .bh-search input{border:0;outline:0;flex:1;padding:0 14px;font-size:15px;min-width:0}
-.bh-search button{width:52px;border:0;background:var(--yellow);font-size:18px;cursor:pointer}
-.bh-subbar{min-height:42px;background:var(--navy2);display:flex;align-items:center;gap:2px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.bh-search button{width:52px;border:0;background:var(--yellow);font-size:18px;cursor:pointer;display:grid;place-items:center}
+.bh-subbar{min-height:42px;background:rgba(35,47,62,0.94);display:flex;align-items:center;gap:2px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;max-width:100vw}
 .bh-subbar::-webkit-scrollbar{display:none}
-.bh-subbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 12px;border:1px solid transparent;border-radius:2px;flex-shrink:0}
-.bh-subbar a:hover{border-color:#fff}
-.page{max-width:1120px;margin:0 auto;padding:28px 18px 50px}
+.bh-subbar a{color:#fff;text-decoration:none;font-size:13px;font-weight:700;padding:11px 12px;border:1px solid transparent;border-radius:8px;flex-shrink:0;display:inline-flex;align-items:center;gap:6px}
+.bh-subbar a:hover{border-color:rgba(255,255,255,0.2);background:rgba(255,255,255,0.06)}
+.page{max-width:1120px;margin:0 auto;padding:28px 18px 50px;width:100%;box-sizing:border-box}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 2px 9px rgba(15,23,42,.06);overflow:hidden}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;box-shadow:0 2px 9px rgba(15,23,42,.06);overflow:hidden;max-width:100%}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.bh-topbar{flex-wrap:wrap}.bh-search{order:5;flex-basis:100%}}
-.bh-location{display:flex !important}
-@media(max-width:768px){.bh-location{display:flex !important;min-width:90px !important;padding:5px 8px !important}.bh-location small{font-size:8px !important}.bh-location strong{font-size:10px !important;max-width:85px !important}}
-/* History */
+@media(max-width:768px){.bh-location{min-width:90px !important;padding:5px 8px !important}}
+
+/* GLASSMORPHIC EMOJI - SAME AS BELL */
+.emoji-glass{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:32px;height:32px;border-radius:11px;
+  background:rgba(255,255,255,0.78);
+  backdrop-filter:saturate(180%) blur(16px);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  border:1px solid rgba(0,0,0,0.06);
+  box-shadow:0 2px 10px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+  font-size:15px;line-height:1;flex-shrink:0;transition:all 0.2s;
+}
+.emoji-glass:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,0.08)}
+.emoji-glass.sm{width:28px;height:28px;border-radius:9px;font-size:13px}
+.emoji-glass.xs{width:22px;height:22px;border-radius:7px;font-size:11px}
+.emoji-glass.lg{width:40px;height:40px;border-radius:12px;font-size:18px}
+.emoji-glass.cart{background:rgba(255,255,255,0.86)}
+.emoji-glass.pin{background:linear-gradient(135deg, rgba(255,240,200,0.9), rgba(255,255,255,0.8))}
+.emoji-glass.trash{background:rgba(254,242,242,0.9);border-color:rgba(254,202,202,0.6)}
+.emoji-glass.heart{background:rgba(255,241,242,0.9);border-color:rgba(254,202,202,0.5)}
+.night-theme .emoji-glass{background:rgba(30,39,50,0.75);border-color:rgba(255,255,255,0.12)}
+
+/* Bell glass modern transparent */
+.bell-glass{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:36px;height:36px;border-radius:12px;
+  background:rgba(255,255,255,0.72);backdrop-filter:saturate(180%) blur(16px);
+  border:1px solid rgba(0,0,0,0.06);box-shadow:0 2px 10px rgba(0,0,0,0.06);
+}
+.bell-glass svg{width:18px;height:18px;stroke:#111827;fill:none;stroke-width:1.8}
+.bell-dot{position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#EF4444;border-radius:50%;border:2px solid #fff}
+.night-theme .bell-glass{background:rgba(30,39,50,0.75);border-color:rgba(255,255,255,0.12)} .night-theme .bell-glass svg{stroke:#F7F9F9}
+
+.coverage-warning{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;padding:10px 12px;margin:0 0 4px 0;background:#FEF2F2;border:1px solid #FECACA;border-radius:10px}
+.coverage-warning-text{margin:0;flex:1 1 200px;min-width:0;font-size:12px;line-height:1.45;color:#B91C1C;font-style:italic;font-weight:600}
+.coverage-chat-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;background:#fff;border:1.5px solid #B91C1C;color:#B91C1C;padding:7px 12px;border-radius:999px;font-size:11px;font-weight:900;text-decoration:none;white-space:nowrap;min-height:34px}
+.coverage-chat-btn:active{background:#FEE2E2}
 .history-row{display:grid;grid-template-columns:1fr auto;gap:10px;padding:12px 16px;border-bottom:1px solid #eef0f2;align-items:center}
 .history-badge{font-size:9px;font-weight:900;padding:3px 7px;border-radius:20px;text-transform:uppercase}
 .badge-add{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}
@@ -67,9 +101,116 @@
 .badge-dec{background:#FFFBEB;color:#92400E;border:1px solid #FDE68A}
 .badge-remove{background:#FEF2F2;color:#991B1B;border:1px solid #FECACA}
 .bizhub-contact-footer{background:#131A22;color:#fff;padding:24px 16px 0 16px;margin-top:40px;border-top:1px solid #2a2a2a}
-.contact-footer-inner{max-width:1120px;margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;padding-bottom:20px}
-.contact-brand .contact-logo{font-size:22px;font-weight:900;color:#fff}.contact-brand .contact-logo span{color:#febd69}
 .contact-footer-bottom{background:#0F1111;color:#999;text-align:center;padding:14px 16px;font-size:11px;border-top:1px solid #222;margin:0 -16px}
+
+/* ── Glass action buttons: vendor contact + payment ─────────────────── */
+.glass-actions{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:8px;
+  padding:9px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(37,211,102,.12),rgba(254,189,105,.16));
+  border:1px solid rgba(255,255,255,.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 2px rgba(15,23,42,.04);
+}
+.glass-btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:11px 12px;border-radius:14px;overflow:hidden;isolation:isolate;
+  font-family:inherit;font-size:11.5px;font-weight:900;letter-spacing:.01em;line-height:1.15;
+  text-align:center;text-decoration:none;cursor:pointer;
+  border:1px solid rgba(255,255,255,.7);
+  background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.24));
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+  backdrop-filter:blur(18px) saturate(180%);
+  box-shadow:0 6px 18px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(255,255,255,.28);
+  transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background .22s,border-color .22s;
+  -webkit-tap-highlight-color:transparent;
+}
+.glass-btn::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(125% 145% at 10% 0%,var(--glass-tint,rgba(255,255,255,.5)),transparent 64%);
+}
+.glass-btn::after{
+  content:"";position:absolute;top:0;left:-65%;width:45%;height:100%;z-index:-1;
+  background:linear-gradient(100deg,transparent,rgba(255,255,255,.8),transparent);
+  transform:skewX(-18deg);transition:left .6s ease;
+}
+.glass-btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.95)}
+.glass-btn:hover::after{left:125%}
+.glass-btn:active{transform:translateY(0) scale(.985);box-shadow:0 4px 12px rgba(15,23,42,.12),inset 0 1px 0 rgba(255,255,255,.85)}
+.glass-btn:focus-visible{outline:2px solid #0B192C;outline-offset:2px}
+.glass-btn .glass-ico{
+  display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:7px;
+  font-size:11px;line-height:1;flex-shrink:0;background:rgba(255,255,255,.6);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 1px 3px rgba(15,23,42,.08);
+}
+.glass-btn--wa{--glass-tint:rgba(37,211,102,.45);border-color:rgba(37,211,102,.45);color:#065F46}
+.glass-btn--wa .glass-ico{background:rgba(37,211,102,.24)}
+.glass-btn--pay{--glass-tint:rgba(254,189,105,.6);border-color:rgba(243,168,71,.5);color:#7C3A00}
+.glass-btn--pay .glass-ico{background:rgba(254,189,105,.4)}
+.night-theme .glass-btn{border-color:rgba(255,255,255,.18);background:linear-gradient(135deg,rgba(255,255,255,.15),rgba(255,255,255,.04));box-shadow:0 6px 18px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.22)}
+.night-theme .glass-btn--wa{color:#7EE2A8}
+.night-theme .glass-btn--pay{color:#FFD79A}
+.night-theme .glass-btn .glass-ico{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.night-theme .glass-actions{background:linear-gradient(135deg,rgba(37,211,102,.14),rgba(254,189,105,.12));border-color:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+@media(max-width:430px){.glass-actions{grid-template-columns:1fr}}
+
+/* ── Inline glass toast: feedback without popups or navigation ──────── */
+.bh-toast-stack{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:100000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:calc(100% - 32px);max-width:420px}
+.bh-toast{
+  display:flex;align-items:center;gap:9px;padding:11px 16px;border-radius:14px;max-width:100%;
+  font-size:12.5px;font-weight:800;color:#0F172A;
+  background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.58));
+  -webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid rgba(255,255,255,.8);
+  box-shadow:0 12px 32px rgba(15,23,42,.18),inset 0 1px 0 rgba(255,255,255,.95);
+  opacity:0;transform:translateY(14px) scale(.97);
+  transition:opacity .28s ease,transform .28s cubic-bezier(.2,.8,.2,1);
+}
+.bh-toast.show{opacity:1;transform:translateY(0) scale(1)}
+.bh-toast-ico{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:8px;font-size:12px;font-weight:900;flex-shrink:0;background:rgba(16,185,129,.18);color:#047857}
+.bh-toast.error{color:#7F1D1D;border-color:rgba(254,202,202,.9);background:linear-gradient(135deg,rgba(255,241,242,.92),rgba(255,255,255,.62))}
+.bh-toast.error .bh-toast-ico{background:rgba(239,68,68,.18);color:#B91C1C}
+.night-theme .bh-toast{color:#F7F9F9;background:linear-gradient(135deg,rgba(30,39,50,.92),rgba(30,39,50,.66));border-color:rgba(255,255,255,.16)}
+@keyframes bhRowFlash{0%{background:rgba(254,189,105,.32)}100%{background:transparent}}
+.cart-line-item.bh-flash{animation:bhRowFlash 1.2s ease-out}
+@keyframes bhSpin{to{transform:rotate(360deg)}}
+.bh-spin{display:inline-block;width:11px;height:11px;border:2px solid rgba(17,24,39,.25);border-top-color:#111827;border-radius:50%;animation:bhSpin .7s linear infinite}
+.wallet-topup-modal{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(4,12,8,.62);backdrop-filter:blur(6px)}
+.wallet-topup-card{position:relative;width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;padding:24px;border-radius:22px;background:linear-gradient(160deg,#0B1F16,#07130D);border:1px solid rgba(34,224,122,.28);box-shadow:0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.10);color:#EAF7EF}
+.wallet-topup-close{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);color:#EAF7EF;font-size:18px;line-height:1;cursor:pointer}
+.wallet-topup-orb{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:24px;margin-bottom:12px;background:radial-gradient(circle at 32% 26%, rgba(255,255,255,.28), rgba(255,255,255,.05) 46%, transparent 70%), rgba(34,224,122,.18);border:1px solid rgba(34,224,122,.35);box-shadow:0 0 26px rgba(34,224,122,.28)}
+.wallet-topup-card h2{margin:0 0 6px;font-size:19px;font-weight:900;letter-spacing:-.02em;color:#F4FFF8}
+.wallet-topup-sub{margin:0 0 16px;font-size:12px;line-height:1.55;color:#9FB8AA}
+.wallet-topup-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.wallet-topup-stats > div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08)}
+.wallet-topup-stats span{display:block;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#8FA99A;margin-bottom:3px}
+.wallet-topup-stats strong{font-size:14px;font-weight:900;color:#EAF7EF}
+.wallet-topup-stats .shortfall{grid-column:1 / -1;background:rgba(255,107,107,.10);border-color:rgba(255,107,107,.28)}
+.wallet-topup-stats .shortfall strong{color:#FFB4B4}
+.wallet-topup-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.quick-amount{display:flex;align-items:center;justify-content:center;padding:11px 10px;border-radius:11px;font-size:12px;font-weight:900;text-decoration:none;color:#EAF7EF;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);transition:.18s}
+.quick-amount:hover{background:rgba(255,255,255,.12);transform:translateY(-1px)}
+.quick-amount.exact{grid-column:1 / -1;background:linear-gradient(135deg,#22E07A,#00C46A);color:#04120B;border-color:transparent;box-shadow:0 10px 24px rgba(34,224,122,.28)}
+.wallet-topup-link{display:block;text-align:center;font-size:12px;font-weight:800;color:#C8FF9B;text-decoration:none;margin-bottom:12px}
+.wallet-topup-trust{margin:0;text-align:center;font-size:10px;line-height:1.5;color:#8FA99A}
+.wallet-topup-create{display:block;text-align:center;padding:12px;border-radius:12px;background:linear-gradient(135deg,#22E07A,#00C46A);color:#04120B;font-size:13px;font-weight:900;text-decoration:none;margin-bottom:12px}
+
+/* ── Delivery map: imagery toggle, live pin, status line ─────────────── */
+.delivery-map-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.map-style-btn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:999px;border:1px solid #d5d9d9;background:rgba(255,255,255,.85);font-size:10px;font-weight:900;color:#334155;cursor:pointer}
+.map-style-btn.is-active{background:#131921;border-color:#131921;color:#fff}
+.delivery-map-status{font-size:10px;font-weight:700;color:#64748B;margin-left:auto;text-align:right}
+.delivery-map-status.is-set{color:#047857}
+.bh-map-pin{width:18px;height:18px;border-radius:50%;background:#F59E0B;border:3px solid #fff;box-shadow:0 0 0 0 rgba(245,158,11,.55);animation:bhPinPulse 1.9s ease-out infinite}
+@keyframes bhPinPulse{0%{box-shadow:0 0 0 0 rgba(245,158,11,.55)}70%{box-shadow:0 0 0 16px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
+
+/* ── Delivery-fee caution under Pay Vendor ───────────────────────────── */
+.delivery-fee-note{display:flex;align-items:flex-start;gap:7px;margin-top:9px;padding:8px 10px;border-radius:10px;
+  background:rgba(255,251,235,.92);border:1px solid #FDE68A;border-left:3px solid #F59E0B;
+  font-size:10.5px;line-height:1.5;color:#92400E;font-weight:600}
+.delivery-fee-note b{font-weight:900;color:#78350F}
+.delivery-fee-note .dfn-ico{flex:0 0 auto;font-size:12px;line-height:1.2}
+.night-theme .delivery-fee-note{background:rgba(120,53,15,.28);border-color:rgba(245,158,11,.45);color:#FDE68A}
+.night-theme .delivery-fee-note b{color:#FEF3C7}
 </style>
 </head>
 <body>
@@ -77,7 +218,7 @@
 <div class="bh-topbar">
 <a class="bh-brand" href="{{ url_for('home') }}">Biz<span style="color:var(--yellow)">Hub</span></a>
 <div class="bh-location">
-<span style="font-size:16px">📍</span>
+<span class="emoji-glass sm pin">📍</span>
 <div style="line-height:1.1">
 {% if session.get('role') == 'Delivery Service' %}
 <small style="color:#FEBD69">Dispatching from</small>
@@ -92,165 +233,286 @@
 </div>
 </div>
 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-{% if session.get('username') %}<span style="font-size:11px;font-weight:700;color:var(--yellow)">👤 {{ session['username'] }}</span>{% else %}<a href="{{ url_for('login') }}" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}
+{% if session.get('username') %}<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--yellow)"><span class="emoji-glass xs">👤</span> {{ session['username'] }}</span>{% else %}<a href="{{ url_for('login') }}" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}
 </div>
 </div>
 
 <nav class="bh-subbar">
 <a href="{{ url_for('home') }}">Marketplace</a>
-<a href="/top-brands" style="color:#FFD814 !important;font-weight:900;border:1px solid #FFD814;border-radius:4px;padding:6px 10px">🏆 Top 20 Brands</a>
+<a href="/top-brands" style="color:#FFD814 !important;font-weight:900;border:1px solid #FFD814;border-radius:8px;padding:6px 10px;display:inline-flex;align-items:center;gap:5px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🏆</span> Top 20 Brands</a>
 <a href="{{ url_for('all_stores') }}">All Stores</a>
 <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
-<a href="{{ url_for('cart_page') }}" style="background:#fff;color:#0F1111 !important;border-radius:6px">🛒 Your Cart {% if cart_count %}<span style="background:#EF4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:10px">{{ cart_count }}</span>{% endif %}</a>
+<a href="{{ url_for('cart_page') }}" style="background:#fff;color:#0F1111 !important;border-radius:10px"><span class="emoji-glass xs cart">🛒</span> Your Cart {% if cart_count %}<span style="background:#EF4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:10px">{{ cart_count }}</span>{% endif %}</a>
 <a href="{{ url_for('favorites') }}">Favorites</a>
-<a href="{{ url_for('features') }}">🎯 Features</a>
+<a href="{{ url_for('features') }}"><span class="emoji-glass xs">🎯</span> Features</a>
 <a href="{{ url_for('order_history') }}">Orders</a>
 <a href="{{ url_for('settings') }}">Your Account</a>
-<a href="/notifications">🔔 Biz Alerts {% if unread_notifications_count %}<span style="background:#F59E0B;color:#000;font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px">{{ unread_notifications_count }}</span>{% endif %}</a>
+<a href="/notifications" style="display:inline-flex;align-items:center;gap:6px"><span class="bell-glass" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>{% if unread_notifications_count %}<span class="bell-dot"></span>{% endif %}</span> Biz Alerts {% if unread_notifications_count %}<span style="background:#F59E0B;color:#000;font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px">{{ unread_notifications_count }}</span>{% endif %}</a>
 {% if session.get('role') in ['Vendor','Fast Food'] %}
-<a href="{{ url_for('subscription') }}" style="color:#febd69">💳 Manage Accounts</a>
-<a href="{{ url_for('delivery_services') }}">🚚 Find Delivery</a>
-<a href="{{ url_for('vendor_profile', username=session.get('username')) }}" style="color:#febd69;font-weight:800">{% if session.get('role')=='Fast Food' %}🍳 My Kitchen{% else %}🏪 My Store{% endif %}</a>
+<a href="{{ url_for('subscription') }}" style="color:#febd69"><span class="emoji-glass xs">💳</span> Manage Accounts</a>
+<a href="{{ url_for('delivery_services') }}"><span class="emoji-glass xs">🚚</span> Find Delivery</a>
+<a href="{{ url_for('vendor_profile', username=session.get('username')) }}" style="color:#febd69;font-weight:800">{% if session.get('role')=='Fast Food' %}<span class="emoji-glass xs">🍳</span> My Kitchen{% else %}<span class="emoji-glass xs">🏪</span> My Store{% endif %}</a>
 {% endif %}
 {% if session.get('role') == 'Delivery Service' %}
-<a href="{{ url_for('delivery_dashboard') }}" style="color:#febd69">🔙 Back to Dashboard</a>
+<a href="{{ url_for('delivery_dashboard') }}" style="color:#febd69"><span class="emoji-glass xs">🔙</span> Back to Dashboard</a>
 {% endif %}
 </nav>
 </div>
 
 <main class="page">
+<input type="hidden" id="cartCsrfToken" name="csrf_token" value="{{ csrf_token }}">
+{% if request.args.get('reordered') %}<div role="status" style="margin-bottom:14px;padding:12px 14px;border:1px solid #A7F3D0;border-radius:10px;background:#ECFDF5;color:#065F46;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px"><span aria-hidden="true">🔁</span> {{ request.args.get('reordered') }}</div>{% endif %}
+{% if request.args.get('guest_error') or request.args.get('error') or request.args.get('cart_error') %}<div role="alert" style="margin-bottom:14px;padding:12px 14px;border:1px solid #fca5a5;border-radius:10px;background:#fff1f2;color:#991b1b;font-size:13px;font-weight:700">{{ request.args.get('guest_error') or request.args.get('error') or request.args.get('cart_error') }}</div>{% endif %}
+{% if cart_items %}
+<section class="card" style="margin-bottom:16px">
+<div style="padding:14px 18px">
+<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+<h2 style="margin:0;font-size:14px;font-weight:900;display:flex;align-items:center;gap:7px"><span class="emoji-glass sm pin">📍</span> Delivery area</h2>
+<span style="font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px">Checks vendor coverage</span>
+</div>
+<form method="POST" action="{{ url_for('save_cart_location') }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0">
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+<div style="flex:1 1 170px;min-width:0">
+<label for="cartRegion" style="display:block;font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:5px">Delivery region</label>
+<select id="cartRegion" name="cart_region" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff">
+<option value="">Select region</option>
+{% for r in region_names %}<option value="{{ r }}" {% if r == buyer_region %}selected{% endif %}>{{ r }}</option>{% endfor %}
+</select>
+</div>
+<div style="flex:1 1 170px;min-width:0">
+<label for="cartTown" style="display:block;font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:5px">Town</label>
+<select id="cartTown" name="cart_town" data-current="{{ buyer_town }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff">
+<option value="">Select town</option>
+{% for t in towns_for(buyer_region) %}<option value="{{ t }}" {% if t == buyer_town %}selected{% endif %}>{{ t }}</option>{% endfor %}
+</select>
+</div>
+<button type="submit" style="flex:0 0 auto;background:#131921;color:#fff;border:none;padding:11px 18px;border-radius:8px;font-weight:900;font-size:12px;cursor:pointer;min-height:42px">Save area</button>
+</form>
+<p style="margin:8px 0 0;font-size:11px;color:#667085;line-height:1.5">
+{% if is_guest %}{% if buyer_location_set %}Delivering to <strong>{{ buyer_location_label }}</strong>. Change it if this order goes somewhere else.{% else %}Guest checkout: choose the area you want delivery in and we will check which vendors deliver there.{% endif %}{% else %}Your saved delivery area is <strong>{{ buyer_location_label }}</strong>. Change it here if this order goes somewhere else.{% endif %}
+<span style="display:block;margin-top:4px;color:#94A3B8">Your exact street address is entered at payment — this area only decides which vendors can deliver to you.</span>
+</p>
+</div>
+</section>
+<script>
+(function(){
+  var TOWNS = {{ towns_map|tojson }};
+  var region = document.getElementById('cartRegion');
+  var town = document.getElementById('cartTown');
+  if(!region || !town) return;
+  var current = town.getAttribute('data-current') || '';
+  region.addEventListener('change', function(){
+    var list = TOWNS[region.value] || [];
+    town.innerHTML = '<option value="">Select town</option>';
+    list.forEach(function(t){
+      var o = document.createElement('option');
+      o.value = t; o.textContent = t;
+      if(t === current) o.selected = true;
+      town.appendChild(o);
+    });
+    current = '';
+  });
+})();
+</script>
+<script>
+(function(){
+  var form = document.querySelector('form[action*="save_cart_location"]');
+  if(!form) return;
+  var region = document.getElementById('cartRegion');
+  var town = document.getElementById('cartTown');
+  var csrf = form.querySelector('input[name="csrf_token"]');
+  function syncAddress(label){
+    if(!label) return;
+    document.querySelectorAll('.delivery-address-input').forEach(function(input){
+      if(!input.value.trim()) input.value = label;
+    });
+  }
+  function saveArea(){
+    var body = new URLSearchParams();
+    body.append('cart_region', region ? region.value : '');
+    body.append('cart_town', town ? town.value : '');
+    if(csrf) body.append('csrf_token', csrf.value);
+    fetch(form.action, {method:'POST', body:body, headers:{'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'}})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(d && d.success){
+          var label = d.label || [town && town.value, region && region.value].filter(Boolean).join(', ');
+          syncAddress(label);
+          document.querySelectorAll('.delivery-address-input').forEach(function(input){
+            if(!input.value.trim()) input.value = label;
+          });
+        }
+      })
+      .catch(function(){});
+  }
+  if(region) region.addEventListener('change', saveArea);
+  if(town) town.addEventListener('change', saveArea);
+  // One address for every vendor: typing in one form fills the rest.
+  document.addEventListener('input', function(e){
+    if(!e.target.classList || !e.target.classList.contains('delivery-address-input')) return;
+    var value = e.target.value;
+    document.querySelectorAll('.delivery-address-input').forEach(function(input){
+      if(input !== e.target) input.value = value;
+    });
+  });
+  // Save the address once so the next vendor checkout is already filled in.
+  document.addEventListener('blur', function(e){
+    if(!e.target.classList || !e.target.classList.contains('delivery-address-input')) return;
+    var value = e.target.value.trim();
+    if(!value) return;
+    fetch('/cart/delivery-address',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({delivery_address:value,delivery_latitude:e.target.getAttribute('data-saved-lat')||'',delivery_longitude:e.target.getAttribute('data-saved-lng')||''})}).catch(function(){});
+  }, true);
+})();
+</script>
+{% endif %}
 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
 <div>
-<h1 style="margin:0;font-size:26px;font-weight:900">Your Cart</h1>
+<h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.03em;display:flex;align-items:center;gap:10px"><span class="emoji-glass lg cart">🛒</span> Your Cart</h1>
 {% if session.get('role') == 'Delivery Service' %}
-<p style="margin:4px 0 0 0;color:#667085;font-size:13px">🚚 Dispatching from <b>{{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else 'Ghana') }}</b> • Ready for delivery</p>
+<p style="margin:6px 0 0 0;color:#667085;font-size:13px;display:flex;align-items:center;gap:6px"><span class="emoji-glass sm">🚚</span> Dispatching from <b>{{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else 'Ghana') }}</b> • Ready for delivery</p>
 {% elif session.get('role') in ['Vendor', 'Fast Food'] %}
-<p style="margin:4px 0 0 0;color:#667085;font-size:13px">📦 Delivering from <b>{{ user.business_location or 'Ghana' }}</b> • Your store location</p>
+<p style="margin:6px 0 0 0;color:#667085;font-size:13px;display:flex;align-items:center;gap:6px"><span class="emoji-glass sm">📦</span> Delivering from <b>{{ user.business_location or 'Ghana' }}</b> • Your store location</p>
 {% else %}
-<p style="margin:4px 0 0 0;color:#667085;font-size:13px">📍 Ordering from <b>{{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}</b> • Your local market</p>
+<p style="margin:6px 0 0 0;color:#667085;font-size:13px;display:flex;align-items:center;gap:6px"><span class="emoji-glass sm pin">📍</span> Ordering from <b>{{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}</b> • Your local market</p>
 {% endif %}
 </div>
-<a href="{{ url_for('home') }}" style="text-decoration:none;background:#fff;border:1px solid #d5d9d9;border-radius:8px;padding:10px 14px;font-weight:800;font-size:13px;color:#111">← Continue Shopping</a>
+<a href="{{ url_for('home') }}" style="text-decoration:none;background:rgba(255,255,255,0.85);backdrop-filter:blur(12px);border:1px solid #d5d9d9;border-radius:10px;padding:10px 14px;font-weight:800;font-size:13px;color:#111">← Continue Shopping</a>
 </div>
 
 <div class="layout">
 <section class="card">
 <div style="padding:18px 20px;border-bottom:1px solid #eaecf0;display:flex;justify-content:space-between;align-items:center">
-<h2 style="margin:0;font-size:18px;font-weight:900">Basket Items</h2><span style="font-size:12px;color:#667085;font-weight:800">{{ cart_count or 0 }} items</span>
+<h2 style="margin:0;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px"><span class="emoji-glass sm cart">🛒</span> Basket Items</h2><span class="basket-count" style="font-size:12px;color:#667085;font-weight:800">{{ cart_count or 0 }} items</span>
 </div>
 
+<div id="cartItemsList">
 {% for item in cart_items %}
-<div style="padding:16px 20px;border-bottom:1px solid #eef0f2;display:grid;grid-template-columns:1fr auto;gap:12px">
+<div class="cart-line-item" data-product-id="{{ item.id }}" style="padding:16px 20px;border-bottom:1px solid #eef0f2;display:grid;grid-template-columns:1fr auto;gap:12px">
 <div>
 <div style="font-weight:800;font-size:15px">{{ item.title or item.product_title }}</div>
-<div style="color:#667085;font-size:12px;margin-top:3px">Seller: @{{ item.seller }} • 📍 {{ item.location or item.business_location or 'Ghana' }} • {% if item.category=='Fast Food' %}🍳 Meal{% else %}📦 {{ item.stock_quantity }} left{% endif %}</div>
+{% if item.serving_note %}<div style="margin-top:5px;font-size:11.5px;color:#92400E;background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:5px 8px;display:inline-flex;gap:5px;align-items:flex-start;max-width:100%"><span aria-hidden="true">🍽️</span><span><b>How you want it served:</b> {{ item.serving_note|e }}</span></div>{% endif %}
+<div style="color:#667085;font-size:12px;margin-top:3px;display:flex;align-items:center;gap:4px;flex-wrap:wrap">Seller: @{{ item.seller }} • <span class="emoji-glass xs pin">📍</span> {{ item.location or item.business_location or 'Ghana' }} • {% if item.category=='Fast Food' %}<span class="emoji-glass xs">🍳</span> Meal{% else %}<span class="emoji-glass xs">📦</span> {{ item.stock_quantity }} left{% endif %}</div>
 <div style="margin-top:8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-<!-- ✅ NO OMISSIONS - All cart actions restored -->
-<form method="POST" action="{{ url_for('update_cart', product_id=item.id) }}" style="display:flex;gap:4px;align-items:center;margin:0">
+<div style="display:flex;gap:4px;align-items:center;margin:0" class="cart-qty-controls" data-product-id="{{ item.id }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit" name="action_direction" value="decrease" style="width:32px;height:32px;border:1px solid #d5d9d9;border-radius:6px;background:#fff;cursor:pointer;font-weight:900">−</button>
-<span style="min-width:36px;text-align:center;font-weight:800;background:#F8FAFC;border:1px solid #E2E8F0;padding:4px 8px;border-radius:6px">{{ item.cart_quantity }}</span>
-<button type="submit" name="action_direction" value="increase" style="width:32px;height:32px;border:1px solid #d5d9d9;border-radius:6px;background:#fff;cursor:pointer;font-weight:900">+</button>
-</form>
-<a href="{{ url_for('remove_from_cart', product_id=item.id) }}" style="margin-left:4px;color:#b42318;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #FECACA;background:#FEF2F2;padding:4px 8px;border-radius:6px">🗑️ Remove</a>
-<a href="{{ url_for('vendor_profile', username=item.seller) }}" style="color:#111;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #E5E7EB;background:#fff;padding:4px 8px;border-radius:6px">🏪 View Store</a>
+<button type="button" onclick="updateCartAjax({{ item.id }}, 'decrease')" style="width:32px;height:32px;border:1px solid #d5d9d9;border-radius:8px;background:rgba(255,255,255,0.8);backdrop-filter:blur(8px);cursor:pointer;font-weight:900">−</button>
+<span class="cart-qty" style="min-width:36px;text-align:center;font-weight:800;background:#F8FAFC;border:1px solid #E2E8F0;padding:4px 8px;border-radius:8px">{{ item.cart_quantity }}</span>
+<button type="button" onclick="updateCartAjax({{ item.id }}, 'increase')" style="width:32px;height:32px;border:1px solid #d5d9d9;border-radius:8px;background:rgba(255,255,255,0.8);backdrop-filter:blur(8px);cursor:pointer;font-weight:900">+</button>
+</div>
+<a href="{{ url_for('remove_from_cart', product_id=item.id) }}" style="margin-left:4px;color:#b42318;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #FECACA;background:rgba(254,242,242,0.9);padding:4px 8px;border-radius:8px;display:inline-flex;align-items:center;gap:4px"><span class="emoji-glass xs trash" style="background:transparent;border:none;box-shadow:none;width:16px;height:16px">🗑</span> Remove</a>
+<a href="{{ url_for('vendor_profile', username=item.seller) }}" style="color:#111;font-size:11px;font-weight:700;text-decoration:none;border:1px solid #E5E7EB;background:rgba(255,255,255,0.8);padding:4px 8px;border-radius:8px;display:inline-flex;align-items:center;gap:4px"><span class="emoji-glass xs">🏪</span> View Store</a>
 </div>
 </div>
 <div style="font-weight:900;font-size:16px;text-align:right">
-<div>GH₵{{ "%.2f"|format(item.cart_line_total) }}</div>
-{% if item.discount_amount and item.discount_amount>0 %}<div style="font-size:10px;color:#067647">-GH₵{{ "%.2f"|format(item.discount_amount) }} coupon</div>{% endif %}
+<div class="cart-line-total">GH₵{{ "%.2f"|format(item.cart_line_total) }}</div>
+<div class="cart-line-discount" style="font-size:10px;color:#067647;{% if not item.discount_amount or item.discount_amount<=0 %}display:none;{% endif %}">{% if item.discount_amount and item.discount_amount>0 %}-GH₵{{ "%.2f"|format(item.discount_amount) }} coupon{% endif %}</div>
 <div style="font-size:10px;color:#667085;font-weight:600">GH₵{{ "%.2f"|format(item.cart_unit_price) }} each</div>
 </div>
 </div>
-{% else %}
-<div style="padding:40px;text-align:center;color:#667085"><div style="font-size:40px">🛒</div><h3 style="margin:10px 0 6px">Your basket is empty</h3><p style="font-size:13px">Add products from marketplace - listing videos autoplay, tap to view</p><a href="{{ url_for('home') }}" style="display:inline-flex;background:#131921;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:800;margin-top:10px">Start Shopping</a></div>
 {% endfor %}
-
-<!-- Coupon Section - No Omission -->
-{% if cart_items %}
-<div style="padding:16px 20px;background:#F8FAFC;border-top:1px solid #eaecf0;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-{% if active_coupon %}
-<form method="POST" action="{{ url_for('remove_coupon') }}" style="margin:0;display:flex;gap:8px;align-items:center;width:100%">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<span style="background:#ECFDF5;border:1px solid #A7F3D0;color:#065F46;padding:6px 10px;border-radius:20px;font-size:11px;font-weight:800">🎟️ {{ active_coupon.code }} -{{ active_coupon.discount }}% OFF by @{{ active_coupon.username }}</span>
-<button type="submit" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer">Remove</button>
-</form>
-{% else %}
-<form method="POST" action="{{ url_for('apply_coupon') }}" style="margin:0;display:flex;gap:8px;flex:1">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="text" name="code" placeholder="Enter coupon code" style="flex:1;border:1px solid #d5d9d9;border-radius:6px;padding:8px 10px;font-size:13px">
-<button type="submit" style="background:#131921;color:#fff;border:none;border-radius:6px;padding:8px 14px;font-weight:800;font-size:12px;cursor:pointer">Apply</button>
-</form>
-{% endif %}
 </div>
-{% endif %}
+<div id="cartEmptyState" style="padding:40px;text-align:center;color:#667085;{% if cart_items %}display:none{% endif %}"><div style="display:flex;justify-content:center;margin-bottom:10px"><span class="emoji-glass lg cart">🛒</span></div><h3 style="margin:10px 0 6px">Your basket is empty</h3><p style="font-size:13px">Add products from marketplace</p><a href="{{ url_for('home') }}" style="display:inline-flex;background:#131921;color:#fff;padding:10px 18px;border-radius:10px;text-decoration:none;font-weight:800;margin-top:10px">Start Shopping</a></div>
+
 </section>
 
 <aside class="card" style="position:sticky;top:120px">
 <div style="padding:18px 20px;border-bottom:1px solid #eaecf0"><h2 style="margin:0;font-size:18px;font-weight:900">Cart Summary</h2>
 {% if session.get('role') == 'Delivery Service' %}
-<div style="margin-top:8px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:6px;padding:8px 10px;font-size:11px;color:#065F46"><b>🚚 Dispatching from:</b> {{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else 'Ghana') }}<br><span style="color:#6B7280">Service: {{ service.service_name if service is defined and service else 'Your Fleet' }}</span></div>
+<div style="margin-top:8px;background:rgba(240,253,244,0.8);backdrop-filter:blur(10px);border:1px solid #BBF7D0;border-radius:10px;padding:8px 10px;font-size:11px;color:#065F46;display:flex;gap:6px"><span class="emoji-glass xs">🚚</span> <div><b>Dispatching from:</b> {{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else 'Ghana') }}<br><span style="color:#6B7280">Service: {{ service.service_name if service is defined and service else 'Your Fleet' }}</span></div></div>
 {% elif session.get('role') in ['Vendor', 'Fast Food'] %}
-<div style="margin-top:8px;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:6px;padding:8px 10px;font-size:11px;color:#065F46"><b>📦 Delivering from:</b> {{ user.business_location or 'Ghana' }}<br><span style="color:#6B7280">Your store ships from here</span></div>
+<div style="margin-top:8px;background:rgba(236,253,245,0.8);backdrop-filter:blur(10px);border:1px solid #A7F3D0;border-radius:10px;padding:8px 10px;font-size:11px;color:#065F46;display:flex;gap:6px"><span class="emoji-glass xs">📦</span> <div><b>Delivering from:</b> {{ user.business_location or 'Ghana' }}<br><span style="color:#6B7280">Your store ships from here</span></div></div>
 {% else %}
-<div style="margin-top:8px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;padding:8px 10px;font-size:11px;color:#92400E"><b>📍 Ordering from:</b> {{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}<br><span style="color:#6B7280">Deliver to your location</span></div>
+<div style="margin-top:8px;background:rgba(255,251,235,0.8);backdrop-filter:blur(10px);border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;font-size:11px;color:#92400E;display:flex;gap:6px"><span class="emoji-glass xs pin">📍</span> <div><b>Ordering from:</b> {{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}<br><span style="color:#6B7280">Deliver to your location</span></div></div>
 {% endif %}
 </div>
 <div style="padding:20px">
-{% if cart_items %}
-<div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px"><span>Items ({{ cart_count }})</span><strong>{{ cart_count }}</strong></div>
-{% if discount_total and discount_total>0 %}<div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:13px;color:#067647"><span>Coupon savings</span><strong>-GH₵{{ "%.2f"|format(discount_total) }}</strong></div>{% endif %}
-<div style="display:flex;justify-content:space-between;border-top:1px solid #d5d9d9;padding-top:12px;margin-top:12px;font-size:18px;font-weight:900"><span>Total</span><span>GH₵{{ "%.2f"|format(cart_total) }}</span></div>
-
-{% if is_guest %}
-<div style="background:#fffbeb;border:1px solid #fde68a;padding:12px;border-radius:8px;margin-bottom:12px">
-  <b>🚀 Checkout as Guest - No account needed but create an account to recieve updates from favorite store/kitchen</b><br>
-  <input name="guest_name" placeholder="Your Name" required style="width:100%;padding:10px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px">
-  <input name="guest_whatsapp" placeholder="WhatsApp 024..." required style="width:100%;padding:10px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px">
-  <p style="font-size:11px;color:#92400e">We'll send order to vendor via WhatsApp. You can create account later.</p>
+<div id="cartSummaryBody" style="{% if not cart_items %}display:none{% endif %}">
+<div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px"><span>Items (<span class="cart-summary-count">{{ cart_count }}</span>)</span><strong class="cart-summary-count">{{ cart_count }}</strong></div>
+<div class="cart-coupon-savings" style="display:{% if active_coupon %}flex{% else %}none{% endif %};justify-content:space-between;margin-bottom:10px;font-size:13px;color:#067647"><span>Coupon savings</span><strong>-GH₵{{ "%.2f"|format(discount_total or 0) }}</strong></div>
+<div style="display:flex;justify-content:space-between;border-top:1px solid #d5d9d9;padding-top:12px;margin-top:12px;font-size:18px;font-weight:900"><span>Total</span><span class="cart-summary-total">GH₵{{ "%.2f"|format(cart_total) }}</span></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:#ECFDF5;border:1px solid #A7F3D0;font-size:12px">
+  <span style="color:#065F46;font-weight:800">👛 Wallet balance</span>
+  <strong id="walletBalanceValue" style="color:#065F46">GH₵{{ "%.2f"|format(wallet_balance or 0) }}</strong>
 </div>
-{% endif %}
+</div>
 
-<!-- ✅ All Pay Actions - No Omissions -->
+<div id="sellerOrdersList">
 {% for order in seller_orders %}
-<div style="margin-top:16px;padding-top:12px;border-top:1px dashed #d5d9d9">
-<div style="font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:6px">Pay @{{ order.seller }} • GH₵{{ "%.2f"|format(order.total) }}</div>
-<a href="https://wa.me/{{ order.number }}?text={{ order.whatsapp_text }}" target="_blank" style="display:block;text-align:center;background:#25D366;color:#fff;padding:10px;border-radius:8px;font-weight:900;font-size:12px;text-decoration:none;margin-bottom:6px">💬 Pay Vendor via WhatsApp</a>
-<form method="POST" action="{{ url_for('place_order') }}" style="margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="hidden" name="seller" value="{{ order.seller }}">
-<button type="submit" style="width:100%;background:#131921;color:#fff;border:none;padding:10px;border-radius:8px;font-weight:900;font-size:12px;cursor:pointer">🧾 Place Order for @{{ order.seller }}</button>
-</form>
+<div class="seller-order-card" data-seller="{{ order.seller }}" style="margin-top:16px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:rgba(255,255,255,0.7);backdrop-filter:blur(12px)">
+  <div class="seller-order-total" style="font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:8px;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">🏪</span> Pay @{{ order.seller }} • GH₵{{ "%.2f"|format(order.total) }}</div>
+  {% if session.get('gift') and session.get('gift').wrap_fee and not session.get('gift').wrap_fee_charged %}
+  <div style="font-size:10px;font-weight:800;color:#6D28D9;margin:-4px 0 8px">🎁 {{ session.get('gift').wrap|title }} wrap +GH₵{{ "%.2f"|format(session.get('gift').wrap_fee) }} — charged once, with this order</div>
+  {% endif %}
+  {% if order.serves_buyer is defined and not order.serves_buyer %}
+  <div class="coverage-warning">
+    <p class="coverage-warning-text">{{ order.coverage_note }}</p>
+    {% if order.out_of_area_wa_url %}
+    <a class="coverage-chat-btn" href="{{ order.out_of_area_wa_url }}" target="_blank" rel="noopener">
+      <span aria-hidden="true">💬</span> Chat vendor
+    </a>
+    {% endif %}
+  </div>
+  {% endif %}
+  <div class="glass-actions">
+    <a class="glass-btn glass-btn--wa" href="https://wa.me/{{ order.number }}?text={{ cart_whatsapp_text(order.seller, order.total, order.whatsapp_text) }}" target="_blank" rel="noopener"><span class="glass-ico" aria-hidden="true">💬</span> WhatsApp Vendor</a>
+  </div>
+  <div class="delivery-fee-note" role="note" aria-label="Delivery fee notice">
+    <span class="dfn-ico" aria-hidden="true">⚠️</span>
+    <span><b>Delivery is not included.</b> The amount you pay the vendor covers goods only. Delivery is priced by the distance between you and the vendor, so the vendor and the delivery service decide the fee you pay on delivery.</span>
+  </div>
+  <form id="pay-{{ loop.index }}" method="POST" action="{{ url_for('place_order') }}" class="order-request-form" style="display:block;margin-top:10px;background:rgba(247,250,252,0.9);border-radius:12px;padding:12px;border:1px dashed #cbd5e1">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="seller" value="{{ order.seller }}">
+    {% if is_guest %}
+    <div style="background:rgba(255,251,235,0.9);border:1px solid #fde68a;padding:10px;border-radius:8px;margin-bottom:10px">
+      <b style="font-size:11px;display:flex;align-items:center;gap:5px"><span class="emoji-glass xs">🚀</span> Checkout as Guest</b>
+      <input name="guest_name" placeholder="Your Name" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+      <input name="guest_whatsapp" placeholder="WhatsApp 024..." required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+      <input name="guest_email" type="email" placeholder="Email for your receipt" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+      <p style="font-size:10px;color:#92400e;margin:6px 0 0">We'll send the order to the vendor on WhatsApp. Register later with this phone or email and your history follows you.</p>
+    </div>
+    {% endif %}
+    <input type="hidden" name="delivery_latitude" class="delivery-latitude">
+    <input type="hidden" name="delivery_longitude" class="delivery-longitude">
+    <label for="delivery-address-{{ loop.index }}" style="display:block;font-size:11px;font-weight:800;margin:0 0 6px">Delivery address</label>
+    <input id="delivery-address-{{ loop.index }}" class="delivery-address-input" name="delivery_address" autocomplete="street-address" placeholder="Enter and select your delivery address" required value="{{ buyer_address|e }}" data-saved-lat="{{ buyer_lat if buyer_lat is not none else '' }}" data-saved-lng="{{ buyer_lng if buyer_lng is not none else '' }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:12px">
+    <div class="delivery-map-tools">
+      <button type="button" class="map-style-btn is-active" data-style="streets">🗺️ Streets</button>
+      <button type="button" class="map-style-btn" data-style="satellite">🛰️ Satellite</button>
+      <span class="delivery-map-status">Tap the map or pick a suggestion to drop your pin</span>
+    </div>
+    <div class="delivery-map" aria-label="Delivery location map" style="height:210px;margin-top:8px;border-radius:10px;overflow:hidden;background:#e5e7eb"></div>
+    {% if not google_places_api_key or not mapbox_access_token %}<div style="font-size:10px;color:#667085;margin-top:6px">Address suggestions and map pin need Google Places and Mapbox keys configured by BizHub.</div>{% endif %}
+    <input type="hidden" name="defer_payment" value="1">
+    <button type="submit" name="payment_method" value="order_request" class="continue-to-order-btn" data-total="{{ order.total }}" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#0B192C,#1E3A8A);color:#fff;border:none;padding:13px 14px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(30,58,138,.9)">Continue to order · GH₵{{ "%.2f"|format(order.total) }}</button>
+    <p class="continue-order-note" role="note" style="margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:10.5px;line-height:1.55;color:#92400E;font-weight:700">Once you click <b>Continue to order</b>, an order request is sent to the seller for approval to finish with payment.</p>
+  </form>
 </div>
 {% endfor %}
-
-<div style="margin-top:16px;display:flex;flex-direction:column;gap:8px">
-<a href="{{ url_for('clear_cart') }}" style="display:block;text-align:center;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:10px;border-radius:8px;font-weight:800;font-size:12px;text-decoration:none">🗑️ Empty Basket (Clear All)</a>
-<a href="{{ url_for('home') }}" style="display:block;text-align:center;background:#fff;border:1px solid #d5d9d9;color:#111;padding:10px;border-radius:8px;font-weight:800;font-size:12px;text-decoration:none">← Continue Shopping</a>
 </div>
 
-{% else %}
-<div style="color:#667085;font-size:13px">No active items • Your history below</div>
-{% endif %}
+<div id="cartSummaryActions" style="margin-top:16px;display:flex;flex-direction:column;gap:8px;{% if not cart_items %}display:none;{% endif %}">
+  <a href="{{ url_for('clear_cart') }}" style="display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;background:rgba(254,242,242,0.9);border:1px solid #FECACA;color:#991B1B;padding:10px;border-radius:10px;font-weight:800;font-size:12px;text-decoration:none"><span class="emoji-glass xs trash" style="background:transparent;border:none;box-shadow:none">🗑</span> Empty Basket</a>
+  <a href="{{ url_for('home') }}" style="display:block;text-align:center;background:rgba(255,255,255,0.85);border:1px solid #d5d9d9;color:#111;padding:10px;border-radius:10px;font-weight:800;font-size:12px;text-decoration:none">← Continue Shopping</a>
+</div>
+<div id="cartSummaryEmpty" style="color:#667085;font-size:13px;{% if cart_items %}display:none{% endif %}">No active items • Your history below</div>
 </div>
 </aside>
 </div>
 
-<!-- ✅ CART HISTORY SYSTEM - RESTORED WITHOUT OMISSIONS -->
 <section class="card" style="margin-top:22px">
 <div style="padding:18px 20px;border-bottom:1px solid #eaecf0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
 <div>
-<h2 style="margin:0;font-size:18px;font-weight:900">📜 Cart History • All Actions</h2>
-<p style="margin:4px 0 0 0;font-size:11px;color:#667085">Every add, increase, decrease, remove tracked - 200 latest • Safe restore</p>
+<h2 style="margin:0;font-size:18px;font-weight:900;display:flex;align-items:center;gap:8px"><span class="emoji-glass sm">📜</span> Cart History • All Actions</h2>
+<p style="margin:4px 0 0 0;font-size:11px;color:#667085">Every add, increase, decrease, remove tracked</p>
 </div>
 {% if history %}
-<form method="POST" action="{{ url_for('clear_cart_history') }}" style="margin:0" onsubmit="return confirm('Clear cart history permanently?')">
+<form method="POST" action="{{ url_for('clear_cart_history') }}" style="margin:0" onsubmit="return confirm('Clear cart history?')">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit" style="background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;padding:8px 12px;border-radius:8px;font-weight:800;font-size:11px;cursor:pointer">🗑️ Clear History</button>
+<button type="submit" style="background:rgba(254,242,242,0.9);border:1px solid #FECACA;color:#991B1B;padding:8px 12px;border-radius:8px;font-weight:800;font-size:11px;cursor:pointer;display:flex;align-items:center;gap:5px"><span class="emoji-glass xs trash" style="background:transparent;border:none;box-shadow:none">🗑</span> Clear History</button>
 </form>
 {% endif %}
 </div>
-
 {% if history %}
 <div style="max-height:420px;overflow-y:auto">
 {% for h in history %}
@@ -258,41 +520,706 @@
 <div>
 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
 <span style="font-weight:800;font-size:13px">{{ h.title }}</span>
-{% if h.quantity_added>0 %}
-<span class="history-badge badge-add">+{{ h.quantity_added }} Added</span>
-{% else %}
-<span class="history-badge badge-remove">{{ h.quantity_added }} Removed</span>
-{% endif %}
-<span style="font-size:10px;color:#667085">Seller: @{{ h.seller }} • GH₵{{ "%.2f"|format(h.price) }}</span>
+{% if h.quantity_added>0 %}<span class="history-badge badge-add">+{{ h.quantity_added }} Added</span>{% else %}<span class="history-badge badge-remove">{{ h.quantity_added }} Removed</span>{% endif %}
+<span style="font-size:10px;color:#667085">Seller: @{{ h.seller }}</span>
 </div>
-<div style="font-size:11px;color:#667085;margin-top:2px">Cart after: {{ h.cart_quantity_after }} • {{ h.added_at[:19] }} • Product ID: {{ h.product_id or 'N/A' }}</div>
+<div style="font-size:11px;color:#667085;margin-top:2px">Cart after: {{ h.cart_quantity_after }} • {{ h.added_at[:19] }}</div>
 </div>
 <div style="display:flex;gap:6px">
 {% if h.product_id %}
-<a href="{{ url_for('add_to_cart', product_id=h.product_id) }}" style="background:#FFD814;border:1px solid #FCD200;color:#111;padding:6px 10px;border-radius:6px;font-size:11px;font-weight:800;text-decoration:none">🔄 Re-Add</a>
+<button type="button" class="readd-btn" data-product-id="{{ h.product_id }}" onclick="readdToCart(this)" style="background:#FFD814;border:1px solid #FCD200;color:#111;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🔄</span> <span class="readd-label">Re-Add</span></button>
 {% endif %}
 </div>
 </div>
 {% endfor %}
 </div>
 {% else %}
-<div style="padding:30px;text-align:center;color:#667085">
-<div style="font-size:28px">📜</div>
-<p style="font-size:13px;font-weight:600;margin:8px 0 0 0">No cart history yet</p>
-<p style="font-size:11px;margin:4px 0 0 0">Add items to basket - every action will be logged here without omission</p>
-</div>
+<div style="padding:30px;text-align:center;color:#667085"><div style="display:flex;justify-content:center"><span class="emoji-glass lg">📜</span></div><p style="font-size:13px;font-weight:600;margin:8px 0 0 0">No cart history yet</p></div>
 {% endif %}
-
-<div style="padding:12px 16px;background:#F8FAFC;border-top:1px solid #eaecf0;font-size:10px;color:#667085;line-height:1.4">
-<b>History Actions Tracked:</b> Add to Cart (POST /add-to-cart/&lt;id&gt;), Increase (POST /update-cart/&lt;id&gt; action=increase), Decrease (action=decrease), Remove (GET /cart/remove/&lt;id&gt;), Clear All (GET /clear-cart), Clear History (POST /clear_cart_history). Backend inserts into cart_history (user_id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at) - LIMIT 200 newest.
-</div>
 </section>
 
 </main>
+<footer class="bizhub-contact-footer"><div class="contact-footer-bottom">© 2026 BizHub Market · Cart · from Tozots Enterprise</div></footer>
+<script>
+var cartDisplayNumber = function(value){ return Number(value || 0).toFixed(2); };
 
-<footer class="bizhub-contact-footer">
-<div class="contact-footer-bottom">© 2026 BizHub Marketplace · Cart· A Product Of The TOZOTS  Company· <a href="/rules" style="color:#E2E8F0;text-decoration:none;">Rules &amp; Regulations</a></div>
-</footer>
+/* Keep every vendor card in step with the quantities the buyer just picked:
+   the "Pay @vendor" total, the WhatsApp message and both pay buttons. */
+function syncSellerCards(sellerOrders){
+  if(!sellerOrders || !sellerOrders.length) return;
+  var bySeller = {};
+  sellerOrders.forEach(function(order){ bySeller[order.seller] = order; });
+  document.querySelectorAll('.seller-order-card').forEach(function(card){
+    var seller = card.getAttribute('data-seller');
+    var data = bySeller[seller];
+    if(!data) return;
+    var label = card.querySelector('.seller-order-total');
+    if(label) label.innerHTML = '<span class="emoji-glass xs">🏪</span> Pay @' + seller + ' • GH₵' + cartDisplayNumber(data.total);
+    var wa = card.querySelector('.glass-btn--wa');
+    if(wa && data.number) wa.setAttribute('href', 'https://wa.me/' + data.number + '?text=' + data.whatsapp_text);
+    var paystack = card.querySelector('.paystack-checkout-button');
+    if(paystack){
+      paystack.textContent = 'Continue with Paystack · GH₵' + cartDisplayNumber(data.total);
+      paystack.setAttribute('data-total', cartDisplayNumber(data.total));
+    }
+    var walletBtn = card.querySelector('button[name="payment_method"][value="wallet"]');
+    if(walletBtn) walletBtn.textContent = '👛 Pay via BizHub Wallet · GH₵' + cartDisplayNumber(data.total);
+  });
+}
 
+/* Wallet balance, the "top up X to pay" button and the top-up modal all quote
+   the live cart total instead of the total rendered on page load. */
+function syncWalletUi(data){
+  if(!data) return;
+  var balanceEl = document.getElementById('walletBalanceValue');
+  if(balanceEl && data.wallet_balance != null) balanceEl.textContent = 'GH₵' + cartDisplayNumber(data.wallet_balance);
+  var topupBtn = document.getElementById('walletTopupBtn');
+  if(topupBtn){
+    if(data.wallet_shortfall > 0){
+      topupBtn.style.display = '';
+      topupBtn.textContent = '⚡ Top up GH₵' + cartDisplayNumber(data.wallet_shortfall) + ' to pay with wallet';
+    } else {
+      topupBtn.style.display = 'none';
+    }
+  }
+  var modalTotal = document.getElementById('walletModalCartTotal');
+  if(modalTotal) modalTotal.textContent = 'GH₵' + cartDisplayNumber(data.cart_total);
+  var modalBalance = document.getElementById('walletModalBalance');
+  if(modalBalance && data.wallet_balance != null) modalBalance.textContent = 'GH₵' + cartDisplayNumber(data.wallet_balance);
+  var modalShortfall = document.getElementById('walletModalShortfall');
+  if(modalShortfall) modalShortfall.textContent = 'GH₵' + cartDisplayNumber(data.wallet_shortfall);
+  var exact = document.getElementById('walletExactTopup');
+  if(exact && data.wallet_shortfall > 0){
+    exact.textContent = 'Exact shortfall · GH₵' + cartDisplayNumber(data.wallet_shortfall);
+    exact.setAttribute('href', '/wallet?topup=1&amount=' + cartDisplayNumber(data.wallet_shortfall));
+  }
+}
+
+function toggleCheckoutForm(formId){
+  var form=document.getElementById(formId);
+  if(!form)return;
+  form.style.display=form.style.display==='none'?'block':'none';
+  if(form.style.display==='block'){
+    var entry=checkoutMaps.find(function(mapEntry){return mapEntry.form===form;});
+    if(entry)setTimeout(function(){entry.map.resize();},0);
+  }
+}
+function updateCartAjax(productId, direction){
+  var csrfInput = document.querySelector('input[name="csrf_token"]');
+  var csrf = csrfInput ? csrfInput.value : '';
+  var row = document.querySelector('.cart-qty-controls[data-product-id="'+productId+'"]');
+  var buttons = row ? row.querySelectorAll('button') : [];
+  buttons.forEach(function(b){ b.disabled=true; b.style.opacity='0.5'; });
+  fetch('/update-cart/' + productId, {
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},
+    body:'csrf_token='+encodeURIComponent(csrf)+'&action_direction='+direction
+  }).then(function(r){ return r.json(); }).then(function(data){
+    buttons.forEach(function(b){ b.disabled=false; b.style.opacity='1'; });
+    if(data && data.success){
+      var qtySpan = row ? row.querySelector('.cart-qty') : null;
+      if(qtySpan) qtySpan.textContent = data.quantity;
+      var line = row ? row.closest('.cart-line-item') : null;
+      if(line && data.quantity<=0) line.remove();
+      else if(line){
+        var lineTotal = line.querySelector('.cart-line-total');
+        var lineDiscount = line.querySelector('.cart-line-discount');
+        if(lineTotal) lineTotal.textContent = 'GH₵' + cartDisplayNumber(data.line_total);
+        if(lineDiscount){
+          lineDiscount.textContent = data.line_discount > 0 ? '-GH₵' + cartDisplayNumber(data.line_discount) + ' coupon' : '';
+          lineDiscount.style.display = data.line_discount > 0 ? '' : 'none';
+        }
+      }
+      document.querySelectorAll('.basket-count').forEach(function(el){el.textContent=data.cart_count+' items';});
+      document.querySelectorAll('.cart-summary-count').forEach(function(el){el.textContent=data.cart_count;});
+      document.querySelectorAll('.bh-cart-count, .cart-nav-count').forEach(function(el){el.textContent=data.cart_count;});
+      var summaryTotal = document.querySelector('.cart-summary-total');
+      if(summaryTotal) summaryTotal.textContent = 'GH₵' + cartDisplayNumber(data.cart_total);
+      var couponSavings = document.querySelector('.cart-coupon-savings strong');
+      if(couponSavings) couponSavings.textContent = '-GH₵' + cartDisplayNumber(data.discount_total);
+      syncSellerCards(data.seller_orders);
+      syncWalletUi(data);
+      if(data.cart_count===0){ setTimeout(function(){ location.reload(); }, 300); }
+    } else { location.reload(); }
+  }).catch(function(){ location.reload(); });
+}
+
+/* ── Glass toast: quiet feedback, no popup, no navigation ───────────── */
+function showCartToast(message, isError){
+  var stack = document.getElementById('cartToastStack');
+  if(!stack){
+    stack = document.createElement('div');
+    stack.id = 'cartToastStack';
+    stack.className = 'bh-toast-stack';
+    stack.setAttribute('role','status');
+    stack.setAttribute('aria-live','polite');
+    document.body.appendChild(stack);
+  }
+  var toast = document.createElement('div');
+  toast.className = 'bh-toast' + (isError ? ' error' : '');
+  var ico = document.createElement('span');
+  ico.className = 'bh-toast-ico';
+  ico.textContent = isError ? '!' : '✓';
+  var text = document.createElement('span');
+  text.textContent = message;
+  toast.appendChild(ico);
+  toast.appendChild(text);
+  stack.appendChild(toast);
+  requestAnimationFrame(function(){ toast.classList.add('show'); });
+  setTimeout(function(){
+    toast.classList.remove('show');
+    setTimeout(function(){ if(toast.parentNode) toast.parentNode.removeChild(toast); }, 320);
+  }, isError ? 4200 : 2400);
+}
+
+function cartCsrf(){
+  var input = document.getElementById('cartCsrfToken') || document.querySelector('input[name="csrf_token"]');
+  return input ? input.value : '';
+}
+
+function flashRow(row){
+  if(!row) return;
+  row.classList.remove('bh-flash');
+  void row.offsetWidth;
+  row.classList.add('bh-flash');
+}
+
+/* Re-render only the parts of the cart that changed, so the buyer keeps
+   their scroll position, open checkout form and map pin. */
+function patchCart(doc, highlightId){
+  var list = document.getElementById('cartItemsList');
+  var freshList = doc.getElementById('cartItemsList');
+  if(list && freshList){
+    var existing = {};
+    list.querySelectorAll('.cart-line-item').forEach(function(row){
+      existing[row.getAttribute('data-product-id')] = row;
+    });
+    var freshIds = {};
+    freshList.querySelectorAll('.cart-line-item').forEach(function(fresh){
+      var id = fresh.getAttribute('data-product-id');
+      freshIds[id] = true;
+      var row = existing[id];
+      if(!row){
+        list.appendChild(fresh);
+        if(String(id) === String(highlightId)) flashRow(fresh);
+        return;
+      }
+      var freshQty = fresh.querySelector('.cart-qty');
+      var qty = row.querySelector('.cart-qty');
+      if(qty && freshQty) qty.textContent = freshQty.textContent;
+      var freshTotal = fresh.querySelector('.cart-line-total');
+      var total = row.querySelector('.cart-line-total');
+      if(total && freshTotal) total.textContent = freshTotal.textContent;
+      var freshDiscount = fresh.querySelector('.cart-line-discount');
+      var discount = row.querySelector('.cart-line-discount');
+      if(discount && freshDiscount){
+        discount.textContent = freshDiscount.textContent;
+        discount.style.display = freshDiscount.style.display;
+      }
+      if(String(id) === String(highlightId)) flashRow(row);
+    });
+    Object.keys(existing).forEach(function(id){
+      if(!freshIds[id]) existing[id].remove();
+    });
+  }
+
+  var freshBasket = doc.querySelector('.basket-count');
+  if(freshBasket){
+    document.querySelectorAll('.basket-count').forEach(function(el){ el.textContent = freshBasket.textContent; });
+  }
+
+  var summary = document.getElementById('cartSummaryBody');
+  var freshSummary = doc.getElementById('cartSummaryBody');
+  if(summary && freshSummary){
+    var freshCount = freshSummary.querySelector('.cart-summary-count');
+    if(freshCount){
+      summary.querySelectorAll('.cart-summary-count').forEach(function(el){ el.textContent = freshCount.textContent; });
+    }
+    var freshTotal = freshSummary.querySelector('.cart-summary-total');
+    var totalEl = summary.querySelector('.cart-summary-total');
+    if(totalEl && freshTotal) totalEl.textContent = freshTotal.textContent;
+    // A re-add changes the total, so the wallet block must follow it. Without
+    // this the "top up X" button stayed hidden after items came back.
+    var freshBalance = freshSummary.querySelector('#walletBalanceValue');
+    var balanceEl = summary.querySelector('#walletBalanceValue');
+    if(balanceEl && freshBalance) balanceEl.textContent = freshBalance.textContent;
+    var freshTopup = freshSummary.querySelector('#walletTopupBtn');
+    var topupBtn = summary.querySelector('#walletTopupBtn');
+    if(topupBtn && freshTopup){
+      topupBtn.style.display = freshTopup.style.display;
+      topupBtn.textContent = freshTopup.textContent;
+    }
+    var freshSavings = freshSummary.querySelector('.cart-coupon-savings');
+    var savings = summary.querySelector('.cart-coupon-savings');
+    if(savings && freshSavings){
+      var freshStrong = freshSavings.querySelector('strong');
+      var strong = savings.querySelector('strong');
+      if(strong && freshStrong) strong.textContent = freshStrong.textContent;
+      savings.style.display = freshSavings.style.display;
+    }
+    summary.style.display = freshSummary.style.display;
+  }
+
+  var empty = document.getElementById('cartEmptyState');
+  var freshEmpty = doc.getElementById('cartEmptyState');
+  if(empty && freshEmpty) empty.style.display = freshEmpty.style.display;
+
+  var coupon = document.getElementById('cartCouponBlock');
+  var freshCoupon = doc.getElementById('cartCouponBlock');
+  if(coupon && freshCoupon){
+    // Only rebuild when the coupon state actually changed, so a half-typed code survives.
+    if(coupon.innerHTML.trim() !== freshCoupon.innerHTML.trim()) coupon.innerHTML = freshCoupon.innerHTML;
+    coupon.style.display = freshCoupon.style.display;
+  }
+
+  var actions = document.getElementById('cartSummaryActions');
+  var freshActions = doc.getElementById('cartSummaryActions');
+  if(actions && freshActions) actions.style.display = freshActions.style.display;
+
+  var summaryEmpty = document.getElementById('cartSummaryEmpty');
+  var freshSummaryEmpty = doc.getElementById('cartSummaryEmpty');
+  if(summaryEmpty && freshSummaryEmpty) summaryEmpty.style.display = freshSummaryEmpty.style.display;
+
+  var orders = document.getElementById('sellerOrdersList');
+  var freshOrders = doc.getElementById('sellerOrdersList');
+  if(orders && freshOrders){
+    var cards = {};
+    orders.querySelectorAll('.seller-order-card').forEach(function(card){
+      cards[card.getAttribute('data-seller')] = card;
+    });
+    var freshSellers = {};
+    var addedCard = false;
+    freshOrders.querySelectorAll('.seller-order-card').forEach(function(fresh){
+      var seller = fresh.getAttribute('data-seller');
+      freshSellers[seller] = true;
+      var card = cards[seller];
+      if(!card){
+        orders.appendChild(fresh);
+        addedCard = true;
+        return;
+      }
+      var freshLabel = fresh.querySelector('.seller-order-total');
+      var label = card.querySelector('.seller-order-total');
+      if(label && freshLabel) label.innerHTML = freshLabel.innerHTML;
+      var freshPay = fresh.querySelector('.paystack-checkout-button');
+      var pay = card.querySelector('.paystack-checkout-button');
+      if(pay && freshPay){
+        pay.textContent = freshPay.textContent;
+        pay.setAttribute('data-total', freshPay.getAttribute('data-total'));
+      }
+      var freshWa = fresh.querySelector('.glass-btn--wa');
+      var wa = card.querySelector('.glass-btn--wa');
+      if(wa && freshWa) wa.setAttribute('href', freshWa.getAttribute('href'));
+    });
+    Object.keys(cards).forEach(function(seller){
+      if(!freshSellers[seller]) cards[seller].remove();
+    });
+    if(addedCard) initCheckoutMaps();
+  }
+}
+
+function syncCartFromServer(highlightId){
+  return fetch('/cart', {
+    headers:{'X-Requested-With':'XMLHttpRequest'},
+    credentials:'same-origin'
+  }).then(function(response){
+    if(!response.ok) throw new Error('cart refresh failed');
+    return response.text();
+  }).then(function(html){
+    patchCart(new DOMParser().parseFromString(html, 'text/html'), highlightId);
+  });
+}
+
+/* Re-Add from cart history: stays on this page, no redirect, no popup. */
+function readdToCart(button){
+  if(!button || button.disabled) return;
+  var productId = button.getAttribute('data-product-id');
+  if(!productId) return;
+  var label = button.querySelector('.readd-label');
+  var original = label ? label.textContent : '';
+  button.disabled = true;
+  button.style.opacity = '0.65';
+  if(label) label.textContent = 'Adding…';
+
+  fetch('/add-to-cart/' + encodeURIComponent(productId), {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/x-www-form-urlencoded',
+      'X-Requested-With':'XMLHttpRequest',
+      'Accept':'application/json'
+    },
+    credentials:'same-origin',
+    body:'csrf_token=' + encodeURIComponent(cartCsrf()) + '&quantity=1&return_to=cart'
+  }).then(function(response){
+    return response.json();
+  }).then(function(data){
+    if(!data || !data.success){
+      showCartToast((data && data.error) || 'Could not add that item to your cart.', true);
+      return;
+    }
+    showCartToast((data.title || 'Item') + ' added to your cart');
+    // The item is already in the cart; if only the visual refresh fails,
+    // reload this same page rather than sending the buyer anywhere else.
+    return syncCartFromServer(productId).catch(function(){ location.reload(); });
+  }).catch(function(){
+    showCartToast('Could not add that item to your cart.', true);
+  }).then(function(){
+    button.disabled = false;
+    button.style.opacity = '1';
+    if(label) label.textContent = original;
+  });
+}
+
+var checkoutMaps = [];
+var MAPBOX_TOKEN = {{ mapbox_access_token|tojson }};
+var SAVED_LAT = {{ buyer_lat|tojson }};
+var SAVED_LNG = {{ buyer_lng|tojson }};
+var MAP_STYLES = {
+  streets: 'mapbox://styles/mapbox/streets-v12',
+  satellite: 'mapbox://styles/mapbox/satellite-streets-v12'
+};
+
+function setCheckoutPin(form, coordinates, label){
+  form.querySelector('.delivery-latitude').value = coordinates.lat;
+  form.querySelector('.delivery-longitude').value = coordinates.lng;
+  var statusEl = form.querySelector('.delivery-map-status');
+  if(statusEl){
+    statusEl.textContent = '📍 Pin set · ' + Number(coordinates.lat).toFixed(5) + ', ' + Number(coordinates.lng).toFixed(5) + (label ? ' · ' + label : '');
+    statusEl.classList.add('is-set');
+  }
+  var mapEntry = checkoutMaps.find(function(entry){return entry.form===form;});
+  if(mapEntry){
+    mapEntry.marker.setLngLat([coordinates.lng,coordinates.lat]);
+    mapEntry.map.flyTo({center:[coordinates.lng,coordinates.lat],zoom:15,speed:1.1,curve:1.42,essential:true});
+  }
+}
+
+/* Turn a typed address into a pin when Google Places is not configured. */
+function geocodeWithMapbox(query){
+  if(!MAPBOX_TOKEN || !query || query.trim().length < 4) return Promise.resolve(null);
+  var url = 'https://api.mapbox.com/geocoding/v5/mapbox.places/' + encodeURIComponent(query.trim()) +
+            '.json?limit=1&country=gh&access_token=' + encodeURIComponent(MAPBOX_TOKEN);
+  return fetch(url).then(function(response){ return response.json(); }).then(function(data){
+    var feature = data && data.features && data.features[0];
+    if(!feature || !feature.center) return null;
+    return {lat: feature.center[1], lng: feature.center[0], label: feature.place_name};
+  }).catch(function(){ return null; });
+}
+
+function initCheckoutMaps(){
+  document.querySelectorAll('.delivery-address-input').forEach(function(input){
+    var form = input.closest('form');
+    if(!form || form.getAttribute('data-map-ready') === '1') return;
+    form.setAttribute('data-map-ready','1');
+    var savedLat = parseFloat(input.getAttribute('data-saved-lat'));
+    var savedLng = parseFloat(input.getAttribute('data-saved-lng'));
+    var hasSaved = isFinite(savedLat) && isFinite(savedLng);
+    var startLat = hasSaved ? savedLat : (isFinite(SAVED_LAT) && SAVED_LAT !== null ? Number(SAVED_LAT) : 7.9465);
+    var startLng = hasSaved ? savedLng : (isFinite(SAVED_LNG) && SAVED_LNG !== null ? Number(SAVED_LNG) : -1.0232);
+    var startZoom = (hasSaved || SAVED_LAT !== null) ? 14 : 6;
+
+    if(window.google && google.maps && google.maps.places){
+      var autocomplete = new google.maps.places.Autocomplete(input,{componentRestrictions:{country:'gh'},fields:['formatted_address','geometry','place_id']});
+      autocomplete.addListener('place_changed',function(){
+        var place = autocomplete.getPlace();
+        if(!place.geometry || !place.geometry.location) return;
+        input.value = place.formatted_address || input.value;
+        setCheckoutPin(form,{lat:place.geometry.location.lat(),lng:place.geometry.location.lng()}, place.name || '');
+      });
+    }
+
+    if(window.mapboxgl && MAPBOX_TOKEN){
+      mapboxgl.accessToken = MAPBOX_TOKEN;
+      var map = new mapboxgl.Map({
+        container: form.querySelector('.delivery-map'),
+        style: MAP_STYLES.streets,
+        center: [startLng, startLat],
+        zoom: startZoom,
+        attributionControl: false
+      });
+      map.addControl(new mapboxgl.NavigationControl({showCompass:false}), 'top-right');
+      var pinEl = document.createElement('div');
+      pinEl.className = 'bh-map-pin';
+      var marker = new mapboxgl.Marker({element: pinEl, draggable:true}).setLngLat([startLng, startLat]).addTo(map);
+      var entry = {form:form,map:map,marker:marker};
+      checkoutMaps.push(entry);
+      if(hasSaved) setCheckoutPin(form,{lat:startLat,lng:startLng},'last delivery');
+      marker.on('dragend',function(){var point=marker.getLngLat();setCheckoutPin(form,{lat:point.lat,lng:point.lng},'dropped pin');});
+      map.on('click',function(event){setCheckoutPin(form,{lat:event.lngLat.lat,lng:event.lngLat.lng},'dropped pin');});
+
+      form.querySelectorAll('.map-style-btn').forEach(function(button){
+        button.addEventListener('click', function(){
+          form.querySelectorAll('.map-style-btn').forEach(function(other){ other.classList.remove('is-active'); });
+          button.classList.add('is-active');
+          map.setStyle(MAP_STYLES[button.getAttribute('data-style')] || MAP_STYLES.streets);
+        });
+      });
+
+      var geocodeTimer = null;
+      function geocodeTypedAddress(){
+        var query = input.value || '';
+        if(query.trim().length < 4) return;
+        var statusEl = form.querySelector('.delivery-map-status');
+        if(statusEl && !statusEl.classList.contains('is-set')) statusEl.textContent = 'Finding your address…';
+        geocodeWithMapbox(query).then(function(result){
+          if(!result) return;
+          setCheckoutPin(form, {lat: result.lat, lng: result.lng}, result.label ? result.label.split(',')[0] : '');
+        });
+      }
+      input.addEventListener('blur', function(){
+        clearTimeout(geocodeTimer);
+        geocodeTimer = setTimeout(geocodeTypedAddress, 350);
+      });
+      input.addEventListener('keydown', function(event){
+        if(event.key === 'Enter'){ event.preventDefault(); geocodeTypedAddress(); }
+      });
+    }
+  });
+}
+window.initBizHubPlaces = function(){window.bizhubPlacesReady=true;initCheckoutMaps();};
+document.addEventListener('DOMContentLoaded',function(){
+  if(window.google && google.maps && google.maps.places) initCheckoutMaps();
+  else if(window.bizhubPlacesReady) initCheckoutMaps();
+  else initCheckoutMaps();
+});
+</script>
+<div id="walletTopupModal" class="wallet-topup-modal" role="dialog" aria-modal="true" aria-labelledby="walletTopupTitle" style="display:none">
+  <div class="wallet-topup-card">
+    <button type="button" class="wallet-topup-close" onclick="closeWalletTopupModal()" aria-label="Close">×</button>
+    <div class="wallet-topup-orb">👛</div>
+    <h2 id="walletTopupTitle">Top up to pay with your wallet</h2>
+    <p class="wallet-topup-sub">Your cart total is higher than your available balance. Add the shortfall in one tap and keep shopping.</p>
+    <div class="wallet-topup-stats">
+      <div><span>Cart total</span><strong id="walletModalCartTotal">GH₵{{ "%.2f"|format(cart_total) }}</strong></div>
+      <div><span>Wallet balance</span><strong id="walletModalBalance">GH₵{{ "%.2f"|format(wallet_balance or 0) }}</strong></div>
+      <div class="shortfall"><span>Shortfall</span><strong id="walletModalShortfall">GH₵{{ "%.2f"|format(cart_total - (wallet_balance or 0)) }}</strong></div>
+    </div>
+    {% if is_guest %}
+    <a class="wallet-topup-create" href="/register?next=/wallet">👛 Create your free BizHub Wallet</a>
+    <p class="wallet-topup-trust">Safe &amp; secure · Powered by Paystack · Your money is yours forever</p>
+    {% else %}
+    <div class="wallet-topup-quick">
+      <a id="walletExactTopup" href="/wallet?topup=1&amount={{ '%.2f'|format(cart_total - (wallet_balance or 0)) }}" class="quick-amount exact">Exact shortfall · GH₵{{ "%.2f"|format(cart_total - (wallet_balance or 0)) }}</a>
+      <a href="/wallet?topup=1&amount=50" class="quick-amount">GH₵50</a>
+      <a href="/wallet?topup=1&amount=100" class="quick-amount">GH₵100</a>
+      <a href="/wallet?topup=1&amount=200" class="quick-amount">GH₵200</a>
+    </div>
+    <a href="/wallet" class="wallet-topup-link">Open my wallet →</a>
+    <p class="wallet-topup-trust">🛡️ Safe &amp; secure · Powered by Paystack · Your money is yours forever</p>
+    {% endif %}
+  </div>
+</div>
+<script>
+  function openWalletTopupModal(){ var m=document.getElementById('walletTopupModal'); if(m){ m.style.display='flex'; document.body.style.overflow='hidden'; } }
+  function closeWalletTopupModal(){ var m=document.getElementById('walletTopupModal'); if(m){ m.style.display='none'; document.body.style.overflow=''; } }
+  document.addEventListener('DOMContentLoaded', function(){
+    var m=document.getElementById('walletTopupModal');
+    if(m){ m.addEventListener('click', function(e){ if(e.target===m) closeWalletTopupModal(); }); }
+  });
+</script>
+
+<div id="giftModal" style="position:fixed;inset:0;z-index:99997;display:none;place-items:center;padding:16px;background:rgba(8,12,20,.58);backdrop-filter:blur(10px)">
+  <div style="width:100%;max-width:460px;max-height:92dvh;overflow-y:auto;border-radius:22px;background:#fff;padding:18px;box-shadow:0 40px 90px -30px rgba(0,0,0,.65)">
+    <div style="display:flex;align-items:center;gap:9px;margin-bottom:4px"><span style="font-size:20px">🎁</span><b style="font-size:15px;font-weight:900">Buy for a friend</b></div>
+    <p style="margin:0 0 12px;font-size:11px;color:#667085;line-height:1.5">You pay, they receive. Pick a wrap and BizHub AI will help you write the note.</p>
+
+    <div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;color:#98A2B3;margin-bottom:7px">Gift wrap</div>
+    <div id="giftWrapGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button type="button" class="gift-wrap" data-wrap="emerald" aria-pressed="false" style="position:relative;border:2px solid transparent;border-radius:14px;padding:0;cursor:pointer;overflow:hidden;background:#fff;text-align:left;box-shadow:0 4px 14px -10px rgba(15,23,42,.5)">
+        <span style="display:block;height:46px;background:linear-gradient(135deg,#6EE7B7,#059669)"></span>
+        <span style="display:block;padding:7px 9px 8px">
+          <b style="display:block;font-size:11px;font-weight:900;color:#0F172A;line-height:1.2">Emerald wrap</b>
+          <span style="font-size:10px;font-weight:900;color:#047857">GH₵2.00</span>
+        </span>
+      </button>
+      <button type="button" class="gift-wrap" data-wrap="midnight" aria-pressed="false" style="position:relative;border:2px solid transparent;border-radius:14px;padding:0;cursor:pointer;overflow:hidden;background:#fff;text-align:left;box-shadow:0 4px 14px -10px rgba(15,23,42,.5)">
+        <span style="display:block;height:46px;background:linear-gradient(135deg,#1E293B,#0F172A)"></span>
+        <span style="display:block;padding:7px 9px 8px">
+          <b style="display:block;font-size:11px;font-weight:900;color:#0F172A;line-height:1.2">Midnight wrap</b>
+          <span style="font-size:10px;font-weight:900;color:#334155">GH₵5.00</span>
+        </span>
+      </button>
+      <button type="button" class="gift-wrap" data-wrap="rose" aria-pressed="false" style="position:relative;border:2px solid transparent;border-radius:14px;padding:0;cursor:pointer;overflow:hidden;background:#fff;text-align:left;box-shadow:0 4px 14px -10px rgba(15,23,42,.5)">
+        <span style="display:block;height:46px;background:linear-gradient(135deg,#FECDD3,#FB7185)"></span>
+        <span style="display:block;padding:7px 9px 8px">
+          <b style="display:block;font-size:11px;font-weight:900;color:#0F172A;line-height:1.2">Rose Bloom wrap</b>
+          <span style="font-size:10px;font-weight:900;color:#BE123C">GH₵8.00</span>
+        </span>
+      </button>
+      <button type="button" class="gift-wrap" data-wrap="gold" aria-pressed="false" style="position:relative;border:2px solid transparent;border-radius:14px;padding:0;cursor:pointer;overflow:hidden;background:#fff;text-align:left;box-shadow:0 4px 14px -10px rgba(15,23,42,.5)">
+        <span style="display:block;height:46px;background:linear-gradient(135deg,#FDE68A,#F59E0B)"></span>
+        <span style="display:block;padding:7px 9px 8px">
+          <b style="display:block;font-size:11px;font-weight:900;color:#0F172A;line-height:1.2">Gold wrap</b>
+          <span style="font-size:10px;font-weight:900;color:#B45309">GH₵10.00</span>
+        </span>
+      </button>
+    </div>
+    <button type="button" id="giftWrapNone" onclick="selectGiftWrap('')" style="width:100%;margin-top:8px;padding:9px;border-radius:11px;border:1px dashed #CBD5E1;background:#F8FAFC;color:#475569;font-size:11px;font-weight:900;cursor:pointer">No wrap · free</button>
+
+    <div id="giftAiPanel" style="display:none;margin-top:12px;padding:12px;border-radius:14px;background:linear-gradient(160deg,#F5F3FF,#EDE9FE);border:1px solid #DDD6FE">
+      <div style="font-size:11px;font-weight:900;color:#5B21B6;margin-bottom:8px">✨ BizHub AI gift note</div>
+      <div style="display:grid;gap:7px">
+        <select id="giftAiOccasion" style="padding:9px;border:1px solid #DDD6FE;border-radius:9px;font-size:12px;background:#fff">
+          <option value="">What is the occasion?</option>
+          <option>Birthday</option><option>Anniversary</option><option>Wedding</option>
+          <option>New baby</option><option>Recovery / get well soon</option><option>Graduation</option>
+          <option>Thank you</option><option>Just because</option><option>Sorry / apology</option>
+        </select>
+        <select id="giftAiRelation" style="padding:9px;border:1px solid #DDD6FE;border-radius:9px;font-size:12px;background:#fff">
+          <option value="">Who is it for?</option>
+          <option>Girlfriend</option><option>Boyfriend</option><option>Wife</option><option>Husband</option>
+          <option>Mother</option><option>Father</option><option>Sister</option><option>Brother</option>
+          <option>Friend</option><option>Colleague</option><option>Child</option>
+        </select>
+        <textarea id="giftAiFeeling" rows="2" placeholder="Anything you want them to feel or know? (optional)" style="padding:9px;border:1px solid #DDD6FE;border-radius:9px;font-size:12px;resize:vertical"></textarea>
+        <button type="button" onclick="generateGiftNote()" style="padding:10px;border-radius:10px;border:none;background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;font-size:12px;font-weight:900;cursor:pointer">Write my note with AI</button>
+        <div id="giftAiStatus" style="font-size:10.5px;font-weight:800;color:#6D28D9;min-height:14px"></div>
+      </div>
+    </div>
+
+    <form id="giftForm" onsubmit="return submitGift(event)" style="display:grid;gap:9px;margin-top:12px">
+      <input type="hidden" name="wrap" id="giftWrapInput" value="">
+      <input name="recipient_name" required placeholder="Receiver's full name" style="padding:10px;border:1px solid #D5D9D9;border-radius:9px;font-size:12px">
+      <input name="recipient_phone" placeholder="Receiver's WhatsApp / phone" style="padding:10px;border:1px solid #D5D9D9;border-radius:9px;font-size:12px">
+      <input name="recipient_email" type="email" placeholder="Receiver's email (sends them the gift card)" style="padding:10px;border:1px solid #D5D9D9;border-radius:9px;font-size:12px">
+      <input name="recipient_address" placeholder="Receiver's delivery address" style="padding:10px;border:1px solid #D5D9D9;border-radius:9px;font-size:12px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
+        <label style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px dashed #C4B5FD;border-radius:9px;background:#F5F3FF;font-size:10.5px;font-weight:900;color:#5B21B6;cursor:pointer">🖼️ Greeting image<input type="file" id="giftImage" accept="image/*" style="display:none"></label>
+        <button type="button" id="giftVoiceBtn" onclick="toggleVoiceRecording()" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px dashed #C4B5FD;border-radius:9px;background:#F5F3FF;font-size:10.5px;font-weight:900;color:#5B21B6;cursor:pointer">🎙️ Record voice note</button>
+      </div>
+      <audio id="giftVoicePlayback" controls style="display:none;width:100%;margin-top:2px"></audio>
+      <div id="giftVoiceStatus" style="font-size:10.5px;font-weight:800;color:#6D28D9;min-height:14px"></div>
+      <div id="giftMediaStatus" style="font-size:10.5px;font-weight:800;color:#6D28D9;min-height:14px"></div>
+      <textarea name="note" rows="3" placeholder="Gift note — write your own or let BizHub AI draft it" style="padding:10px;border:1px solid #D5D9D9;border-radius:9px;font-size:12px;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;margin-top:2px">
+        <button type="button" onclick="closeGiftModal()" style="flex:1;padding:11px;border-radius:10px;border:1px solid #D5D9D9;background:#fff;font-size:12px;font-weight:900;cursor:pointer">Cancel</button>
+        <button type="submit" style="flex:1;padding:11px;border-radius:10px;border:none;background:#131921;color:#fff;font-size:12px;font-weight:900;cursor:pointer">Save gift details</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+var GIFT_WRAPS={
+  emerald:{price:2,bg:'linear-gradient(135deg,#6EE7B7,#059669)',fg:'#022C22',label:'Emerald wrap'},
+  midnight:{price:5,bg:'linear-gradient(135deg,#1E293B,#0F172A)',fg:'#E2E8F0',label:'Midnight wrap'},
+  rose:{price:8,bg:'linear-gradient(135deg,#FECDD3,#FB7185)',fg:'#4C0519',label:'Rose Bloom wrap'},
+  gold:{price:10,bg:'linear-gradient(135deg,#FDE68A,#F59E0B)',fg:'#3B2503',label:'Gold wrap'}
+};
+function selectGiftWrap(key){
+  var input=document.getElementById('giftWrapInput');
+  if(input) input.value=key||'';
+  var panel=document.getElementById('giftAiPanel');
+  if(panel) panel.style.display = key ? 'block' : 'none';
+  document.querySelectorAll('.gift-wrap').forEach(function(btn){
+    var active=btn.getAttribute('data-wrap')===key;
+    btn.style.borderColor=active?'#8B5CF6':'transparent';
+    btn.style.boxShadow=active?'0 0 0 3px rgba(139,92,246,.18)':'0 4px 14px -10px rgba(15,23,42,.5)';
+    btn.setAttribute('aria-pressed', active?'true':'false');
+  });
+  var none=document.getElementById('giftWrapNone');
+  if(none){
+    none.style.borderColor = key ? '#CBD5E1' : '#8B5CF6';
+    none.style.color = key ? '#475569' : '#5B21B6';
+  }
+}
+var giftAiUses=0;
+function generateGiftNote(){
+  var status=document.getElementById('giftAiStatus');
+  if(giftAiUses>=2){
+    if(status) status.textContent='You have used both AI drafts. Edit the note yourself or pick another wrap.';
+    return;
+  }
+  var nameEl=document.querySelector('#giftForm [name=recipient_name]');
+  var payload={
+    recipient: nameEl ? nameEl.value : '',
+    occasion: (document.getElementById('giftAiOccasion')||{}).value||'',
+    relationship: (document.getElementById('giftAiRelation')||{}).value||'',
+    feeling: (document.getElementById('giftAiFeeling')||{}).value||''
+  };
+  if(!payload.occasion && !payload.feeling){ if(status) status.textContent='Pick an occasion or add a few words first.'; return; }
+  if(status) status.textContent='BizHub AI is writing…';
+  fetch('/cart/gift/ai-note',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify(payload)})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(d && d.success){
+        var note=document.querySelector('#giftForm [name=note]');
+        if(note) note.value=d.note;
+        giftAiUses++;
+        if(status) status.textContent='Note written — edit it if you like. ('+giftAiUses+' of 2 AI drafts used)';
+      } else if(status){ status.textContent=(d&&d.error)||'Could not write the note.'; }
+    })
+    .catch(function(){ if(status) status.textContent='Could not reach BizHub AI.'; });
+}
+var voiceRecorder=null, voiceChunks=[], voiceSeconds=0, voiceTimer=null;
+function toggleVoiceRecording(){
+  var btn=document.getElementById('giftVoiceBtn');
+  var status=document.getElementById('giftVoiceStatus');
+  if(voiceRecorder && voiceRecorder.state==='recording'){ voiceRecorder.stop(); return; }
+  if(!navigator.mediaDevices || !window.MediaRecorder){ if(status) status.textContent='This browser cannot record audio.'; return; }
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    voiceChunks=[]; voiceSeconds=0;
+    voiceRecorder=new MediaRecorder(stream);
+    voiceRecorder.ondataavailable=function(e){ if(e.data && e.data.size) voiceChunks.push(e.data); };
+    voiceRecorder.onstop=function(){
+      clearInterval(voiceTimer);
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      var blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
+      var audio=document.getElementById('giftVoicePlayback');
+      if(audio){ audio.src=URL.createObjectURL(blob); audio.style.display='block'; }
+      if(btn){ btn.textContent='🎙️ Record voice note'; btn.style.background='#F5F3FF'; }
+      uploadGiftMedia(blob,'Voice note');
+    };
+    voiceRecorder.start();
+    if(btn){ btn.textContent='⏹ Stop recording'; btn.style.background='#FEE2E2'; }
+    if(status) status.textContent='Recording… 0s';
+    voiceTimer=setInterval(function(){ voiceSeconds++; if(status) status.textContent='Recording… '+voiceSeconds+'s'; },1000);
+  }).catch(function(){ if(status) status.textContent='Microphone permission denied.'; });
+}
+function uploadGiftMedia(file, kind){
+  var status=document.getElementById('giftMediaStatus');
+  if(!file) return;
+  if(status) status.textContent='Uploading '+kind+'…';
+  var fd=new FormData(); fd.append('media', file); fd.append('kind', kind);
+  fetch('/cart/gift/media',{method:'POST',body:fd,headers:{'X-Requested-With':'XMLHttpRequest'}})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(status) status.textContent = (data&&data.success) ? kind+' attached ✓' : ((data&&data.error)||'Upload failed');
+    })
+    .catch(function(){ if(status) status.textContent='Upload failed'; });
+}
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id==='giftImage') uploadGiftMedia(e.target.files[0],'Greeting image');
+});
+document.addEventListener('click',function(e){
+  var btn=e.target.closest && e.target.closest('.gift-wrap');
+  if(btn) selectGiftWrap(btn.getAttribute('data-wrap'));
+});
+function openGiftModal(){ var m=document.getElementById('giftModal'); if(m) m.style.display='grid'; }
+function closeGiftModal(){ var m=document.getElementById('giftModal'); if(m) m.style.display='none'; }
+function submitGift(e){
+  e.preventDefault();
+  var form=document.getElementById('giftForm');
+  fetch('/cart/gift',{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'XMLHttpRequest'}})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      if(!data || !data.success){ alert((data&&data.error)||'Could not save gift details'); return; }
+      var label='Gift for '+data.gift.recipient_name;
+      if(data.gift.wrap && GIFT_WRAPS[data.gift.wrap]) label+=' · '+GIFT_WRAPS[data.gift.wrap].label;
+      document.querySelectorAll('.gift-chip').forEach(function(chip){
+        var text=chip.querySelector('.gift-chip-text');
+        if(text) text.textContent=label;
+        chip.style.display='flex';
+      });
+      closeGiftModal();
+    })
+    .catch(function(){ alert('Could not save gift details'); });
+  return false;
+}
+function clearGift(){
+  fetch('/cart/gift/clear',{method:'POST',headers:{'X-Requested-With':'XMLHttpRequest'}}).then(function(){
+    document.querySelectorAll('.gift-chip').forEach(function(chip){ chip.style.display='none'; });
+  });
+}
+</script>
 </body>
 </html>

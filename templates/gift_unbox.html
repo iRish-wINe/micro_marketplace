@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BizHub Market - A gift for {{ gift.recipient_name }} |Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - A gift for {{ gift.recipient_name }}| Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#131921">
+{% include "_glass_emoji_assets.html" %}
+<link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
+<script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:radial-gradient(900px 600px at 20% -10%,rgba(251,191,36,.35),transparent 60%),radial-gradient(700px 600px at 90% 110%,rgba(139,92,246,.3),transparent 60%),#0B1020;color:#fff;overflow:hidden}
+  .stage{width:100%;max-width:420px;text-align:center;position:relative}
+  .eyebrow{font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  h1{margin:8px 0 2px;font-size:22px;font-weight:900;letter-spacing:-.02em}
+  .from{margin:0 0 22px;font-size:12px;color:rgba(255,255,255,.7)}
+  .box{position:relative;width:210px;height:190px;margin:0 auto;cursor:grab;touch-action:none;user-select:none}
+  .box:active{cursor:grabbing}
+  .lid{position:absolute;left:0;right:0;top:0;height:52px;border-radius:12px 12px 6px 6px;
+    background:linear-gradient(135deg,#FDE68A,#F59E0B);box-shadow:0 18px 40px -18px rgba(245,158,11,.8);
+    transition:transform .7s cubic-bezier(.18,1.35,.4,1),opacity .5s ease;z-index:3}
+  .body{position:absolute;left:8px;right:8px;top:48px;bottom:0;border-radius:8px 8px 14px 14px;
+    background:linear-gradient(160deg,#FBBF24,#D97706);box-shadow:inset 0 -18px 40px rgba(120,53,15,.35)}
+  .ribbon-v{position:absolute;left:50%;top:0;bottom:0;width:26px;margin-left:-13px;background:linear-gradient(180deg,#8B5CF6,#6D28D9);z-index:4;
+    transition:transform .8s cubic-bezier(.4,0,.2,1),opacity .5s ease}
+  .ribbon-h{position:absolute;left:0;right:0;top:44px;height:22px;background:linear-gradient(90deg,#8B5CF6,#6D28D9);z-index:4;
+    transition:transform .8s cubic-bezier(.4,0,.2,1),opacity .5s ease}
+  .bow{position:absolute;left:50%;top:-16px;transform:translateX(-50%);font-size:30px;z-index:5;transition:transform .6s ease,opacity .4s ease}
+  .hint{margin-top:18px;font-size:11.5px;font-weight:800;color:rgba(255,255,255,.65);animation:pulse 1.8s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.45}50%{opacity:1}}
+  .reveal{position:absolute;inset:0;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .5s ease .35s}
+  .card{width:100%;max-width:400px;border-radius:22px;padding:20px;text-align:left;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(18px);
+    box-shadow:0 40px 90px -30px rgba(0,0,0,.8);transform:translateY(18px) scale(.96);transition:transform .6s cubic-bezier(.18,1.35,.4,1)}
+  .opened .reveal{opacity:1;pointer-events:auto}
+  .opened .card{transform:translateY(0) scale(1)}
+  .opened .lid{transform:translateY(-120px) rotate(-14deg);opacity:0}
+  .opened .ribbon-v{transform:translateY(160px);opacity:0}
+  .opened .ribbon-h{transform:translateX(180px);opacity:0}
+  .opened .bow{transform:translate(-50%,-90px) rotate(24deg);opacity:0}
+  .opened .box,.opened .hint{opacity:0;pointer-events:none;transition:opacity .4s ease}
+  .note{margin:10px 0 0;padding:12px;border-radius:12px;background:rgba(255,255,255,.92);color:#3B2503;font-size:12.5px;line-height:1.6;font-style:italic}
+  .item{display:flex;justify-content:space-between;font-size:12px;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.18)}
+  .media{margin-top:12px;display:grid;gap:8px}
+  .media img{width:100%;border-radius:12px;display:block}
+  .media audio{width:100%}
+  .cta{display:block;margin-top:14px;text-align:center;padding:12px;border-radius:12px;background:#fff;color:#5B21B6;font-size:12.5px;font-weight:900;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <div class="eyebrow">A gift from {{ order.customer_username }}</div>
+  <h1>For {{ gift.recipient_name }}</h1>
+  <p class="from">{{ gift.wrap|default('gold')|capitalize }} wrap · order #{{ order.id }}</p>
+
+  <div class="box" id="box" role="button" tabindex="0" aria-label="Pull the ribbon to open your gift">
+    <div class="bow">🎀</div>
+    <div class="lid"></div>
+    <div class="body"></div>
+    <div class="ribbon-v"></div>
+    <div class="ribbon-h"></div>
+  </div>
+  <div class="hint" id="hint">Pull the ribbon down to open ↓</div>
+
+  <div class="reveal">
+    <div class="card">
+      <div style="font-size:10.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.6)">Unboxed</div>
+      <div style="margin-top:6px;font-size:16px;font-weight:900">🎁 {{ gift.recipient_name }}, this is yours</div>
+      {% if gift.note %}<p class="note">“{{ gift.note }}”</p>{% endif %}
+      <div style="margin-top:12px">
+        {% for item in items %}<div class="item"><span>{{ item.title }}</span><b>×{{ item.quantity }}</b></div>{% endfor %}
+      </div>
+      <div class="media">
+        {% if gift.greeting_image %}<img src="{{ gift.greeting_image }}" alt="Greeting card from {{ order.customer_username }}">{% endif %}
+        {% if gift.voice_note %}<audio controls src="{{ gift.voice_note }}"></audio>{% endif %}
+      </div>
+      <a class="cta" href="{{ url_for('index') }}">Join BizHub to track your gift</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var stage=document.getElementById('stage'), box=document.getElementById('box'), hint=document.getElementById('hint');
+  var startY=null, opened=false;
+  function open(){
+    if(opened) return; opened=true;
+    stage.classList.add('opened');
+    if(hint) hint.textContent='';
+  }
+  box.addEventListener('pointerdown', function(e){ startY=e.clientY; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', function(e){
+    if(startY===null) return;
+    if(e.clientY-startY>46) open();
+  });
+  box.addEventListener('pointerup', function(){ startY=null; });
+  box.addEventListener('click', open);
+  box.addEventListener('keydown', function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); open(); } });
+})();
+</script>
+</body>
+</html>

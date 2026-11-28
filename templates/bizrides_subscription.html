@@ -1,6 +1,32 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>BizRides Subscription | BizHub Market</title>
+<title>BizHub Market - BizRides Subscription | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.  ">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Ghana Marketplace">
+<meta property="og:title" content="Bizrides">
+<meta property="og:title" content="Tozots Enterprise">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
 <style>
 :root{--navy:#131921;--yellow:#febd69;--bg:#eaeded;--card:#fff;--border:#EAEDED;--green:#06C167}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,sans-serif;padding-top:80px}
@@ -11,7 +37,35 @@
 .form-control{width:100%;padding:11px;border-radius:8px;border:1.5px solid var(--border);font-size:14px}
 .btn{padding:12px 18px;border:none;border-radius:8px;font-weight:800;cursor:pointer;width:100%}
 .btn-green{background:var(--green);color:#fff}.btn-dark{background:#111;color:#fff}
+
+        /* 📱 PHONE SCREEN FIT - Prevent right edges moving */
+        * { max-width: 100%; box-sizing: border-box; }
+        html { overflow-x: hidden; width: 100%; }
+        body { overflow-x: hidden; width: 100%; position: relative; margin: 0; }
+        .container { width: 100%; max-width: 100%; padding: 0 12px; overflow-x: hidden; }
+        .portal-grid { width: 100%; max-width: 100%; overflow-x: hidden; grid-template-columns: 1fr; }
+        .uber-card { width: 100%; max-width: 100%; overflow-x: hidden; word-wrap: break-word; padding: 20px 16px; }
+        .bh-global-header { width: 100%; max-width: 100%; overflow-x: hidden; padding: 0 12px; }
+        .bh-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
+        .info-table, .info-table tr, .info-table td { word-break: break-word; max-width: 100%; }
+        code { word-break: break-all; white-space: pre-wrap; max-width: 100%; display: inline-block; }
+        #bizhubFleetPaymentModal, #bizhubFleetWarningModal { padding: 12px; width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
+        #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { width: 100%; max-width: 95vw; max-width: calc(100vw - 24px); margin: 0 auto; box-sizing: border-box; overflow-x: hidden; }
+        img, video, iframe { max-width: 100%; height: auto; }
+        @media (max-width: 480px) {
+            .container { padding: 0 10px; }
+            .uber-card { padding: 16px 12px; margin-bottom: 16px; }
+            .bh-global-header { padding: 0 10px; min-height: 56px; }
+            .bh-brand { font-size: 18px; }
+            .price-tag { font-size: 24px; }
+            .btn-upgrade-action { font-size: 13px; padding: 12px; }
+            #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { padding: 16px; border-radius: 12px; }
+        }
+        /* Fix long username reference */
+        .reference-code { word-break: break-all; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 </style>
+{% include "_glass_emoji_assets.html" %}
 </head>
 <body>
 <div class="bh-header"><a href="/bizrides" style="color:#fff;text-decoration:none;font-weight:900">← BizRides</a><b>Subscription</b></div>
@@ -34,29 +88,82 @@
 <p style="margin:0;color:#6B7280;font-size:13px">First 2 months FREE for all drivers! After that: Moto GH₵30, Tricycle GH₵20, Taxi GH₵50 per 30 days.</p>
 </div>
 
-<div class="card momo-box">
-<h3 style="margin:0 0 10px 0;font-size:15px">💰 Send MoMo Payment (After Free Trial)</h3>
+<div class="card" style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);border:2px solid #FFD814;color:#fff">
+<h3 style="margin:0 0 10px 0;font-size:15px;color:#FFD814">🐝 TOZOTS HIVE — Driver Premium — 2 Months FREE Trial — GH₵30/20/50</h3>
 <div style="display:grid;gap:8px;font-size:14px">
-<div><b>MoMo Name:</b> Ama Nkrumah / BizHub</div>
-<div><b>MoMo Number:</b> <span style="background:#111;color:#fff;padding:4px 8px;border-radius:6px;font-size:16px;letter-spacing:1px">0558272972</span> <small>← replace with your real MoMo</small></div>
+<div style="color:#999;font-size:12px">Driver premium goes directly to TOZOTS HIVE personal safe. Auto-deducts from MoMo, Card, Bank Wallet worldwide (Meta AI style). Free alt to Paystack: Flutterwave + MTN MoMo API.</div>
 {% set price = 30 %}
 {% if driver.vehicle_type == 'Moto' %}{% set price = 30 %}{% elif driver.vehicle_type == 'Tricycle' %}{% set price = 20 %}{% elif driver.vehicle_type == 'Taxi' %}{% set price = 50 %}{% endif %}
-<div><b>Amount for {{ driver.vehicle_type }}:</b> <span style="font-size:18px;font-weight:900;color:#D97706">GH₵ {{ price }}</span> / 30 days</div>
-<div style="background:#fff;border:1px solid #FDE68A;padding:10px;border-radius:6px;font-size:12px"><b>MoMo Reference:</b> Type your <b>Plate Number {{ driver.plate_number }}</b> as reference so BizHub can auto-detect. Example: <code>{{ driver.plate_number }} SUB</code></div>
+<div><b>Amount for {{ driver.vehicle_type }}:</b> <span style="font-size:18px;font-weight:900;color:#FFD814">GH₵ {{ price }}</span> / 30 days — 2 Months FREE Trial</div>
+<div style="background:#111;border:1px solid #333;padding:10px;border-radius:6px;font-size:11px;color:#999"><b style="color:#FFD814">🌍 Worldwide:</b> Works on any bank worldwide via Visa, Mastercard, SWIFT, MoMo (MTN, Vodafone, AirtelTigo). Personal safe, works anywhere.</div>
+<div style="display:grid;gap:8px;margin-top:8px">
+<select id="driverHiveMethod" style="width:100%;padding:11px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;font-size:14px">
+<option value="momo">MoMo — MTN, Vodafone, AirtelTigo (Auto-deduct monthly)</option>
+<option value="card">Credit Card — Visa/Mastercard (Any bank worldwide)</option>
+<option value="bank_wallet">Bank Wallet — Any bank worldwide via SWIFT</option>
+<option value="flutterwave">Flutterwave — Free Alt to Paystack (Worldwide)</option>
+</select>
+<input id="driverHiveMomo" placeholder="MoMo number or Card for auto-deduct (e.g. 024...)" style="width:100%;padding:11px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;font-size:14px">
+</div>
 </div>
 </div>
 
-<div class="card">
-<h3 style="margin:0 0 12px 0">📤 I Have Paid - Submit Proof (Plate + Txn ID)</h3>
-<form method="POST" action="/bizrides/subscription/pay" style="display:flex;flex-direction:column;gap:12px">
+<div class="card" style="border:2px solid #06C167">
+<h3 style="margin:0 0 12px 0">📤 Pay to TOZOTS Hive — No Plate/License Needed — Auto-Renew via Hive</h3>
+<div style="background:#ECFDF5;border:1px solid #06C167;border-radius:8px;padding:8px 10px;font-size:11px;color:#065F46;margin-bottom:8px">✅ <b>NEW:</b> No number plate verification, no license verification. Just pay through Hive — auto-renew monthly from your Hive safe — like Meta AI subscription. 2 months FREE trial.</div>
+<form method="POST" action="/tozots/hive/subscribe" style="display:flex;flex-direction:column;gap:12px">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">Plate Number (must match your driver plate)</label><input name="plate_number" class="form-control" value="{{ driver.plate_number }}" required readonly style="background:#F3F4F6;font-weight:800"></div>
-<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">MoMo Transaction ID *</label><input name="momo_reference" class="form-control" placeholder="e.g. 1234567890 from MoMo SMS" required><small style="color:#6B7280">Find it in your MoMo SMS after sending money</small></div>
-<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">Amount Sent *</label><input name="amount_sent" type="number" step="0.01" class="form-control" placeholder="30" required></div>
-<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">Your Phone (for verification)</label><input name="sender_phone" class="form-control" placeholder="055..." required></div>
-<button type="submit" class="btn btn-green">✅ I Have Paid - Verify My Plate {{ driver.plate_number }}</button>
-<p style="margin:0;font-size:11px;color:#6B7280;text-align:center">Admin will enter your Plate Number <b>{{ driver.plate_number }}</b> in admin dashboard and auto-upgrade you.</p>
+<input type="hidden" name="subscriber_type" value="driver">
+<input type="hidden" name="plan_type" value="premium">
+<input type="hidden" name="amount" id="driverAmountHidden" value="50">
+<input type="hidden" name="payment_method" id="driverMethodHidden" value="momo">
+<input type="hidden" name="momo_number" id="driverMomoHidden" value="">
+<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">Vehicle Type (for billing)</label><input class="form-control" value="{{ driver.vehicle_type if driver else 'Taxi' }}" readonly style="background:#F3F4F6;font-weight:800"><small style="color:#6B7280">Moto GH₵30, Tricycle GH₵20, Taxi GH₵50 / 30 days — auto-renew via Hive</small></div>
+<div><label style="font-size:11px;font-weight:800;text-transform:uppercase">MoMo / Card / Bank Wallet for auto-renew *</label><input name="sender_phone" id="driverPhoneForVerification" class="form-control" placeholder="055... or Card or Bank Wallet" required><small style="color:#6B7280">Auto-deducts monthly to TOZOTS HIVE safe after 2 months FREE trial. No plate/license needed. Works worldwide any bank — auto-renew via Hive forever safe.</small></div>
+<button type="submit" class="btn btn-green" onclick="var price={% if driver and driver.vehicle_type == 'Moto' %}30{% elif driver and driver.vehicle_type == 'Tricycle' %}20{% else %}50{% endif %}; document.getElementById('driverAmountHidden').value=price; var m=document.getElementById('driverHiveMethod'); if(m){document.getElementById('driverMethodHidden').value=m.value;} var mo=document.getElementById('driverHiveMomo'); var ph=document.getElementById('driverPhoneForVerification'); if(mo && mo.value){document.getElementById('driverMomoHidden').value=mo.value;} else if(ph){document.getElementById('driverMomoHidden').value=ph.value;}">🐝 Pay to TOZOTS HIVE — Auto-Renew Monthly via Hive — 2 Months FREE — No Plate/License</button>
+<p style="margin:0;font-size:10px;color:#6B7280;text-align:center;background:#FFFBEB;padding:6px;border-radius:6px">🔄 Auto-renew: After trial, GH₵30/20/50 auto-deducted monthly from your Hive via MoMo/Card/Bank Wallet — no admin, no plate check — stays active forever as long as Hive has balance.</p>
 </form>
+        <!-- 🐝 Download TOZOTS Hive - Instant Install -->
+        <div style="margin-top:16px;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);border:2px solid #FFD814;border-radius:14px;padding:14px;text-align:center">
+          <a href="/tozots/hive" id="downloadHiveBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#FFD814;color:#000;padding:12px 16px;border-radius:10px;font-weight:900;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(255,216,20,0.3)">
+            📲 Download TOZOTS Hive — Install on Phone
+          </a>
+          <div style="margin-top:10px;background:rgba(255,216,20,0.08);border:1px solid rgba(255,216,20,0.2);border-radius:8px;padding:8px 10px;text-align:left">
+            <p style="font-size:10px;color:#FFD814;margin:0 0 4px 0;font-weight:800;letter-spacing:0.3px">🛡️ HOW HIVE ENFORCES SAVING — 50% EXPENDITURE RULE:</p>
+            <p style="font-size:10px;color:#ccc;margin:0;line-height:1.6">
+              Your Hive is a personal electronic safe. You can only spend <b style="color:#FFD814">50% of your monthly income per month</b>. Income GH₵2000 → Spend GH₵1000 max. Remaining GH₵1000 stays locked.<br>
+              Don't touch for 1 month → 100% available next month (GH₵2000), 2 months → 150% (GH₵3000), 3 months → 200% (GH₵4000), max 300% (6 months cap). Forces saving.<br>
+              <b style="color:#FFD814">1% Charge:</b> When you deposit into YOUR OWN Hive, 1% of day's total deposits collected at 00:05 next day to TOZOTS Hive admin — cheat-proof. Full amount given immediately, fee at dawn.
+            </p>
+          </div>
+          <p style="font-size:9px;color:#666;margin:8px 0 0 0">Tap to open TOZOTS Hive → Tap browser menu → "Add to Home Screen" or "Install App" → Instant install on phone like native app — 12-digit PIN + Face protected</p>
+        </div>
+        <script>
+        // Instant install handler for TOZOTS Hive PWA
+        let hiveDeferredPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          hiveDeferredPrompt = e;
+          const btn = document.getElementById('downloadHiveBtn');
+          if(btn) {
+            btn.innerHTML = '📲 Install TOZOTS Hive Now — Tap to Install';
+            btn.style.background = '#06C167';
+            btn.style.color = '#fff';
+          }
+        });
+        document.getElementById('downloadHiveBtn')?.addEventListener('click', async (e) => {
+          if(hiveDeferredPrompt) {
+            e.preventDefault();
+            hiveDeferredPrompt.prompt();
+            const {outcome} = await hiveDeferredPrompt.userChoice;
+            if(outcome === 'accepted') {
+              window.location.href = '/tozots/hive';
+            }
+            hiveDeferredPrompt = null;
+          }
+        });
+        </script>
+
 </div>
 
 {% if pending_sub %}
@@ -71,7 +178,15 @@
 
 </div>
 <footer class="bizhub-contact-footer">
-<div class="contact-footer-bottom">© 2026 BizHub Marketplace ·BizRides-Ride Safer · A Product Of The TOZOTS  Company· <a href="/rules" style="color:#E2E8F0;text-decoration:none;">Rules &amp; Regulations</a></div>
+<div class="contact-footer-bottom">© 2026 BizHub Market ·BizRides-Ride Safer · from Tozots Enterprise <a href="/rules" style="color:#E2E8F0;text-decoration:none;">Rules &amp; Regulations</a></div>
 </footer>
+
+<div style="position:fixed;bottom:80px;right:16px;z-index:999">
+<button onclick="window.open('/tozots/ai/help','_blank')" style="background:#000;color:#FFD814;border:2px solid #FFD814;padding:12px 16px;border-radius:30px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,0.3);cursor:pointer;font-size:12px">🤖 Need Help? — TOZOTS AI</button>
+</div>
+<div style="position:fixed;bottom:16px;right:16px;z-index:999;display:flex;gap:8px">
+<a href="https://wa.me/{{ admin_whatsapp|default('233XXXXXXXXX')|replace('+','') }}?text=Hi%20TOZOTS%20Admin" target="_blank" style="background:#25D366;color:#fff;padding:10px 12px;border-radius:20px;text-decoration:none;font-weight:900;font-size:11px">💬 WhatsApp Admin</a>
+</div>
+
 </body>
 </html>

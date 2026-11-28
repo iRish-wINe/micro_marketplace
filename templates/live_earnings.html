@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BizHub Market - Live Earnings | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.  ">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Live Earnings">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+{% if mapbox_access_token %}<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"><script defer src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>{% endif %}
+{% if google_places_api_key %}<script>window.initBizHubPlaces=function(){window.bizhubPlacesReady=true;};</script><script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key|urlencode }}&libraries=places&callback=initBizHubPlaces&language=en&region=GH"></script>{% endif %}
+
+<style>
+:root{--ink:#172033;--muted:#667085;--line:#e7eaf0;--brand:#ff9f1c;--bg:#f5f7fb}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,Arial}.top{background:#111827;color:white;padding:16px 5vw;font-weight:900}.wrap{max-width:1100px;margin:28px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.card,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 28px #17203308}.card small,.muted{color:var(--muted)}.card b{display:block;font-size:21px;margin-top:6px}.panel{margin-top:18px}.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}.btn{border:0;border-radius:10px;padding:11px 16px;background:#172033;color:white;font-weight:750;cursor:pointer}.btn.orange{background:var(--brand);color:#241600}input,select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:11px;width:100%;margin:6px 0 12px;background:white}label{font-weight:700;font-size:13px}.table{width:100%;border-collapse:collapse;background:white;border-radius:14px;overflow:hidden;margin-top:15px}.table th,.table td{text-align:left;padding:12px;border-bottom:1px solid #edf0f4}.notice{border-radius:12px;padding:12px 15px;margin:12px 0}.success{background:#eaf8ef;color:#176b38}.error{background:#fff0ee;color:#a32b20}.pill{display:inline-block;border-radius:20px;background:#f1f3f7;padding:3px 9px;font-size:12px;font-weight:700}.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.table{font-size:13px}.table th,.table td{padding:8px}.wrap{margin:15px auto}}
+body{display:flex;flex-direction:column;min-height:100vh}main.wrap{flex:1 0 auto;width:100%}
+.site-header{position:sticky;top:0;z-index:60;background:rgba(15,23,42,.97);border-bottom:1px solid rgba(255,255,255,.09);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.site-header-inner{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:16px}
+.site-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:15px;font-weight:900;white-space:nowrap}
+.site-brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#ffc857,#f59e0b);color:#182033;font-size:16px;font-weight:900}
+.site-brand-text span{color:#ffc857}
+.site-nav{display:flex;align-items:center;gap:3px;margin-left:auto}
+.site-nav a{color:#c3ccda;text-decoration:none;font-size:12px;font-weight:700;padding:8px 11px;border-radius:9px;white-space:nowrap}
+.site-nav a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.site-nav a.active{color:#182033;background:#ffc857}
+.site-cta{display:inline-flex;align-items:center;padding:9px 14px;border-radius:10px;background:#ffc857;color:#182033;text-decoration:none;font-size:12px;font-weight:900;white-space:nowrap}
+.site-cta:hover{background:#ffd77e}
+.site-footer{margin-top:44px;background:#0f172a;color:#c3ccda;padding:30px 20px 22px}
+.site-footer-inner{max-width:1200px;margin:0 auto;display:flex;flex-wrap:wrap;gap:22px;justify-content:space-between;align-items:flex-start}
+.site-footer-brand{display:flex;gap:11px;align-items:flex-start;max-width:430px}
+.site-footer-brand strong{display:block;color:#fff;font-size:14px}
+.site-footer-brand p{margin:4px 0 0;font-size:12px;line-height:1.55;color:#94a3b8}
+.site-footer-links{display:flex;flex-wrap:wrap;gap:8px 18px}
+.site-footer-links a{color:#c3ccda;text-decoration:none;font-size:12px;font-weight:700}
+.site-footer-links a:hover{color:#ffc857}
+.site-footer-bottom{max-width:1200px;margin:22px auto 0;padding-top:16px;border-top:1px solid rgba(255,255,255,.1);text-align:center;font-size:11px;color:#94a3b8;line-height:1.7}
+.site-footer-bottom .dot{color:#ffc857;margin:0 6px}
+@media(max-width:780px){.site-header-inner{padding:10px 14px;gap:10px;flex-wrap:wrap}.site-nav{order:3;width:100%;margin-left:0;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.site-nav a{font-size:11px;padding:7px 9px}.site-cta{margin-left:auto;padding:8px 11px;font-size:11px}.site-footer{padding:24px 16px 18px}.site-footer-inner{gap:16px}}
+</style></head><body><header class="site-header"><div class="site-header-inner"><a class="site-brand" href="/"><span class="site-brand-mark">B</span><span class="site-brand-text">BizHub <span>Market</span></span></a><nav class="site-nav" aria-label="Primary"><a href="/">Marketplace</a><a href="/live/studio">Creator Studio</a><a href="/live/earnings" class="active">Live Earnings</a><a href="/admin">Admin</a></nav><a class="site-cta" href="/live/studio">Go live</a></div></header><main class="wrap">
+<p><a href="/live/studio">← Back to Live Studio</a></p><h1>Live gift earnings</h1><p class="muted">Only verified Paystack payments are counted. Payment fees are deducted first; the remaining net is shared 85% to you and 15% to BizHub.</p>
+{% if request.args.get('success') %}<div class="notice success">{{ request.args.get('success') }}</div>{% endif %}{% if request.args.get('error') %}<div class="notice error">{{ request.args.get('error') }}</div>{% endif %}
+<section class="grid"><div class="card"><small>Successful gifts</small><b>{{ totals.gifts }}</b></div><div class="card"><small>Gross gifts</small><b>GH₵{{ '%.2f'|format(totals.gross/100) }}</b></div><div class="card"><small>Payment fees</small><b>GH₵{{ '%.2f'|format(totals.fees/100) }}</b></div><div class="card"><small>BizHub share (15%)</small><b>GH₵{{ '%.2f'|format(totals.platform/100) }}</b></div><div class="card"><small>Your share (85%)</small><b>GH₵{{ '%.2f'|format(totals.host_net/100) }}</b></div></section>
+<section class="panel"><div class="actions" style="justify-content:space-between"><div><div class="muted">Available for payout</div><div style="font-size:30px;font-weight:900">GH₵{{ '%.2f'|format(available_pesewas/100) }}</div></div><span class="pill">GHS · Paystack Transfers</span></div><p class="muted">Your available amount excludes refunded gifts and payouts already requested, processing or completed. Payouts are made from BizHub's available Paystack balance after settlement. Paystack transfer fees are covered by BizHub, so the amount you request is the amount sent if the transfer succeeds.</p>
+{% if not paystack_enabled %}<div class="notice error">Paystack is not configured. Payout account setup and withdrawals are disabled until PAYSTACK_SECRET_KEY is configured on the server.</div>{% endif %}
+<div class="two"><div><h2>1. Payout destination</h2>{% if payout_account %}<div class="notice success">Saved: {{ payout_account.account_name }} · {{ payout_account.bank_name or payout_account.recipient_type }} · {{ payout_account.masked_account }}</div>{% endif %}<form method="post" action="{{ url_for('live_payout_account_save') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Destination type</label><select name="recipient_type" required><option value="mobile_money">Mobile Money</option><option value="ghipss">Bank account</option></select><label>Account holder's registered name</label><input name="account_name" maxlength="100" required placeholder="Name registered with bank/provider"><label>Mobile Money number or bank account number</label><input name="account_number" maxlength="40" required placeholder="Enter account number"><label>Paystack bank/provider code</label><input name="bank_code" list="paystackBanks" required placeholder="Choose provider/bank code"><datalist id="paystackBanks">{% for bank in payout_banks %}<option value="{{ bank.code }}" label="{{ bank.name }}"></option>{% endfor %}</datalist><label>Bank/provider name</label><input name="bank_name" maxlength="100" placeholder="e.g. MTN Mobile Money or bank name"><button class="btn" type="submit" {% if not paystack_enabled %}disabled{% endif %}>Save payout destination</button></form><p class="muted">BizHub stores the Paystack recipient code and masked account number—not the full account number. Verify every detail carefully before saving.</p></div>
+<div><h2>2. Request a payout</h2>{% if payout_account %}<form method="post" action="{{ url_for('live_payout_request') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><label>Amount (GH₵10–GH₵50,000)</label><input name="amount" type="number" min="10" max="50000" step="0.01" required placeholder="Enter amount"><button class="btn orange" type="submit" {% if not paystack_enabled or available_pesewas < 1000 %}disabled{% endif %}>Request Paystack payout</button></form>{% else %}<p class="muted">Save a payout destination first to enable withdrawals.</p>{% endif %}<p class="muted">Most Ghana transfers are processed quickly, but Paystack may require BizHub's transfer OTP or additional balance/settlement time. An OTP-pending payout remains reserved until an administrator finalizes it. Do not submit the same payout again while it is under review.</p></div></div></section>
+<section class="panel"><h2>Payout history</h2><div style="overflow-x:auto"><table class="table"><thead><tr><th>Reference</th><th>Amount</th><th>Status</th><th>Requested</th><th>Details</th></tr></thead><tbody>{% for p in payouts %}<tr><td>{{ p.reference }}</td><td>GH₵{{ '%.2f'|format(p.amount_pesewas/100) }}</td><td><span class="pill">{{ p.status|replace('_',' ')|title }}</span></td><td>{{ p.requested_at|ghana_time }}</td><td>{{ p.failure_reason or '' }}</td></tr>{% else %}<tr><td colspan="5" class="muted">No payouts requested yet.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="panel"><h2>Gift earnings by live session</h2><div style="overflow-x:auto"><table class="table"><thead><tr><th>Live session</th><th>Gifts</th><th>Gross</th><th>Fees</th><th>BizHub</th><th>Your share</th></tr></thead><tbody>{% for r in rows %}<tr><td>#{{ r.live_session_id }}</td><td>{{ r.gifts }}</td><td>GH₵{{ '%.2f'|format(r.gross/100) }}</td><td>GH₵{{ '%.2f'|format(r.fees/100) }}</td><td>GH₵{{ '%.2f'|format(r.platform/100) }}</td><td><b>GH₵{{ '%.2f'|format(r.host_net/100) }}</b></td></tr>{% else %}<tr><td colspan="6" class="muted">No verified live gifts yet.</td></tr>{% endfor %}</tbody></table></div></section>
+</main><footer class="site-footer" role="contentinfo"><div class="site-footer-inner"><div class="site-footer-brand"><span class="site-brand-mark">B</span><div><strong>BizHub Market</strong><p>Ghana's marketplace for shopping, selling, delivery and rides. Live gifts are settled through Paystack.</p></div></div><nav class="site-footer-links" aria-label="Footer"><a href="/">Marketplace</a><a href="/live/studio">Creator Studio</a><a href="/live/earnings">Live Earnings</a><a href="/admin">Admin</a></nav></div><div class="site-footer-bottom">© <span class="footer-year">2026</span> BizHub Market <span class="dot" aria-hidden="true">•</span> Creator Studio <span class="dot" aria-hidden="true">•</span> Tozots Enterprise</div></footer><script>document.querySelectorAll(".footer-year").forEach(function(el){el.textContent=new Date().getFullYear();});</script></body></html>

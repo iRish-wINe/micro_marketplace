@@ -1,0 +1,3015 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BizHub Market {% if studio %}Go Live & Sparks{% else %}{{ live.company_name or live.username }} is live{% endif %} | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - {% if studio %}Go Live & Sparks{% else %}{{ live.company_name or live.username }} is live{% endif %}">
+<meta property="og:description" content="Shop and sell products, fast food, go live with your products, create stories called sparks,  delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+{% if mapbox_access_token %}<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"><script defer src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>{% endif %}
+{% if google_places_api_key %}<script>window.initBizHubPlaces=function(){window.bizhubPlacesReady=true;};</script><script async defer src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key|urlencode }}&libraries=places&callback=initBizHubPlaces&language=en&region=GH"></script>{% endif %}
+  <style>
+  
+    :root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#e4e8ef;--gold:#ffca58;--navy:#101a2d;--green:#1fba78}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#263d5a 0,transparent 34%),radial-gradient(ellipse at 94% 16%,#463a26 0,transparent 28%),#0c1422;color:#f8fafc;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    .studio-header{position:sticky;top:0;z-index:10;background:rgba(12,20,34,.88);border-bottom:1px solid rgba(255,255,255,.1);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+    .header-inner{max-width:1180px;min-height:66px;margin:auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:16px;font-weight:900;white-space:nowrap}
+    .brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#ffc857,#f59e0b);color:#182033;font-size:17px}
+    .header-context{display:flex;align-items:center;gap:10px;color:#b9c3d3;font-size:12px;font-weight:700}
+    .live-indicator{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:rgba(255,255,255,.07);color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+    .live-dot{width:7px;height:7px;border-radius:50%;background:#ff4d61;box-shadow:0 0 0 4px rgba(255,77,97,.16)}
+    .header-link{padding:9px 13px;border:1px solid rgba(255,255,255,.18);border-radius:10px;color:#fff;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+    main{max-width:1180px;margin:0 auto;padding:32px 20px 56px}
+    .studio-hero{position:relative;overflow:hidden;margin-bottom:20px;padding:30px;border:1px solid rgba(255,255,255,.12);border-radius:24px;background:linear-gradient(115deg,rgba(30,49,76,.96),rgba(22,31,49,.92) 60%,rgba(72,54,30,.82));box-shadow:0 20px 55px rgba(0,0,0,.2)}
+    .studio-hero:after{content:"";position:absolute;right:-60px;top:-110px;width:300px;height:300px;border:1px solid rgba(255,255,255,.08);border-radius:50%;box-shadow:0 0 0 28px rgba(255,255,255,.025),0 0 0 58px rgba(255,255,255,.02);pointer-events:none}
+    .eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:13px;color:#ffd77e;font-size:11px;font-weight:900;letter-spacing:.11em;text-transform:uppercase}
+    h1{margin:0 0 10px;font-size:clamp(28px,4vw,42px);line-height:1.08;letter-spacing:-.045em}
+    h2{margin:0;font-size:18px;letter-spacing:-.02em}
+    .hero-copy{max-width:680px;margin:0;color:#c5cfdd;font-size:14px;line-height:1.65}
+    .hero-stats{display:flex;gap:9px;flex-wrap:wrap;margin-top:22px}
+    .hero-stat{padding:9px 12px;border:1px solid rgba(255,255,255,.13);border-radius:12px;background:rgba(255,255,255,.06);color:#e6ebf2;font-size:11px;font-weight:800}
+    .studio-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(290px,.85fr);gap:16px;align-items:start}
+    .panel{min-width:0;padding:22px;border:1px solid rgba(255,255,255,.12);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.095),rgba(255,255,255,.055));box-shadow:0 14px 38px rgba(0,0,0,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:16px}
+    .panel-kicker{display:block;margin-bottom:6px;color:#aab8ca;font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+    .muted{color:#aab5c5;font-size:13px;line-height:1.55}
+    .panel p.muted{margin:7px 0 0}
+    label{display:block;margin:17px 0 7px;color:#e6ebf2;font-size:12px;font-weight:800}
+    input,textarea,button{font:inherit}
+    input[type=text],textarea,input[type=file]{width:100%;padding:12px 13px;border:1px solid rgba(226,232,240,.2);border-radius:12px;background:rgba(9,16,29,.68);color:#fff;outline:none}
+    input[type=text]:focus,textarea:focus,input[type=file]:focus{border-color:#f6c75e;box-shadow:0 0 0 3px rgba(246,199,94,.14)}
+    input::placeholder,textarea::placeholder{color:#8290a4}
+    input[type=file]{padding:10px;color:#c5cfdd}
+    button,.button{border:0;border-radius:12px;padding:12px 16px;background:#f3f5f8;color:#151c28;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .18s,filter .18s}
+    button:hover,.button:hover{transform:translateY(-1px);filter:brightness(1.04)}
+    button.gold,.gold{background:linear-gradient(135deg,#ffdc80,#f4b83f);color:#172033;box-shadow:0 8px 22px rgba(245,184,63,.18)}
+    button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .primary-action{width:100%;margin-top:14px;min-height:48px}
+    .form-hint{display:flex;justify-content:space-between;gap:12px;margin-top:7px;color:#9eabbd;font-size:11px}
+    .notice{padding:13px 15px;border:1px solid rgba(255,205,91,.25);border-radius:13px;background:rgba(255,205,91,.1);color:#ffe4a3;margin:12px 0;font-size:12px;line-height:1.5}
+    .error{border-color:rgba(255,111,111,.3);background:rgba(255,111,111,.12);color:#ffd2d2}
+    .spark-panel{background:linear-gradient(145deg,rgba(74,49,93,.33),rgba(255,255,255,.055))}
+    .upload-symbol{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(255,255,255,.09);font-size:18px}
+    .tips-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+    .tip{padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.04);color:#bac5d4;font-size:11px;line-height:1.5}
+    .tip strong{display:block;margin-bottom:4px;color:#fff;font-size:12px}
+    .live-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.8fr);gap:16px;align-items:start}
+    .live-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+    .countdown-pill{padding:8px 11px;border:1px solid rgba(255,205,91,.28);border-radius:999px;background:rgba(255,205,91,.1);color:#ffe4a3;font-size:12px;font-weight:900;white-space:nowrap}
+    #videoStage{width:100%;aspect-ratio:16/9;min-height:250px;background:radial-gradient(ellipse at center,#28364b,#080c13 72%);border:1px solid rgba(255,255,255,.12);border-radius:17px;overflow:hidden;position:relative}
+    #videoStage:empty:after{content:"Connecting to the live room…";position:absolute;inset:0;display:grid;place-items:center;color:#aab5c5;font-size:13px}
+    #localVideo,#remoteVideo{position:absolute;inset:0;width:100%;height:100%}#localVideo{z-index:2}
+    #localVideo video,#remoteVideo video{width:100%;height:100%;object-fit:contain}
+    .room-caption{margin-top:15px;padding-top:14px;border-top:1px solid rgba(255,255,255,.1)}
+    #commentList{height:390px;overflow:auto;border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:10px;background:rgba(8,14,25,.45)}
+    .comment{padding:10px 4px;border-bottom:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+    .comment strong{color:#ffda82}
+    .row{display:flex;gap:8px;align-items:center}.row input{flex:1;min-width:0}.row button{min-height:44px}
+    .status-line{display:block;min-height:22px;margin-top:9px;color:#c4cfdd;font-size:12px}
+    .status-line:empty{display:none}
+    .room-footer{position:relative;margin-top:34px;padding:26px 20px calc(26px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.1);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.22));text-align:center}
+    .room-footer:before{content:"";position:absolute;top:-1px;left:50%;transform:translateX(-50%);width:min(340px,72%);height:1px;background:linear-gradient(90deg,transparent,#f6c75e,transparent)}
+    .room-footer-copy{margin:0;color:#e8edf5;font-size:12px;font-weight:800;line-height:1.7;letter-spacing:.01em}
+    .room-footer-copy .dot{color:#f6c75e;margin:0 7px}
+    .room-footer-note{margin:7px 0 0;color:#8b98ab;font-size:11px;line-height:1.5}
+    .room-footer-links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 16px;margin-top:13px}
+    .room-footer-links a{color:#b9c3d3;font-size:11px;font-weight:700;text-decoration:none}
+    .room-footer-links a:hover{color:#ffd77e}
+    .viewer-page .room-footer{display:none}
+    .countdown-pill.urgent{border-color:rgba(255,77,97,.55);background:rgba(255,77,97,.18);color:#ffd9de;animation:countdownPulse 1.4s ease-in-out infinite}
+    @keyframes countdownPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,97,.38)}50%{box-shadow:0 0 0 7px rgba(255,77,97,0)}}
+    @media(max-width:560px){.viewer-video-panel .live-title-row{flex-direction:row;align-items:flex-start;gap:8px}.viewer-video-panel .live-title-row>div:first-child{flex:1;min-width:0}.viewer-video-panel h2{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.viewer-video-panel .countdown-pill{flex:none;font-size:11px;padding:6px 9px}}
+    .viewer-page{height:100dvh;min-height:100dvh;overflow:hidden;background:#000;color:#111}
+    .viewer-page .studio-header{position:absolute;inset:0 0 auto;z-index:20;border:0;background:linear-gradient(180deg,rgba(0,0,0,.7),transparent);backdrop-filter:none}
+    .viewer-page .header-inner{max-width:none;min-height:64px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+    .viewer-page .brand{font-size:14px}
+    .viewer-page .brand-mark{width:30px;height:30px;border-radius:10px;font-size:15px}
+    .viewer-page .header-context{margin-left:auto}
+    .viewer-page .header-link{border-color:rgba(255,255,255,.28);background:rgba(0,0,0,.28);backdrop-filter:blur(10px)}
+    .viewer-page main{position:relative;width:100%;max-width:none;height:100dvh;margin:0;padding:0}
+    .viewer-shell{position:relative;height:100%;min-height:0}
+    .viewer-video-panel{position:absolute;inset:0 0 auto;height:56dvh;min-height:280px;padding:0;border:0;border-radius:0;background:#000;box-shadow:none}
+    .viewer-video-panel .live-title-row{position:absolute;z-index:3;top:calc(68px + env(safe-area-inset-top));left:16px;right:16px;margin:0;align-items:flex-start}
+    .viewer-video-panel .panel-kicker{color:#d3d9e3}
+    .viewer-video-panel h2{color:#fff;text-shadow:0 1px 5px #000}
+    .viewer-video-panel .countdown-pill{background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(10px)}
+    .viewer-video-panel #videoStage{position:absolute;inset:0;width:100%;height:100%;min-height:0;aspect-ratio:auto;border:0;border-radius:0;background:#000}
+    .video-loading{position:absolute;z-index:2;inset:0;display:grid;place-items:center;color:#d3d9e3;font-size:13px}
+    .video-loading[hidden]{display:none}
+    .viewer-video-panel .room-caption{position:absolute;z-index:3;left:16px;right:16px;bottom:15px;margin:0;padding:9px 12px;border:0;border-radius:12px;background:rgba(0,0,0,.48);color:#f2f4f7;font-size:11px;backdrop-filter:blur(10px)}
+    .viewer-video-panel #endLive{position:absolute;z-index:4;right:16px;bottom:72px;padding:10px 13px}
+    .viewer-page .notice.error{position:absolute;z-index:5;top:calc(124px + env(safe-area-inset-top));left:14px;right:14px;margin:0}
+    .chat-sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;height:58dvh;min-height:320px;max-height:82dvh;display:flex;flex-direction:column;gap:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(17,24,39,.88),rgba(8,12,20,.94));color:#f8fafc;box-shadow:0 -18px 50px rgba(0,0,0,.45);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
+    /* The gift block used to push the composer below the viewport. It now
+       shrinks and scrolls, so the reply box is always reachable. */
+    .chat-sheet .bh-gift-area{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+    .chat-sheet #commentList{flex:1 1 auto;min-height:54px}
+    .chat-sheet .row{flex:none}
+    .pinned-reply{flex:none;margin:8px 14px 0;padding:9px 11px;border-radius:12px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.3);color:#bbf7d0;font-size:12px;line-height:1.45;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .pinned-reply .pr-parent{color:rgba(255,255,255,.6);font-size:11px;margin-bottom:5px;padding-left:8px;border-left:2px solid rgba(255,255,255,.2);overflow-wrap:anywhere}
+    .pinned-reply .pr-reply{display:flex;gap:7px;align-items:flex-start;font-weight:800;overflow-wrap:anywhere}
+    .pr-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none;margin-top:5px;animation:prBlink 1.1s ease-in-out infinite}
+    @keyframes prBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.75)}50%{opacity:.3;box-shadow:0 0 0 5px rgba(34,197,94,0)}}
+    .reply-bar{flex:none;display:flex;align-items:center;gap:8px;margin:6px 14px 0;padding:6px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:11px}
+    .reply-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .reply-bar button{border:0;background:transparent;color:#1e3a8a;font-weight:800;font-size:11px;cursor:pointer}
+    .chat-sheet .comment.is-reply{margin-left:18px;border-left:2px solid rgba(255,255,255,.15);padding-left:9px;background:rgba(255,255,255,.04)}
+    .chat-sheet .comment .reply-to{color:#93c5fd;font-weight:800}
+    .sheet-handle{width:100%;height:18px;flex:none;display:flex;align-items:flex-start;justify-content:center;margin:0 auto 7px;border:0;background:transparent;cursor:grab;touch-action:none}
+    .sheet-handle:after{content:"";width:48px;height:5px;margin-top:3px;border-radius:99px;background:rgba(255,255,255,.3)}
+    .chat-sheet-toggle{display:none;width:32px;height:32px;flex:none;padding:0;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+    @media(max-width:899px){.chat-sheet.is-collapsed{transform:translateY(calc(100% - 108px))}.chat-sheet-toggle{display:grid;place-items:center}.chat-sheet-header{touch-action:pan-x}}
+    .chat-sheet-header{flex:none;padding:0 18px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+    .chat-sheet-title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .chat-sheet-title{margin:0;color:#fff;font-size:18px;font-weight:900;letter-spacing:-.02em}
+    .audience-count{display:inline-flex;align-items:center;gap:6px;color:rgba(255,255,255,.7);font-size:12px;font-weight:800;white-space:nowrap}
+    .audience-count:before{content:"";width:7px;height:7px;border-radius:50%;background:#21b875}
+    .chat-sheet-subtitle{margin:4px 0 0;color:rgba(255,255,255,.55);font-size:12px}
+    .chat-sheet #commentList{flex:1;min-height:0;height:auto;margin:0;padding:7px 17px;border:0;border-radius:0;background:transparent;color:#e5e7eb}
+    .chat-sheet .comment{display:flex;gap:9px;align-items:flex-start;padding:9px 11px;margin:6px 0;border:1px solid rgba(255,255,255,.08);border-radius:16px;background:rgba(255,255,255,.07);color:#e5e7eb;font-size:13px;line-height:1.45;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+    .chat-sheet .comment.is-host{background:linear-gradient(135deg,rgba(246,199,94,.22),rgba(246,199,94,.06));border-color:rgba(246,199,94,.35)}
+    .chat-sheet .comment strong{color:#cbd5e1;font-weight:800}
+    .chat-sheet .comment.is-host strong{color:#f6c75e}
+    .comment-avatar{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:12px;font-weight:900}
+    .comment-content{flex:1;min-width:0;overflow-wrap:anywhere}
+    .comment-reply{margin-left:8px;padding:2px 9px;border-radius:999px;border:1px solid rgba(255,218,130,.45);background:rgba(255,218,130,.12);color:#ffda82;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;vertical-align:middle}
+    .comment-reply:hover{background:rgba(255,218,130,.24)}
+    .chat-sheet .comment-reply{border-color:rgba(147,197,253,.35);background:rgba(147,197,253,.1);color:#bfdbfe}
+    .chat-sheet .row{flex:none;margin:8px 14px 0!important;padding:7px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.08);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .chat-sheet .row input{padding:9px 12px;border:0;border-radius:999px;background:transparent;color:#fff;box-shadow:none}
+    .chat-sheet .row input::placeholder{color:rgba(255,255,255,.5)}
+    .chat-sheet .row button{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;background:linear-gradient(135deg,#f6c75e,#e0a92e);color:#111}
+    .chat-sheet .bh-gift-area{flex:0 0 auto;max-height:38%;overflow-y:auto;position:sticky;top:0;z-index:6;background:rgba(255,255,255,.04)}
+
+    /* ==================================================
+       MODERN GLASS CHAT OVERLAY
+    ================================================== */
+    .chat-sheet{
+      background:
+        radial-gradient(120% 80% at 15% 0%, rgba(246,199,94,.10), transparent 55%),
+        radial-gradient(100% 70% at 100% 10%, rgba(120,160,255,.10), transparent 60%),
+        linear-gradient(165deg, rgba(20,27,42,.82), rgba(7,11,19,.92));
+      border-color:rgba(255,255,255,.16);
+      box-shadow:
+        0 -24px 60px rgba(0,0,0,.5),
+        inset 0 1px 0 rgba(255,255,255,.12),
+        inset 0 -1px 0 rgba(255,255,255,.04);
+      backdrop-filter:blur(28px) saturate(140%);
+      -webkit-backdrop-filter:blur(28px) saturate(140%);
+      animation:chatSheetIn .45s cubic-bezier(.2,.8,.2,1);
+    }
+    .chat-sheet::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      pointer-events:none;
+      background:linear-gradient(120deg, rgba(255,255,255,.06), transparent 30%, transparent 70%, rgba(255,255,255,.04));
+      opacity:.7;
+    }
+    .chat-sheet > *{position:relative;z-index:1}
+    @keyframes chatSheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+    .chat-sheet-header{
+      position:relative;
+      padding:2px 18px 13px;
+      border-bottom:1px solid rgba(255,255,255,.09);
+    }
+    .chat-sheet-header::after{
+      content:"";
+      position:absolute;
+      left:18px;right:18px;bottom:-1px;height:1px;
+      background:linear-gradient(90deg, transparent, rgba(246,199,94,.55), rgba(147,197,253,.35), transparent);
+      opacity:.7;
+    }
+    .chat-sheet-title{
+      color:#fff;
+      background:linear-gradient(120deg,#fff 20%,#ffe9b0 55%,#fff 90%);
+      -webkit-background-clip:text;background-clip:text;
+      -webkit-text-fill-color:transparent;
+      text-shadow:0 0 24px rgba(246,199,94,.18);
+    }
+    .audience-count{
+      padding:4px 9px;
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:999px;
+      background:rgba(255,255,255,.06);
+      backdrop-filter:blur(10px);
+      -webkit-backdrop-filter:blur(10px);
+    }
+    .audience-count:before{
+      animation:audiencePulse 2.2s ease-in-out infinite;
+      box-shadow:0 0 0 0 rgba(33,184,117,.55);
+    }
+    @keyframes audiencePulse{0%,100%{box-shadow:0 0 0 0 rgba(33,184,117,.5)}50%{box-shadow:0 0 0 5px rgba(33,184,117,0)}}
+    .chat-sheet-subtitle{color:rgba(255,255,255,.58);letter-spacing:.01em}
+    .chat-sheet #commentList{
+      padding:12px 17px 14px;
+      scrollbar-width:thin;
+      scrollbar-color:rgba(255,255,255,.18) transparent;
+      mask-image:linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+      -webkit-mask-image:linear-gradient(to bottom, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
+    }
+    .chat-sheet #commentList::-webkit-scrollbar{width:5px}
+    .chat-sheet #commentList::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:99px}
+    .chat-sheet .comment{
+      position:relative;
+      padding:10px 12px;
+      margin:7px 0;
+      border:1px solid rgba(255,255,255,.11);
+      border-radius:16px;
+      background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.035));
+      box-shadow:0 6px 18px rgba(0,0,0,.18), inset 0 1px 0 rgba(255,255,255,.08);
+      backdrop-filter:blur(14px) saturate(130%);
+      -webkit-backdrop-filter:blur(14px) saturate(130%);
+      animation:commentIn .38s cubic-bezier(.2,.8,.2,1);
+      transition:transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .chat-sheet .comment:hover{
+      transform:translateY(-1px);
+      border-color:rgba(255,255,255,.2);
+      box-shadow:0 10px 24px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .chat-sheet .comment.is-host{
+      background:linear-gradient(135deg, rgba(246,199,94,.24), rgba(246,199,94,.05));
+      border-color:rgba(246,199,94,.38);
+      box-shadow:0 6px 20px rgba(246,199,94,.10), inset 0 1px 0 rgba(255,255,255,.12);
+    }
+    .chat-sheet .comment.is-host:hover{
+      border-color:rgba(246,199,94,.55);
+      box-shadow:0 10px 26px rgba(246,199,94,.16), inset 0 1px 0 rgba(255,255,255,.16);
+    }
+    @keyframes commentIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+    .comment-avatar{
+      background:linear-gradient(135deg, rgba(246,199,94,.35), rgba(147,197,253,.25));
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 4px 12px rgba(0,0,0,.2);
+    }
+    .chat-sheet .comment.is-host .comment-avatar{
+      background:linear-gradient(135deg, rgba(246,199,94,.65), rgba(224,169,46,.35));
+      color:#1a1205;
+    }
+    .chat-sheet .row{
+      margin:10px 14px 0!important;
+      padding:6px;
+      border:1px solid rgba(255,255,255,.16);
+      background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 10px 28px rgba(0,0,0,.22);
+      backdrop-filter:blur(18px) saturate(140%);
+      -webkit-backdrop-filter:blur(18px) saturate(140%);
+      transition:border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+    }
+    .chat-sheet .row:focus-within{
+      border-color:rgba(246,199,94,.55);
+      box-shadow:0 0 0 3px rgba(246,199,94,.12), inset 0 1px 0 rgba(255,255,255,.14), 0 12px 30px rgba(0,0,0,.26);
+      transform:translateY(-1px);
+    }
+    .chat-sheet .row input{font-size:16px}
+    .chat-sheet .row button{
+      background:linear-gradient(135deg,#ffd97a,#f6c75e 45%,#e0a92e);
+      box-shadow:0 6px 18px rgba(246,199,94,.28), inset 0 1px 0 rgba(255,255,255,.35);
+      transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .chat-sheet .row button:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 8px 22px rgba(246,199,94,.38), inset 0 1px 0 rgba(255,255,255,.4);filter:brightness(1.04)}
+    .chat-sheet .row button:active{transform:translateY(0) scale(.97)}
+    .chat-sheet .row .voice-toggle{
+      background:rgba(255,255,255,.08);
+      border-color:rgba(255,255,255,.16);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+      transition:background .2s ease, border-color .2s ease, transform .2s ease;
+    }
+    .chat-sheet .row .voice-toggle:hover{background:rgba(246,199,94,.16);border-color:rgba(246,199,94,.4);transform:translateY(-1px)}
+    .chat-sheet .row .voice-toggle.is-recording{background:linear-gradient(135deg,#ef4444,#b91c1c);border-color:rgba(252,165,165,.7);box-shadow:0 0 0 0 rgba(239,68,68,.5);animation:voicePulse 1.2s ease-in-out infinite}
+    .voice-tray{
+      background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      border-color:rgba(255,255,255,.16);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.1), 0 8px 22px rgba(0,0,0,.2);
+      animation:voiceTrayIn .3s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes voiceTrayIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+    .voice-bubble{
+      background:linear-gradient(135deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      border-color:rgba(255,255,255,.14);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 4px 14px rgba(0,0,0,.16);
+    }
+    .voice-play{box-shadow:0 4px 14px rgba(246,199,94,.25), inset 0 1px 0 rgba(255,255,255,.35);transition:transform .18s ease, box-shadow .18s ease}
+    .voice-play:hover{transform:scale(1.06);box-shadow:0 6px 18px rgba(246,199,94,.35), inset 0 1px 0 rgba(255,255,255,.4)}
+    .voice-progress{background:rgba(255,255,255,.14);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+    .voice-progress-bar{background:linear-gradient(90deg,#ffd97a,#f6c75e);box-shadow:0 0 8px rgba(246,199,94,.45)}
+    .pinned-reply{
+      background:linear-gradient(135deg, rgba(34,197,94,.14), rgba(34,197,94,.05));
+      border-color:rgba(34,197,94,.32);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.16);
+      animation:pinnedIn .35s cubic-bezier(.2,.8,.2,1) both;
+    }
+    @keyframes pinnedIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+    .chat-sheet .bh-gift-area{
+      background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border-bottom:1px solid rgba(255,255,255,.08);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+    }
+    .chat-sheet .bh-gift-option{
+      transition:transform .2s ease, border-color .2s ease, background .2s ease, box-shadow .2s ease;
+    }
+    .chat-sheet .bh-gift-option:hover{
+      transform:translateY(-2px);
+      border-color:rgba(246,199,94,.45);
+      background:rgba(246,199,94,.10);
+      box-shadow:0 8px 20px rgba(0,0,0,.2);
+    }
+    .chat-sheet .bh-gift-option:active{transform:translateY(0) scale(.98)}
+    .chat-sheet .bh-custom-gift input:focus{
+      outline:none;
+      border-color:rgba(246,199,94,.55);
+      box-shadow:0 0 0 3px rgba(246,199,94,.12);
+    }
+    .chat-sheet .bh-custom-gift button{
+      transition:transform .18s ease, box-shadow .18s ease, filter .18s ease;
+    }
+    .chat-sheet .bh-custom-gift button:hover{transform:translateY(-1px);filter:brightness(1.04);box-shadow:0 6px 18px rgba(246,199,94,.25)}
+    .chat-sheet .bh-custom-gift button:active{transform:translateY(0) scale(.98)}
+    .chat-sheet .chat-signin{
+      background:linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+      border-color:rgba(255,255,255,.12);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+    }
+    .chat-sheet .sheet-handle:after{
+      background:linear-gradient(90deg, rgba(255,255,255,.18), rgba(255,255,255,.45), rgba(255,255,255,.18));
+      box-shadow:0 0 12px rgba(255,255,255,.12);
+    }
+    @media (prefers-reduced-motion: reduce){
+      .chat-sheet,.chat-sheet .comment,.voice-tray,.pinned-reply{animation:none!important}
+      .chat-sheet .comment,.chat-sheet .row,.chat-sheet .row button,.chat-sheet .row .voice-toggle,.chat-sheet .bh-gift-option,.chat-sheet .bh-custom-gift button,.voice-play{transition:none!important}
+    }
+    .live-featured-strip{position:absolute;z-index:4;left:16px;right:16px;bottom:130px;display:flex;gap:8px;overflow:hidden;padding:2px 0 4px;scrollbar-width:none;opacity:0;visibility:hidden;transform:translateY(12px);pointer-events:none;transition:opacity .35s ease,transform .35s ease,visibility .35s ease}
+    .live-featured-strip.is-host{right:110px;bottom:72px}
+    .live-featured-strip.is-visible{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
+    .live-featured-strip::-webkit-scrollbar{display:none}
+    .live-featured-track{display:flex;gap:0;width:max-content;animation:featuredMarquee 16s linear infinite;will-change:transform}
+    .live-featured-strip[data-count="1"]{justify-content:center}
+    .live-featured-strip[data-count="1"] .live-featured-track{width:auto;animation:none}
+    .live-featured-strip[data-count="1"] .live-featured-card{margin-right:0}
+    .live-featured-strip:not(.is-visible) .live-featured-track{animation-play-state:paused}
+    @keyframes featuredMarquee{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+    .live-featured-card{flex:0 0 auto;display:flex;gap:9px;align-items:center;width:min(310px,82vw);margin-right:8px;padding:8px;border-radius:14px;background:rgba(10,14,24,.82);border:1px solid rgba(255,255,255,.18);box-shadow:0 12px 30px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff}
+    .live-featured-strip.is-host .live-featured-card{width:min(240px,calc(100vw - 140px))}
+    .live-featured-strip.is-leaving{visibility:visible;pointer-events:none;animation:featuredFlash .5s ease forwards}
+    @keyframes featuredFlash{0%{opacity:1;transform:translateY(0)}30%{opacity:.25;transform:translateY(0) scale(.985)}55%{opacity:1}100%{opacity:0;transform:translateY(10px) scale(.985)}}
+    .show-featured-btn{position:absolute;z-index:5;right:16px;bottom:72px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(10,14,24,.78);color:#fff;font:inherit;font-size:11px;font-weight:800;letter-spacing:.01em;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .2s ease,background .2s ease}
+    .show-featured-btn:hover{background:rgba(246,199,94,.22);transform:translateY(-1px)}
+    .show-featured-btn:active{transform:translateY(0)}
+    .show-featured-btn svg{width:14px;height:14px;flex:none}
+    .show-featured-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:linear-gradient(135deg,#ffd97a,#f6c75e);color:#111;font-size:10px;font-weight:900;line-height:1;box-shadow:0 2px 8px rgba(246,199,94,.35)}
+    .youtube-live-block{margin-top:16px;padding:14px;border:1px solid rgba(246,199,94,.35);border-radius:16px;background:rgba(246,199,94,.07)}
+    .youtube-live-title{margin:0 0 8px;font-size:13px;font-weight:900;color:#ffe4a3;line-height:1.45}
+    .youtube-live-instructions{margin:0 0 12px;padding-left:18px;color:rgba(244,242,255,.78);font-size:11px;line-height:1.6}
+    .youtube-live-instructions li{margin-bottom:6px}
+    .youtube-live-instructions strong{color:#fff}
+    .youtube-connect-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;border-radius:12px;text-decoration:none;font-size:13px;font-weight:900}
+    .youtube-connected-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .youtube-connected-badge{font-size:11px;font-weight:800;color:#bff0c8}
+    .youtube-disconnect-btn{border:1px solid rgba(255,255,255,.22);border-radius:999px;background:transparent;color:#fff;padding:6px 10px;font:inherit;font-size:10px;font-weight:800;cursor:pointer}
+    .youtube-live-status{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.22);color:rgba(244,242,255,.82);font-size:11px;line-height:1.55}
+    .youtube-live-status strong{color:#fff}
+    .youtube-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .youtube-secondary-btn{border:1px solid rgba(255,255,255,.22);border-radius:999px;background:transparent;color:#fff;padding:8px 12px;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+    .youtube-open-btn{flex:1;min-height:40px;border:0;border-radius:999px;font:inherit;font-size:11px;font-weight:900;cursor:pointer}
+    .youtube-notice{display:block;margin-top:8px;font-size:11px;color:#ffe4a3}
+    .youtube-stage iframe{width:100%;height:100%;border:0;display:block}
+    @media(max-width:560px){.show-featured-btn{right:12px;bottom:64px;padding:7px 10px;font-size:10px}.youtube-live-block{padding:12px}.youtube-live-title{font-size:12px}.youtube-live-instructions{font-size:10px}}
+    .lfc-media{width:58px;height:58px;flex:none;border-radius:10px;overflow:hidden;background:#1f2937}
+    .lfc-media img{width:100%;height:100%;object-fit:cover;display:block}
+    .lfc-body{min-width:0;flex:1}
+    .lfc-kicker{display:block;font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f6c75e}
+    .lfc-body h3{margin:2px 0 3px;font-size:12px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .lfc-price{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px}
+    .lfc-price s{color:rgba(255,255,255,.55);font-size:10px}
+    .lfc-price strong{color:#fff;font-size:13px}
+    .lfc-off{font-size:9px;font-weight:900;color:#052e16;background:#86efac;border-radius:999px;padding:2px 6px}
+    .lfc-add{margin-top:5px;border:0;border-radius:999px;background:#f6c75e;color:#111;font-size:10px;font-weight:900;padding:6px 10px;cursor:pointer;min-height:30px}
+    .lfc-add:disabled{opacity:.65;cursor:wait}
+    .live-toast{position:fixed;z-index:100600;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,460px);padding:11px 16px;border-radius:999px;background:#111827;color:#fff;font-size:12px;font-weight:700;line-height:1.35;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.16)}
+    .live-toast.error{background:#7f1d1d;border-color:#fca5a5}
+    .live-items-fieldset{margin:14px 0 0;padding:12px;border:1px solid #cdeaa8;border-radius:14px;background:#f3fce7;scroll-margin-top:calc(84px + env(safe-area-inset-top))}
+    .live-items-tab{display:flex;align-items:center;gap:8px;width:100%;margin-top:14px;padding:11px 14px;border-radius:12px;border:1px dashed #b7d98f;background:#f8fdf2;color:#2f4f1f;font:inherit;font-size:13px;font-weight:900;cursor:pointer;text-align:left}
+    .live-items-tab:hover{background:#f0f9e4}
+    .live-items-tab.is-open{border-style:solid;background:#eaf7d8}
+    .lit-icon{width:24px;height:24px;border-radius:8px;background:#2f4f1f;color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+    .lit-count{margin-left:auto;min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:#2f4f1f;color:#fff;font-size:11px;display:inline-flex;align-items:center;justify-content:center}
+    .spark-editor{position:fixed;inset:0;z-index:100700;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .spark-editor.open{display:flex}
+    .spark-editor-panel{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:22px;background:#0f172a;color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.6);padding:16px}
+    .spark-editor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .spark-editor-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+    .spark-editor-head h3{margin:2px 0 0;font-size:18px;font-weight:900;letter-spacing:-.02em}
+    .spark-editor-close{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;cursor:pointer;flex:none}
+    .spark-editor-stage{display:flex;flex-direction:column;gap:10px}
+    .spark-editor-stage[hidden]{display:none}
+    #sparkImageCanvas{width:100%;max-height:46dvh;border-radius:14px;background:#000;object-fit:contain;display:block}
+    #sparkVideoPreview{width:100%;max-height:46dvh;border-radius:14px;background:#000;display:block}
+    .spark-editor-tools{display:flex;flex-direction:column;gap:9px;padding:10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+    .spark-aspect-row{display:flex;gap:6px;flex-wrap:wrap}
+    .spark-aspect{flex:1;min-width:64px;padding:8px 6px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+    .spark-aspect.is-active{background:#f6c75e;color:#111;border-color:#f6c75e}
+    .spark-zoom-label{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;color:rgba(255,255,255,.8)}
+    .spark-zoom-label input{flex:1;accent-color:#f6c75e}
+    .spark-tool-btn{padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+    .spark-trim-row{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:800;color:rgba(255,255,255,.8)}
+    .spark-trim-row label{flex:1;display:flex;align-items:center;gap:8px}
+    .spark-trim-row input{flex:1;accent-color:#f6c75e}
+    .spark-trim-row span{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+    .spark-editor-actions{display:flex;gap:9px;margin-top:14px}
+    .spark-editor-actions button{flex:1;min-height:46px;border-radius:13px;font:inherit;font-size:14px;font-weight:900;cursor:pointer;border:1px solid transparent}
+    .spark-editor-cancel{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#fff}
+    .spark-editor-apply{background:#f6c75e;color:#111}
+    .spark-editor-status{min-height:18px;margin-top:8px;font-size:12px;font-weight:700;color:#fca5a5;text-align:center}
+    .spark-edit-badge{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:4px 9px;border-radius:999px;background:#eaf7d8;color:#2f4f1f;font-size:10px;font-weight:900}
+    .live-items-fieldset legend{padding:0 6px;font-size:12px;font-weight:900;color:#2f4f1f}
+    .live-items-fieldset .muted{color:#3f5a2a;font-size:12px}
+    .live-item-row{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:8px;padding:10px;margin-top:8px;border:1px solid #d9edc0;border-radius:12px;background:#fbfff5}
+    .live-item-row label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:800;color:#2f4f1f}
+    .live-item-row input[type=text],.live-item-row input[type=number]{width:100%;padding:8px;border:1px solid #b7d98f;border-radius:8px;font:inherit;font-size:13px;background:#fff;color:#111827}
+    .live-item-row input[type=text]::placeholder,.live-item-row input[type=number]::placeholder{color:#6b7280;opacity:1}
+    .live-item-row input[type=file]{font-size:11px;color:#1f2937}
+    .live-item-row .li-discount-toggle{flex-direction:row;align-items:center;gap:6px;font-size:12px;color:#2f4f1f}
+    .live-item-row .li-discount-toggle input{width:auto}
+    .live-item-row .li-final{grid-column:1/-1;font-size:12px;color:#2f4f1f}
+    .live-item-row .li-final strong{color:#15803d}
+    .live-item-row .li-remove{grid-column:1/-1;justify-self:end;border:0;background:transparent;color:#b91c1c;font-size:12px;font-weight:800;cursor:pointer}
+    @media(max-width:700px){.live-item-row{grid-template-columns:1fr}}
+    @media(max-width:560px){.live-featured-strip{left:12px;right:12px;bottom:122px}.live-featured-strip.is-host{right:104px;bottom:64px}.live-featured-card{width:min(290px,86vw)}.live-featured-strip.is-host .live-featured-card{width:min(230px,calc(100vw - 132px))}.chat-sheet .bh-gift-area{max-height:34%}}
+    .chat-signin{flex:none;margin:8px 16px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);color:rgba(255,255,255,.7);font-size:12px;border:1px solid rgba(255,255,255,.1)}
+    .chat-signin a{color:#f6c75e;font-weight:800}
+    @media(max-width:800px){.studio-grid,.live-layout{grid-template-columns:1fr}.tips-row{grid-template-columns:1fr 1fr}#commentList{height:260px}}
+    @media(max-width:560px){.header-inner{min-height:58px;padding:8px 13px}.header-context{display:none}main{padding:18px 12px 38px}.studio-hero{padding:22px 18px;border-radius:19px}.panel{padding:17px;border-radius:17px}.tips-row{grid-template-columns:1fr}.live-title-row{align-items:flex-start;flex-direction:column}#videoStage{min-height:210px}.row{align-items:stretch}.row input{width:100%}.row button{padding:10px 12px}}
+    @media(max-width:560px){.viewer-page .header-inner{min-height:calc(54px + env(safe-area-inset-top));padding:calc(8px + env(safe-area-inset-top)) 13px 8px}.viewer-page .header-context{display:flex}.viewer-page .header-context .live-indicator{padding:6px 8px;font-size:9px}.viewer-page .header-link{padding:7px 9px;font-size:10px}.viewer-video-panel{height:56dvh;min-height:240px}.viewer-video-panel .live-title-row{top:calc(67px + env(safe-area-inset-top));left:13px;right:13px}.viewer-video-panel .room-caption{left:12px;right:12px;bottom:13px}.chat-sheet{height:52dvh;min-height:290px}.chat-sheet-header{padding:0 16px 10px}.chat-sheet #commentList{padding:5px 15px}}
+    @media(min-width:900px){.viewer-page .header-inner{padding-left:28px;padding-right:28px}.viewer-page main{padding:24px 28px}.viewer-shell{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,.7fr);gap:16px}.viewer-video-panel{position:relative;inset:auto;height:calc(100dvh - 48px);min-height:440px;border:1px solid rgba(255,255,255,.12);border-radius:20px;overflow:hidden}.viewer-video-panel .live-title-row{top:18px;left:18px;right:18px}.viewer-video-panel .room-caption{left:16px;right:16px;bottom:16px}.viewer-page .notice.error{top:88px;left:44px;right:auto;max-width:560px}.chat-sheet{position:relative;inset:auto;height:calc(100dvh - 48px);min-height:0;max-height:none;border:1px solid rgba(255,255,255,.14);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.sheet-handle,.chat-sheet-toggle{display:none}}
+
+    /* ==================================================
+       VOICE NOTES + GLASS CHAT BUBBLES
+    ================================================== */
+    .host-badge{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:rgba(246,199,94,.18);border:1px solid rgba(246,199,94,.4);color:#f6c75e;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
+    .chat-sheet .row .voice-toggle{display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.14)}
+    .chat-sheet .row .voice-toggle.is-recording{background:#ef4444;color:#fff;border-color:#fca5a5;animation:voicePulse 1.2s ease-in-out infinite}
+    @keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
+    .voice-tray{flex:none;display:flex;flex-direction:column;gap:6px;margin:6px 14px 0;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
+    .voice-tray[hidden]{display:none}
+    .voice-tray-main{display:flex;align-items:center;gap:8px;min-width:0}
+    .voice-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#ef4444;animation:voicePulse 1.2s ease-in-out infinite}
+    .voice-timer{flex:none;font-size:12px;font-weight:900;font-variant-numeric:tabular-nums}
+    .voice-hint{flex:1;min-width:0;font-size:11px;color:rgba(255,255,255,.65);line-height:1.35}
+    .voice-preview{width:100%;height:34px;margin-top:2px;filter:invert(1) hue-rotate(180deg)}
+    .voice-actions{display:flex;justify-content:flex-end;gap:7px}
+    .voice-cancel{border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;border-radius:999px;padding:6px 11px;font-size:11px;font-weight:800;cursor:pointer}
+    .voice-send{border:0;background:linear-gradient(135deg,#f6c75e,#e0a92e);color:#111;border-radius:999px;padding:6px 13px;font-size:11px;font-weight:900;cursor:pointer}
+    .voice-send:disabled{opacity:.5;cursor:wait}
+    .voice-bubble{display:flex;align-items:center;gap:8px;margin-top:6px;padding:7px 9px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);max-width:260px}
+    .voice-play{width:30px;height:30px;flex:none;border:0;border-radius:50%;background:linear-gradient(135deg,#f6c75e,#e0a92e);color:#111;font-size:11px;font-weight:900;cursor:pointer;display:grid;place-items:center}
+    .voice-progress{flex:1;height:4px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden}
+    .voice-progress-bar{display:block;height:100%;width:0;border-radius:99px;background:#f6c75e;transition:width .12s linear}
+    .voice-meta{flex:none;font-size:10px;font-weight:800;color:rgba(255,255,255,.7)}
+
+    /* ==================================================
+       BIZHUB LIVE GIFTS — ADDITIONAL STYLING
+    ================================================== */
+    .bh-gift-area{flex:none;padding:11px 14px 10px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.1)}
+    .bh-gift-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px}
+    .bh-gift-title{font-size:13px;font-weight:900;color:#fff}
+    .bh-gift-note{font-size:10px;color:rgba(255,255,255,.55)}
+    .bh-gift-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+    .bh-gift-option{min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border:1px solid rgba(255,255,255,.1);border-radius:11px;background:rgba(255,255,255,.06);color:#fff;cursor:pointer}
+    .bh-gift-option:hover{border-color:rgba(246,199,94,.45);background:rgba(246,199,94,.14);transform:translateY(-1px)}
+    .bh-gift-option:disabled{opacity:.5;cursor:wait;transform:none}
+    .bh-gift-emoji{font-size:21px;line-height:1.2}
+    .bh-gift-name{font-size:9px;font-weight:900;color:#fff}
+    .bh-gift-price{font-size:9px;color:#f6c75e;font-weight:800}
+    .bh-custom-gift{display:flex;gap:7px;align-items:center;margin-top:8px}
+    .bh-custom-gift input{width:80px;min-width:0;flex:1;padding:9px 10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-size:12px}
+    .bh-custom-gift button{padding:9px 12px;border-radius:9px;background:linear-gradient(135deg,#ffdc80,#f4b83f);color:#172033;font-size:11px;white-space:nowrap}
+    .bh-gift-status{min-height:15px;margin:7px 0 0;color:rgba(255,255,255,.6);font-size:10px;line-height:1.4}
+    .bh-gift-status.success{color:#86efac}
+    .bh-gift-status.error{color:#fca5a5}
+    .bh-gift-footer{display:flex;justify-content:space-between;gap:8px;margin-top:5px;color:rgba(255,255,255,.45);font-size:9px}
+    .bh-gift-footer a{color:#f6c75e;font-weight:800;text-decoration:none}
+    .bh-gift-footer a:hover{text-decoration:underline}
+    @media(max-width:380px){
+      .bh-gift-area{padding-left:10px;padding-right:10px}
+      .bh-gift-grid{gap:4px}
+      .bh-gift-option{padding:6px 1px}
+      .bh-gift-emoji{font-size:19px}
+      .bh-gift-name,.bh-gift-price{font-size:8px}
+    }
+  </style>
+
+  {% include "_glass_emoji_assets.html" %}
+</head>
+
+<body class="{% if studio %}studio-page{% else %}viewer-page{% endif %}">
+<header class="studio-header">
+  <div class="header-inner">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark">B</span>
+      <span>BizHub <span style="color:#ffcc62">{% if studio %}Creator Studio{% else %}LIVE{% endif %}</span></span>
+    </a>
+
+    <div class="header-context">
+      {% if studio %}
+      <span class="live-indicator">
+        <span class="live-dot" style="background:#f6c75e;box-shadow:0 0 0 4px rgba(246,199,94,.14)"></span>
+        SUPER CREATOR TOOLS
+      </span>
+      {% else %}
+      <span class="live-indicator"><span class="live-dot"></span>LIVE NOW</span>
+      {% endif %}
+    </div>
+
+    <a class="header-link" href="{{ url_for('home') }}">← Marketplace</a>
+  </div>
+</header>
+
+<main>
+  {% if studio %}
+
+  <section class="studio-hero">
+    <span class="eyebrow">
+      <span class="live-dot" style="background:#f6c75e;box-shadow:0 0 0 4px rgba(246,199,94,.14)"></span>
+      YOUR BUSINESS, IN THE MOMENT
+    </span>
+    <h1>Go live. Make it memorable.</h1>
+    <p class="hero-copy">
+      Show customers what is new, answer questions in real time, and share quick product moments with Sparks. Your followers get notified when your live begins.
+    </p>
+    <div class="hero-stats">
+      <span class="hero-stat">◷ Up to 20 minutes live · replay saved for 48 hours</span>
+      <span class="hero-stat">✦ Sparks stay for 24 hours</span>
+      <span class="hero-stat">♧ Super creator access</span>
+    </div>
+  </section>
+
+  <div class="studio-grid">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <span class="panel-kicker">Live broadcast</span>
+          <h2>Start a live session</h2>
+          <p class="muted">Invite your audience into your store or kitchen.</p>
+        </div>
+        <span class="live-indicator">
+          <span class="live-dot" style="background:#f6c75e;box-shadow:0 0 0 4px rgba(246,199,94,.14)"></span>
+          READY
+        </span>
+      </div>
+
+      {% if not agora_configured %}
+      <div class="notice">Live video is not configured yet. Add the Agora App ID and certificate on the server to enable broadcasts. BizHub does not enable paid Agora overage.</div>
+      {% endif %}
+
+      <form id="liveStartForm">
+        <label for="liveTitle">Add a title for your live</label>
+        <input id="liveTitle" type="text" maxlength="100" placeholder="New arrivals, today’s menu, or a quick Q&amp;A">
+        <div class="form-hint">
+          <span>Keep it clear so customers know what to expect.</span>
+          <span id="liveTitleCount">0/100</span>
+        </div>
+        <button type="button" id="toggleLiveItems" class="live-items-tab" aria-expanded="false" aria-controls="liveItemsFieldset">
+          <span class="lit-icon">＋</span>
+          <span class="lit-label">Add product details</span>
+          <span id="liveItemsCount" class="lit-count" hidden>0</span>
+        </button>
+        <fieldset class="live-items-fieldset" id="liveItemsFieldset" hidden>
+          <legend>Featured live items</legend>
+          <p class="muted" style="margin:0 0 8px">Add the item(s) you are announcing. Each one appears in the live with an Add to cart button.</p>
+          <div id="liveItemsList"></div>
+          <button type="button" id="addLiveItem" class="btn" style="margin-top:8px">+ Add another item</button>
+        </fieldset>
+        <button class="gold primary-action" type="submit" {% if not agora_configured %}disabled{% endif %}>
+          <span>●</span> Start your 20-minute live
+        </button>
+        <span id="liveMessage" class="status-line" role="status"></span>
+
+        <div class="youtube-live-block">
+          <p class="youtube-live-title">Or stream via your YouTube channel (if you have one) for unlimited time</p>
+          <ul class="youtube-live-instructions">
+            <li><strong>Live streaming enabled:</strong> Your YouTube channel must have live streaming enabled (new channels sometimes have a 24-hour verification wait).</li>
+            <li><strong>Public visibility:</strong> Unlisted or private streams often fail or behave unpredictably in embedded players—keep the live stream Public.</li>
+            <li><strong>Allow embedding:</strong> "Allow embedding" must be turned on in YouTube Studio/video settings so BizHub can load the player to all viewers.</li>
+          </ul>
+          {% if not youtube_configured %}
+          <div class="notice">YouTube streaming is not configured yet. Add YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET to the server environment.</div>
+          {% elif youtube_connected %}
+          <div class="youtube-connected-row">
+            <span class="youtube-connected-badge">Connected to {{ youtube_channel_title or 'your YouTube channel' }}</span>
+            <form method="post" action="{{ url_for('youtube_disconnect') }}" style="margin:0">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="youtube-disconnect-btn">Disconnect</button>
+            </form>
+          </div>
+          <div id="youtubeLiveStatus" class="youtube-live-status">
+            {% if youtube_live and youtube_live.is_live %}
+            Your YouTube live is active: <strong>{{ youtube_live.title or 'Live now' }}</strong>
+            {% else %}
+            No active YouTube live found. Start your stream in YouTube Studio, then refresh.
+            {% endif %}
+          </div>
+          <div class="youtube-actions">
+            <button type="button" id="youtubeRefresh" class="youtube-secondary-btn">Refresh status</button>
+            <button type="button" id="youtubeOpenRoom" class="youtube-open-btn gold" {% if not (youtube_live and youtube_live.is_live) %}hidden{% endif %}>Open your YouTube live room</button>
+          </div>
+          {% else %}
+          <a class="youtube-connect-btn gold" href="{{ url_for('youtube_connect') }}">Connect YouTube</a>
+          {% endif %}
+          {% if youtube_notice %}<span class="youtube-notice">{{ youtube_notice }}</span>{% endif %}
+          <span id="youtubeMessage" class="status-line" role="status"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel spark-panel">
+      <div class="panel-head">
+        <div><span class="panel-kicker">Quick moment</span><h2>Create a Spark</h2></div>
+        <span class="upload-symbol">✦</span>
+      </div>
+      <p class="muted">Share one photo or short video with your followers. It automatically expires after 24 hours.</p>
+
+      <form id="sparkForm">
+        <label for="sparkMedia">Choose photo or video</label>
+        <input id="sparkMedia" type="file" accept="image/*,video/*" required>
+        <span class="muted">Spark videos can be up to 40 seconds.</span>
+
+        <label for="sparkCaption">Caption (optional)</label>
+        <textarea id="sparkCaption" rows="3" maxlength="180" placeholder="Add context or invite a question"></textarea>
+
+        <div class="form-hint">
+          <span>Short, useful captions work best.</span>
+          <span id="sparkCaptionCount">0/180</span>
+        </div>
+
+        <button type="submit" class="gold primary-action">Publish Spark</button>
+        <span id="sparkMessage" class="status-line" role="status"></span>
+      </form>
+    </section>
+
+    <div id="sparkEditor" class="spark-editor" role="dialog" aria-modal="true" aria-labelledby="sparkEditorTitle">
+      <div class="spark-editor-panel">
+        <div class="spark-editor-head">
+          <div><span class="spark-editor-kicker">Preview &amp; edit</span><h3 id="sparkEditorTitle">Edit your Spark</h3></div>
+          <button type="button" id="sparkEditorClose" class="spark-editor-close" aria-label="Close editor">×</button>
+        </div>
+        <div id="sparkImageEditor" class="spark-editor-stage" hidden>
+          <canvas id="sparkImageCanvas"></canvas>
+          <div class="spark-editor-tools">
+            <div class="spark-aspect-row" role="group" aria-label="Crop aspect ratio">
+              <button type="button" class="spark-aspect is-active" data-aspect="original">Original</button>
+              <button type="button" class="spark-aspect" data-aspect="1:1">1:1</button>
+              <button type="button" class="spark-aspect" data-aspect="4:5">4:5</button>
+              <button type="button" class="spark-aspect" data-aspect="9:16">9:16</button>
+            </div>
+            <label class="spark-zoom-label">Zoom <input type="range" id="sparkZoom" min="1" max="3" step="0.01" value="1"></label>
+            <button type="button" id="sparkRotate" class="spark-tool-btn">↻ Rotate 90°</button>
+          </div>
+        </div>
+        <div id="sparkVideoEditor" class="spark-editor-stage" hidden>
+          <video id="sparkVideoPreview" controls playsinline></video>
+          <div class="spark-editor-tools">
+            <div class="spark-trim-row">
+              <label>Start <input type="range" id="sparkTrimStart" min="0" max="40" step="0.1" value="0"></label>
+              <span id="sparkTrimStartLabel">0:00</span>
+            </div>
+            <div class="spark-trim-row">
+              <label>End <input type="range" id="sparkTrimEnd" min="0" max="40" step="0.1" value="40"></label>
+              <span id="sparkTrimEndLabel">0:40</span>
+            </div>
+            <button type="button" id="sparkTrimPreview" class="spark-tool-btn">▶ Preview trim</button>
+          </div>
+        </div>
+        <div class="spark-editor-actions">
+          <button type="button" id="sparkEditorCancel" class="spark-editor-cancel">Cancel</button>
+          <button type="button" id="sparkEditorApply" class="spark-editor-apply">Apply edit</button>
+        </div>
+        <div id="sparkEditorStatus" class="spark-editor-status" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <section class="tips-row" aria-label="Creator guidance">
+    <div class="tip"><strong>Before you start</strong>Check your lighting, sound, and connection.</div>
+    <div class="tip"><strong>Talk with customers</strong>Answer questions while you show the item.</div>
+    <div class="tip"><strong>Keep it safe</strong>Only share content you have permission to publish.</div>
+  </section>
+
+  <script>
+    const csrfToken = {{ csrf_token|tojson }};
+    const liveForm = document.getElementById("liveStartForm");
+    const liveTitle = document.getElementById("liveTitle");
+    const liveTitleCount = document.getElementById("liveTitleCount");
+    const sparkCaption = document.getElementById("sparkCaption");
+    const sparkCaptionCount = document.getElementById("sparkCaptionCount");
+
+    liveTitle.addEventListener("input", () => {
+      liveTitleCount.textContent = `${liveTitle.value.length}/100`;
+    });
+
+    sparkCaption.addEventListener("input", () => {
+      sparkCaptionCount.textContent = `${sparkCaption.value.length}/180`;
+    });
+
+    // The server answers with JSON, but a crash or proxy error can return HTML.
+    // Reading the body as text first keeps the UI from showing
+    // "Unexpected token 'H', \"Internal S\"... is not valid JSON".
+    async function readJson(response) {
+      const text = await response.text();
+      if (!text) return {};
+      try {
+        return JSON.parse(text);
+      } catch (error) {
+        throw new Error(
+          response.ok
+            ? "The server returned an unexpected response. Please try again."
+            : `The server could not complete this request (${response.status}). Please try again.`
+        );
+      }
+    }
+
+    const liveItemsList = document.getElementById("liveItemsList");
+    const addLiveItemButton = document.getElementById("addLiveItem");
+    const liveItemsFieldset = document.getElementById("liveItemsFieldset");
+    const toggleLiveItems = document.getElementById("toggleLiveItems");
+
+    function updateItemFinal(row) {
+      const price = Number(row.querySelector(".li-price").value || 0);
+      const hasDiscount = row.querySelector(".li-has-discount").checked;
+      const discount = hasDiscount ? Math.max(0, Math.min(90, Number(row.querySelector(".li-discount").value || 0))) : 0;
+      const final = Math.max(0, price * (1 - discount / 100));
+      row.querySelector(".li-final strong").textContent = "GH₵" + final.toFixed(2);
+      row.querySelector(".li-discount-wrap").hidden = !hasDiscount;
+    }
+
+    function addLiveItemRow() {
+      if (!liveItemsList) return;
+      const row = document.createElement("div");
+      row.className = "live-item-row";
+      row.innerHTML =
+        '<label>Item name<input type="text" class="li-title" maxlength="80" placeholder="e.g. Fresh jollof pack" required></label>' +
+        '<label>Picture<input type="file" class="li-image" accept="image/*" required></label>' +
+        '<label>Price (GH₵)<input type="number" class="li-price" min="0.01" step="0.01" placeholder="0.00" required></label>' +
+        '<label class="li-discount-toggle"><input type="checkbox" class="li-has-discount"> Add a discount?</label>' +
+        '<label class="li-discount-wrap" hidden>Discount (%)<input type="number" class="li-discount" min="1" max="90" step="1" value="10"></label>' +
+        '<div class="li-final">Final price: <strong>GH₵0.00</strong></div>' +
+        '<button type="button" class="li-remove">Remove item</button>';
+      liveItemsList.appendChild(row);
+      row.querySelector(".li-title").addEventListener("input", updateLiveItemsCount);
+      row.querySelector(".li-price").addEventListener("input", updateLiveItemsCount);
+      row.querySelector(".li-image").addEventListener("change", updateLiveItemsCount);
+      row.querySelector(".li-price").addEventListener("input", () => updateItemFinal(row));
+      row.querySelector(".li-discount").addEventListener("input", () => updateItemFinal(row));
+      row.querySelector(".li-has-discount").addEventListener("change", () => updateItemFinal(row));
+      row.querySelector(".li-remove").addEventListener("click", () => {
+        if (liveItemsList.children.length <= 1) {
+          row.querySelector(".li-title").value = "";
+          row.querySelector(".li-price").value = "";
+          row.querySelector(".li-image").value = "";
+          row.querySelector(".li-has-discount").checked = false;
+          updateItemFinal(row);
+          updateLiveItemsCount();
+          return;
+        }
+        row.remove();
+        updateLiveItemsCount();
+      });
+      updateItemFinal(row);
+      updateLiveItemsCount();
+    }
+
+    function updateLiveItemsCount() {
+      if (!liveItemsList) return;
+      const count = Array.from(liveItemsList.querySelectorAll(".live-item-row")).filter(row => {
+        return row.querySelector(".li-title").value.trim() || row.querySelector(".li-price").value || row.querySelector(".li-image").files[0];
+      }).length;
+      const badge = document.getElementById("liveItemsCount");
+      if (badge) { badge.textContent = String(count); badge.hidden = count === 0; }
+    }
+
+    if (liveItemsList) addLiveItemRow();
+    if (addLiveItemButton) addLiveItemButton.addEventListener("click", addLiveItemRow);
+    if (toggleLiveItems && liveItemsFieldset) {
+      toggleLiveItems.addEventListener("click", () => {
+        const willOpen = liveItemsFieldset.hidden;
+        liveItemsFieldset.hidden = !willOpen;
+        toggleLiveItems.setAttribute("aria-expanded", String(willOpen));
+        toggleLiveItems.classList.toggle("is-open", willOpen);
+        if (willOpen) {
+          requestAnimationFrame(() => {
+            liveItemsFieldset.scrollIntoView({behavior:"smooth", block:"start"});
+          });
+        }
+      });
+    }
+
+    liveForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const status = document.getElementById("liveMessage");
+      const button = liveForm.querySelector("button[type=submit]");
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        status.textContent = "Camera access needs HTTPS or localhost. Open this page over HTTPS, then try again.";
+        return;
+      }
+      const itemsOpen = liveItemsFieldset && !liveItemsFieldset.hidden;
+      const rows = itemsOpen ? Array.from(liveItemsList ? liveItemsList.querySelectorAll(".live-item-row") : []) : [];
+      const itemRows = rows.filter(row => row.querySelector(".li-title").value.trim() || row.querySelector(".li-price").value || row.querySelector(".li-image").files[0]);
+      status.textContent = itemRows.length ? "Preparing your featured items…" : "Starting your live…";
+      if (button) button.disabled = true;
+
+      try {
+        const featuredItems = [];
+        for (let index = 0; index < itemRows.length; index += 1) {
+          const row = itemRows[index];
+          const title = row.querySelector(".li-title").value.trim();
+          const price = Number(row.querySelector(".li-price").value || 0);
+          const file = row.querySelector(".li-image").files[0];
+          const hasDiscount = row.querySelector(".li-has-discount").checked;
+          const discount = hasDiscount ? Math.max(0, Math.min(90, Number(row.querySelector(".li-discount").value || 0))) : 0;
+          if (!title || price <= 0 || !file) {
+            throw new Error("Each featured item needs a name, a picture, and a price greater than zero.");
+          }
+          status.textContent = `Uploading item ${index + 1} of ${itemRows.length}…`;
+          const uploadForm = new FormData();
+          uploadForm.append("file", file);
+          uploadForm.append("csrf_token", csrfToken);
+          const uploadResponse = await fetch("/api/live/featured/upload", {
+            method: "POST",
+            headers: {"X-CSRF-Token": csrfToken},
+            body: uploadForm
+          });
+          const uploadData = await readJson(uploadResponse);
+          if (!uploadResponse.ok || !uploadData.image_url) {
+            throw new Error(uploadData.error || "Could not upload a featured item picture.");
+          }
+          featuredItems.push({
+            title: title,
+            price: price,
+            discount_percent: discount,
+            image_url: uploadData.image_url
+          });
+        }
+
+        status.textContent = "Starting live session…";
+        const response = await fetch("/api/live/start", {
+          method: "POST",
+          headers: {"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+          body: JSON.stringify({
+            title: document.getElementById("liveTitle").value,
+            featured_items: featuredItems
+          })
+        });
+
+        const data = await readJson(response);
+        // A live is already running: send the host straight into it.
+        if (data.live_url) {
+          location.href = data.live_url;
+          return;
+        }
+        if (!response.ok) throw new Error(data.error || "Could not start the live.");
+        throw new Error("The live session could not be opened. Please try again.");
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        if (button) button.disabled = false;
+      }
+    });
+
+    function readVideoDuration(file) {
+      return new Promise((resolve, reject) => {
+        const video = document.createElement("video");
+        const objectUrl = URL.createObjectURL(file);
+        let settled = false;
+        const finish = (value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          URL.revokeObjectURL(objectUrl);
+          resolve(value);
+        };
+        const fail = (error) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          URL.revokeObjectURL(objectUrl);
+          reject(error);
+        };
+        // Some phone recordings never report a finite duration. Do not block the
+        // upload forever: after 8s let the server decide.
+        const timer = setTimeout(() => finish(NaN), 8000);
+        video.preload = "metadata";
+        video.muted = true;
+        video.playsInline = true;
+        video.onloadedmetadata = () => {
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            finish(video.duration);
+            return;
+          }
+          // Fragmented MP4 reports Infinity until the player seeks to the end.
+          try {
+            video.currentTime = 1e101;
+            video.ontimeupdate = () => {
+              video.ontimeupdate = null;
+              const d = video.duration;
+              finish(Number.isFinite(d) && d > 0 ? d : NaN);
+            };
+          } catch (error) {
+            finish(NaN);
+          }
+        };
+        video.onerror = () => fail(new Error("This video could not be read. Choose another file."));
+        video.src = objectUrl;
+      });
+    }
+
+    function compressImage(file) {
+      return new Promise((resolve) => {
+        if (!file.type.startsWith("image/") || file.size < 350 * 1024) {
+          resolve(file);
+          return;
+        }
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const maxSide = 1600;
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob((blob) => {
+            if (!blob) { resolve(file); return; }
+            resolve(new File([blob], "spark.jpg", {type: "image/jpeg"}));
+          }, "image/jpeg", 0.82);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+        img.src = url;
+      });
+    }
+
+    async function uploadToCloudinary(file, resourceType, signature, onProgress) {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("api_key", signature.api_key);
+      form.append("timestamp", signature.timestamp);
+      form.append("folder", signature.folder);
+      form.append("signature", signature.signature);
+
+      return await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", `https://api.cloudinary.com/v1_1/${signature.cloud_name}/${resourceType}/upload`);
+        xhr.upload.onprogress = event => {
+          if (event.lengthComputable && onProgress) {
+            onProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        };
+        xhr.onerror = () => reject(new Error("Upload connection interrupted. Check your connection and try again."));
+        xhr.onload = () => {
+          let uploaded = {};
+          try { uploaded = JSON.parse(xhr.responseText || "{}"); } catch (error) {}
+          if (xhr.status >= 200 && xhr.status < 300 && uploaded.secure_url) {
+            resolve(uploaded.secure_url);
+          } else {
+            reject(new Error(uploaded.error?.message || `Cloudinary upload failed (${xhr.status}).`));
+          }
+        };
+        xhr.send(form);
+      });
+    }
+
+    async function getFreshSparkSignature(resourceType) {
+      const response = await fetch("/api/cloudinary/signature", {
+        method:"POST",
+        cache:"no-store",
+        headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken,"Cache-Control":"no-cache"},
+        body:JSON.stringify({resource_type:resourceType,purpose:"spark"})
+      });
+      const data = await readJson(response);
+      if (!response.ok || !data.cloud_name) throw new Error(data.error || "Media upload is not available.");
+      return data;
+    }
+
+    async function uploadToBizHub(file) {
+      const form = new FormData();
+      form.append("file", file);
+      const response = await fetch("/api/sparks/upload", {
+        method:"POST",
+        headers:{"X-CSRF-Token":csrfToken},
+        body:form
+      });
+      const uploaded = await readJson(response);
+      if (!response.ok || !uploaded.media_url) {
+        throw new Error(uploaded.error || "Media upload is not available.");
+      }
+      return uploaded;
+    }
+
+    // Spark editor: crop/rotate/zoom photos and trim videos before publishing.
+    const sparkMediaInput = document.getElementById("sparkMedia");
+    const sparkEditor = document.getElementById("sparkEditor");
+    const sparkImageEditor = document.getElementById("sparkImageEditor");
+    const sparkVideoEditor = document.getElementById("sparkVideoEditor");
+    const sparkImageCanvas = document.getElementById("sparkImageCanvas");
+    const sparkVideoPreview = document.getElementById("sparkVideoPreview");
+    const sparkEditorStatus = document.getElementById("sparkEditorStatus");
+    const sparkZoom = document.getElementById("sparkZoom");
+    const sparkTrimStartInput = document.getElementById("sparkTrimStart");
+    const sparkTrimEndInput = document.getElementById("sparkTrimEnd");
+    const sparkTrimStartLabel = document.getElementById("sparkTrimStartLabel");
+    const sparkTrimEndLabel = document.getElementById("sparkTrimEndLabel");
+    let sparkEditedFile = null;
+    let sparkTrimStart = 0;
+    let sparkTrimEnd = null;
+    let sparkEditorKind = null;
+    let sparkImage = null;
+    let sparkImageZoom = 1;
+    let sparkImageRotation = 0;
+    let sparkImageAspect = "original";
+    let sparkVideoDuration = 0;
+
+    function formatSparkSeconds(value) {
+      const total = Math.max(0, Math.round(Number(value) || 0));
+      return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+    }
+
+    function sparkAspectValue() {
+      if (sparkImageAspect === "1:1") return 1;
+      if (sparkImageAspect === "4:5") return 4 / 5;
+      if (sparkImageAspect === "9:16") return 9 / 16;
+      return sparkImage ? sparkImage.width / sparkImage.height : 1;
+    }
+
+    function drawSparkImage() {
+      if (!sparkImage) return;
+      const aspect = sparkAspectValue();
+      const maxSide = 900;
+      let outW, outH;
+      if (aspect >= 1) { outW = maxSide; outH = Math.round(maxSide / aspect); }
+      else { outH = maxSide; outW = Math.round(maxSide * aspect); }
+      sparkImageCanvas.width = outW;
+      sparkImageCanvas.height = outH;
+      const ctx = sparkImageCanvas.getContext("2d");
+      ctx.save();
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate((sparkImageRotation * Math.PI) / 180);
+      const rotated = sparkImageRotation % 180 !== 0;
+      const targetW = rotated ? outH : outW;
+      const targetH = rotated ? outW : outH;
+      const cover = Math.max(targetW / sparkImage.width, targetH / sparkImage.height) * sparkImageZoom;
+      const drawW = sparkImage.width * cover;
+      const drawH = sparkImage.height * cover;
+      ctx.drawImage(sparkImage, -drawW / 2, -drawH / 2, drawW, drawH);
+      ctx.restore();
+    }
+
+    function showSparkEditBadge(text) {
+      let badge = document.getElementById("sparkEditBadge");
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.id = "sparkEditBadge";
+        badge.className = "spark-edit-badge";
+        sparkMediaInput.insertAdjacentElement("afterend", badge);
+      }
+      badge.textContent = "✓ " + text;
+      badge.hidden = false;
+    }
+
+    function closeSparkEditor() {
+      sparkEditor.classList.remove("open");
+      document.body.style.overflow = "";
+      if (sparkVideoPreview) {
+        sparkVideoPreview.pause();
+        sparkVideoPreview.removeAttribute("src");
+        sparkVideoPreview.load();
+      }
+    }
+
+    function resetSparkEdit() {
+      sparkEditedFile = null;
+      sparkTrimStart = 0;
+      sparkTrimEnd = null;
+      const badge = document.getElementById("sparkEditBadge");
+      if (badge) badge.hidden = true;
+    }
+
+    function openSparkEditor(file) {
+      sparkEditorKind = file.type.startsWith("video/") ? "video" : "image";
+      sparkEditorStatus.textContent = "";
+      sparkEditor.classList.add("open");
+      document.body.style.overflow = "hidden";
+      if (sparkEditorKind === "image") {
+        sparkImageEditor.hidden = false;
+        sparkVideoEditor.hidden = true;
+        sparkImageZoom = 1;
+        sparkImageRotation = 0;
+        sparkImageAspect = "original";
+        sparkZoom.value = "1";
+        document.querySelectorAll(".spark-aspect").forEach(btn => btn.classList.toggle("is-active", btn.dataset.aspect === "original"));
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          sparkImage = img;
+          URL.revokeObjectURL(url);
+          drawSparkImage();
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          sparkEditorStatus.textContent = "This picture could not be read. Choose another file.";
+        };
+        img.src = url;
+      } else {
+        sparkImageEditor.hidden = true;
+        sparkVideoEditor.hidden = false;
+        const url = URL.createObjectURL(file);
+        sparkVideoPreview.src = url;
+        sparkVideoPreview.onloadedmetadata = () => {
+          sparkVideoDuration = Number.isFinite(sparkVideoPreview.duration) ? sparkVideoPreview.duration : 40;
+          sparkTrimStartInput.max = String(sparkVideoDuration);
+          sparkTrimEndInput.max = String(sparkVideoDuration);
+          sparkTrimStartInput.value = "0";
+          sparkTrimEndInput.value = String(sparkVideoDuration);
+          sparkTrimStartLabel.textContent = "0:00";
+          sparkTrimEndLabel.textContent = formatSparkSeconds(sparkVideoDuration);
+          sparkTrimStart = 0;
+          sparkTrimEnd = sparkVideoDuration;
+        };
+        sparkVideoPreview.onerror = () => {
+          sparkEditorStatus.textContent = "This video could not be read. Choose another file.";
+        };
+      }
+    }
+
+    function updateSparkTrim() {
+      let start = Number(sparkTrimStartInput.value) || 0;
+      let end = Number(sparkTrimEndInput.value) || 0;
+      if (end <= start + 0.5) {
+        end = Math.min(sparkVideoDuration, start + 0.5);
+        sparkTrimEndInput.value = String(end);
+      }
+      sparkTrimStart = start;
+      sparkTrimEnd = end;
+      sparkTrimStartLabel.textContent = formatSparkSeconds(start);
+      sparkTrimEndLabel.textContent = formatSparkSeconds(end);
+    }
+
+    function applySparkImage() {
+      if (!sparkImage) return;
+      const aspect = sparkAspectValue();
+      const maxSide = 1600;
+      let outW, outH;
+      if (aspect >= 1) { outW = maxSide; outH = Math.round(maxSide / aspect); }
+      else { outH = maxSide; outW = Math.round(maxSide * aspect); }
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.translate(outW / 2, outH / 2);
+      ctx.rotate((sparkImageRotation * Math.PI) / 180);
+      const rotated = sparkImageRotation % 180 !== 0;
+      const targetW = rotated ? outH : outW;
+      const targetH = rotated ? outW : outH;
+      const cover = Math.max(targetW / sparkImage.width, targetH / sparkImage.height) * sparkImageZoom;
+      const drawW = sparkImage.width * cover;
+      const drawH = sparkImage.height * cover;
+      ctx.drawImage(sparkImage, -drawW / 2, -drawH / 2, drawW, drawH);
+      canvas.toBlob((blob) => {
+        if (!blob) {
+          sparkEditorStatus.textContent = "Could not apply the edit. Try another picture.";
+          return;
+        }
+        sparkEditedFile = new File([blob], "spark-edited.jpg", {type: "image/jpeg"});
+        sparkTrimStart = 0;
+        sparkTrimEnd = null;
+        closeSparkEditor();
+        showSparkEditBadge("Photo edited · " + sparkImageAspect + " crop");
+      }, "image/jpeg", 0.9);
+    }
+
+    function applySparkVideo() {
+      updateSparkTrim();
+      if (sparkTrimEnd - sparkTrimStart < 0.5) {
+        sparkEditorStatus.textContent = "Choose at least half a second to keep.";
+        return;
+      }
+      sparkEditedFile = null;
+      closeSparkEditor();
+      showSparkEditBadge("Video trimmed · " + formatSparkSeconds(sparkTrimStart) + "–" + formatSparkSeconds(sparkTrimEnd));
+    }
+
+    if (sparkMediaInput) {
+      sparkMediaInput.addEventListener("change", () => {
+        resetSparkEdit();
+        const file = sparkMediaInput.files[0];
+        if (file) openSparkEditor(file);
+      });
+    }
+    document.querySelectorAll(".spark-aspect").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sparkImageAspect = btn.dataset.aspect;
+        document.querySelectorAll(".spark-aspect").forEach(b => b.classList.toggle("is-active", b === btn));
+        drawSparkImage();
+      });
+    });
+    if (sparkZoom) sparkZoom.addEventListener("input", () => { sparkImageZoom = Number(sparkZoom.value) || 1; drawSparkImage(); });
+    const sparkRotate = document.getElementById("sparkRotate");
+    if (sparkRotate) sparkRotate.addEventListener("click", () => { sparkImageRotation = (sparkImageRotation + 90) % 360; drawSparkImage(); });
+    if (sparkTrimStartInput) sparkTrimStartInput.addEventListener("input", updateSparkTrim);
+    if (sparkTrimEndInput) sparkTrimEndInput.addEventListener("input", updateSparkTrim);
+    const sparkTrimPreview = document.getElementById("sparkTrimPreview");
+    if (sparkTrimPreview) {
+      sparkTrimPreview.addEventListener("click", () => {
+        if (!sparkVideoPreview) return;
+        sparkVideoPreview.currentTime = sparkTrimStart;
+        sparkVideoPreview.play().catch(() => {});
+        const stopAt = sparkTrimEnd;
+        const onTime = () => {
+          if (sparkVideoPreview.currentTime >= stopAt) {
+            sparkVideoPreview.pause();
+            sparkVideoPreview.removeEventListener("timeupdate", onTime);
+          }
+        };
+        sparkVideoPreview.addEventListener("timeupdate", onTime);
+      });
+    }
+    const sparkEditorApply = document.getElementById("sparkEditorApply");
+    if (sparkEditorApply) {
+      sparkEditorApply.addEventListener("click", () => {
+        if (sparkEditorKind === "image") applySparkImage();
+        else if (sparkEditorKind === "video") applySparkVideo();
+      });
+    }
+    const sparkEditorCancel = document.getElementById("sparkEditorCancel");
+    const sparkEditorClose = document.getElementById("sparkEditorClose");
+    [sparkEditorCancel, sparkEditorClose].forEach(btn => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        closeSparkEditor();
+        sparkMediaInput.value = "";
+        resetSparkEdit();
+      });
+    });
+    if (sparkEditor) {
+      sparkEditor.addEventListener("click", (event) => {
+        if (event.target === sparkEditor) {
+          closeSparkEditor();
+          sparkMediaInput.value = "";
+          resetSparkEdit();
+        }
+      });
+    }
+
+    let sparkPublishInProgress = false;
+    document.getElementById("sparkForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (sparkPublishInProgress) return;
+      sparkPublishInProgress = true;
+
+      const status = document.getElementById("sparkMessage");
+      const button = event.target.querySelector("button[type=submit]");
+      const file = sparkEditedFile || document.getElementById("sparkMedia").files[0];
+      if (!file) return;
+
+      status.textContent = "Uploading Spark…";
+      if (button) button.disabled = true;
+
+      try {
+        const resourceType = file.type.startsWith("video/") ? "video" : "image";
+        let videoDuration = null;
+        if (resourceType === "video") {
+          status.textContent = "Checking video length…";
+          const duration = await readVideoDuration(file);
+          if (Number.isFinite(duration)) videoDuration = duration;
+          // Only reject when the browser actually knows the length.
+          if (Number.isFinite(duration) && duration > 40) {
+            throw new Error("Spark videos must be 40 seconds or shorter.");
+          }
+        }
+        let uploadFile = file;
+        if (resourceType === "image") {
+          status.textContent = "Optimising photo…";
+          uploadFile = await compressImage(file);
+        }
+
+        let mediaUrl;
+        let mediaType = resourceType;
+        let signature;
+        try {
+          signature = await getFreshSparkSignature(resourceType);
+        } catch (signatureError) {
+          // Local BizHub storage is used only when Cloudinary is not configured.
+          if (signatureError.message.toLowerCase().includes("not configured")) {
+            const stored = await uploadToBizHub(uploadFile);
+            mediaUrl = stored.media_url;
+            mediaType = stored.media_type || resourceType;
+          } else {
+            throw signatureError;
+          }
+        }
+
+        if (!mediaUrl && signature) {
+          status.textContent = "Uploading Spark… 0%";
+          try {
+            mediaUrl = await uploadToCloudinary(uploadFile, resourceType, signature, percent => {
+              status.textContent = `Uploading Spark… ${percent}%`;
+            });
+          } catch (uploadError) {
+            if (!/stale request|reported time.*more than 1 hour/i.test(uploadError.message)) throw uploadError;
+            status.textContent = "Refreshing secure upload link…";
+            const freshSignature = await getFreshSparkSignature(resourceType);
+            status.textContent = "Retrying upload… 0%";
+            mediaUrl = await uploadToCloudinary(uploadFile, resourceType, freshSignature, percent => {
+              status.textContent = `Retrying upload… ${percent}%`;
+            });
+          }
+        }
+
+        status.textContent = "Publishing Spark…";
+        const publishResponse = await fetch("/api/sparks", {
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+          body:JSON.stringify({
+            media_type:mediaType,
+            media_url:mediaUrl,
+            duration:videoDuration,
+            trim_start:sparkTrimStart,
+            trim_end:sparkTrimEnd,
+            caption:document.getElementById("sparkCaption").value
+          })
+        });
+
+        const published = await readJson(publishResponse);
+        if (!publishResponse.ok) throw new Error(published.error || "Spark could not be published.");
+
+        status.replaceChildren();
+        const successLink = document.createElement("a");
+        successLink.href = "/#bizhubSparksSection";
+        successLink.textContent = "Spark published to marketplace successfully — View it";
+        successLink.style.color = "inherit";
+        successLink.style.fontWeight = "800";
+        status.appendChild(successLink);
+        event.target.reset();
+        resetSparkEdit();
+        sparkCaptionCount.textContent = "0/180";
+      } catch (error) {
+        status.textContent = error.message;
+      } finally {
+        sparkPublishInProgress = false;
+        if (button) button.disabled = false;
+      }
+    });
+
+    const youtubeRefresh = document.getElementById("youtubeRefresh");
+    const youtubeOpenRoom = document.getElementById("youtubeOpenRoom");
+    const youtubeLiveStatus = document.getElementById("youtubeLiveStatus");
+    const youtubeMessage = document.getElementById("youtubeMessage");
+
+    async function refreshYouTubeStatus(force) {
+      if (!youtubeLiveStatus) return;
+      if (youtubeMessage) youtubeMessage.textContent = "Checking your YouTube live…";
+      try {
+        const response = await fetch(`/api/youtube/live-status${force ? "?refresh=1" : ""}`, {headers: {"Accept": "application/json"}});
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Could not check your YouTube live.");
+        if (data.is_live) {
+          youtubeLiveStatus.innerHTML = `Your YouTube live is active: <strong>${data.title || "Live now"}</strong>`;
+          if (youtubeOpenRoom) youtubeOpenRoom.hidden = false;
+        } else {
+          youtubeLiveStatus.textContent = data.error || "No active YouTube live found. Start your stream in YouTube Studio, then refresh.";
+          if (youtubeOpenRoom) youtubeOpenRoom.hidden = true;
+        }
+        if (youtubeMessage) youtubeMessage.textContent = "";
+      } catch (error) {
+        if (youtubeMessage) youtubeMessage.textContent = error.message;
+      }
+    }
+
+    if (youtubeRefresh) youtubeRefresh.addEventListener("click", () => refreshYouTubeStatus(true));
+    if (youtubeOpenRoom) {
+      youtubeOpenRoom.addEventListener("click", async () => {
+        youtubeOpenRoom.disabled = true;
+        if (youtubeMessage) youtubeMessage.textContent = "Opening your YouTube live room…";
+        try {
+          const response = await fetch("/api/youtube/start-room", {
+            method: "POST",
+            headers: {"X-CSRF-Token": csrfToken, "Accept": "application/json"}
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.live_url) throw new Error(data.error || "Could not open your YouTube live room.");
+          location.href = data.live_url;
+        } catch (error) {
+          if (youtubeMessage) youtubeMessage.textContent = error.message;
+          youtubeOpenRoom.disabled = false;
+        }
+      });
+    }
+  </script>
+
+  {% else %}
+
+  <div class="viewer-shell">
+
+    <section class="viewer-video-panel">
+      <div class="live-title-row">
+        <div>
+          <span class="panel-kicker">LIVE FROM BIZHUB</span>
+          <h2>{{ live.company_name or live.username }}</h2>
+        </div>
+        <span id="liveCountdown" class="countdown-pill">{% if live.stream_source == 'youtube' %}LIVE{% else %}Connecting…{% endif %}</span>
+      </div>
+
+      <div id="liveError" class="notice error" hidden></div>
+
+      {% if live.stream_source == 'youtube' and live.youtube_video_id %}
+      <div id="videoStage" class="youtube-stage">
+        <iframe
+          src="https://www.youtube.com/embed/{{ live.youtube_video_id }}?autoplay=1&rel=0"
+          title="{{ live.title }}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </div>
+      {% else %}
+      <div id="videoStage">
+        <div id="remoteVideo"></div>
+        <div id="localVideo"></div>
+        <div id="videoLoading" class="video-loading">Connecting to the live stream…</div>
+      </div>
+      {% endif %}
+
+      {% macro featured_card(item, hidden=False) %}
+      <article class="live-featured-card"{% if hidden %} aria-hidden="true"{% endif %}>
+        <div class="lfc-media">
+          {% if item.image_url %}<img src="{{ item.image_url }}" alt="{{ item.title }}">{% else %}<div style="display:grid;place-items:center;height:100%;font-size:22px">🛍️</div>{% endif %}
+        </div>
+        <div class="lfc-body">
+          <span class="lfc-kicker">Featured live item</span>
+          <h3>{{ item.title }}</h3>
+          <div class="lfc-price">
+            {% if item.discount_percent and item.discount_percent > 0 %}
+            <s>GH₵{{ '%.2f'|format(item.price) }}</s>
+            <strong>GH₵{{ '%.2f'|format(item.final_price) }}</strong>
+            <span class="lfc-off">{{ item.discount_percent|round(0)|int }}% off</span>
+            {% else %}
+            <strong>GH₵{{ '%.2f'|format(item.price) }}</strong>
+            {% endif %}
+          </div>
+          <button type="button" class="lfc-add" data-product-id="{{ item.product_id }}">Add to cart</button>
+        </div>
+      </article>
+      {% endmacro %}
+
+      {% if featured_items %}
+      <div class="live-featured-strip{% if is_host %} is-host{% endif %}" id="liveFeaturedStrip" data-count="{{ featured_items|length }}" aria-label="Featured live items" aria-hidden="true">
+        <div class="live-featured-track">
+          {% for item in featured_items %}{{ featured_card(item) }}{% endfor %}
+          {% if featured_items|length > 1 %}
+          {% for item in featured_items %}{{ featured_card(item, True) }}{% endfor %}
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+
+      {% if featured_items and not is_host %}
+      <button id="showFeaturedBtn" class="show-featured-btn viewer-only" type="button" aria-label="Show featured items ({{ featured_items|length }}) in this live video">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        Featured items
+        <span class="show-featured-count" aria-hidden="true">{{ featured_items|length }}</span>
+      </button>
+      {% endif %}
+
+      <div class="room-caption">
+        {{ live.title }} · Be respectful and keep questions relevant to the business.{% if live.stream_source == 'youtube' %} · YouTube live: keep the stream Public and allow embedding.{% endif %}
+      </div>
+
+      {% if is_host %}
+      <button id="endLive" class="gold" type="button">End live</button>
+      {% endif %}
+    </section>
+
+    <div id="liveToast" class="live-toast" hidden role="status" aria-live="polite"></div>
+
+    <section class="chat-sheet" aria-label="Live chat">
+
+      <button class="sheet-handle" id="chatSheetHandle" type="button" aria-label="Drag to collapse or expand live chat"></button>
+
+      <header class="chat-sheet-header">
+        <div class="chat-sheet-title-row">
+          <h2 class="chat-sheet-title">Live chat</h2>
+          <span id="audienceCount" class="audience-count">Connecting</span>
+          <button class="chat-sheet-toggle" id="chatSheetToggle" type="button" aria-label="Collapse chat" aria-expanded="true" aria-controls="commentList">⌄</button>
+        </div>
+        <p class="chat-sheet-subtitle">Questions and messages from this live</p>
+      </header>
+
+      {% if not is_host %}
+      <!-- BIZHUB LIVE GIFTS -->
+      <section class="bh-gift-area" aria-label="Send a gift to the creator">
+        <div class="bh-gift-top">
+          <span class="bh-gift-title">🎁 Support this creator</span>
+          <span class="bh-gift-note">Secure Paystack checkout</span>
+        </div>
+
+        {% if session.get('username') %}
+        <div class="bh-gift-grid">
+
+          <button type="button" class="bh-gift-option" data-gift="heart" data-amount="1">
+            <span class="bh-gift-emoji">❤️</span>
+            <span class="bh-gift-name">Heart</span>
+            <span class="bh-gift-price">GH₵1</span>
+          </button>
+
+          <button type="button" class="bh-gift-option" data-gift="rose" data-amount="5">
+            <span class="bh-gift-emoji">🌹</span>
+            <span class="bh-gift-name">Rose</span>
+            <span class="bh-gift-price">GH₵5</span>
+          </button>
+
+          <button type="button" class="bh-gift-option" data-gift="star" data-amount="10">
+            <span class="bh-gift-emoji">⭐</span>
+            <span class="bh-gift-name">Star</span>
+            <span class="bh-gift-price">GH₵10</span>
+          </button>
+
+          <button type="button" class="bh-gift-option" data-gift="crown" data-amount="20">
+            <span class="bh-gift-emoji">👑</span>
+            <span class="bh-gift-name">Crown</span>
+            <span class="bh-gift-price">GH₵20</span>
+          </button>
+
+          <button type="button" class="bh-gift-option" data-gift="fire" data-amount="50">
+            <span class="bh-gift-emoji">🔥</span>
+            <span class="bh-gift-name">Fire</span>
+            <span class="bh-gift-price">GH₵50</span>
+          </button>
+
+          <button type="button" class="bh-gift-option" data-gift="trophy" data-amount="100">
+            <span class="bh-gift-emoji">🏆</span>
+            <span class="bh-gift-name">Trophy</span>
+            <span class="bh-gift-price">GH₵100</span>
+          </button>
+
+        </div>
+
+        <div class="bh-custom-gift">
+          <input
+            id="bhCustomGiftAmount"
+            type="number"
+            min="1"
+            max="5000"
+            step="0.01"
+            inputmode="decimal"
+            placeholder="Custom amount (GH₵)"
+            aria-label="Custom gift amount in Ghana cedis"
+          >
+          <button type="button" id="bhSendCustomGift">Send gift</button>
+        </div>
+
+        <p id="bhGiftStatus" class="bh-gift-status" role="status" aria-live="polite">
+          Select a gift to continue to secure payment.
+        </p>
+
+        {% else %}
+        <p class="chat-signin">
+          <a href="{{ url_for('login') }}">Sign in</a> to send a gift and support this creator.
+        </p>
+        {% endif %}
+
+        <div class="bh-gift-footer">
+          <span>Payments verified by BizHub</span>
+          <a href="/live/earnings">Creator earnings</a>
+        </div>
+      </section>
+      {% endif %}
+
+      <div id="pinnedReply" class="pinned-reply" hidden aria-live="polite"></div>
+
+      <div id="commentList" aria-live="polite"></div>
+
+      {% if session.get('username') %}
+      <div id="voiceTray" class="voice-tray" hidden>
+        <div class="voice-tray-main">
+          <span id="voiceDot" class="voice-dot"></span>
+          <span id="voiceTimer" class="voice-timer">0:00</span>
+          <span id="voiceHint" class="voice-hint">Recording…</span>
+        </div>
+        <audio id="voicePreview" class="voice-preview" controls hidden></audio>
+        <div class="voice-actions">
+          <button type="button" id="voiceCancel" class="voice-cancel">Cancel</button>
+          <button type="button" id="voiceSend" class="voice-send" disabled>Send voice note</button>
+        </div>
+      </div>
+      <form id="commentForm" class="row">
+        <button type="button" id="voiceToggle" class="voice-toggle" aria-label="Record a voice note" title="Record a voice note">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+        </button>
+        <input id="commentText" type="text" maxlength="500" placeholder="Ask a question…" required>
+        <button type="submit" aria-label="Send comment">➤</button>
+      </form>
+      {% else %}
+      <p class="chat-signin">
+        <a href="{{ url_for('login') }}">Sign in</a> to ask a question or join the conversation.
+      </p>
+      {% endif %}
+
+    </section>
+  </div>
+
+  <script>
+  /* Agora Web SDK loader — several mirrors, a per-source timeout and a local
+     copy at /static/vendor/AgoraRTC_N.js so one blocked host never kills the room. */
+  window.__agoraReady = new Promise(function (resolve, reject) {
+    if (window.AgoraRTC) { resolve(window.AgoraRTC); return; }
+    var sources = [
+      "/static/vendor/AgoraRTC_N.js",
+      "https://download.agora.io/sdk/release/AgoraRTC_N.js",
+      "https://cdn.jsdelivr.net/npm/agora-rtc-sdk-ng@4.23.0/AgoraRTC_N-production.js",
+      "https://unpkg.com/agora-rtc-sdk-ng@4.23.0/AgoraRTC_N-production.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/agora-rtc-sdk-ng/4.23.0/AgoraRTC_N-production.min.js"
+    ];
+    var index = 0;
+    function attempt() {
+      if (index >= sources.length) {
+        reject(new Error("The live video SDK could not be loaded. Check your connection and retry."));
+        return;
+      }
+      var tag = document.createElement("script");
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        tag.remove();
+        attempt();
+      }, 7000);
+      tag.src = sources[index++];
+      tag.async = true;
+      tag.onload = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (window.AgoraRTC) { resolve(window.AgoraRTC); } else { attempt(); }
+      };
+      tag.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        attempt();
+      };
+      document.head.appendChild(tag);
+    }
+    attempt();
+  });
+</script>
+
+  <script>
+    const IS_HOST = {{ 'true' if is_host else 'false' }};
+    const chatSheet = document.querySelector(".chat-sheet");
+    const chatSheetToggle = document.getElementById("chatSheetToggle");
+    const chatSheetHandle = document.getElementById("chatSheetHandle");
+    const mobileChatSheet = window.matchMedia("(max-width: 899px)");
+
+    function setChatSheetCollapsed(collapsed) {
+      if (!chatSheet || !chatSheetToggle) return;
+      chatSheet.classList.toggle("is-collapsed", collapsed && mobileChatSheet.matches);
+      chatSheetToggle.setAttribute("aria-expanded", String(!collapsed));
+      chatSheetToggle.setAttribute("aria-label", collapsed ? "Expand chat" : "Collapse chat");
+      chatSheetToggle.textContent = collapsed ? "⌃" : "⌄";
+    }
+
+    if (chatSheet && chatSheetToggle && chatSheetHandle) {
+      chatSheetToggle.addEventListener("click", () => {
+        setChatSheetCollapsed(!chatSheet.classList.contains("is-collapsed"));
+      });
+
+      let dragStartY = null;
+
+      const startChatSheetDrag = event => {
+        if (!mobileChatSheet.matches || event.button > 0) return;
+        dragStartY = event.clientY;
+        chatSheetHandle.setPointerCapture(event.pointerId);
+      };
+
+      chatSheetHandle.addEventListener("pointerdown", startChatSheetDrag);
+
+      chatSheetHandle.addEventListener("pointerup", event => {
+        if (dragStartY === null) return;
+        const dragDistance = event.clientY - dragStartY;
+
+        if (dragDistance > 45) setChatSheetCollapsed(true);
+        else if (dragDistance < -45) setChatSheetCollapsed(false);
+
+        dragStartY = null;
+      });
+
+      chatSheetHandle.addEventListener("pointercancel", () => {
+        dragStartY = null;
+      });
+
+      mobileChatSheet.addEventListener("change", event => {
+        if (!event.matches) setChatSheetCollapsed(false);
+      });
+
+      document.getElementById("commentText")?.addEventListener("focus", () => {
+        setChatSheetCollapsed(false);
+      });
+    }
+
+    const liveId = {{ live.id|tojson }};
+    const isYouTubeLive = {{ (live.stream_source == 'youtube')|tojson }};
+    const csrfToken = {{ csrf_token|tojson }};
+    const CURRENT_USER = {{ (session.get('username') or '')|tojson }};
+    const HOST_HOME = {{ (url_for('vendor_profile', username=session.get('username')) if session.get('username') else '/live/earnings')|tojson }};
+    let latestCommentId = 0;
+    let agoraClient;
+    let liveRecorder = null;
+    let liveRecordingChunks = [];
+    let liveRecordingMime = "";
+    let liveSessionDetails = null;
+
+    const errorBox = document.getElementById("liveError");
+
+    function showError(message) {
+      errorBox.hidden = false;
+      errorBox.textContent = message;
+      const loading = document.getElementById("videoLoading");
+      if (loading) loading.textContent = "The live stream could not be opened.";
+    }
+
+    function showMediaHelp() {
+      errorBox.hidden = false;
+      errorBox.innerHTML = "";
+      const title = document.createElement("strong");
+      title.textContent = "Camera access needs a secure connection.";
+      const text = document.createElement("span");
+      text.textContent = " Open this page over HTTPS or on localhost, then allow camera and microphone access. On a phone, use the HTTPS address of this site instead of the local IP over HTTP.";
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "Retry";
+      retry.style.cssText = "margin-left:8px;border:0;border-radius:999px;padding:6px 12px;font-weight:800;cursor:pointer";
+      retry.addEventListener("click", () => {
+        errorBox.hidden = true;
+        joinLive().catch(error => {
+          const message = String(error && error.message || "");
+          if (/getUserMedia|NOT_SUPPORTED/i.test(message)) {
+            showMediaHelp();
+          } else {
+            showError(message);
+          }
+        });
+      });
+      errorBox.append(title, text, retry);
+      document.getElementById("videoLoading").textContent = "Camera access is blocked on this connection.";
+    }
+
+    function showLiveToast(message, isError) {
+      const toast = document.getElementById("liveToast");
+      if (!toast) return;
+      toast.textContent = message;
+      toast.classList.toggle("error", !!isError);
+      toast.hidden = false;
+      clearTimeout(window.__liveToastTimer);
+      window.__liveToastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+    }
+
+    document.querySelectorAll(".lfc-add").forEach(button => {
+      button.addEventListener("click", async () => {
+        const productId = button.dataset.productId;
+        if (!productId) return;
+        button.disabled = true;
+        button.textContent = "Adding…";
+        try {
+          const response = await fetch(`/add-to-cart/${productId}`, {
+            method:"POST",
+            headers:{"X-Requested-With":"XMLHttpRequest","X-CSRF-Token":csrfToken},
+            body:new FormData()
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !data.success) throw new Error(data.error || "Could not add this item to the cart.");
+          button.textContent = "Added ✓";
+          showLiveToast("Item added to cart. Go to cart page to checkout when live ends.");
+        } catch (error) {
+          button.disabled = false;
+          button.textContent = "Add to cart";
+          showLiveToast(error.message || "Could not add this item to the cart.", true);
+        }
+      });
+    });
+
+    const featuredStrip = document.getElementById("liveFeaturedStrip");
+    const showFeaturedBtn = document.getElementById("showFeaturedBtn");
+    if (featuredStrip && showFeaturedBtn && !IS_HOST) {
+      const showFor = 10000;
+      let featuredTimer = null;
+      let flashTimer = null;
+      const hideFeatured = () => {
+        clearTimeout(featuredTimer);
+        featuredStrip.classList.remove("is-visible");
+        featuredStrip.classList.add("is-leaving");
+        featuredStrip.setAttribute("aria-hidden", "true");
+        clearTimeout(flashTimer);
+        flashTimer = setTimeout(() => {
+          featuredStrip.classList.remove("is-leaving");
+        }, 520);
+      };
+      const showFeatured = () => {
+        clearTimeout(featuredTimer);
+        clearTimeout(flashTimer);
+        featuredStrip.classList.remove("is-leaving");
+        featuredStrip.classList.add("is-visible");
+        featuredStrip.setAttribute("aria-hidden", "false");
+        featuredTimer = setTimeout(hideFeatured, showFor);
+      };
+      showFeaturedBtn.addEventListener("click", showFeatured);
+    }
+
+    if (!isYouTubeLive) {
+      joinLive().catch(error => {
+        const message = String(error && error.message || "");
+        if (/getUserMedia|NOT_SUPPORTED/i.test(message)) {
+          showMediaHelp();
+        } else {
+          showError(message);
+        }
+      });
+    }
+
+    function startLiveRecording(agoraTracks) {
+      if (!window.MediaRecorder || !window.MediaStream) {
+        throw new Error("This browser cannot record live replays. Please update Chrome, Edge, Firefox or Safari before going live.");
+      }
+
+      const mediaTracks = agoraTracks
+        .map(track => track.getMediaStreamTrack && track.getMediaStreamTrack())
+        .filter(Boolean);
+      if (mediaTracks.length < 2) {
+        throw new Error("BizHub could not access your camera and microphone tracks for replay recording.");
+      }
+
+      const stream = new MediaStream(mediaTracks);
+      const supportedTypes = [
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm",
+        "video/mp4"
+      ];
+      liveRecordingMime = supportedTypes.find(type => MediaRecorder.isTypeSupported(type)) || "";
+      if (!liveRecordingMime) {
+        throw new Error("Your browser does not support a video format BizHub can save as a replay.");
+      }
+
+      liveRecordingChunks = [];
+      liveRecorder = new MediaRecorder(stream, {
+        mimeType: liveRecordingMime,
+        videoBitsPerSecond: 650000,
+        audioBitsPerSecond: 64000
+      });
+      liveRecorder.addEventListener("dataavailable", event => {
+        if (event.data && event.data.size) liveRecordingChunks.push(event.data);
+      });
+      liveRecorder.start(1000);
+    }
+
+    function stopLiveRecording() {
+      return new Promise(resolve => {
+        if (!liveRecorder || liveRecorder.state === "inactive") {
+          resolve(null);
+          return;
+        }
+        const recorder = liveRecorder;
+        recorder.addEventListener("stop", () => {
+          const blob = liveRecordingChunks.length
+            ? new Blob(liveRecordingChunks, {type: liveRecordingMime || "video/webm"})
+            : null;
+          liveRecorder = null;
+          liveRecordingChunks = [];
+          resolve(blob && blob.size ? blob : null);
+        }, {once:true});
+        recorder.stop();
+      });
+    }
+
+    let replayUploadInProgress = false;
+    async function uploadLiveReplay(blob) {
+      if (!blob || !blob.size || !liveSessionDetails) return false;
+      replayUploadInProgress = true;
+      try {
+        const signatureResponse = await fetch("/api/cloudinary/signature", {
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+          body:JSON.stringify({
+            resource_type:"video",
+            purpose:"live_replay",
+            live_id:liveId
+          })
+        });
+        const signature = await signatureResponse.json();
+        if (!signatureResponse.ok) {
+          throw new Error(signature.error || "BizHub could not prepare replay storage.");
+        }
+
+        const extension = liveRecordingMime.includes("mp4") ? "mp4" : "webm";
+        const filename = `bizhub-live-${liveId}.${extension}`;
+        const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloud_name)}/video/upload`;
+        const uploadId = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : `bh-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+        const chunkSize = 20 * 1024 * 1024;
+        let uploaded = null;
+
+        // Cloudinary's chunked signed upload supports recordings larger than 100 MB.
+        for (let start = 0; start < blob.size; start += chunkSize) {
+          const end = Math.min(start + chunkSize, blob.size);
+          const form = new FormData();
+          form.append("file", blob.slice(start, end), filename);
+          form.append("api_key", signature.api_key);
+          form.append("timestamp", String(signature.timestamp));
+          form.append("folder", signature.folder);
+          form.append("public_id", signature.public_id);
+          form.append("signature", signature.signature);
+
+          const response = await fetch(endpoint, {
+            method:"POST",
+            headers:{
+              "X-Unique-Upload-Id":uploadId,
+              "Content-Range":`bytes ${start}-${end - 1}/${blob.size}`
+            },
+            body:form
+          });
+          const result = await response.json();
+          if (!response.ok || result.error) {
+            throw new Error((result.error && result.error.message) || "Cloudinary could not finish saving the replay.");
+          }
+          if (end === blob.size && result.secure_url && result.public_id) uploaded = result;
+          const countdown = document.getElementById("liveCountdown");
+          if (countdown) {
+            const percent = Math.min(100, Math.round((end / blob.size) * 100));
+            countdown.textContent = `Saving replay… ${percent}%`;
+          }
+        }
+
+        if (!uploaded) {
+          throw new Error("Cloudinary did not return a playable replay video.");
+        }
+
+        const saveResponse = await fetch(`/api/live/${liveId}/replay`, {
+          method:"POST",
+          headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+          body:JSON.stringify({
+            secure_url:uploaded.secure_url,
+            public_id:uploaded.public_id
+          })
+        });
+        const saved = await saveResponse.json();
+        if (!saveResponse.ok) {
+          throw new Error(saved.error || "The replay uploaded but BizHub could not attach it to the live session.");
+        }
+        return true;
+      } finally {
+        replayUploadInProgress = false;
+      }
+    }
+
+    async function leaveAgoraRoom() {
+      if (window.localTracks) {
+        window.localTracks.forEach(track => {
+          try { track.close(); } catch (_) {}
+        });
+        window.localTracks = [];
+      }
+      if (agoraClient) {
+        try { await agoraClient.leave(); } catch (_) {}
+        agoraClient = null;
+      }
+    }
+
+    let finishLivePromise = null;
+    let liveFinishInProgress = false;
+    function finishHostLive() {
+      if (finishLivePromise) return finishLivePromise;
+      liveFinishInProgress = true;
+      finishLivePromise = (async () => {
+        const replayBlob = await stopLiveRecording();
+        await leaveAgoraRoom();
+
+        const endResponse = await fetch(`/api/live/${liveId}/end`, {
+          method:"POST",
+          headers:{"X-CSRF-Token":csrfToken}
+        });
+        const endData = await endResponse.json();
+        if (!endResponse.ok) {
+          throw new Error(endData.error || "BizHub could not close the live session.");
+        }
+
+        if (replayBlob) {
+          await uploadLiveReplay(replayBlob);
+        } else {
+          throw new Error("The live ended, but no recording was captured, so no replay was saved.");
+        }
+        return true;
+      })().finally(() => {
+        liveFinishInProgress = false;
+      });
+      return finishLivePromise;
+    }
+
+    window.addEventListener("beforeunload", event => {
+      if ((liveRecorder && liveRecorder.state !== "inactive") || replayUploadInProgress || liveFinishInProgress) {
+        event.preventDefault();
+        event.returnValue = "";
+      }
+    });
+
+    /* ==================================================
+       BIZHUB PAYSTACK GIFT CHECKOUT
+       The server must verify all Paystack transactions.
+    ================================================== */
+
+    const giftButtons = document.querySelectorAll(".bh-gift-option");
+    const customGiftButton = document.getElementById("bhSendCustomGift");
+    const customGiftInput = document.getElementById("bhCustomGiftAmount");
+    const giftStatus = document.getElementById("bhGiftStatus");
+
+    let giftCheckoutInProgress = false;
+
+    function setGiftStatus(message, type = "") {
+      if (!giftStatus) return;
+      giftStatus.textContent = message;
+      giftStatus.className = "bh-gift-status" + (type ? " " + type : "");
+    }
+
+    function setGiftButtonsDisabled(disabled) {
+      giftButtons.forEach(button => {
+        button.disabled = disabled;
+      });
+
+      if (customGiftButton) customGiftButton.disabled = disabled;
+      if (customGiftInput) customGiftInput.disabled = disabled;
+    }
+
+    async function sendLiveGift(giftType, amount) {
+      if (giftCheckoutInProgress) return;
+
+      const numericAmount = Number(amount);
+
+      if (!Number.isFinite(numericAmount) || numericAmount < 1 || numericAmount > 5000) {
+        setGiftStatus("Enter an amount between GH₵1 and GH₵5,000.", "error");
+        return;
+      }
+
+      if (!Number.isInteger(Math.round(numericAmount * 100))) {
+        setGiftStatus("Enter a valid gift amount.", "error");
+        return;
+      }
+
+      giftCheckoutInProgress = true;
+      setGiftButtonsDisabled(true);
+      setGiftStatus("Preparing your secure Paystack checkout…");
+
+      try {
+        const response = await fetch(`/api/live/${liveId}/gifts`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: JSON.stringify({
+            gift_type: giftType,
+            amount: numericAmount
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        // A wallet gift settles instantly on the server — no redirect needed.
+        if (response.ok && data.paid_from === "wallet") {
+          giftCheckoutInProgress = false;
+          setGiftButtonsDisabled(false);
+          setGiftStatus(
+            `Gift sent! GH\u20b5${Number(data.amount_ghs).toFixed(2)} paid from your wallet. ` +
+            `New balance: GH\u20b5${Number(data.wallet_balance_ghs).toFixed(2)}.`
+          );
+          pollGifts();
+          return;
+        }
+
+        if (!response.ok) {
+          if (data.needs_topup) {
+            const shortfall = Number(data.shortfall_ghs || 0).toFixed(2);
+            const topUp = window.confirm(
+              `Your BizHub Wallet is short by GH\u20b5${shortfall}.\n\n` +
+              `OK — top up your wallet (recommended, instant and fee-free).\n` +
+              `Cancel — pay by card or MoMo instead.`
+            );
+            if (topUp) {
+              window.location.assign(data.topup_url || "/wallet");
+              return;
+            }
+            if (!data.checkout_url) {
+              throw new Error(data.error || "Card payments are unavailable right now.");
+            }
+          } else {
+            throw new Error(data.error || "Could not start gift payment.");
+          }
+        }
+
+        const checkoutUrl = data.authorization_url || data.checkout_url;
+
+        if (!checkoutUrl) {
+          throw new Error("The server did not return a Paystack checkout link. Please contact BizHub support.");
+        }
+
+        let parsedCheckoutUrl;
+
+        try {
+          parsedCheckoutUrl = new URL(checkoutUrl);
+        } catch {
+          throw new Error("The payment link returned by the server is invalid.");
+        }
+
+        if (parsedCheckoutUrl.protocol !== "https:" ||
+            parsedCheckoutUrl.hostname !== "checkout.paystack.com") {
+          throw new Error("The server returned an unexpected payment address. Checkout was stopped for safety.");
+        }
+
+        setGiftStatus("Opening Paystack. Complete your payment to send the gift.");
+        window.location.assign(parsedCheckoutUrl.href);
+
+      } catch (error) {
+        setGiftStatus(error.message || "Gift payment could not be started.", "error");
+        giftCheckoutInProgress = false;
+        setGiftButtonsDisabled(false);
+      }
+    }
+
+    giftButtons.forEach(button => {
+      button.addEventListener("click", () => {
+        const giftType = button.dataset.gift;
+        const amount = Number(button.dataset.amount);
+        sendLiveGift(giftType, amount);
+      });
+    });
+
+    if (customGiftButton && customGiftInput) {
+      customGiftButton.addEventListener("click", () => {
+        const amount = Number(customGiftInput.value);
+        sendLiveGift("custom", amount);
+      });
+    }
+
+    if (customGiftInput) {
+      customGiftInput.addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          customGiftButton?.click();
+        }
+      });
+    }
+
+    /* ==================================================
+       BIZHUB LIVE GIFT FEED — popups, animation, sound
+    ================================================== */
+
+    const GIFT_EMOJI = {
+      heart: "\u2764\uFE0F", rose: "\u{1F339}", star: "\u2B50", crown: "\u{1F451}",
+      rocket: "\u{1F680}", diamond: "\u{1F48E}", trophy: "\u{1F3C6}", fire: "\u{1F525}",
+      gift: "\u{1F381}", custom: "\u{1F381}"
+    };
+
+    let lastGiftId = 0;
+    let giftFeedPrimed = false;
+    let audioCtx = null;
+    let giftSoundMuted = false;
+    try { giftSoundMuted = localStorage.getItem("bhGiftSoundMuted") === "1"; } catch { /* private mode */ }
+
+    function bhEscape(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, ch => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[ch]));
+    }
+
+    function giftEmoji(type) {
+      return GIFT_EMOJI[String(type || "").toLowerCase()] || "\u{1F381}";
+    }
+
+    function injectGiftStyles() {
+      if (document.getElementById("bhGiftStyles")) return;
+      const style = document.createElement("style");
+      style.id = "bhGiftStyles";
+      style.textContent = `
+        .bh-gift-popup-layer{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:9998;
+          display:flex;flex-direction:column-reverse;align-items:center;gap:8px;pointer-events:none;width:min(92vw,360px)}
+        .bh-gift-popup{display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;
+          background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,244,230,.97));
+          box-shadow:0 12px 32px rgba(0,0,0,.28);opacity:0;transform:translateY(24px) scale(.8);
+          transition:opacity .35s ease,transform .45s cubic-bezier(.2,1.4,.4,1)}
+        .bh-gift-popup.is-in{opacity:1;transform:translateY(0) scale(1)}
+        .bh-gift-popup.is-out{opacity:0;transform:translateY(-40px) scale(.92)}
+        .bh-gift-popup-emoji{font-size:30px;line-height:1;animation:bhGiftBounce .9s ease-in-out infinite alternate}
+        @keyframes bhGiftBounce{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-6px) rotate(6deg)}}
+        .bh-gift-popup-text{display:flex;flex-direction:column;line-height:1.25}
+        .bh-gift-popup-text b{font-size:13px;color:#0F172A;font-weight:800}
+        .bh-gift-popup-text span{font-size:12px;color:#B45309;font-weight:700}
+        .bh-gift-feed{position:fixed;left:12px;bottom:96px;z-index:9997;display:flex;flex-direction:column;
+          gap:6px;pointer-events:none;max-width:min(70vw,260px)}
+        .bh-gift-feed-item{display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+          background:rgba(15,23,42,.72);color:#fff;font-size:11.5px;font-weight:600;
+          backdrop-filter:blur(6px);animation:bhFeedIn .4s ease both}
+        .bh-gift-feed-item b{color:#FCD34D;font-weight:800}
+        @keyframes bhFeedIn{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:translateX(0)}}
+        .bh-gift-sound-toggle{display:inline-flex;align-items:center;gap:5px;margin:0 0 6px;padding:5px 10px;
+          border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);
+          color:rgba(255,255,255,.82);font-size:10.5px;font-weight:700;cursor:pointer;line-height:1.2}
+        .bh-gift-sound-toggle:hover{background:rgba(255,255,255,.16)}
+        .bh-gift-sound-toggle[aria-pressed="true"]{color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.14)}
+        @media (prefers-reduced-motion: reduce){
+          .bh-gift-popup,.bh-gift-feed-item,.bh-gift-popup-emoji{animation:none!important;transition:none!important}
+        }`;
+      document.head.appendChild(style);
+    }
+
+    function giftLayer() {
+      let layer = document.getElementById("bhGiftPopupLayer");
+      if (!layer) {
+        layer = document.createElement("div");
+        layer.id = "bhGiftPopupLayer";
+        layer.className = "bh-gift-popup-layer";
+        document.body.appendChild(layer);
+      }
+      return layer;
+    }
+
+    function giftFeed() {
+      let feed = document.getElementById("bhGiftFeed");
+      if (!feed) {
+        feed = document.createElement("div");
+        feed.id = "bhGiftFeed";
+        feed.className = "bh-gift-feed";
+        document.body.appendChild(feed);
+      }
+      return feed;
+    }
+
+    function ensureAudio() {
+      if (audioCtx) return audioCtx;
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try { audioCtx = new Ctx(); } catch { audioCtx = null; }
+      return audioCtx;
+    }
+
+    function playGiftChime(amountGhs) {
+      if (giftSoundMuted) return;
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      const big = Number(amountGhs) >= 50;
+      const notes = big ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 880.0];
+      const now = ctx.currentTime;
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const start = now + i * 0.09;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.45);
+      });
+    }
+
+    function showGiftPopup(gift) {
+      const amount = Number(gift.amount_pesewas || 0) / 100;
+      const card = document.createElement("div");
+      card.className = "bh-gift-popup";
+      card.innerHTML =
+        `<span class="bh-gift-popup-emoji">${giftEmoji(gift.gift_type)}</span>` +
+        `<span class="bh-gift-popup-text"><b>@${bhEscape(gift.sender_username || "viewer")}</b>` +
+        `<span>sent GH\u20b5${amount.toFixed(2)}</span></span>`;
+      giftLayer().appendChild(card);
+      requestAnimationFrame(() => card.classList.add("is-in"));
+      setTimeout(() => {
+        card.classList.add("is-out");
+        setTimeout(() => card.remove(), 600);
+      }, 2600);
+    }
+
+    function addGiftToFeed(gift) {
+      const amount = Number(gift.amount_pesewas || 0) / 100;
+      const item = document.createElement("div");
+      item.className = "bh-gift-feed-item";
+      item.innerHTML =
+        `<span>${giftEmoji(gift.gift_type)}</span>` +
+        `<b>@${bhEscape(gift.sender_username || "viewer")}</b>` +
+        `<span>GH\u20b5${amount.toFixed(2)}</span>`;
+      const feed = giftFeed();
+      feed.appendChild(item);
+      while (feed.children.length > 5) feed.removeChild(feed.firstChild);
+      setTimeout(() => {
+        item.style.transition = "opacity .5s ease";
+        item.style.opacity = "0";
+        setTimeout(() => item.remove(), 520);
+      }, 9000);
+    }
+
+    async function pollGifts() {
+      try {
+        const res = await fetch(`/api/live/${liveId}/gifts`, { headers: { Accept: "application/json" } });
+        if (!res.ok) return;
+        const data = await res.json();
+        const gifts = Array.isArray(data.gifts) ? data.gifts : [];
+
+        if (!giftFeedPrimed) {
+          giftFeedPrimed = true;
+          lastGiftId = gifts.reduce((max, g) => Math.max(max, Number(g.id) || 0), 0);
+          gifts.slice(-5).forEach(addGiftToFeed);
+          return;
+        }
+
+        const fresh = gifts
+          .filter(g => Number(g.id) > lastGiftId)
+          .sort((a, b) => Number(a.id) - Number(b.id));
+        if (!fresh.length) return;
+
+        lastGiftId = fresh.reduce((max, g) => Math.max(max, Number(g.id) || 0), lastGiftId);
+        fresh.forEach((gift, index) => {
+          setTimeout(() => {
+            showGiftPopup(gift);
+            addGiftToFeed(gift);
+            playGiftChime(Number(gift.amount_pesewas || 0) / 100);
+          }, index * 450);
+        });
+      } catch {
+        /* offline — the next tick retries */
+      }
+    }
+
+    function mountGiftSoundToggle() {
+      if (document.getElementById("bhGiftSoundToggle")) return;
+      const host = giftStatus && giftStatus.parentElement;
+      if (!host) return;
+      const button = document.createElement("button");
+      button.id = "bhGiftSoundToggle";
+      button.type = "button";
+      button.className = "bh-gift-sound-toggle";
+      const paint = () => {
+        button.textContent = giftSoundMuted ? "\u{1F507} Gift sound off" : "\u{1F50A} Gift sound on";
+        button.setAttribute("aria-pressed", giftSoundMuted ? "true" : "false");
+      };
+      button.addEventListener("click", () => {
+        giftSoundMuted = !giftSoundMuted;
+        try { localStorage.setItem("bhGiftSoundMuted", giftSoundMuted ? "1" : "0"); } catch { /* private mode */ }
+        paint();
+        if (!giftSoundMuted) playGiftChime(1);
+      });
+      paint();
+      host.insertBefore(button, giftStatus);
+    }
+
+    injectGiftStyles();
+    mountGiftSoundToggle();
+    pollGifts();
+    setInterval(pollGifts, 3000);
+
+    /* ==================================================
+       AGORA LIVE VIDEO
+    ================================================== */
+
+    async function joinLive() {
+      if (!window.AgoraRTC && window.__agoraReady) {
+        try {
+          await window.__agoraReady;
+        } catch (sdkError) {
+          throw new Error("The live video SDK could not be loaded. Check your connection and retry.");
+        }
+      }
+      if (!window.AgoraRTC) {
+        throw new Error("The live video SDK could not be loaded. Check your connection and retry.");
+      }
+
+      const response = await fetch(`/api/live/${liveId}/token`);
+      const details = await response.json();
+      liveSessionDetails = details;
+
+      if (!response.ok) {
+        throw new Error(details.error || "Live session is unavailable.");
+      }
+
+      if (details.is_host && (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)) {
+        showMediaHelp();
+        return;
+      }
+
+      agoraClient = AgoraRTC.createClient({mode:"live",codec:"vp8"});
+
+      const updateAudienceCount = () => {
+        const remoteAudience = agoraClient.remoteUsers.filter(
+          user => Number(user.uid) !== Number(details.host_uid)
+        ).length;
+
+        const audience = details.is_host ? remoteAudience : remoteAudience + 1;
+        document.getElementById("audienceCount").textContent = `${audience} watching`;
+      };
+
+      agoraClient.on("user-joined", updateAudienceCount);
+      agoraClient.on("user-left", updateAudienceCount);
+
+      await agoraClient.setClientRole(details.is_host ? "host" : "audience");
+
+      agoraClient.on("user-published", async (remoteUser, mediaType) => {
+        await agoraClient.subscribe(remoteUser, mediaType);
+
+        if (mediaType === "video") remoteUser.videoTrack.play("remoteVideo");
+        if (mediaType === "audio") remoteUser.audioTrack.play();
+      });
+
+      await agoraClient.join(
+        details.app_id,
+        details.channel,
+        details.token,
+        details.uid
+      );
+
+      updateAudienceCount();
+      document.getElementById("videoLoading").hidden = true;
+
+      const refreshViewerCount = async () => {
+        try {
+          const res = await fetch(`/api/live/${liveId}/viewers`, {cache:"no-store"});
+          const data = await res.json();
+          const el = document.getElementById("audienceCount");
+          if (el && typeof data.count === "number") el.textContent = `${data.count} watching`;
+        } catch (_) {}
+      };
+      refreshViewerCount();
+      setInterval(refreshViewerCount, 5000);
+      if (!details.is_host) {
+        const sendHeartbeat = () => {
+          fetch(`/api/live/${liveId}/viewer-heartbeat`, {
+            method:"POST",
+            headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},
+            body:JSON.stringify({uid:String(details.uid)})
+          }).catch(() => {});
+        };
+        sendHeartbeat();
+        setInterval(sendHeartbeat, 10000);
+      }
+
+      if (details.is_host) {
+        let tracks;
+        try {
+          tracks = await AgoraRTC.createMicrophoneAndCameraTracks();
+        } catch (error) {
+          const message = String(error && error.message || "");
+          if (/getUserMedia|NOT_SUPPORTED|permission/i.test(message)) {
+            showMediaHelp();
+            return;
+          }
+          throw error;
+        }
+        window.localTracks = tracks;
+        try {
+          // Start recording the same camera + microphone tracks that are published.
+          startLiveRecording(tracks);
+          tracks[1].play("localVideo");
+          await agoraClient.publish(tracks);
+        } catch (error) {
+          tracks.forEach(track => { try { track.close(); } catch (_) {} });
+          await leaveAgoraRoom();
+          throw error;
+        }
+      }
+
+      const endTime = new Date(details.ends_at).getTime();
+      const countdownEl = document.getElementById("liveCountdown");
+
+      const timer = setInterval(async () => {
+        const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+        const minutes = Math.floor(remaining / 60);
+        const seconds = String(remaining % 60).padStart(2, "0");
+
+        if (countdownEl) {
+          countdownEl.textContent = remaining ? `⏱ ${minutes}:${seconds} left` : "Live ended";
+          countdownEl.classList.toggle("urgent", remaining > 0 && remaining <= 60);
+          countdownEl.setAttribute("aria-label", remaining ? `${minutes} minutes ${seconds} seconds remaining` : "Live ended");
+        }
+
+        if (!remaining) {
+          clearInterval(timer);
+          window.__bizhubLiveEnded = true;
+
+          try {
+            if (details.is_host) {
+              await finishHostLive();
+            } else {
+              await leaveAgoraRoom();
+            }
+          } catch (error) {
+            showError(error.message);
+          }
+
+          // Ending a live used to dump the vendor on the public Sparks hub.
+          // Send the host back to their own store instead.
+          location.href = details.is_host ? "{{ url_for('vendor_profile', username=session.get('username')) if session.get('username') else '/live/earnings' }}" : "/";
+        }
+      }, 1000);
+    }
+
+    /* ==================================================
+       LIVE COMMENTS
+    ================================================== */
+
+    function formatVoiceDuration(seconds) {
+      const total = Math.max(0, Math.round(Number(seconds) || 0));
+      const mins = Math.floor(total / 60);
+      const secs = total % 60;
+      return `${mins}:${String(secs).padStart(2, "0")}`;
+    }
+
+    function buildVoiceBubble(comment) {
+      const wrap = document.createElement("div");
+      wrap.className = "voice-bubble";
+
+      const audio = document.createElement("audio");
+      audio.src = comment.audio_url;
+      audio.preload = "metadata";
+      audio.hidden = true;
+
+      const play = document.createElement("button");
+      play.type = "button";
+      play.className = "voice-play";
+      play.setAttribute("aria-label", "Play voice note");
+      play.textContent = "▶";
+
+      const progress = document.createElement("span");
+      progress.className = "voice-progress";
+      const bar = document.createElement("span");
+      bar.className = "voice-progress-bar";
+      progress.appendChild(bar);
+
+      const meta = document.createElement("span");
+      meta.className = "voice-meta";
+      meta.textContent = formatVoiceDuration(comment.audio_duration);
+
+      play.addEventListener("click", () => {
+        if (audio.paused) {
+          document.querySelectorAll(".voice-bubble audio").forEach(other => {
+            if (other !== audio) other.pause();
+          });
+          audio.play().catch(() => showError("This voice note could not play."));
+          play.textContent = "❚❚";
+        } else {
+          audio.pause();
+          play.textContent = "▶";
+        }
+      });
+      audio.addEventListener("timeupdate", () => {
+        const pct = audio.duration ? Math.min(100, (audio.currentTime / audio.duration) * 100) : 0;
+        bar.style.width = `${pct}%`;
+      });
+      audio.addEventListener("ended", () => {
+        play.textContent = "▶";
+        bar.style.width = "0%";
+      });
+      audio.addEventListener("pause", () => { play.textContent = "▶"; });
+
+      wrap.append(play, progress, meta, audio);
+      return wrap;
+    }
+
+    async function loadComments() {
+      try {
+        const response = await fetch(`/api/live/${liveId}/comments?after=${latestCommentId}`);
+        const data = await response.json();
+
+        if (!response.ok) return;
+
+        if (data.status && data.status !== "live") {
+          if (!window.__bizhubLiveEnded) {
+            window.__bizhubLiveEnded = true;
+            const countdown = document.getElementById("liveCountdown");
+            if (countdown) countdown.textContent = "Live ended";
+            showError("This live has ended. Closing the video room…");
+            if (liveSessionDetails && liveSessionDetails.is_host) {
+              finishHostLive().catch(error => showError(error.message)).finally(() => {
+                setTimeout(() => { location.href = HOST_HOME; }, 2200);
+              });
+            } else {
+              leaveAgoraRoom().finally(() => {
+                setTimeout(() => { location.href = "/"; }, 1200);
+              });
+            }
+          }
+          return;
+        }
+
+        const list = document.getElementById("commentList");
+        const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 90;
+
+        for (const comment of data.comments) {
+          latestCommentId = Math.max(latestCommentId, comment.id);
+
+          const line = document.createElement("div");
+          line.className = "comment" + (comment.parent_id ? " is-reply" : "") + (comment.is_host ? " is-host" : "");
+
+          const avatar = document.createElement("span");
+          avatar.className = "comment-avatar";
+          avatar.textContent = (comment.username || "?").trim().charAt(0).toUpperCase();
+
+          const content = document.createElement("div");
+          content.className = "comment-content";
+
+          const name = document.createElement("strong");
+          name.textContent = `${comment.username}: `;
+          content.append(name);
+
+          if (comment.is_host) {
+            const badge = document.createElement("span");
+            badge.className = "host-badge";
+            badge.textContent = "Host";
+            content.append(badge);
+          }
+
+          if (comment.parent_id && comment.reply_to_username) {
+            const to = document.createElement("span");
+            to.className = "reply-to";
+            to.textContent = ` @${comment.reply_to_username} `;
+            content.append(to);
+          }
+
+          if (comment.body) {
+            const body = document.createElement("span");
+            body.className = "comment-body";
+            body.textContent = comment.body;
+            content.append(body);
+          }
+
+          if (comment.audio_url) {
+            content.append(buildVoiceBubble(comment));
+          }
+
+          line.append(avatar, content);
+          list.appendChild(line);
+        }
+
+        if (nearBottom) list.scrollTop = list.scrollHeight;
+
+        // YouTube-style pinned reply: the vendor's answer to this viewer stays
+        // fixed above the scrolling list with a blinking green dot.
+        const pinnedBox = document.getElementById("pinnedReply");
+        if (pinnedBox) {
+          const replies = data.vendor_replies || [];
+          const mine = IS_HOST
+            ? replies
+            : replies.filter(item => item.parent_username === CURRENT_USER);
+          const latest = mine[0];
+          if (latest) {
+            pinnedBox.hidden = false;
+            pinnedBox.replaceChildren();
+            const parent = document.createElement("div");
+            parent.className = "pr-parent";
+            parent.textContent = `You asked: ${latest.parent_body || ""}`;
+            const replyRow = document.createElement("div");
+            replyRow.className = "pr-reply";
+            const dot = document.createElement("span");
+            dot.className = "pr-dot";
+            const text = document.createElement("span");
+            text.textContent = `${latest.username} replied: ${latest.body || (latest.audio_url ? "Voice note" : "")}`;
+            replyRow.append(dot, text);
+            pinnedBox.append(parent, replyRow);
+          } else {
+            pinnedBox.hidden = true;
+          }
+        }
+
+      } catch (error) {
+        showError("Could not refresh live comments. Check your connection.");
+      }
+    }
+
+    loadComments();
+    setInterval(loadComments, 2500);
+
+    const commentForm = document.getElementById("commentForm");
+
+    if (commentForm) {
+      commentForm.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const input = document.getElementById("commentText");
+
+        const response = await fetch(`/api/live/${liveId}/comments`, {
+          method:"POST",
+          headers:{
+            "Content-Type":"application/json",
+            "X-CSRF-Token":csrfToken
+          },
+          body:JSON.stringify({body:input.value, parent_id:null})
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showError(data.error || "Comment could not be sent.");
+          return;
+        }
+
+        input.value = "";
+        input.placeholder = "Ask a question…";
+        loadComments();
+      });
+    }
+
+    /* ==================================================
+       VOICE NOTES
+    ================================================== */
+
+    const voiceToggle = document.getElementById("voiceToggle");
+    const voiceTray = document.getElementById("voiceTray");
+    const voiceTimer = document.getElementById("voiceTimer");
+    const voiceHint = document.getElementById("voiceHint");
+    const voicePreview = document.getElementById("voicePreview");
+    const voiceSend = document.getElementById("voiceSend");
+    const voiceCancel = document.getElementById("voiceCancel");
+    const voiceDot = document.getElementById("voiceDot");
+
+    let voiceRecorder = null;
+    let voiceStream = null;
+    let voiceChunks = [];
+    let voiceBlob = null;
+    let voicePreviewUrl = null;
+    let voiceStartedAt = 0;
+    let voiceDuration = 0;
+    let voiceTimerId = null;
+    let voiceAutoStopId = null;
+    let voiceMimeType = "";
+    let voiceCancelled = false;
+
+    function resetVoiceState() {
+      if (voiceTimerId) { clearInterval(voiceTimerId); voiceTimerId = null; }
+      if (voiceAutoStopId) { clearTimeout(voiceAutoStopId); voiceAutoStopId = null; }
+      if (voiceStream) {
+        voiceStream.getTracks().forEach(track => track.stop());
+        voiceStream = null;
+      }
+      if (voicePreviewUrl) {
+        URL.revokeObjectURL(voicePreviewUrl);
+        voicePreviewUrl = null;
+      }
+      voiceRecorder = null;
+      voiceChunks = [];
+      voiceBlob = null;
+      voiceDuration = 0;
+      voiceStartedAt = 0;
+      voiceMimeType = "";
+      if (voicePreview) {
+        voicePreview.pause();
+        voicePreview.removeAttribute("src");
+        voicePreview.hidden = true;
+      }
+      if (voiceTray) voiceTray.hidden = true;
+      if (voiceSend) voiceSend.disabled = true;
+      if (voiceToggle) {
+        voiceToggle.classList.remove("is-recording");
+        voiceToggle.setAttribute("aria-label", "Record a voice note");
+      }
+      if (voiceTimer) voiceTimer.textContent = "0:00";
+      if (voiceHint) voiceHint.textContent = "Recording…";
+      if (voiceDot) voiceDot.hidden = false;
+    }
+
+    function updateVoiceTimer() {
+      const elapsed = Math.max(0, Math.floor((Date.now() - voiceStartedAt) / 1000));
+      if (voiceTimer) voiceTimer.textContent = formatVoiceDuration(elapsed);
+    }
+
+    async function startVoiceRecording() {
+      resetVoiceState();
+      if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError("Voice notes need HTTPS or localhost. Open this page over HTTPS and try again.");
+        return;
+      }
+      if (!window.MediaRecorder) {
+        showError("This browser does not support voice recording.");
+        return;
+      }
+      try {
+        voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        showError("Microphone access was blocked. Allow microphone permission in your browser settings and try again.");
+        return;
+      }
+      const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+      voiceMimeType = preferred.find(type => MediaRecorder.isTypeSupported(type)) || "";
+      try {
+        voiceRecorder = voiceMimeType ? new MediaRecorder(voiceStream, { mimeType: voiceMimeType }) : new MediaRecorder(voiceStream);
+      } catch (error) {
+        showError("Voice recording could not start on this device.");
+        resetVoiceState();
+        return;
+      }
+      voiceCancelled = false;
+      voiceChunks = [];
+      voiceBlob = null;
+      voiceDuration = 0;
+      voiceStartedAt = Date.now();
+      voiceRecorder.addEventListener("dataavailable", event => {
+        if (event.data && event.data.size > 0) voiceChunks.push(event.data);
+      });
+      voiceRecorder.addEventListener("stop", () => {
+        if (voiceTimerId) { clearInterval(voiceTimerId); voiceTimerId = null; }
+        if (voiceAutoStopId) { clearTimeout(voiceAutoStopId); voiceAutoStopId = null; }
+        if (voiceCancelled) {
+          voiceCancelled = false;
+          resetVoiceState();
+          return;
+        }
+        voiceDuration = Math.max(1, Math.round((Date.now() - voiceStartedAt) / 1000));
+        const type = voiceMimeType || "audio/webm";
+        voiceBlob = new Blob(voiceChunks, { type });
+        voiceChunks = [];
+        if (voiceStream) {
+          voiceStream.getTracks().forEach(track => track.stop());
+          voiceStream = null;
+        }
+        if (voicePreviewUrl) URL.revokeObjectURL(voicePreviewUrl);
+        voicePreviewUrl = URL.createObjectURL(voiceBlob);
+        if (voicePreview) {
+          voicePreview.src = voicePreviewUrl;
+          voicePreview.hidden = false;
+        }
+        if (voiceDot) voiceDot.hidden = true;
+        if (voiceTimer) voiceTimer.textContent = formatVoiceDuration(voiceDuration);
+        if (voiceHint) voiceHint.textContent = "Preview your voice note, then send or cancel.";
+        if (voiceSend) voiceSend.disabled = false;
+        if (voiceToggle) {
+          voiceToggle.classList.remove("is-recording");
+          voiceToggle.setAttribute("aria-label", "Record a voice note");
+        }
+      });
+      voiceRecorder.start();
+      if (voiceTray) voiceTray.hidden = false;
+      if (voicePreview) voicePreview.hidden = true;
+      if (voiceSend) voiceSend.disabled = true;
+      if (voiceDot) voiceDot.hidden = false;
+      if (voiceHint) voiceHint.textContent = "Recording… tap the mic to stop.";
+      if (voiceToggle) {
+        voiceToggle.classList.add("is-recording");
+        voiceToggle.setAttribute("aria-label", "Stop recording");
+      }
+      updateVoiceTimer();
+      voiceTimerId = setInterval(updateVoiceTimer, 250);
+      voiceAutoStopId = setTimeout(() => {
+        if (voiceRecorder && voiceRecorder.state === "recording") voiceRecorder.stop();
+      }, 60000);
+    }
+
+    function stopVoiceRecording() {
+      if (voiceRecorder && voiceRecorder.state === "recording") {
+        voiceRecorder.stop();
+      }
+    }
+
+    function cancelVoiceRecording() {
+      voiceCancelled = true;
+      if (voiceRecorder && voiceRecorder.state === "recording") {
+        voiceRecorder.stop();
+      } else {
+        resetVoiceState();
+      }
+    }
+
+    async function sendVoiceNote() {
+      if (!voiceBlob) return;
+      if (voiceSend) voiceSend.disabled = true;
+      if (voiceHint) voiceHint.textContent = "Sending your voice note…";
+      const extension = voiceBlob.type.includes("mp4") ? "m4a" : voiceBlob.type.includes("ogg") ? "ogg" : "webm";
+      const form = new FormData();
+      form.append("audio", voiceBlob, `voice-note.${extension}`);
+      form.append("csrf_token", csrfToken);
+      try {
+        const upload = await fetch(`/api/live/${liveId}/voice`, {
+          method: "POST",
+          headers: { "X-CSRF-Token": csrfToken },
+          body: form
+        });
+        const uploadData = await upload.json().catch(() => ({}));
+        if (!upload.ok) throw new Error(uploadData.error || "Voice note could not be uploaded.");
+        const response = await fetch(`/api/live/${liveId}/comments`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrfToken
+          },
+          body: JSON.stringify({
+            body: "",
+            audio_url: uploadData.audio_url,
+            audio_duration: voiceDuration
+          })
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "Voice note could not be sent.");
+        resetVoiceState();
+        loadComments();
+      } catch (error) {
+        if (voiceSend) voiceSend.disabled = false;
+        if (voiceHint) voiceHint.textContent = "Preview your voice note, then send or cancel.";
+        showError(error.message || "Voice note could not be sent.");
+      }
+    }
+
+    if (voiceToggle) {
+      voiceToggle.addEventListener("click", () => {
+        if (voiceRecorder && voiceRecorder.state === "recording") {
+          stopVoiceRecording();
+        } else {
+          startVoiceRecording();
+        }
+      });
+    }
+    if (voiceCancel) voiceCancel.addEventListener("click", cancelVoiceRecording);
+    if (voiceSend) voiceSend.addEventListener("click", sendVoiceNote);
+
+    /* ==================================================
+       END LIVE
+    ================================================== */
+
+    const endButton = document.getElementById("endLive");
+
+    if (endButton) {
+      endButton.addEventListener("click", async () => {
+        endButton.disabled = true;
+
+        try {
+          if (isYouTubeLive) {
+            const response = await fetch(`/api/live/${liveId}/end`, {
+              method: "POST",
+              headers: {"X-CSRF-Token": csrfToken}
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "BizHub could not close the live session.");
+            location.href = HOST_HOME;
+            return;
+          }
+          await finishHostLive();
+          location.href = HOST_HOME;
+        } catch (error) {
+          // The broadcast is still ended even if the replay upload fails.
+          if (!isYouTubeLive) await leaveAgoraRoom();
+          showError(error.message);
+          setTimeout(() => { location.href = HOST_HOME; }, 3500);
+        }
+      });
+    }
+  </script>
+
+  {% endif %}
+
+</main>
+
+<footer class="room-footer" role="contentinfo">
+  <p class="room-footer-copy">© <span id="roomFooterYear">2026</span> BizHub Market <span class="dot" aria-hidden="true">•</span> Creator Studio <span class="dot" aria-hidden="true">•</span> Tozots Enterprise</p>
+  <p class="room-footer-note">Ghana's marketplace for shopping, selling, delivery and rides.</p>
+  <nav class="room-footer-links" aria-label="Footer">
+    <a href="/">Marketplace</a>
+    <a href="/live/studio">Creator Studio</a>
+    <a href="/#bizhubSparksSection">Sparks</a>
+  </nav>
+</footer>
+<script>document.getElementById("roomFooterYear").textContent = new Date().getFullYear();</script>
+</body>
+</html>
+

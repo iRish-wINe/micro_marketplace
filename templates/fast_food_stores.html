@@ -1,7 +1,31 @@
 <!DOCTYPE html><!-- 🚀 REPLICA INJECTOR BOUNDARY PATHWAY AT THE VERY TOP OF ALL FILE TEMPLATES -->
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover"><title>Fast Food Kitchens | BizHub Market</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover"><title>BizHub Market - Fast Food Kitchen | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Fast Food Kitchen | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
       <meta name="theme-color" content="#000000">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -10,12 +34,23 @@
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+    {% include "_glass_emoji_assets.html" %}
 <style>
-:root{--nav:#000000;--nav2:#121212;--uber-green:#06C167;--uber-green-dark:#05944F;--yellow:#06C167;--bg:#f6f6f6;--bg-card:#fff;--text-main:#111827;--text-muted:#64748b;--border:#e5e7eb;--uber-black:#000000;--uber-black-soft:#121212}
-:root.night-theme{--bg:#0f172a !important;--bg-card:#1e293b !important;--text-main:#f8fafc !important;--text-muted:#94a3b8 !important;--border:#334155 !important;--nav:#000 !important}
-*{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body{margin:0;background:var(--bg);color:var(--text-main);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:90px !important;min-height:100%;overflow-y:auto;overflow-x:hidden}
+:root{--nav:#000000;--nav2:#0A0A0A;--uber-green:#06C167;--uber-green-dark:#05944F;--yellow:#06C167;--bg:#050505;--bg-card:rgba(18,18,18,.72);--text-main:#F8FAFC;--text-muted:#A3A3A3;--border:rgba(255,255,255,.12);--uber-black:#000000;--uber-black-soft:#121212;--glass-shadow:0 18px 50px rgba(0,0,0,.45)}
+:root.night-theme{--bg:#050505 !important;--bg-card:rgba(18,18,18,.72) !important;--text-main:#F8FAFC !important;--text-muted:#A3A3A3 !important;--border:rgba(255,255,255,.12) !important;--nav:#000 !important}
+*{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+body{margin:0;color:var(--text-main);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:90px !important;min-height:100%;overflow-y:auto;overflow-x:hidden;background:radial-gradient(circle at 12% 8%,rgba(6,193,103,.18),transparent 32%),radial-gradient(circle at 88% 12%,rgba(6,193,103,.12),transparent 30%),radial-gradient(circle at 50% 92%,rgba(6,193,103,.1),transparent 36%),var(--bg)}
 a{text-decoration:none}
+.page-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.page-orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.45;animation:orbFloat 18s ease-in-out infinite;transition:opacity .8s ease,filter .8s ease;will-change:transform}
+.po-1{width:240px;height:240px;left:-70px;top:10%;background:radial-gradient(circle at 30% 30%,#7CF0B0,#06C167 60%,transparent 72%)}
+.po-2{width:180px;height:180px;right:-40px;top:18%;background:radial-gradient(circle at 30% 30%,#1F2937,#000 60%,transparent 72%);animation-delay:-4s}
+.po-3{width:150px;height:150px;left:18%;bottom:8%;background:radial-gradient(circle at 30% 30%,#34D399,#05944F 60%,transparent 72%);animation-delay:-8s}
+.po-4{width:110px;height:110px;right:22%;bottom:16%;background:radial-gradient(circle at 30% 30%,#A7F3D0,#06C167 60%,transparent 72%);animation-delay:-12s}
+.po-5{width:90px;height:90px;left:48%;top:6%;background:radial-gradient(circle at 30% 30%,#374151,#111827 60%,transparent 72%);animation-delay:-6s}
+.po-1{animation-duration:19s}.po-2{animation-duration:23s}.po-3{animation-duration:21s}.po-4{animation-duration:25s}.po-5{animation-duration:17s}
+@keyframes orbFloat{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(14px,-18px,0) scale(1.06)}50%{transform:translate3d(-10px,-30px,0) scale(1.1)}75%{transform:translate3d(-18px,-12px,0) scale(1.04)}}
+@keyframes cardOrb{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12px,14px,0) scale(1.14)}}
 .bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;background:#000;box-shadow:0 2px 12px rgba(0,0,0,.4);border-bottom:3px solid var(--uber-green)}
 .top{background:var(--uber-black);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;height:48px}
 .brand{font-size:22px;font-weight:900;color:#fff}.brand span{color:var(--uber-green)}
@@ -24,61 +59,185 @@ a{text-decoration:none}
 .nav a{color:#d1d5db;padding:8px 14px;font-weight:700;font-size:13px;flex-shrink:0;border:1px solid transparent;border-radius:20px;text-decoration:none;transition:all .2s}
 .nav a:hover{color:#fff;border-color:var(--uber-green);background:rgba(6,193,103,.1)}
 .nav a.active{background:var(--uber-green);color:#fff !important;border-radius:20px}
-.wrap{max-width:1180px;margin:24px auto;padding:0 16px}
-.hero{background:#fff;border:1px solid var(--border);border-left:4px solid var(--uber-green);border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
-.hero h1{margin:0 0 6px;font-size:24px;font-weight:900}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
-.card{background:var(--bg-card);border:1px solid var(--border);border-radius:14px;padding:16px;box-shadow:0 3px 15px rgba(0,0,0,.06);transition:all .2s}
-.card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.08);border-color:var(--uber-green)}
-.logo{width:68px;height:68px;border-radius:16px;object-fit:cover;background:#f3f4f6;border:1px solid var(--border)}
-.owner{display:inline-flex;align-items:center;background:#e6f7ed;color:#065f46;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:900;margin-bottom:8px;border:1px solid #bbf7d0}
-.btn{display:block;text-align:center;margin-top:13px;background:var(--uber-black);color:#fff;padding:10px;border-radius:50px;font-weight:800;font-size:13px;text-decoration:none;border:1.5px solid var(--uber-black)}
-.btn:hover{background:var(--uber-green);border-color:var(--uber-green)}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:24px auto;padding:0 16px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(18,18,18,.92),rgba(0,0,0,.78));border:1px solid rgba(6,193,103,.35);border-radius:24px;padding:26px;margin-bottom:18px;box-shadow:var(--glass-shadow);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%)}
+.hero::before{content:"";position:absolute;width:190px;height:190px;right:-50px;top:-70px;border-radius:50%;background:radial-gradient(circle,rgba(6,193,103,.45),transparent 70%);filter:blur(6px);pointer-events:none}
+.hero h1{margin:0 0 6px;font-size:clamp(24px,4vw,34px);font-weight:900;letter-spacing:-.02em;color:#fff}
+@supports ((background-clip:text) or (-webkit-background-clip:text)){.hero h1{background:linear-gradient(135deg,#FFFFFF,#06C167);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.hero p{margin:0;font-size:13px;color:var(--text-muted);max-width:65ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.store-card{position:relative;display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:22px;background:linear-gradient(145deg,rgba(24,24,24,.94),rgba(10,10,10,.8));border:1px solid rgba(6,193,103,.22);box-shadow:0 14px 40px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);overflow:hidden;--tilt-x:0deg;--tilt-y:0deg;--lift:0px;--mx:50%;--my:0%;transform:perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(var(--lift));transform-style:preserve-3d;transition:transform .4s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .3s ease}
+.store-card::before{content:"";position:absolute;width:150px;height:150px;right:-55px;top:-55px;border-radius:50%;background:radial-gradient(circle,rgba(6,193,103,.28),transparent 70%);pointer-events:none;animation:cardOrb 14s ease-in-out infinite;transition:opacity .8s ease}
+.store-card:nth-child(2n)::before{animation-delay:-4s}.store-card:nth-child(3n)::before{animation-delay:-8s}
+.store-card:hover{--lift:-4px;box-shadow:0 22px 55px rgba(0,0,0,.55);border-color:rgba(6,193,103,.45)}
+.store-card.is-tilting{transition:transform .08s linear,box-shadow .3s ease,border-color .3s ease}
+.store-card::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(360px circle at var(--mx) var(--my),rgba(6,193,103,.22),transparent 46%);opacity:0;transition:opacity .3s ease;pointer-events:none;z-index:0}
+.store-card:hover::after{opacity:1}
+.store-card > *{position:relative;z-index:1}
+.store-card-head{display:flex;align-items:center;gap:12px;min-width:0;position:relative;z-index:1}
+.store-card-logo{width:64px;height:64px;border-radius:18px;object-fit:cover;background:rgba(6,193,103,.1);border:1px solid rgba(6,193,103,.25);box-shadow:0 8px 20px rgba(0,0,0,.35);flex:0 0 auto;display:grid;place-items:center;font-size:28px;overflow:hidden}
+.store-card-logo img{width:100%;height:100%;object-fit:cover}
+.store-card-title{min-width:0;flex:1}
+.store-card-name{margin:0;font-size:16px;font-weight:900;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.store-card-sub{margin:4px 0 0;font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.store-mine{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.20),rgba(5,150,105,.12));border:1px solid rgba(16,185,129,.45);color:#047857;font-size:10px;font-weight:900;white-space:nowrap}
+.store-super{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,#FFF4C2,#FFE08A);border:1px solid #E7C75A;color:#8A6500;font-size:10px;font-weight:900;white-space:nowrap}
+.store-card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.store-rating{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;background:rgba(6,193,103,.12);border:1px solid rgba(6,193,103,.35);font-size:11px;font-weight:900;color:#7CF0B0;white-space:nowrap}
+.store-rating .stars{color:#06C167;letter-spacing:.5px;font-size:11px}
+.store-rating .count{color:#A7F3D0;font-weight:700}
+.store-rating-new{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);color:var(--text-muted);font-weight:800}
+.store-location{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--text-muted);min-width:0;max-width:100%}
+.store-location span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.store-tags{display:flex;flex-wrap:wrap;gap:6px;position:relative;z-index:1}
+.store-tag{padding:5px 9px;border-radius:999px;background:rgba(6,193,103,.1);border:1px solid rgba(6,193,103,.25);font-size:11px;font-weight:800;color:#D1FAE5;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.store-tag-muted{color:var(--text-muted);font-weight:700}
+.store-more{position:relative;z-index:1}
+.store-more summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:900;color:#06C167;padding:6px 0;min-height:44px}
+.store-more summary::-webkit-details-marker{display:none}
+.store-more summary::after{content:"›";font-size:16px;line-height:1;transition:transform .2s}
+.store-more[open] summary::after{transform:rotate(90deg)}
+.store-more-list{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.store-cta{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin-top:auto;border-radius:14px;background:linear-gradient(135deg,#06C167,#05944F);color:#000;font-size:13px;font-weight:900;text-decoration:none;border:1px solid rgba(6,193,103,.4);box-shadow:0 8px 20px rgba(6,193,103,.25);position:relative;z-index:1}
+.store-cta:hover{filter:brightness(1.05)}
+.top-flash-section{position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(18,18,18,.92),rgba(0,0,0,.78));border:1px solid rgba(6,193,103,.3);border-radius:24px;padding:16px 16px 14px;margin-bottom:18px;box-shadow:var(--glass-shadow);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+.top-flash-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.top-flash-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.top-flash-badge{background:#000;color:#fff;font-size:11px;font-weight:900;padding:4px 10px;border-radius:20px;border:1px solid var(--uber-green)}
+.top-flash-sub{font-size:12px;font-weight:800;color:#fff}
+.top-flash-count{font-size:11px;color:var(--text-muted)}
+.flash-track{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 8px;scroll-snap-type:x mandatory}
+.flash-track::-webkit-scrollbar{display:none}
+.top-card{flex:0 0 160px;width:160px;min-height:170px;background:linear-gradient(145deg,rgba(24,24,24,.94),rgba(10,10,10,.8));border:1px solid rgba(6,193,103,.22);border-radius:18px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;scroll-snap-align:start;box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);--tilt-x:0deg;--tilt-y:0deg;--lift:0px;transform:perspective(800px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(var(--lift));transition:transform .4s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,border-color .3s ease}
+.top-card:hover{--lift:-3px;box-shadow:0 14px 32px rgba(0,0,0,.5);border-color:rgba(6,193,103,.4)}
+.top-card.is-tilting{transition:transform .08s linear,box-shadow .3s ease}
+.top-card > *{position:relative;z-index:1}
+.top-card-logo{width:48px;height:48px;border-radius:14px;background:rgba(6,193,103,.1);border:1px solid rgba(6,193,103,.25);display:grid;place-items:center;overflow:hidden;flex-shrink:0;font-weight:900;font-size:20px}
+.top-card-logo img{width:100%;height:100%;object-fit:cover}
+.top-card-name{font-size:12px;font-weight:800;color:#fff;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.top-card-loc{font-size:10px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px}
+.top-card-rating{font-size:10px;background:rgba(6,193,103,.12);border:1px solid rgba(6,193,103,.35);color:#7CF0B0;padding:2px 6px;border-radius:10px;font-weight:800;margin-top:2px}
+.top-card-cta{width:100%;background:linear-gradient(135deg,#06C167,#05944F);border:1px solid rgba(6,193,103,.4);color:#000;padding:7px;border-radius:9px;font-size:11px;font-weight:800;text-align:center;text-decoration:none;min-height:40px;display:flex;align-items:center;justify-content:center}
+.store-search{position:relative;display:flex;align-items:center;margin-top:14px;max-width:560px}
+.store-search-icon{position:absolute;left:14px;font-size:15px;opacity:.7;pointer-events:none;z-index:1}
+.store-search-input{width:100%;min-height:48px;padding:12px 46px 12px 40px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#F8FAFC;font-size:16px;font-weight:600;outline:none;transition:border-color .2s,box-shadow .2s,background .2s;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.store-search-input::placeholder{color:var(--text-muted);font-weight:500}
+.store-search-input:focus{border-color:#06C167;box-shadow:0 0 0 4px rgba(6,193,103,.18);background:rgba(255,255,255,.09)}
+.store-search-input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.store-search-clear{position:absolute;right:4px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.1);color:#F8FAFC;font-size:14px;font-weight:900;cursor:pointer;display:grid;place-items:center;z-index:1}
+.store-search-clear:hover{background:rgba(255,255,255,.16)}
+.store-search-meta{margin-top:8px;font-size:12px;font-weight:700;color:var(--text-muted);min-height:16px}
+.store-search-empty{grid-column:1/-1;text-align:center;padding:28px 16px;border-radius:20px;background:rgba(255,255,255,.05);border:1px dashed rgba(6,193,103,.3);color:var(--text-muted);font-weight:700}
+[hidden]{display:none !important}
+
 .muted{color:var(--text-muted);font-size:12px;line-height:1.5}
-.favorite-toast{position:fixed;top:90px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid var(--uber-green);border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;line-height:1.45;animation:bizhubToastIn .25s ease-out;}
-.favorite-toast strong{color:var(--uber-green);}
+.favorite-toast{position:fixed;top:90px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid var(--uber-green);border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;line-height:1.45;animation:bizhubToastIn .25s ease-out}
+.favorite-toast strong{color:var(--uber-green)}
 @keyframes bizhubToastIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}
-</style></head><body><div class="bh-sticky-wrap"><header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:12px;color:#cbd5e1">Your Local Market, Unified Online</div></header>
+
+.site-footer{position:relative;z-index:1;max-width:1180px;margin:40px auto 0;padding:0 16px 28px}
+.footer-inner{position:relative;overflow:hidden;display:flex;flex-wrap:wrap;gap:18px;align-items:center;justify-content:space-between;padding:22px;border-radius:22px;background:linear-gradient(135deg,rgba(18,18,18,.94),rgba(0,0,0,.82));border:1px solid rgba(6,193,103,.28);box-shadow:var(--glass-shadow);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%)}
+.footer-glow{position:absolute;width:220px;height:220px;right:-60px;bottom:-90px;border-radius:50%;background:radial-gradient(circle,rgba(6,193,103,.35),transparent 70%);pointer-events:none}
+.footer-brand{min-width:220px;flex:1 1 260px;position:relative;z-index:1}
+.footer-logo{font-size:20px;font-weight:900;color:#fff;text-decoration:none}
+.footer-logo span{color:#06C167}
+.footer-brand p{margin:6px 0 0;font-size:12px;line-height:1.5;color:var(--text-muted);max-width:42ch}
+.footer-links{display:flex;flex-wrap:wrap;gap:8px;position:relative;z-index:1}
+.footer-links a{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#F8FAFC;font-size:12px;font-weight:800;text-decoration:none;transition:transform .2s ease,background .2s ease,border-color .2s ease}
+.footer-links a:hover{transform:translateY(-2px);background:rgba(6,193,103,.18);border-color:rgba(6,193,103,.4)}
+.footer-meta{display:flex;flex-direction:column;gap:4px;align-items:flex-start;font-size:12px;color:var(--text-muted);font-weight:700;position:relative;z-index:1}
+.footer-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(6,193,103,.12);border:1px solid rgba(6,193,103,.3);color:#D1FAE5;font-weight:800}
+.footer-sub{font-size:11px}
+@media (prefers-reduced-motion: reduce){.page-orb{animation:none}.store-card::before{animation:none}.store-card,.top-card{transition:none;transform:none}}
+@media(max-width:560px){.site-footer{padding:0 12px 22px}.footer-inner{padding:18px;border-radius:20px}.footer-brand{flex-basis:100%}.footer-meta{width:100%}}
+@media(max-width:560px){.wrap{padding:0 12px;margin:18px auto}.hero{padding:20px;border-radius:20px}.grid{grid-template-columns:1fr;gap:12px}.store-card{padding:16px;border-radius:20px}.store-card-logo{width:58px;height:58px;border-radius:16px}.store-card-name{font-size:15px}.top-card{flex-basis:150px;width:150px}}
+</style></head>
+<body id="top">
+<div class="page-orbs" aria-hidden="true"><span class="page-orb po-1"></span><span class="page-orb po-2"></span><span class="page-orb po-3"></span><span class="page-orb po-4"></span><span class="page-orb po-5"></span></div>
+<div class="bh-sticky-wrap"><header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:12px;color:#cbd5e1">Your Local Market, Unified Online</div></header>
    <!-- 📌 STICKY NAVIGATION BAR -->
-    <nav class="nav">
-        <a href="{{ url_for('home') }}">☰ Marketplace</a>
-        <a href="{{ url_for('all_stores') }}">All Stores</a>
-        <a href="{{ url_for('favorites') }}">Favorites</a>
-        <a href="{{ url_for('features') }}">🎯 Features</a>
-        <a href="{{ url_for('order_history') }}">Orders</a>
-        <a href="{{ url_for('settings') }}">Your Account</a>
-        <a href="{{ url_for('notifications') }}">🔔BizHub Alerts</a>
-    </nav></div> 
-  <main class="wrap"><section class="hero"><h1 style="margin:0 0 6px">🍔 Fast Food Kitchens</h1><p class="muted" style="margin:0">Browse Fast Food kitchens only. Each kitchen shows its location and menu size.</p></section>
+    <nav class="nav">{% include "_market_nav_links.html" %}</nav></div>
+  <main class="wrap">
+  <section class="hero">
+    <h1>🍔 Fast Food Kitchens</h1>
+    <p>Browse Fast Food kitchens only. Each kitchen shows its location, rating and what it sells.</p>
+    <div class="store-search" role="search">
+      <span class="store-search-icon" aria-hidden="true">🔍</span>
+      <input id="storeSearch" class="store-search-input" type="search" placeholder="Search kitchens or dishes…" autocomplete="off" aria-label="Search kitchens" data-label="kitchens">
+      <button type="button" class="store-search-clear" id="storeSearchClear" aria-label="Clear search" hidden>✕</button>
+    </div>
+    <div class="store-search-meta" id="storeSearchMeta" aria-live="polite"></div>
+  </section>
 <!-- 🏆 TOP 20 KITCHENS OF THE QUARTER - AUTO FLASH UBER EATS STYLE -->
 {% if top_kitchens_quarter and top_kitchens_quarter|length>0 %}
-<section class="top-flash-section" style="background:#fff;border:1px solid #e5e7eb;border-left:4px solid #06C167;border-radius:16px;padding:16px 16px 14px 16px;margin-bottom:18px;overflow:hidden">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:8px">
-<div style="display:flex;align-items:center;gap:8px">
-<span style="background:#000;color:#fff;font-size:11px;font-weight:900;padding:4px 10px;border-radius:20px;border:1px solid #000">🍔 TOP 20 KITCHENS • {{ quarter_name or 'This Quarter' }}</span>
-<span style="font-size:12px;font-weight:800;color:#000">Best Rated Kitchens</span>
+<section class="top-flash-section">
+<div class="top-flash-head">
+<div class="top-flash-title">
+<span class="top-flash-badge">🍔 TOP 20 KITCHENS • {{ quarter_name or 'This Quarter' }}</span>
+<span class="top-flash-sub">Best Rated Kitchens</span>
 </div>
-<span style="font-size:11px;color:#565959">Auto flashing • {{ top_kitchens_quarter|length }} kitchens</span>
+<span class="top-flash-count">Auto flashing • {{ top_kitchens_quarter|length }} kitchens</span>
 </div>
-<div class="flash-track" id="kitchenFlashTrack" style="display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 8px 2px;scroll-snap-type:x mandatory">
+<div class="flash-track" id="kitchenFlashTrack">
 {% for brand in top_kitchens_quarter %}
-<div class="square-card uber-card" style="flex:0 0 160px;width:160px;height:160px;background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;scroll-snap-align:start;box-shadow:0 2px 8px rgba(0,0,0,.04);transition:all .2s">
-<div style="width:48px;height:48px;border-radius:50%;background:#f7f8f8;border:2px solid #e6f7ed;display:grid;place-items:center;overflow:hidden;flex-shrink:0">
-{% if brand.company_logo %}<img src="{{ url_for('static', filename='uploads/' + brand.company_logo) }}" style="width:100%;height:100%;object-fit:cover">{% else %}<span style="font-weight:900;font-size:20px">🍔</span>{% endif %}
+<div class="top-card" data-search="{{ brand.business_label }} {{ brand.business_location or '' }}">
+<div class="top-card-logo">
+{% if brand.company_logo %}<img src="{{ media_url(brand.company_logo) }}" alt="{{ brand.business_label }} logo" loading="lazy">{% else %}<span>🍔</span>{% endif %}
 </div>
 <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:6px 0;width:100%">
-<div style="font-size:12px;font-weight:800;color:#000;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px">{{ brand.business_label }}</div>
-<div style="font-size:10px;color:#565959;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:140px">📍 {{ (brand.business_location or 'Ghana')[:18] }}</div>
-<div style="font-size:10px;background:#e6f7ed;border:1px solid #bbf7d0;color:#065f46;padding:2px 6px;border-radius:10px;font-weight:800;margin-top:2px">⭐ {{ "%.1f"|format(brand.avg_rating or 0) }} • {{ brand.rating_count or 0 }}</div>
+<div class="top-card-name">{{ brand.business_label }}</div>
+<div class="top-card-loc">📍 {{ (brand.business_location or 'Ghana')[:18] }}</div>
+<div class="top-card-rating">⭐ {{ "%.1f"|format(brand.avg_rating or 0) }} • {{ brand.rating_count or 0 }}</div>
 </div>
-<a href="{{ url_for('vendor_profile', username=brand.username) }}" style="width:100%;background:#000;color:#fff;padding:6px;border-radius:20px;font-size:11px;font-weight:800;text-align:center;text-decoration:none;border:1px solid #000">🍳 Open Kitchen</a>
+{% if session.get('username') == brand.username %}<a class="top-card-cta" href="{{ url_for('vendor_profile', username=brand.username) }}">🍳 Go to your kitchen</a>{% else %}<a class="top-card-cta" href="{{ url_for('vendor_profile', username=brand.username) }}">🍳 Open Kitchen</a>{% endif %}
 </div>
 {% endfor %}
 </div>
 </section>
 {% endif %}
 
-<div class="grid">{% for kitchen in kitchens %}<article class="card">{% if kitchen.is_owner %}<span class="owner">YOUR KITCHEN</span>{% endif %}{% if kitchen.company_logo %}<img class="logo" src="{{ url_for('static', filename='uploads/' + kitchen.company_logo) }}" alt="{{ kitchen.business_label }}">{% else %}<div class="logo" style="display:grid;place-items:center;font-size:30px">🍔</div>{% endif %}<h2 style="font-size:18px;margin:10px 0 4px">{{ kitchen.business_label }}</h2><div class="muted">@{{ kitchen.username }}</div><div class="muted" style="margin-top:7px">📍 {{ kitchen.business_location or 'Location not provided' }}</div><div class="muted" style="margin-top:5px">🍽️ {{ kitchen.menu_count }} menu item{% if kitchen.menu_count != 1 %}s{% endif %}</div><a class="btn" href="{{ url_for('vendor_profile', username=kitchen.username) }}">Open Kitchen</a>{% if session.get('role') in ['Customer', 'Vendor', 'Fast Food', 'Delivery Service'] and not kitchen.is_owner %}<form method="POST" action="{{ url_for('toggle_favorite', username=kitchen.username) }}" style="margin-top:8px"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% if kitchen.is_favorite %}<button type="submit" class="btn" style="width:100%;border:1px solid #fed7aa;cursor:pointer;background:#fff7ed;color:#9a3412">⭐ Added as Favorite</button>{% else %}<button type="submit" class="btn" style="width:100%;border:1px solid #047857;cursor:pointer;background:#059669;color:#fff">⭐ Add to Favorites</button>{% endif %}</form>{% endif %}</article>{% else %}<div class="card"><strong>No Fast Food kitchens are available yet.</strong></div>{% endfor %}</div></main>
+<div class="grid" id="storeGrid">
+    {% for kitchen in kitchens %}
+    <article class="store-card" data-search="{{ kitchen.business_label }} {{ kitchen.business_location or '' }} {{ kitchen.what_we_sell_list|join(' ') }}">
+      <div class="store-card-head">
+        <div class="store-card-logo">
+          {% if kitchen.company_logo %}<img src="{{ media_url(kitchen.company_logo) }}" alt="{{ kitchen.business_label }} logo" loading="lazy">{% else %}🍔{% endif %}
+        </div>
+        <div class="store-card-title">
+          <h2 class="store-card-name">{{ kitchen.business_label }}</h2>
+          <p class="store-card-sub">{% if session.get('username') == kitchen.username %}<span class="store-mine">✓ Your kitchen</span>{% endif %}{% if kitchen.is_super %}<span class="store-super">✦ SUPER</span>{% endif %} {{ kitchen.menu_count }} meal{{ '' if kitchen.menu_count == 1 else 's' }}</p>
+        </div>
+      </div>
+      <div class="store-card-meta">
+        {% if kitchen.rating_count %}
+        <span class="store-rating"><span class="stars">★★★★★</span> {{ '%.1f'|format(kitchen.avg_rating or 0) }} <span class="count">({{ kitchen.rating_count }})</span></span>
+        {% else %}
+        <span class="store-rating store-rating-new">New kitchen</span>
+        {% endif %}
+        <span class="store-location">📍 <span>{{ kitchen.business_location or 'Location not provided' }}</span></span>
+      </div>
+      {% if kitchen.what_we_sell_list %}
+      <div class="store-tags">
+        {% for item in kitchen.what_we_sell_list[:3] %}<span class="store-tag">{{ item }}</span>{% endfor %}
+      </div>
+      {% if kitchen.what_we_sell_list|length > 3 %}
+      <details class="store-more">
+        <summary>Tap to see more</summary>
+        <div class="store-more-list">{% for item in kitchen.what_we_sell_list[3:] %}<span class="store-tag">{{ item }}</span>{% endfor %}</div>
+      </details>
+      {% endif %}
+      {% else %}
+      <div class="store-tags"><span class="store-tag store-tag-muted">Menu coming soon</span></div>
+      {% endif %}
+      <a class="store-cta" href="{{ url_for('vendor_profile', username=kitchen.username) }}">{% if session.get('username') == kitchen.username %}Go to your kitchen{% else %}Open kitchen{% endif %} <span aria-hidden="true">→</span></a>
+    </article>
+    {% else %}
+    <div class="store-card" style="grid-column:1/-1;align-items:center;text-align:center"><strong>No Fast Food kitchens are available yet.</strong></div>
+    {% endfor %}
+    <div class="store-search-empty" id="storeSearchEmpty" hidden>No matching kitchens. Try another name, dish or location.</div>
+</div>
+</main>
+{% include "_vendor_profile_sheet.html" %}
 {% if favorite_added_message %}
 <div class="favorite-toast" id="favoriteToast" role="status" aria-live="polite">❤️ <strong>BizHub</strong><br>{{ favorite_added_message }}</div>
 <script>
@@ -90,8 +249,24 @@ document.addEventListener('DOMContentLoaded', function(){
 </script>
 {% endif %}
         <!-- 👑 OFFICIAL BUSINESS LOGISTICS PLATFORM FOOTER -->
-        <footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-                  © 2026 BizHub Marketplace ·Fast Food Kitchens · A Product Of The TOZOTS Company
+        <footer class="site-footer">
+          <div class="footer-inner">
+            <div class="footer-glow" aria-hidden="true"></div>
+            <div class="footer-brand">
+              <a class="footer-logo" href="{{ url_for('home') }}">Biz<span>Hub</span></a>
+              <p>Your local market, unified online. Discover trusted stores and kitchens around you.</p>
+            </div>
+            <nav class="footer-links" aria-label="Footer">
+              <a href="{{ url_for('all_stores') }}">All Stores</a>
+              <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
+              <a href="{{ url_for('home') }}">Home</a>
+              <a href="#top">Back to top ↑</a>
+            </nav>
+            <div class="footer-meta">
+              <span class="footer-pill">© <span data-year>2026</span> BizHub Marketplace</span>
+              <span class="footer-sub">Fast Food Kitchens · Tozots Enterprise</span>
+            </div>
+          </div>
         </footer>
 
 <script>
@@ -109,4 +284,75 @@ setInterval(()=>{
 })();
 </script>
 
+<script>
+(function(){
+  const input = document.getElementById('storeSearch');
+  if(!input) return;
+  const clearBtn = document.getElementById('storeSearchClear');
+  const meta = document.getElementById('storeSearchMeta');
+  const grid = document.getElementById('storeGrid');
+  const empty = document.getElementById('storeSearchEmpty');
+  const cards = grid ? Array.from(grid.querySelectorAll('.store-card[data-search]')) : [];
+  const topCards = Array.from(document.querySelectorAll('.top-card[data-search]'));
+  const topSection = document.querySelector('.top-flash-section');
+  const label = input.dataset.label || 'kitchens';
+  const total = cards.length;
+  const normalize = function(value){
+    return (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  };
+  function apply(){
+    const query = normalize(input.value);
+    let shown = 0;
+    cards.forEach(function(card){
+      const hit = !query || normalize(card.dataset.search).includes(query);
+      card.hidden = !hit;
+      if(hit) shown++;
+    });
+    topCards.forEach(function(card){
+      card.hidden = !!query && !normalize(card.dataset.search).includes(query);
+    });
+    if(topSection) topSection.hidden = !!query && !topCards.some(function(card){ return !card.hidden; });
+    if(empty) empty.hidden = !query || shown !== 0;
+    if(meta){
+      if(!query) meta.textContent = '';
+      else if(shown) meta.textContent = shown + ' of ' + total + ' ' + label + ' match “' + input.value.trim() + '”';
+      else meta.textContent = 'No ' + label + ' match “' + input.value.trim() + '”';
+    }
+    if(clearBtn) clearBtn.hidden = !input.value;
+  }
+  input.addEventListener('input', apply);
+  input.addEventListener('search', apply);
+  if(clearBtn) clearBtn.addEventListener('click', function(){ input.value = ''; input.focus(); apply(); });
+  apply();
+})();
+(function(){
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cards = document.querySelectorAll('.store-card, .top-card');
+  cards.forEach(function(card){
+    card.addEventListener('pointermove', function(event){
+      if(event.pointerType === 'touch') return;
+      const rect = card.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      const max = card.classList.contains('top-card') ? 3 : 4;
+      card.style.setProperty('--tilt-x', ((0.5 - py) * max * 2).toFixed(2) + 'deg');
+      card.style.setProperty('--tilt-y', ((px - 0.5) * max * 2).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      card.classList.add('is-tilting');
+    });
+    card.addEventListener('pointerleave', function(){
+      card.classList.remove('is-tilting');
+      card.style.setProperty('--tilt-x', '0deg');
+      card.style.setProperty('--tilt-y', '0deg');
+      card.style.setProperty('--mx', '50%');
+      card.style.setProperty('--my', '0%');
+    });
+  });
+})();
+(function(){
+  const year = new Date().getFullYear();
+  document.querySelectorAll('[data-year]').forEach(function(el){ el.textContent = year; });
+})();
+</script>
 </body></html>

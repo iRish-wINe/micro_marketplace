@@ -1,0 +1,488 @@
+<html lang="en"><style>* { -webkit-text-size-adjust: 95.33333333333333% !important; }</style><head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
+}
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
+}
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
+}
+</style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>BizHub Market - Discover Sponsored Products, Dishes and Deals | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY">
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Discover Sponsored Products, Dishes and Deals | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, go live with your products, create stories called sparks,  delivery &amp; rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+</head><body>{% if mapbox_access_token %}<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"><script defer="" src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>{% endif %}
+{% if google_places_api_key %}<script>window.initBizHubPlaces=function(){window.bizhubPlacesReady=true;};</script><script async="" defer="" src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key|urlencode }}&amp;libraries=places&amp;callback=initBizHubPlaces&amp;language=en&amp;region=GH&amp;loading=async"></script>{% endif %}
+
+<style>
+  :root{
+    --ink:#0b1220;
+    --ink-soft:#1e293b;
+    --muted:#64748b;
+    --gold:#f59e0b;
+    --gold-soft:#fbbf24;
+    --line:rgba(148,163,184,.28);
+    --glass:rgba(255,255,255,.72);
+    --radius:18px;
+  }
+  /* ---------- Modern glass icons (visible features only) ---------- */
+  .ic{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:7px;background:rgba(255,255,255,.68);border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 6px rgba(15,23,42,.10);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);vertical-align:-4px}
+  .ic svg{width:13px;height:13px;display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .ic svg.fill{fill:currentColor;stroke:none}
+  .ic--gold{color:#92400e;background:linear-gradient(135deg,rgba(254,243,199,.92),rgba(253,230,138,.85))}
+  .ic--dark{color:#fde68a;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.18)}
+  .ic--dark-gold{color:#111;background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:rgba(255,255,255,.55)}
+  .ic--green{color:#065f46;background:rgba(236,253,245,.92)}
+  .ic--red{color:#991b1b;background:rgba(254,242,242,.92)}
+  .ic--amber{color:#92400e;background:rgba(255,251,235,.92)}
+  .ic--lg{width:36px;height:36px;border-radius:11px}
+  .ic--lg svg{width:19px;height:19px}
+  .ic--sm{width:17px;height:17px;border-radius:6px}
+  .ic--sm svg{width:11px;height:11px}
+  .ic--xl{width:52px;height:52px;border-radius:16px}
+  .ic--xl svg{width:26px;height:26px}
+  .brand-mark{padding:0}
+  .brand-mark .ic{width:100%;height:100%;border-radius:inherit;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+  .brand-mark .ic svg{width:19px;height:19px}
+  .badge{display:inline-flex;align-items:center;gap:5px}
+  .badge .ic{width:16px;height:16px;border-radius:5px}
+  .badge .ic svg{width:10px;height:10px}
+  .flash .ic{margin-top:1px}
+  .viewer-close{display:grid;place-items:center}
+  .viewer-close svg{width:16px;height:16px;stroke:#fff;stroke-width:2;fill:none;stroke-linecap:round}
+
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(1100px 520px at 12% -8%, rgba(251,191,36,.28), transparent 62%),
+      radial-gradient(900px 480px at 92% 4%, rgba(56,189,248,.20), transparent 60%),
+      radial-gradient(760px 420px at 50% 108%, rgba(244,114,182,.16), transparent 62%),
+      linear-gradient(180deg,#f8fafc 0%,#eef2f7 46%,#e8eef6 100%);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .shell{max-width:1180px;margin:0 auto;padding:0 16px 64px}
+
+  /* ---------- Sticky glass header ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:900;
+    background:rgba(11,18,32,.82);
+    backdrop-filter:saturate(180%) blur(20px);
+    -webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid rgba(255,255,255,.10);
+    box-shadow:0 10px 30px rgba(2,6,23,.18);
+  }
+  .topbar-inner{
+    max-width:1180px;margin:0 auto;padding:10px 16px;
+    display:flex;align-items:center;gap:14px;
+  }
+  .brand{display:flex;align-items:center;gap:9px;text-decoration:none;flex-shrink:0}
+  .brand-mark{
+    width:36px;height:36px;border-radius:11px;display:grid;place-items:center;font-size:18px;
+    background:linear-gradient(135deg,#f59e0b,#fbbf24);
+    box-shadow:0 6px 18px rgba(245,158,11,.35);
+  }
+  .brand-text{display:flex;flex-direction:column;line-height:1.05}
+  .brand-text b{color:#fff;font-size:14px;letter-spacing:.2px}
+  .brand-text span{color:#fcd34d;font-size:9px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
+  .nav{display:flex;align-items:center;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{
+    text-decoration:none;color:#cbd5e1;font-size:12.5px;font-weight:700;
+    padding:9px 12px;border-radius:999px;white-space:nowrap;transition:.18s;
+  }
+  .nav a:hover{color:#fff;background:rgba(255,255,255,.10)}
+  .nav a.active{color:#111;background:linear-gradient(135deg,#fbbf24,#f59e0b);box-shadow:0 4px 14px rgba(245,158,11,.32)}
+  .nav .cart-pill{display:inline-flex;align-items:center;gap:6px}
+  .cart-count{
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;display:inline-grid;place-items:center;
+    background:#ef4444;color:#fff;font-size:10px;font-weight:900;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    margin:22px 0 18px;padding:26px 24px;border-radius:24px;position:relative;overflow:hidden;
+    background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(255,251,235,.72));
+    backdrop-filter:saturate(180%) blur(22px);-webkit-backdrop-filter:saturate(180%) blur(22px);
+    border:1px solid rgba(255,255,255,.85);
+    box-shadow:0 18px 50px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.95);
+  }
+  .hero::after{
+    content:"";position:absolute;right:-70px;top:-90px;width:260px;height:260px;border-radius:50%;
+    background:radial-gradient(circle,rgba(245,158,11,.30),transparent 68%);pointer-events:none;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;font-size:10.5px;font-weight:900;letter-spacing:1.5px;
+    text-transform:uppercase;color:#92400e;background:rgba(254,243,199,.9);
+    border:1px solid rgba(245,158,11,.35);padding:6px 11px;border-radius:999px;
+  }
+  .hero h1{
+    margin:12px 0 8px;font-size:clamp(24px,4.4vw,38px);line-height:1.12;letter-spacing:-.6px;
+    font-weight:900;color:#0b1220;text-wrap:balance;
+  }
+  .hero h1 em{
+    font-style:normal;
+    background:linear-gradient(120deg,#b45309,#f59e0b 55%,#fbbf24);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  }
+  .hero p{margin:0;max-width:62ch;font-size:13.5px;line-height:1.6;color:#475569;text-wrap:pretty}
+  .hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .stat{
+    display:flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;
+    background:rgba(255,255,255,.78);border:1px solid rgba(148,163,184,.28);
+    font-size:11.5px;font-weight:800;color:#334155;
+  }
+  .stat b{color:#b45309;font-size:13px}
+
+  /* ---------- Status banner ---------- */
+  .flash{
+    display:flex;align-items:flex-start;gap:10px;margin:0 0 18px;padding:13px 15px;border-radius:14px;
+    font-size:12.5px;font-weight:700;line-height:1.5;
+    backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  }
+  .flash.ok{background:rgba(236,253,245,.86);border:1px solid #a7f3d0;color:#065f46}
+  .flash.warn{background:rgba(255,251,235,.9);border:1px solid #fde68a;color:#92400e}
+  .flash.bad{background:rgba(254,242,242,.9);border:1px solid #fecaca;color:#991b1b}
+
+  /* ---------- Grid ---------- */
+  .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px;flex-wrap:wrap}
+  .section-head h2{margin:0;font-size:17px;font-weight:900;color:#0b1220;display:flex;align-items:center;gap:8px}
+  .section-head span{font-size:11.5px;font-weight:700;color:var(--muted)}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .card{
+    display:flex;flex-direction:column;height:100%;overflow:hidden;border-radius:var(--radius);
+    background:rgba(255,255,255,.80);
+    backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 10px 30px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9);
+    transition:transform .22s ease,box-shadow .22s ease;
+  }
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(15,23,42,.14)}
+  .media{
+    position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#f1f5f9,#e2e8f0);
+    overflow:hidden;border:0;padding:0;width:100%;cursor:pointer;display:block;
+  }
+  .media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+  .media .fallback{display:grid;place-items:center;height:100%;font-size:40px}
+  .badge{
+    position:absolute;top:9px;left:9px;z-index:2;padding:4px 9px;border-radius:999px;
+    font-size:9.5px;font-weight:900;letter-spacing:.2px;
+    background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#111;
+    box-shadow:0 3px 10px rgba(0,0,0,.18);
+  }
+  .badge.own{background:linear-gradient(135deg,#0ea5e9,#38bdf8);color:#04202f}
+  .media .play .ic{width:38px;height:38px;border-radius:12px}.media .play .ic svg{width:18px;height:18px}
+  .media .play{
+    position:absolute;inset:0;display:grid;place-items:center;font-size:26px;color:#fff;
+    background:rgba(2,6,23,.18);opacity:0;transition:.2s;
+  }
+  .media:hover .play{opacity:1}
+  .body{padding:12px 13px 14px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .title{
+    font-size:13px;font-weight:800;line-height:1.32;color:#0f172a;min-height:34px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .vendor{font-size:10.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .price-row{display:flex;align-items:baseline;gap:7px;margin-top:auto}
+  .price{font-size:17px;font-weight:900;color:#b45309;letter-spacing:-.3px}
+  .was{font-size:11px;font-weight:700;color:#94a3b8;text-decoration:line-through}
+  .actions{display:flex;gap:7px;margin-top:9px}
+  .btn{
+    flex:1;padding:10px;border-radius:11px;font-size:12px;font-weight:900;cursor:pointer;
+    border:1px solid rgba(148,163,184,.45);background:rgba(255,255,255,.9);color:#334155;
+    transition:.18s;
+  }
+  .btn:hover{background:#fff;border-color:#94a3b8}
+  .btn.primary{
+    border:0;color:#111;background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    box-shadow:0 6px 16px rgba(245,158,11,.28);
+  }
+  .btn.primary:hover{filter:brightness(1.04)}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+
+  /* ---------- Empty ---------- */
+  .empty{
+    text-align:center;padding:56px 22px;border-radius:22px;
+    background:rgba(255,255,255,.72);backdrop-filter:blur(18px);
+    border:1px dashed rgba(148,163,184,.55);
+  }
+  .empty .icon{font-size:44px;line-height:1}
+  .empty h3{margin:12px 0 6px;font-size:17px;font-weight:900;color:#0b1220}
+  .empty p{margin:0 auto;max-width:46ch;font-size:13px;line-height:1.6;color:var(--muted)}
+  .empty a{
+    display:inline-block;margin-top:16px;padding:11px 20px;border-radius:999px;text-decoration:none;
+    font-size:12.5px;font-weight:900;color:#111;background:linear-gradient(135deg,#fbbf24,#f59e0b);
+    box-shadow:0 8px 20px rgba(245,158,11,.28);
+  }
+
+  /* ---------- Viewer ---------- */
+  .viewer{
+    position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;padding:16px;
+    background:rgba(6,10,18,.94);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  .viewer.open{display:flex}
+  .viewer-close{
+    position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.14);color:#fff;font-size:19px;cursor:pointer;
+  }
+  .viewer-inner{width:min(560px,100%);display:flex;flex-direction:column;gap:12px}
+  .viewer-stage{
+    position:relative;border-radius:18px;overflow:hidden;background:#000;display:grid;place-items:center;min-height:240px;
+  }
+  .viewer-stage img,.viewer-stage video{max-width:100%;max-height:70dvh;object-fit:contain;display:block}
+  .viewer-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .viewer-title{color:#fff;font-size:15px;font-weight:800;line-height:1.3}
+  .viewer-price{color:#fbbf24;font-size:18px;font-weight:900;margin-top:3px}
+  .viewer-add{
+    border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.12);
+    backdrop-filter:blur(14px);color:#fff;font-size:13.5px;font-weight:900;
+    padding:12px 20px;border-radius:999px;cursor:pointer;white-space:nowrap;
+  }
+  .viewer-status{color:#e2e8f0;font-size:12px;min-height:16px}
+
+  .foot{margin-top:34px;padding-top:18px;border-top:1px solid rgba(148,163,184,.35);text-align:center;font-size:11.5px;font-weight:600;color:var(--muted)}
+
+  @media(max-width:560px){
+    .hero{padding:20px 17px;border-radius:20px}
+    .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+    .body{padding:10px 11px 12px}
+    .title{font-size:12px;min-height:32px}
+    .price{font-size:15px}
+    .btn{padding:9px;font-size:11px}
+    .nav a{padding:8px 10px;font-size:12px}
+  }
+</style>
+
+
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="{{ url_for('home') }}">
+      <span class="brand-mark"><span class="ic ic--dark-gold ic--lg"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path><path d="M9.5 11.5v2M14.5 11.5v2"></path></svg></span></span>
+      <span class="brand-text"><b>BizHub Market</b><span>Ghana</span></span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="{{ url_for('home') }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5"></path><path d="M5 10v10h14V10"></path><path d="M9.5 20v-6h5v6"></path></svg></span> Home</a>
+      <a href="{{ url_for('promo_marketplace') }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5-2.5 4.5-2.5 8a4.5 4.5 0 0 0 9 0c0-1.5-.7-2.6-1.5-3.5C16.5 8.5 16 10 14.5 10c.3-2.5-.5-5-2.5-7Z"></path><path d="M9.5 14.5a2.5 2.5 0 0 0 5 0c0-1-.5-1.8-1.2-2.5-.8.8-1.3 1.5-1.8 1.5.2-1.2 0-2.2-.5-3-.8 1-1.5 2.4-1.5 4Z"></path></svg></span> Today's Deals</a>
+      <a href="{{ url_for('featured_products_page') }}" class="active" aria-current="page"><span class="ic ic--dark-gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Featured</a>
+      <a href="{{ url_for('cart_page') }}" class="cart-pill"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span> Cart{% if cart_count %}<span class="cart-count">{{ cart_count }}</span>{% endif %}</a>
+      {% if current_username %}
+      <a href="{{ url_for('vendor_profile', username=current_username) }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"></circle><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg></span> {{ current_username }}</a>
+      {% else %}
+      <a href="{{ url_for('login') }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9" rx="2.5"></rect><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"></path><circle cx="12" cy="15" r="1" fill="currentColor" stroke="none"></circle></svg></span> Sign in</a>
+      {% endif %}
+    </nav>
+  </div>
+</header>
+
+<main class="shell">
+
+  <section class="hero">
+    <span class="eyebrow"><span class="ic ic--gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Sponsored showcase</span>
+    <h1>Featured <em>BizHub Brands</em></h1>
+    <p>Hand-picked products, kitchen dishes and live deals from vendors boosting their reach. Every card here is a paid sponsorship — tap any item to view it full screen and add it straight to your cart.</p>
+    <div class="hero-stats">
+      <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8Z"></path><circle cx="8" cy="9" r="1.4"></circle></svg></span> <b>{{ featured_products|length }}</b> live featured listing{% if featured_products|length != 1 %}s{% endif %}</span>
+      <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></span> <b>{{ sponsor_days|default(30) }} days</b> per sponsorship</span>
+      {% if user_role in ['Vendor', 'Fast Food'] %}
+      <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg></span> <b>GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }}</b> flat fee</span>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if sponsor_status == 'success' %}
+  <div class="flash ok" role="status"><span class="ic ic--green ic--sm"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L19.5 7"></path></svg></span> <span><b>Payment confirmed.</b> Your listing is now featured in BizHub Brands for {{ sponsor_days|default(30) }} days. It will appear on the homepage strip, in the marketplace feed and here.</span></div>
+  {% elif sponsor_status == 'failed' %}
+  <div class="flash bad" role="status"><span class="ic ic--red ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"></path><path d="M12 9.5V14"></path><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle></svg></span> <span><b>Payment was not completed.</b> Your listing is still published as a normal item, but it was not featured. You can sponsor it again from your store.</span></div>
+  {% elif sponsor_status == 'missing' %}
+  <div class="flash warn" role="status"><span class="ic ic--amber ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"></path><path d="M12 9.5V14"></path><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle></svg></span> <span><b>We could not find that sponsorship reference.</b> If you were charged, contact support with your Paystack receipt.</span></div>
+  {% endif %}
+
+  <div class="section-head">
+    <h2><span class="ic ic--gold"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> All featured listings</h2>
+    <span>Ranked: featured deals → Super vendors → your favourites</span>
+  </div>
+
+  {% if featured_products %}
+  <div class="grid">
+    {% for item in featured_products %}
+    <article class="card">
+      <button type="button" class="media" onclick="openViewer(this)" data-id="{{ item.id }}" data-title="{{ item.title|e }}" data-price="{{ '%.2f'|format(item.display_price) }}" data-media="{{ (item.video_file|product_video_url) if item.video_file else (item.image_file|product_image_url(1000) if item.image_file else '') }}" data-type="{{ 'video' if item.video_file else 'image' }}" aria-label="View {{ item.title|e }} full screen">
+        {% if item.video_file %}
+          <video src="{{ item.video_file|product_video_url }}" muted="" playsinline="" loop="" autoplay="" preload="metadata"></video>
+        {% elif item.image_file and item.image_file != 'fast-food-placeholder.svg' %}
+          <img src="{{ item.image_file|product_image_url(500) }}" alt="{{ item.title|e }}" loading="lazy" decoding="async">
+        {% else %}
+          <span class="fallback">{% if item.is_kitchen %}<span class="ic ic--gold ic--xl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"></path></svg></span>{% else %}<span class="ic ic--gold ic--xl"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path><path d="M9.5 11.5v2M14.5 11.5v2"></path></svg></span>{% endif %}</span>
+        {% endif %}
+        <span class="badge {% if item.is_own %}own{% endif %}"><span class="ic ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> {{ item.featured_badge }}</span>
+        <span class="play"><span class="ic ic--dark"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l5.5 5.5M20 20l-5.5-5.5"></path></svg></span></span>
+      </button>
+      <div class="body">
+        <div class="title">{{ item.title|e }}</div>
+        <div class="vendor"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M4 7 6 4h12l2 3"></path><path d="M4 7h16v3H4Z"></path><path d="M5 10v9h14v-9"></path><path d="M9.5 19v-5h5v5"></path></svg></span> {{ item.business_label|e }}{% if item.is_super %} · <span style="color:#b45309;display:inline-flex;align-items:center;gap:4px"><span class="ic ic--gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Super</span>{% endif %}</div>
+        <div class="price-row">
+          <span class="price">GH₵ {{ "%.2f"|format(item.display_price) }}</span>
+          {% if item.is_promo and item.promo_original_price and item.promo_original_price > item.display_price %}
+          <span class="was">GH₵ {{ "%.2f"|format(item.promo_original_price) }}</span>
+          {% endif %}
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" onclick="openViewer(this.closest('.card').querySelector('.media'))"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span> View</button>
+          <button type="button" class="btn primary" data-add="{{ item.id }}" onclick="addToCart({{ item.id }}, this)"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span> Add</button>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="icon"><span class="ic ic--gold ic--xl"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span></div>
+    <h3>No featured listings right now</h3>
+    <p>Vendors can put a product, dish or promotion here for {{ sponsor_days|default(30) }} days with a flat GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }} sponsorship. Check back soon — or browse the marketplace in the meantime.</p>
+    <a href="{{ url_for('home') }}">Browse the marketplace →</a>
+  </div>
+  {% endif %}
+
+  <div class="foot">© 2026 BizHub Market · Featured BizHub Brands · Tozots Enterprise</div>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Featured item viewer" aria-hidden="true">
+  <button type="button" class="viewer-close" onclick="closeViewer()" aria-label="Close viewer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
+  <div class="viewer-inner">
+    <div class="viewer-stage">
+      <img id="viewerImg" alt="" style="display:none">
+      <video id="viewerVideo" controls="" playsinline="" style="display:none"></video>
+    </div>
+    <div class="viewer-bar">
+      <div style="min-width:0">
+        <div class="viewer-title" id="viewerTitle"></div>
+        <div class="viewer-price" id="viewerPrice"></div>
+      </div>
+      <button type="button" class="viewer-add" id="viewerAdd"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span> Add to cart</button>
+    </div>
+    <div class="viewer-status" id="viewerStatus" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+  var CSRF_TOKEN = {{ csrf_token|tojson }};
+  var viewerProductId = null;
+
+  function openViewer(button){
+    if(!button) return;
+    var media = button.getAttribute('data-media') || '';
+    var type = button.getAttribute('data-type') || 'image';
+    var img = document.getElementById('viewerImg');
+    var video = document.getElementById('viewerVideo');
+    viewerProductId = button.getAttribute('data-id');
+    document.getElementById('viewerTitle').textContent = button.getAttribute('data-title') || '';
+    document.getElementById('viewerPrice').textContent = 'GH₵ ' + (button.getAttribute('data-price') || '0.00');
+    document.getElementById('viewerStatus').textContent = '';
+    if(type === 'video' && media){
+      img.style.display = 'none'; img.removeAttribute('src');
+      video.style.display = 'block'; video.src = media;
+      video.play().catch(function(){});
+    } else {
+      video.style.display = 'none'; video.pause(); video.removeAttribute('src');
+      img.style.display = 'block'; img.src = media;
+    }
+    var viewer = document.getElementById('viewer');
+    viewer.classList.add('open');
+    viewer.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeViewer(){
+    var video = document.getElementById('viewerVideo');
+    if(video){ video.pause(); video.removeAttribute('src'); }
+    var viewer = document.getElementById('viewer');
+    viewer.classList.remove('open');
+    viewer.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('viewer').addEventListener('click', function(event){
+    if(event.target === this) closeViewer();
+  });
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape') closeViewer();
+  });
+
+  async function addToCart(productId, button){
+    if(!productId) return;
+    var label = button ? button.innerHTML : '';
+    if(button){ button.disabled = true; button.textContent = 'Adding…'; }
+    try{
+      var response = await fetch('/add-to-cart/' + productId, {
+        method: 'POST',
+        headers: {'X-Requested-With':'XMLHttpRequest','X-CSRF-Token':CSRF_TOKEN,'Accept':'application/json'}
+      });
+      var data = await response.json().catch(function(){ return {}; });
+      if(!response.ok || data.success === false){
+        throw new Error(data.error || 'Could not add this item to your cart.');
+      }
+      if(button){ button.textContent = '✓ Added'; }
+      var status = document.getElementById('viewerStatus');
+      if(status) status.textContent = '✓ Added to cart.';
+      setTimeout(function(){ if(button){ button.disabled = false; button.innerHTML = label; } }, 1600);
+    }catch(error){
+      if(button){ button.disabled = false; button.innerHTML = label; }
+      var statusEl = document.getElementById('viewerStatus');
+      if(statusEl) statusEl.textContent = '! ' + (error.message || 'Could not add this item to your cart.');
+      else alert(error.message || 'Could not add this item to your cart.');
+    }
+  }
+
+  document.getElementById('viewerAdd').addEventListener('click', function(){
+    addToCart(viewerProductId, this);
+  });
+</script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
+
+</body></html>

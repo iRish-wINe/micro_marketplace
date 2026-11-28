@@ -75,6 +75,38 @@ Alternatively, use a config.json / config.yaml file and pass its path via CLI or
 
 Document any required secrets and recommended defaults here (do not commit secrets).
 
+TOZOTS Hive payments
+-------------------
+
+Set `HIVE_MODE=live`, `PAYSTACK_SECRET_KEY`, and optionally `PAYSTACK_CALLBACK_URL` in the deployment environment (or `.env`) to enable Hive checkout. Configure Paystack to send signed webhooks to `/paystack/webhook`. Hive checkouts currently collect GHS through the payment channels enabled on the Paystack account; balances are credited only after server-side verification. Payouts require Paystack Transfers to be enabled and funded.
+
+Paystack Dedicated Virtual Accounts are separately gated by `PAYSTACK_DVA_ENABLED=1`. Keep this set to `0` until Paystack has approved the business and use case, and only set it after configuring the live Paystack key. The feature is limited by Paystack's account and country eligibility; a secret key alone does not grant access.
+
+Emergency transfers and locked-Hive unlock use server-verified WebAuthn passkeys (the authenticator may use a device PIN, fingerprint, or face unlock). Set `HIVE_WEBAUTHN_RP_ID` and `HIVE_WEBAUTHN_ORIGIN` to the exact production domain and HTTPS origin before enrolling passkeys; browser-host-derived defaults are for local development only. Passkeys must be enrolled while signed in and with the Hive PIN. Configure backups/recovery before relying on a single device.
+
+`FLUTTERWAVE_SECRET_KEY` does not issue virtual Visa/Mastercard cards. Card issuance remains disabled until an issuer that supports Ghana, approves the business, and provides its issuing API and webhook documentation is selected. Never paste live secret keys into source control, chat, or the browser; restart the app after changing environment settings.
+
+AI listing and media features
+-----------------------------
+
+Set `GEMINI_API_KEY` and optionally `GEMINI_MODEL` to enable vendor listing suggestions, image-based category/tag suggestions, and a server-side Gemini moderation check before a new listing is published. Moderation is an automated aid, not a guarantee; vendors remain responsible for accurate listings and admins should review reports.
+
+Set `CLOUDINARY_URL` (or all of `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`) to enable signed browser-to-Cloudinary product image and premium video uploads. The API secret is used only by Flask to create upload signatures; only the Cloudinary cloud name and public API key are sent to the browser. Product media is delivered with automatic format/quality selection, responsive sizing, and the optional `CLOUDINARY_WATERMARK=1` display watermark.
+
+Vendor working hours
+--------------------
+
+Stores and Fast Food kitchens select their open days and local opening/closing times during registration. Vendors can change the schedule in Settings; it is saved asynchronously and shown on their profile. Store and kitchen directories use two-column cards that open an AJAX-loaded profile sheet with current open/closed status, verification, contact, and weekly hours. The schedule status uses Ghana local time (`Africa/Accra`, UTC year-round); businesses without a saved schedule are shown as having no hours listed rather than assumed open or closed.
+
+Subscriptions, live video, and Sparks
+------------------------------------
+
+Vendor plans are Basic, Premium (GH₵35/month or GH₵378/year), and Super (GH₵65/month or GH₵663/year). Delivery plans are Premium (GH₵25/month or GH₵270/year, up to 50 vendor requests per calendar month) and Super (GH₵45/month or GH₵459/year, unlimited requests). New Vendor, Fast Food, and Delivery Service accounts receive 60 days of Super from registration. Annual prices reflect 10% Premium and 15% Super discounts. Hive subscription access is activated only after server-side Paystack verification. Renewal uses user-approved checkout; recurring debits are not enabled.
+
+For expiry notifications, set `BIZ_HUB_SUBSCRIPTION_CRON_TOKEN` and schedule a daily `POST /tasks/subscription-reminders` request with the `X-BizHub-Cron-Token` header. The job creates in-app notifications and dispatches configured browser/phone push notifications at 7 days, 3 days, and on expiry. Push delivery requires the user's registered push subscription and configured push credentials.
+
+Agora Go Live requires `AGORA_APP_ID` and `AGORA_APP_CERTIFICATE`; the browser obtains short-lived room tokens from Flask. Each room is limited to 20 minutes and supports audience comments. Agora's current free tier advertises 10,000 participant-minutes per month; viewers and the host each consume minutes, and the provider may suspend service after the free allowance. BizHub does not enable paid overage. Configure Cloudinary for Sparks uploads; they expire from the feed after 24 hours. Product image delivery requests automatic quality/format, resizing, and Cloudinary's image-improvement transformation.
+
 License
 -------
 

@@ -1,59 +1,107 @@
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover">
-<title>Today's Deals - 🔥 Donkomi oo Donkomi</title>
-    <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+<title>BizHub Market - Today's Deals | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Today's Deals | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"BizHub Market","url":"https://bizhubmarket.shop","logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png"}</script>
+<meta name="theme-color" content="#0B192C">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--bg:#eaeded;--text:#0F1111;--muted:#565959;--uber-green:#06C167;--uber-black:#000;--amazon-red:#CC0C39;--amazon-orange:#F90}
-
- /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
-        :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
-        }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
-        .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-        .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
-        }
-*{box-sizing:border-box} body{margin:0;background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;padding-top:96px !important;overflow-x:hidden;}
-.bh-global-header{position:fixed !important;top:0;left:0;right:0;z-index:10000;background:var(--navy);box-shadow:0 2px 12px rgba(0,0,0,.25);width:100%;box-sizing:border-box;border-bottom:2px solid var(--yellow);}
-.bh-topbar{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;box-sizing:border-box;width:100%;}
-.bh-brand{color:#fff;font-weight:900;font-size:18px;text-decoration:none;white-space:nowrap;flex-shrink:0}.bh-brand span{color:var(--yellow)}
-.bh-location{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid rgba(255,255,255,.2);border-radius:4px;color:#fff;flex-shrink:0}
-.bh-search{display:flex;flex:1;max-width:600px;min-width:0;height:36px;border-radius:5px;overflow:hidden;background:#fff} .bh-search input{border:0;outline:0;flex:1;min-width:0;padding:0 10px;font-size:13px} .bh-search button{width:42px;flex-shrink:0;border:0;background:var(--yellow);cursor:pointer}
-.bh-subbar{min-height:40px;background:var(--navy2);display:flex;align-items:center;gap:2px;padding:0 8px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;width:100%;box-sizing:border-box} .bh-subbar::-webkit-scrollbar{display:none} .bh-subbar a{color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:10px 10px;white-space:nowrap;flex-shrink:0}
-@media(max-width:480px){ .bh-topbar{min-height:50px;padding:6px 8px;gap:6px;} .bh-brand{font-size:16px;} .bh-location{padding:4px 6px;font-size:11px;} .bh-search{height:32px;} .bh-subbar a{font-size:11px;padding:9px 8px;} }
+:root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--bg:#eaeded;--text:#0F1111;--muted:#565959}
+:root.night-theme, .night-theme body { --bg-abyssal:#15202B !important; --bg-light:#15202B !important; --bg-card:#1E2732 !important; --text-main:#F7F9F9 !important; --text-muted:#8899A6 !important; --border-color:#38444D !important; --primary:#1D9BF0 !important; --nav:#1E2732 !important;}
+.night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell { background-color:var(--bg-card) !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+*{box-sizing:border-box} html{overflow-x:hidden;max-width:100vw} body{margin:0;background:var(--bg);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-0.01em;padding-top:96px !important;overflow-x:hidden;max-width:100vw}
+.bh-global-header{position:fixed !important;top:0;left:0;right:0;z-index:10000;background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);width:100%;border-bottom:2px solid var(--yellow);}
+.bh-topbar{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;width:100%;}
+.bh-brand{color:#fff;font-weight:900;font-size:18px;text-decoration:none;white-space:nowrap}.bh-brand span{color:var(--yellow)}
+.bh-location{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid rgba(255,255,255,.15);border-radius:10px;background:rgba(255,255,255,0.06);color:#fff}
+.bh-search{display:flex;flex:1;max-width:600px;height:40px;border-radius:10px;overflow:hidden;background:#fff} .bh-search input{border:0;outline:0;flex:1;padding:0 12px;font-size:13px} .bh-search button{width:48px;border:0;background:var(--yellow);cursor:pointer;display:grid;place-items:center}
+.bh-subbar{min-height:40px;background:rgba(35,47,62,0.94);display:flex;align-items:center;gap:4px;padding:0 10px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;border-top:1px solid rgba(255,255,255,0.06);max-width:100vw} .bh-subbar::-webkit-scrollbar{display:none} .bh-subbar a{color:#fff;text-decoration:none;font-size:12px;font-weight:700;padding:10px;white-space:nowrap}
 .bh-subbar a.top20{color:#FFD814 !important;border:1px solid #FFD814;border-radius:4px;padding:6px 10px} .bh-subbar a.active{background:#fff;color:#0F1111 !important;border-radius:6px}
-.container{max-width:1200px;margin:20px auto;padding:0 16px}
-.deals-header{font-size:18px;font-weight:900;background:#fff;border:2px solid #FECACA;border-radius:10px;padding:14px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(185,28,28,.06)}
+.container{max-width:1200px;margin:20px auto;padding:0 16px;width:100%;box-sizing:border-box;overflow-x:hidden}
+
+/* GLASSMORPHIC EMOJI - SAME AS BELL */
+.emoji-glass{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:11px;
+  background:rgba(255,255,255,0.78);
+  backdrop-filter:saturate(180%) blur(16px);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  border:1px solid rgba(0,0,0,0.06);
+  box-shadow:0 2px 10px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+  font-size:16px; line-height:1; flex-shrink:0;
+  transition:all 0.2s;
+}
+.emoji-glass:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,0,0,0.08)}
+.emoji-glass.sm{width:28px;height:28px;border-radius:9px;font-size:13px}
+.emoji-glass.lg{width:40px;height:40px;border-radius:12px;font-size:19px}
+.emoji-glass.xs{width:24px;height:24px;border-radius:8px;font-size:12px}
+.emoji-glass.cart{background:rgba(255,255,255,0.82)}
+.emoji-glass.fire{background:linear-gradient(135deg, rgba(255,240,200,0.9), rgba(255,255,255,0.75));}
+.emoji-glass.heart{background:rgba(255,241,242,0.9);border-color:rgba(254,202,202,0.6)}
+.night-theme .emoji-glass{background:rgba(30,39,50,0.75);border-color:rgba(255,255,255,0.12);box-shadow:0 2px 10px rgba(0,0,0,0.2)}
+
+/* PROFESSIONAL BANNER - Donkomi Fie */
+.deals-header-pro{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:rgba(255,255,255,0.82);
+  backdrop-filter:saturate(180%) blur(18px);
+  -webkit-backdrop-filter:saturate(180%) blur(18px);
+  border:1px solid rgba(0,0,0,0.06);
+  border-left:4px solid #0F1111;
+  border-radius:14px;
+  padding:14px 16px;
+  margin-bottom:16px;
+  box-shadow:0 4px 16px rgba(0,0,0,0.06), 0 1px 3px rgba(0,0,0,0.04);
+}
+.deals-header-left{display:flex;align-items:center;gap:12px;min-width:0}
+.deals-header-left h1{
+  font-size:17px;font-weight:900;letter-spacing:-0.03em;margin:0;line-height:1.15;color:#0F1111;
+  font-family:'Inter',sans-serif;
+}
+.deals-header-left p{font-size:12px;color:#565959;margin:3px 0 0;font-weight:500;line-height:1.3}
+.deals-header-left p b{color:#0F1111;font-weight:800}
+.deals-header-right{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:20px;
+  background:rgba(255,255,255,0.7);
+  border:1px solid rgba(0,0,0,0.06);
+  font-size:11px;font-weight:800;color:#111827;
+}
+.live-dot{width:8px;height:8px;background:#10B981;border-radius:50%;box-shadow:0 0 0 4px rgba(16,185,129,0.18);animation:pulse 2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(16,185,129,0.4)}70%{box-shadow:0 0 0 8px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.night-theme .deals-header-pro{background:rgba(30,39,50,0.78);border-color:rgba(255,255,255,0.1);border-left-color:#fff}
+.night-theme .deals-header-left h1{color:#F7F9F9}
+.night-theme .deals-header-left p{color:#8899A6}
+.night-theme .deals-header-left p b{color:#F7F9F9}
+
 .deals-grid{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:10px 4px 20px;-webkit-overflow-scrolling:touch;scrollbar-width:none} .deals-grid::-webkit-scrollbar{display:none} .deals-grid .card{flex:0 0 250px;scroll-snap-align:start}
 .card-media-wrapper{width:100%;height:140px;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative;border-radius:6px;cursor:pointer}
 .card-media-wrapper img{max-width:100%;max-height:100%;object-fit:contain} .card-media-wrapper video{width:100%;height:100%;object-fit:cover;background:#000}
+.card-media-wrapper{position:relative}
+.view-ad-btn{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.6);color:#fff;font-weight:800;font-size:10px;padding:6px 12px;border-radius:999px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap;display:block}
+.view-ad-btn:active{background:rgba(0,0,0,.6)}
+@keyframes promoFlash{0%,100%{border-color:#FDE68A;box-shadow:0 4px 16px rgba(254,189,105,.15)}50%{border-color:#febd69;box-shadow:0 8px 32px rgba(254,189,105,.35),0 0 0 4px rgba(254,189,105,.15)}}
+.deal-promo-card{border-radius:18px !important;box-shadow:0 6px 20px rgba(0,0,0,.06) !important;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.deal-promo-card:hover{transform:translateY(-4px) scale(1.02);box-shadow:0 16px 40px rgba(0,0,0,.12) !important}
+.deal-promo-card .card-media-wrapper{height:auto !important;aspect-ratio:4/3;border-radius:16px 16px 0 0 !important}
+.deal-promo-gold{border:2px solid #FDE68A !important;animation:promoFlash 2.8s infinite}
+.watch-ad-btn{flex:0 0 auto;background:#fff;border:1.5px solid #111;color:#111;padding:8px 10px;border-radius:20px;font-size:10px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:34px}
+.watch-ad-btn:active{background:#F3F4F6}
 .verified-bizhub-badge{display:inline-flex;align-items:center;background:linear-gradient(135deg,#10B981 0%,#059669 100%);color:#fff;font-size:8px;font-weight:900;padding:3px 7px;border-radius:20px;animation:glowGreen 2s infinite}
 .verified-bizhub-badge.kitchen{background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%);animation:glowOrange 2s infinite}
 @keyframes glowGreen{0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}50%{box-shadow:0 0 0 5px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
@@ -62,139 +110,263 @@
 .media-modal-box{position:relative;background:#000;border-radius:12px;max-width:95vw;max-height:90vh;display:flex;align-items:center;justify-content:center;border:2px solid #222}
 .media-modal-box img,.media-modal-box video{max-width:95vw;max-height:85vh;object-fit:contain;display:block}
 .modal-close-x{position:absolute;top:12px;right:12px;width:44px;height:44px;background:rgba(0,0,0,.7);color:#fff;border:2px solid rgba(255,255,255,.3);border-radius:50%;font-size:20px;font-weight:900;cursor:pointer;display:grid;place-items:center}
+
+/* ── Glassmorphic orb backdrop ───────────────────────────────────────── */
+body{isolation:isolate;background:radial-gradient(900px 600px at 12% -8%,rgba(251,191,36,.26),transparent 60%),radial-gradient(760px 520px at 92% 4%,rgba(34,224,122,.2),transparent 62%),radial-gradient(700px 700px at 50% 108%,rgba(99,102,241,.16),transparent 60%),#F7F8FA}
+body::before,body::after{content:"";position:fixed;border-radius:50%;pointer-events:none;z-index:-1;animation:orbFloat 15s ease-in-out infinite}
+body::before{width:340px;height:340px;left:-96px;top:11%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.96),rgba(251,191,36,.55) 42%,rgba(245,158,11,.16) 70%,transparent 72%);box-shadow:inset -18px -22px 48px rgba(180,83,9,.26),0 30px 70px -30px rgba(245,158,11,.55)}
+body::after{width:260px;height:260px;right:-76px;top:46%;background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.96),rgba(34,224,122,.5) 44%,rgba(16,185,129,.14) 72%,transparent 74%);box-shadow:inset -14px -18px 40px rgba(6,95,70,.24),0 26px 60px -26px rgba(16,185,129,.5);animation-delay:-7s}
+@keyframes orbFloat{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(0,-22px,0) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){body::before,body::after{animation:none}}
+
+/* ── Promo ad button + modal ─────────────────────────────────────────── */
+.promo-ad-btn{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.22);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#0F172A;font-size:10.5px;font-weight:900;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(15,23,42,.1);transition:transform .16s ease,background .16s ease}
+.promo-ad-btn:hover{background:rgba(255,255,255,.4);transform:translateY(-1px)}
+.promo-modal{position:fixed;inset:0;z-index:99998;display:grid;place-items:center;padding:18px;background:rgba(8,12,20,.5);backdrop-filter:blur(0px);-webkit-backdrop-filter:blur(0px);opacity:0;visibility:hidden;transition:opacity .26s ease,background .26s ease,backdrop-filter .32s ease,visibility 0s linear .26s}
+.promo-modal.open{opacity:1;visibility:visible;background:rgba(8,12,20,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:opacity .26s ease,background .26s ease,backdrop-filter .32s ease,visibility 0s}
+.promo-modal-card{transform:translateY(26px) scale(.94);opacity:0;transition:transform .44s cubic-bezier(.18,1.35,.4,1),opacity .26s ease}
+.promo-modal.open .promo-modal-card{transform:translateY(0) scale(1);opacity:1}
+.promo-modal.closing .promo-modal-card{transform:translateY(18px) scale(.96);opacity:0;transition:transform .22s cubic-bezier(.4,0,1,1),opacity .2s ease}
+@media (prefers-reduced-motion:reduce){.promo-modal,.promo-modal-card{transition-duration:.01ms}}
+.promo-modal-card{width:100%;max-width:520px;border-radius:22px;padding:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);box-shadow:0 40px 90px -30px rgba(0,0,0,.7);position:relative}
+.promo-modal-head{display:flex;align-items:center;gap:10px;margin-bottom:12px;color:#fff}
+.promo-modal-head b{display:block;font-size:13px;font-weight:900}
+.promo-modal-head span{display:block;font-size:10.5px;color:rgba(255,255,255,.72);margin-top:2px}
+.promo-modal video{width:100%;border-radius:14px;background:#000;display:block;max-height:62dvh}
+.promo-modal-note{margin:10px 2px 0;font-size:10px;color:rgba(255,255,255,.6);line-height:1.5}
+.promo-modal-note code{background:rgba(255,255,255,.14);padding:1px 5px;border-radius:5px}
+.promo-close{position:absolute;top:-10px;right:-10px;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:#131921;color:#fff;font-size:13px;font-weight:900;cursor:pointer}
+
+/* ── Real heart count shown as a rating chip ─────────────────────────── */
+.deal-rating{position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.74);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.75);font-size:10px;font-weight:900;color:#B45309;box-shadow:0 4px 12px rgba(15,23,42,.12);z-index:6}
+.heart-count{position:absolute;bottom:-6px;right:-6px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#EF4444;color:#fff;font-size:9px;font-weight:900;display:grid;place-items:center;border:2px solid #fff;line-height:1}
+
+.promo-stage{position:relative;border-radius:14px;overflow:hidden;background:#000;min-height:200px}
+.promo-stage video{width:100%;border-radius:14px;display:block;max-height:62dvh;background:#000}
+.promo-skeleton{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(100deg,rgba(255,255,255,.06) 20%,rgba(255,255,255,.16) 40%,rgba(255,255,255,.06) 60%);background-size:220% 100%;animation:promoShimmer 1.4s linear infinite;color:rgba(255,255,255,.75);font-size:11px;font-weight:800;z-index:2}
+.promo-skeleton.hidden{display:none}
+.promo-spinner{width:26px;height:26px;border-radius:50%;border:3px solid rgba(255,255,255,.25);border-top-color:#FBBF24;animation:promoSpin .8s linear infinite}
+@keyframes promoShimmer{0%{background-position:120% 0}100%{background-position:-120% 0}}
+@keyframes promoSpin{to{transform:rotate(360deg)}}
+.promo-mute{position:absolute;right:10px;bottom:10px;z-index:3;width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:rgba(15,23,42,.62);backdrop-filter:blur(10px);color:#fff;font-size:15px;cursor:pointer;display:grid;place-items:center}
 </style>
 </head>
 <body>
 <div class="bh-global-header">
-<div class="bh-topbar"><a class="bh-brand" href="/">Biz<span>Hub</span></a><div class="bh-location"><span>🔥</span><div><small style="color:#FEBD69">Today's Deals</small><strong>🔥 Donkomi Fie</strong></div></div><form class="bh-search" method="GET" action="{{ url_for('promo_marketplace') }}">
+<div class="bh-topbar">
+<a class="bh-brand" href="/">Biz<span>Hub</span></a>
+<div class="bh-location"><span class="emoji-glass sm fire">🔥</span><div style="line-height:1.1"><small style="color:#FEBD69;font-size:9px;font-weight:800;letter-spacing:0.05em;text-transform:uppercase">Today's Deals</small><strong style="font-size:11px;font-weight:900;display:block;letter-spacing:-0.02em">Donkomi Fie</strong></div></div>
+<form class="bh-search" method="GET" action="{{ url_for('promo_marketplace') }}">
 <input type="text" name="q" value="{{ request.args.get('q','') }}" placeholder="Search Donkomi Fie deals...">
-<button type="submit">🔍</button>
-</form><div style="color:#febd69;font-size:11px;font-weight:700">🛒 {{ cart_count or 0 }}</div></div>
-<nav class="bh-subbar"><a href="/">☰ Marketplace</a><a href="{{ url_for('promo_marketplace') }}" class="active">Today's Deals</a><a href="/top-brands" class="top20">🏆 Top 20</a><a href="{{ url_for('cart_page') }}">🛒 Cart</a></nav>
+<button type="submit"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🔍</span></button>
+</form>
+<div style="display:flex;align-items:center;gap:6px;color:#febd69;font-size:11px;font-weight:800"><span class="emoji-glass sm cart">🛒</span> {{ cart_count or 0 }}</div>
+</div>
+<nav class="bh-subbar"><a href="/">☰ Marketplace</a><a href="{{ url_for('promo_marketplace') }}" class="active">Today's Deals</a><a href="/top-brands" class="top20"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🏆</span> Top 20</a><a href="{{ url_for('cart_page') }}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🛒</span> Cart</a></nav>
 </div>
 
 <div class="container">
-<div class="deals-header">🔥 Donkomi Fie 🔥 — <span style="color:#06C167">BizHub Kitchens</span> and <span style="color:#CC0C39">BizHub Vendors</span> </div>
+<!-- PROFESSIONAL BANNER - REPLACED OLD Donkomi Fie -->
+<div class="deals-header-pro">
+<div class="deals-header-left">
+<span class="emoji-glass lg fire">🔥</span>
+<div>
+<h1>Donkomi Fie — Today's Best Deals</h1>
+<p>Curated from <b style="color:#06C167">BizHub Kitchens</b> and <b style="color:#CC0C39">BizHub Vendors</b> · Verified sellers only</p>
+</div>
+</div>
+<div class="deals-header-right"><span class="live-dot"></span> Live · Ghana</div>
+</div>
 
 <div class="deals-grid">
 {% for deal in deals or [] %}
 {% if deal.is_fast_food %}
-<!-- UBER EATS THEME - FAST FOOD CARD -->
-<div class="card" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.08);border:1px solid #E5E7EB;display:flex;flex-direction:column">
+<div class="card deal-promo-card deal-promo-gold" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.08);border:1px solid #E5E7EB;display:flex;flex-direction:column">
 <div style="position:relative">
 <div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#111;margin:0" onclick="{% if deal.product_video %}openMediaModal('{{ url_for('stream_video', filename=deal.product_video) }}','video'){% elif deal.product_image %}openMediaModal('{{ url_for('static', filename='uploads/' + deal.product_image) }}','image'){% endif %}">
-{% if deal.product_video %}<video autoplay muted playsinline loop preload="metadata" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video><div style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,.7);color:#fff;font-size:7px;padding:2px 6px;border-radius:10px">▶️ Autoplay</div>
-{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="width:100%;height:100%;object-fit:cover">
-{% else %}<div style="font-size:40px">🍔</div>{% endif %}
+{% if deal.product_video %}<video autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video>
+{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>🛍️</span>')">
+{% else %}<span class="emoji-glass lg">🍔</span>{% endif %}
 </div>
 <div style="position:absolute;top:8px;left:8px;display:flex;gap:4px">
 {% if deal.is_owner %}<span style="background:#000;color:#fff;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900">Your kitchen</span>
-{% else %}<span style="background:#06C167;color:#fff;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900">🔥 Kitchen Hot</span>{% endif %}
+{% else %}<span style="background:#06C167;color:#fff;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none;padding:0;width:16px;height:16px">🔥</span> Kitchen Hot</span>{% endif %}
 </div>
-<div style="position:absolute;top:8px;right:8px;width:28px;height:28px;background:#fff;border-radius:50%;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.15);font-size:12px">❤️</div>
+<div class="deal-rating" title="Customers who saved this deal"><span aria-hidden="true">★</span> {{ product_heart_count(deal.product_id) }} saves</div>
 </div>
 <div style="padding:10px 12px;flex:1;display:flex;flex-direction:column">
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
 <span style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or 'Kitchen')[:20] }}</span>
 {% if deal.is_verified_brand %}<span class="verified-bizhub-badge kitchen">✅ Verified</span>{% endif %}
-<span style="font-size:9px;color:#06C167;font-weight:800">• Uber Eats Style</span>
 </div>
 <h4 style="font-size:13px;font-weight:800;margin:0 0 2px 0;line-height:1.2">{{ deal.title[:36] }}</h4>
-<p style="color:#6B7280;font-size:10px;margin:0 0 6px 0;line-height:1.3">{{ deal.description[:48] }} • 📍 {{ deal.product_location or 'Ghana' }} • ⏱️ 20-30 min • ⭐ 4.8</p>
-
+<p style="color:#6B7280;font-size:10px;margin:0 0 6px 0;line-height:1.3;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="width:18px;height:18px">📍</span> {{ deal.product_location or 'Ghana' }} • ⏱ 20-30 min • ⭐ 4.8</p>
 <div style="background:#F9FAFB;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border:1px solid #F3F4F6">
 <div><span style="font-size:9px;color:#6B7280;text-decoration:line-through">GH₵ {{ "%.2f"|format(deal.original_price) }}</span><div style="font-size:15px;font-weight:900;color:#000">GH₵ {{ "%.2f"|format(deal.effective_price) }}</div></div>
 {% if deal.discount_percent %}<span style="background:#06C167;color:#fff;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:900">-{{ deal.discount_percent|int }}%</span>{% endif %}
 </div>
-
-{% if deal.video_file %}
-<div style="background:#000;color:#fff;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-<div><div style="font-size:8px;font-weight:900">🎬 30-SEC PROMO AD</div><div style="font-size:7px;color:#9CA3AF">Uber Eats commercial • Tap View</div></div>
-<a href="javascript:void(0)" onclick="openMediaModal('{{ url_for('stream_video', filename=deal.video_file) }}','video')" style="background:#fff;color:#000;padding:5px 10px;border-radius:20px;font-size:9px;font-weight:900;text-decoration:none">▶️ Play</a>
-</div>
+<div style="margin-top:auto;display:flex;gap:6px;flex-wrap:wrap">
+{% set ad_video = deal.promo_video or deal.promo_ad_video or deal.ad_video %}{% if ad_video %}<button type="button" class="watch-ad-btn" onclick="openMediaModal('{{ ad_video if ad_video.startswith('http') else url_for('stream_video', filename=ad_video) }}','video')" aria-label="Watch promo ad">▶ Watch promo ad</button>{% endif %}
+{% if not deal.is_owner and deal.product_id %}
+<button type="button" class="bizhub-add-to-cart-btn" data-product-id="{{ deal.product_id }}" data-product-title="{{ deal.title }}" style="flex:1;background:#000;color:#fff;border:none;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none;width:18px;height:18px">🛒</span> Add • GH₵ {{ "%.0f"|format(deal.effective_price) }}</button>
 {% endif %}
-
-<div style="margin-top:auto;display:flex;gap:6px">
-{% if not deal.is_owner %}
-<a href="https://wa.me/{{ deal.vendor_whatsapp }}?text={{ deal.inquiry_text }}" target="_blank" style="flex:1;background:#F3F4F6;color:#000;padding:8px;border-radius:20px;text-align:center;font-size:11px;font-weight:800;text-decoration:none;border:1px solid #E5E7EB">💬 Chat</a>
-{% if deal.product_id %}
-<form method="POST" action="{{ url_for('add_to_cart', product_id=deal.product_id) }}" style="flex:1;display:flex;gap:4px;margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="number" name="quantity" value="1" min="1" max="999" style="width:42px;border:1px solid #E5E7EB;border-radius:20px;padding:6px 8px;font-size:11px;font-weight:800;text-align:center">
-<button type="submit" style="flex:1;background:#000;color:#fff;border:none;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:900;cursor:pointer">🛒 Add • {{ deal.effective_price|int }}</button>
-</form>
-{% endif %}
-{% else %}<div style="width:100%;background:#F3F4F6;color:#6B7280;padding:8px;border-radius:20px;font-size:10px;text-align:center;font-weight:700">ℹ️ Your kitchen promo — customers see Uber Eats style</div>{% endif %}
 </div>
 </div>
 </div>
-
 {% else %}
-<!-- AMAZON PROMO CARD - GENERAL VENDORS -->
-<div class="card" style="background:#fff;border:1.5px solid {% if deal.is_verified_brand %}#10B981{% else %}#FECACA{% endif %};border-top:4px solid {% if deal.is_verified_brand %}#10B981{% else %}#CC0C39{% endif %};border-radius:10px;padding:10px;display:flex;flex-direction:column;box-shadow:0 2px 8px rgba(185,28,28,.06)">
-<div>
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-<div>{% if deal.is_owner %}<span style="background:#8b5cf6;color:#fff;padding:3px 8px;border-radius:4px;font-size:9px;font-weight:900">Your promo</span>{% else %}<span style="background:#CC0C39;color:#fff;padding:3px 8px;border-radius:4px;font-size:9px;font-weight:900">🔥 Lightning Deal</span>{% endif %}</div>
-<span style="color:#067D62;font-size:8px;font-weight:800;background:#ECFDF5;padding:2px 6px;border-radius:10px">Amazon Choice</span>
-</div>
-<div style="display:flex;align-items:center;gap:5px;margin-bottom:6px;background:{% if deal.is_verified_brand %}#ECFDF5{% else %}#F8FAFC{% endif %};padding:5px 7px;border-radius:5px;border:1px solid {% if deal.is_verified_brand %}#A7F3D0{% else %}#E2E8F0{% endif %};flex-wrap:wrap">
-<span style="font-size:10px;font-weight:800;color:{% if deal.is_verified_brand %}#065F46{% else %}#0F172A{% endif %}">{{ (deal.company_name or deal.vendor_username or deal.business_label or 'Store')[:18] }}</span>
-{% if deal.is_verified_brand %}<span class="verified-bizhub-badge">✅ Verified Store</span>{% endif %}
-<span style="font-size:8px;color:#CC0C39;font-weight:800">• Amazon Promo</span>
-</div>
-<h4 style="font-size:11px;font-weight:800;margin:0 0 3px 0">{{ deal.title[:36] }}</h4>
-<p style="color:#555;font-size:10px;line-height:1.3;margin:0 0 6px 0">{{ deal.description[:46] }}</p>
-
-<div class="card-media-wrapper" style="height:120px !important;background:#fff;border:1px solid #F0F2F2" onclick="{% if deal.product_video %}openMediaModal('{{ url_for('stream_video', filename=deal.product_video) }}','video'){% elif deal.product_image %}openMediaModal('{{ url_for('static', filename='uploads/' + deal.product_image) }}','image'){% endif %}">
-{% if deal.product_video %}<video autoplay muted playsinline loop preload="metadata" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video><div style="position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;font-size:7px;padding:2px 5px;border-radius:10px">▶️ Autoplay • Tap</div>
-{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="max-width:100%;max-height:100%;object-fit:contain;padding:6px">
-{% else %}<div style="color:#9CA3AF;font-size:10px">📦 Showcase</div>{% endif %}
-</div>
-</div>
-
-<div style="margin-top:8px">
-<div style="background:{% if deal.is_verified_brand %}#ECFDF5{% else %}#F9FAFB{% endif %};border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border:1px solid {% if deal.is_verified_brand %}#A7F3D0{% else %}#E5E7EB{% endif %}">
-<div><span style="font-size:9px;color:#767676;text-decoration:line-through">GH₵ {{ "%.2f"|format(deal.original_price) }}</span><div><span style="font-size:13px;color:#B12704;font-weight:900">GH₵ {{ "%.2f"|format(deal.effective_price) }}</span><span style="font-size:9px;color:#067D62;font-weight:800;margin-left:4px">Prime</span></div></div>
-{% if deal.discount_percent %}<span style="background:#CC0C39;color:#fff;padding:3px 6px;border-radius:4px;font-size:10px;font-weight:900">-{{ deal.discount_percent|int }}% OFF</span>{% endif %}
-</div>
-
-{% if deal.video_file %}
-<div style="margin-bottom:6px;background:#FFF1F2;border:1px dashed #FECACA;border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center">
-<div><div style="font-size:9px;font-weight:800;color:#991B1B">🎬 30-SEC PROMO AD</div><div style="font-size:8px;color:#999">Amazon promo • Button only</div></div>
-<a href="javascript:void(0)" onclick="openMediaModal('{{ url_for('stream_video', filename=deal.video_file) }}','video')" style="background:#CC0C39;color:#fff;padding:5px 10px;border-radius:20px;font-size:9px;font-weight:900;text-decoration:none">🎬 View ad</a>
-</div>
-{% endif %}
-
-<div style="display:flex;gap:6px">
+<div class="card deal-promo-card" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.08);border:1.5px solid {% if deal.is_verified_brand %}#A7F3D0{% else %}#FECACA{% endif %};display:flex;flex-direction:column">
+<div style="position:relative">
+<div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#fff;margin:0" onclick="{% if deal.product_video %}openMediaModal('{{ url_for('stream_video', filename=deal.product_video) }}','video'){% elif deal.product_image %}openMediaModal('{{ url_for('static', filename='uploads/' + deal.product_image) }}','image'){% endif %}">
+{% if deal.product_video %}<video autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video>
+{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>📦</span>')">
+{% else %}<span class="emoji-glass lg">📦</span>{% endif %}
 {% if not deal.is_owner %}
-<a href="https://wa.me/{{ deal.vendor_whatsapp }}?text={{ deal.inquiry_text }}" target="_blank" style="flex:1;background:#25D366;color:#fff;padding:7px;border-radius:8px;text-align:center;font-size:10px;font-weight:800;text-decoration:none">WhatsApp</a>
-{% if deal.product_id %}
-<form method="POST" action="{{ url_for('add_to_cart', product_id=deal.product_id) }}" style="flex:1;display:flex;gap:4px;margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="number" name="quantity" value="1" min="1" max="99" style="width:40px;border:1px solid #D5D9D9;border-radius:6px;padding:5px;font-size:10px;text-align:center">
-<button type="submit" style="flex:1;background:#FFD814;border:1px solid #FCD200;color:#111;padding:7px;border-radius:8px;font-size:10px;font-weight:900;cursor:pointer">🛒 Add</button>
-</form>
+<button type="button" class="product-heart-btn" data-product-id="{{ deal.product_id }}" style="position:absolute;top:8px;right:8px;width:36px;height:36px;background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);border:1px solid #FECACA;border-radius:12px;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);z-index:5"><span class="heart-icon" style="font-size:14px">🤍</span><span class="heart-count" data-count="{{ product_heart_count(deal.product_id) }}">{{ product_heart_count(deal.product_id) }}</span></button>
 {% endif %}
-{% else %}<div style="width:100%;background:#F3F4F6;color:#4B5563;padding:6px;border-radius:6px;font-size:9px;text-align:center">ℹ️ Your BizHub promo</div>{% endif %}
+</div>
+<div style="position:absolute;top:8px;left:8px;display:flex;gap:4px">
+{% if deal.is_owner %}<span style="background:#8b5cf6;color:#fff;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900">Your promo</span>
+{% else %}<span style="background:#CC0C39;color:#fff;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:900;display:flex;align-items:center;gap:3px"><span style="font-size:10px">🔥</span> Lightning</span>{% endif %}
+</div>
+</div>
+<div style="padding:10px 12px;flex:1;display:flex;flex-direction:column">
+<div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
+<span style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or deal.business_label or 'Store')[:18] }}</span>
+{% if deal.is_verified_brand %}<span class="verified-bizhub-badge">✅</span>{% endif %}
+</div>
+<h4 style="font-size:13px;font-weight:800;margin:0 0 4px 0;line-height:1.2">{{ deal.title[:32] }}</h4>
+<div style="background:#F9FAFB;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border:1px solid #F3F4F6">
+<div><span style="font-size:9px;color:#6B7280;text-decoration:line-through">GH₵ {{ "%.2f"|format(deal.original_price) }}</span><div style="font-size:15px;font-weight:900;color:#B12704">GH₵ {{ "%.2f"|format(deal.effective_price) }}</div></div>
+{% if deal.discount_percent %}<span style="background:#CC0C39;color:#fff;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:900">-{{ deal.discount_percent|int }}%</span>{% endif %}
+</div>
+<div style="margin-top:auto;display:flex;gap:6px;flex-wrap:wrap">
+{% set ad_video = deal.promo_video or deal.promo_ad_video or deal.ad_video %}{% if ad_video %}<button type="button" class="watch-ad-btn" onclick="openMediaModal('{{ ad_video if ad_video.startswith('http') else url_for('stream_video', filename=ad_video) }}','video')" aria-label="Watch promo ad">▶ Watch promo ad</button>{% endif %}
+{% if not deal.is_owner and deal.product_id %}
+<button type="button" class="bizhub-add-to-cart-btn" data-product-id="{{ deal.product_id }}" data-product-title="{{ deal.title }}" style="flex:1;background:#FFD814;border:1px solid #FCD200;color:#111;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none;width:18px;height:18px">🛒</span> Add to Cart</button>
+{% endif %}
 </div>
 </div>
 </div>
 {% endif %}
 {% else %}
-<div style="grid-column:1/-1;padding:30px;text-align:center;background:#fff;border-radius:8px;border:1px dashed #D5D9D9;color:#565959">No active deals</div>
+<div style="grid-column:1/-1;padding:30px;text-align:center;background:rgba(255,255,255,0.75);backdrop-filter:blur(12px);border-radius:12px;border:1px dashed #D5D9D9;color:#565959;display:flex;flex-direction:column;align-items:center;gap:8px"><span class="emoji-glass lg">📦</span>No active deals</div>
 {% endfor %}
 </div>
 </div>
 
 <div id="mediaModal" onclick="if(event.target===this)closeMediaModal()"><div class="media-modal-box"><button class="modal-close-x" onclick="closeMediaModal()">✕</button><div id="mediaModalContent"></div></div></div>
-<footer style="margin-top: 40px; padding-top: 20px; border-top: 1px solid var(--uber-gray-border); text-align: center; color: var(--text-muted); font-size: 13px; font-weight: 600;">
-                  © 2026 BizHub Marketplace · Todays Deals- Donkomi Fie · A Product Of The TOZOTS Company
-        </footer>
+<footer style="margin-top:40px;padding:20px 0;border-top:1px solid #E5E7EB;text-align:center;color:#6B7280;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;letter-spacing:-0.01em">© <span class="bh-year">2026</span> BizHub Market · Donkomi Fie · from Tozots Enterprise</footer>
+
+<div id="indexCartPopupOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:99990; align-items:center; justify-content:center;">
+<div style="background:rgba(255,255,255,0.88);backdrop-filter:blur(20px);border-radius:16px; padding:28px 24px; max-width:360px; width:calc(100% - 32px); text-align:center; position:relative; border:1px solid rgba(0,0,0,0.06); box-shadow:0 12px 32px rgba(0,0,0,0.15);">
+<div style="display:flex;justify-content:center;margin-bottom:10px"><span class="emoji-glass lg cart">🛒</span></div>
+<h3 style="margin:0 0 6px; font-size:18px; font-weight:900;letter-spacing:-0.03em">Added to Cart!</h3>
+<p id="indexCartPopupItemName" style="margin:0 0 20px; color:#64748b; font-size:14px;">Item added.</p>
+<div style="display:flex; flex-direction:column; gap:10px;">
+<a href="/cart" style="display:flex;align-items:center;justify-content:center;gap:6px;background:#0B192C; color:#fff; text-decoration:none; padding:12px; border-radius:12px; font-weight:800;"><span>🛍</span> Go to Cart - Buy via WhatsApp</a>
+<button onclick="document.getElementById('indexCartPopupOverlay').style.display='none';" style="background:rgba(241,245,249,0.9); color:#334155; border:1px solid #E2E8F0; padding:12px; border-radius:12px; font-weight:700; cursor:pointer;">Continue Shopping</button>
+</div>
+</div>
+</div>
 <script>
+// Phones block autoplay until the first gesture and often ignore preload="metadata".
+// Kick every inline video once it can play, and retry on the first touch.
+(function(){
+  function kick(v){
+    if(!v||v.dataset.kicked==='1')return;
+    v.muted=true;
+    var p=v.play();
+    if(p&&p.catch)p.catch(function(){});
+    v.dataset.kicked='1';
+  }
+  function kickAll(){document.querySelectorAll('.card-media-wrapper video').forEach(kick);}
+  document.addEventListener('DOMContentLoaded',kickAll);
+  window.addEventListener('load',kickAll);
+  ['touchstart','pointerdown','click','scroll'].forEach(function(ev){
+    document.addEventListener(ev,function(){setTimeout(kickAll,60);},{passive:true,once:true});
+  });
+  document.querySelectorAll('.card-media-wrapper video').forEach(function(v){
+    v.addEventListener('canplay',function(){kick(v);});
+    v.addEventListener('loadeddata',function(){kick(v);});
+  });
+})();
 function openMediaModal(src,type){const m=document.getElementById('mediaModal'),c=document.getElementById('mediaModalContent');c.innerHTML=type==='video'?`<video controls autoplay playsinline style="max-width:95vw;max-height:85vh"><source src="${src}"></video>`:`<img src="${src}" style="max-width:95vw;max-height:85vh">`;m.classList.add('active');document.body.style.overflow='hidden'}
 function closeMediaModal(){document.getElementById('mediaModal').classList.remove('active');document.getElementById('mediaModalContent').innerHTML='';document.body.style.overflow=''}
-document.addEventListener('DOMContentLoaded',()=>{const s=document.getElementById('bizhub-splash-screen');if(s)setTimeout(()=>{s.style.opacity='0';setTimeout(()=>s.style.display='none',500)},800)})
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.bizhub-add-to-cart-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var productId = btn.dataset.productId;
+      var productTitle = btn.dataset.productTitle || 'Item';
+      var csrf = document.querySelector('input[name="csrf_token"]') ? document.querySelector('input[name="csrf_token"]').value : '';
+      var overlay = document.getElementById('indexCartPopupOverlay');
+      var nameEl = document.getElementById('indexCartPopupItemName');
+      if(nameEl) nameEl.textContent = '"' + productTitle + '" added. Go to cart to Buy via WhatsApp.';
+      if(overlay) overlay.style.display='flex';
+      var origText = btn.textContent; btn.textContent='⏳'; btn.disabled=true;
+      fetch('/add-to-cart/' + productId, {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},
+        body:'csrf_token='+encodeURIComponent(csrf)+'&quantity=1'
+      }).then(r=>r.json()).then(data=>{
+        btn.textContent=origText; btn.disabled=false;
+      }).catch(()=>{ btn.textContent=origText; btn.disabled=false; });
+    });
+  });
+  document.querySelectorAll('.product-heart-btn').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      var productId = btn.dataset.productId;
+      var csrf = document.querySelector('input[name="csrf_token"]') ? document.querySelector('input[name="csrf_token"]').value : '';
+      var icon = btn.querySelector('.heart-icon');
+      if(icon) icon.textContent='⏳';
+      fetch('/heart-product/' + productId, {
+        method:'POST',
+        headers:{'Content-Type':'application/x-www-form-urlencoded','X-Requested-With':'XMLHttpRequest'},
+        body:'csrf_token='+encodeURIComponent(csrf)
+      }).then(r=>r.json()).then(data=>{
+        if(data && data.success){
+          var countEl = btn.querySelector('.heart-count');
+        var current = countEl ? parseInt(countEl.getAttribute('data-count') || '0', 10) : 0;
+        var next = Math.max(0, current + (data.hearted ? 1 : -1));
+        if(countEl){ countEl.textContent = next; countEl.setAttribute('data-count', next); }
+        if(data.hearted){ if(icon) icon.textContent='❤'; }
+          else { if(icon) icon.textContent='🤍'; }
+        } else { if(icon) icon.textContent='🤍'; }
+      }).catch(()=>{ if(icon) icon.textContent='🤍'; });
+    });
+  });
+});
 </script>
 
+
+<script>
+(function promoPreviews(){
+  var videos = Array.prototype.slice.call(document.querySelectorAll('.card-media-wrapper video'));
+  if(!videos.length) return;
+  var timers = new WeakMap();
+  function start(video){
+    video.muted = true;
+    var playing = video.play();
+    if(playing && playing.catch){ playing.catch(function(){}); }
+    clearTimeout(timers.get(video));
+    timers.set(video, setTimeout(function(){ try{ video.pause(); }catch(e){} }, 4000));
+  }
+  function stop(video){
+    clearTimeout(timers.get(video));
+    try{ video.pause(); }catch(e){}
+  }
+  if('IntersectionObserver' in window){
+    var observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ start(entry.target); } else { stop(entry.target); }
+      });
+    }, {threshold: 0.35});
+    videos.forEach(function(video){ observer.observe(video); });
+  } else {
+    videos.forEach(start);
+  }
+})();
+document.querySelectorAll('.bh-year').forEach(function(el){ el.textContent = new Date().getFullYear(); });
+</script>
 </body>
 </html>

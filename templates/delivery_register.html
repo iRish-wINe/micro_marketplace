@@ -1,18 +1,385 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>Register Delivery Service | BizHub</title>
-<style>:root{--navy:#0B192C;--orange:#F59E0B;--bg:#EAEDED;--text:#0F172A;--muted:#565959;--border:#D5D9D9}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:'Segoe UI',system-ui,sans-serif;color:var(--text);padding:25px 14px}.wrap{max-width:680px;margin:auto}.brand{display:block;text-align:center;color:#fff;background:var(--navy);padding:16px;border-radius:9px 9px 0 0;text-decoration:none;font-size:25px;font-weight:900}.brand span{color:var(--orange)}.card{background:#fff;border:1px solid var(--border);border-top:0;border-radius:0 0 9px 9px;padding:24px;box-shadow:0 4px 15px rgba(0,0,0,.08)}h1{margin:0 0 7px;font-size:21px}.intro{color:var(--muted);font-size:12px;line-height:1.5;margin-bottom:20px}.error{background:#FFF5F5;border:1px solid #FECACA;color:#B91C1C;padding:10px;border-radius:7px;font-size:12px;font-weight:700;margin-bottom:15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.group{margin-bottom:14px}.group.full{grid-column:1/-1}label{display:block;font-size:11px;font-weight:800;margin-bottom:5px}.required{color:#B91C1C}.input{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;font-size:13px;background:#fff}.input:focus{outline:none;border-color:var(--orange);box-shadow:0 0 0 3px rgba(245,158,11,.12)}.help{font-size:10px;color:var(--muted);margin-top:4px;line-height:1.4}.password{position:relative}.password .input{padding-right:40px}.toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;font-size:16px}.submit{width:100%;border:1px solid #E5A000;background:var(--orange);color:#111;padding:11px;border-radius:6px;font-size:13px;font-weight:900;cursor:pointer}.back{display:block;text-align:center;margin-top:13px;color:var(--navy);font-size:11px;font-weight:800;text-decoration:none}@media(max-width:620px){.grid{grid-template-columns:1fr}.group.full{grid-column:auto}.card{padding:18px}.brand{font-size:21px}}</style></head>
-<body><div class="wrap"><a href="/" class="brand">Biz<span>Hub</span></a><div class="card"><h1>🚚 Register as a Delivery Service</h1><p class="intro">Register your delivery company, brand, or individual delivery service so BizHub merchants can find you when delivery is needed.</p>{% if error %}<div class="error">❌ {{ error }}</div>{% endif %}
-<form method="POST" action="/delivery/register" enctype="multipart/form-data" id="deliveryForm">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}"><div class="grid">
-<div class="group"><label>Company / Delivery Name <span class="required">*</span></label><input class="input" name="service_name" required value="{{ request.form.get('service_name','') }}" placeholder="e.g. SwiftGo Delivery"></div>
-<div class="group"><label>Username <span class="required">*</span></label><input class="input" name="username" required value="{{ request.form.get('username','') }}" placeholder="e.g. swiftgo_delivery" autocomplete="username"></div>
-<div class="group"><label>Email <span class="required">*</span></label><input class="input" type="email" name="email" required value="{{ request.form.get('email','') }}" placeholder="name@example.com" autocomplete="email"></div>
-<div class="group"><label>Phone / WhatsApp <span class="required">*</span></label><input class="input" type="tel" name="phone_number" required value="{{ request.form.get('phone_number','') }}" placeholder="e.g. 0558272972"></div>
-<div class="group"><label>Operating Location <span class="required">*</span></label><input class="input" name="operating_location" required value="{{ request.form.get('operating_location','') }}" placeholder="e.g. Accra, Ghana"></div>
-<div class="group"><label>Service Area <span class="required">*</span></label><input class="input" name="service_area" required value="{{ request.form.get('service_area','') }}" placeholder="e.g. Accra & Tema"></div>
-<div class="group"><label>Delivery Type</label><select class="input" name="delivery_type">{% for dtype in delivery_types %}<option value="{{ dtype }}" {% if request.form.get('delivery_type','Motorcycle') == dtype %}selected{% endif %}>{{ dtype }}</option>{% endfor %}</select></div>
-<div class="group"><label>Logo (Optional)</label><input class="input" type="file" name="logo" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif"><div class="help">Optional company/brand logo.</div></div>
-<div class="group"><label>Password <span class="required">*</span></label><div class="password"><input id="deliveryPassword" class="input" type="password" name="password" required minlength="6" autocomplete="new-password"><button type="button" class="toggle" onclick="togglePassword('deliveryPassword',this)">👁</button></div></div>
-<div class="group"><label>Confirm Password <span class="required">*</span></label><div class="password"><input id="deliveryConfirm" class="input" type="password" name="confirm_password" required minlength="6" autocomplete="new-password"><button type="button" class="toggle" onclick="togglePassword('deliveryConfirm',this)">👁</button></div></div>
-<div class="group full"><button class="submit" type="submit">🚚 Create Delivery Service Account</button></div></div></form><a class="back" href="/login">← Back to BizHub Login / Register</a></div></div>
-<script>function togglePassword(id,b){const i=document.getElementById(id);const show=i.type==='password';i.type=show?'text':'password';b.textContent=show?'🙈':'👁'}document.getElementById('deliveryForm').addEventListener('submit',function(e){const a=document.getElementById('deliveryPassword'),b=document.getElementById('deliveryConfirm');if(a.value!==b.value){e.preventDefault();b.setCustomValidity('Passwords do not match.');b.reportValidity()}else b.setCustomValidity('')});</script></body></html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>Register Delivery Service | BizHub</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Register Delivery Service">
+<meta property="og:description" content="Manage your BizHub Market account and view analytics.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+"@context":"https://schema.org",
+"@type":"Organization",
+"name":"BizHub Market",
+"alternateName":["BizHub","bizhubmarket"],
+"url":"https://bizhubmarket.shop",
+"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+"sameAs":[]
+}
+</script>
+<style>
+:root{
+  --navy:#0B192C;
+  --orange:#F59E0B;
+  --bg:#F1F5F9;
+  --text:#0F172A;
+  --muted:#64748B;
+  --border:#CBD5E1;
+  --card-bg:#FFFFFF;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:radial-gradient(900px 450px at 10% -10%, #E0E7FF 0%, transparent 60%), var(--bg);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  color:var(--text);
+  padding:24px 14px;
+  min-height:100vh;
+}
+.wrap{max-width:680px;margin:auto}
+.brand{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  color:#fff;
+  background:var(--navy);
+  padding:16px;
+  border-radius:14px 14px 0 0;
+  text-decoration:none;
+  font-size:24px;
+  font-weight:900;
+  letter-spacing:0.5px;
+}
+.brand span{color:var(--orange)}
+.card{
+  background:rgba(255,255,255,0.95);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border:1px solid rgba(255,255,255,0.9);
+  border-top:0;
+  border-radius:0 0 16px 16px;
+  padding:26px;
+  box-shadow:0 12px 36px rgba(15,23,42,0.08);
+}
+h1{margin:0 0 8px;font-size:22px;font-weight:900;color:#0F172A}
+.intro{color:var(--muted);font-size:12px;line-height:1.6;margin-bottom:20px}
+.error{
+  background:#FEF2F2;
+  border:1.5px solid #FCA5A5;
+  color:#B91C1C;
+  padding:12px 14px;
+  border-radius:12px;
+  font-size:13px;
+  font-weight:700;
+  margin-bottom:18px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.group{margin-bottom:14px}
+.group.full{grid-column:1/-1}
+label{display:block;font-size:12px;font-weight:800;color:#1E293B;margin-bottom:6px}
+.required{color:#DC2626}
+.input{
+  width:100%;
+  padding:12px 14px;
+  border:1.5px solid #CBD5E1;
+  border-radius:12px;
+  font-size:14px;
+  background:#FFFFFF;
+  color:#0F172A;
+  transition:border-color .2s, box-shadow .2s;
+  background-image:none !important; /* Prevents unwanted browser/script watermark icons */
+}
+.input:focus{
+  outline:none;
+  border-color:#2563EB;
+  box-shadow:0 0 0 3px rgba(37,99,235,0.15);
+  background:#FFFFFF;
+}
+.help{font-size:11px;color:var(--muted);margin-top:5px;line-height:1.4}
+.password{position:relative}
+.password .input{padding-right:52px}
+.toggle{
+  position:absolute;
+  right:8px;
+  top:50%;
+  transform:translateY(-50%);
+  width:36px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  background:#F1F5F9;
+  border:1px solid #CBD5E1;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:15px;
+}
+.submit{
+  width:100%;
+  border:none;
+  background:linear-gradient(135deg, #F59E0B, #D97706);
+  color:#FFFFFF;
+  padding:14px;
+  border-radius:12px;
+  font-size:14px;
+  font-weight:900;
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(245,158,11,0.3);
+  transition:transform .15s, box-shadow .15s;
+}
+.submit:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(245,158,11,0.38);
+}
+.back{
+  display:block;
+  text-align:center;
+  margin-top:16px;
+  color:#2563EB;
+  font-size:12px;
+  font-weight:800;
+  text-decoration:none;
+}
+.loc-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  background:#F1F5F9;
+  border:1px solid #CBD5E1;
+  color:#334155;
+  font-size:11px;
+  font-weight:700;
+  padding:4px 9px;
+  border-radius:16px;
+  cursor:pointer;
+  transition:all .15s;
+}
+.loc-pill:hover{
+  background:#E0E7FF;
+  border-color:#818CF8;
+  color:#3730A3;
+}
+@media(max-width:620px){
+  .grid{grid-template-columns:1fr}
+  .group.full{grid-column:auto}
+  .card{padding:18px}
+  .brand{font-size:21px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="/" class="brand">Biz<span>Hub</span> 🚚 Delivery Network</a>
+  <div class="card">
+    <h1>🚚 Register as a Delivery Service</h1>
+    <p class="intro">Register your delivery company, brand, or individual courier service so BizHub merchants and customers can book you. Add MoMo & bank for instant payouts and specify your coverage.</p>
+    
+    {% if error %}
+    <div class="error">❌ {{ error }}</div>
+    {% endif %}
+
+    <form method="POST" action="/delivery/register" enctype="multipart/form-data" id="deliveryForm">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="grid">
+        
+        <div class="group">
+          <label>Company / Delivery Name <span class="required">*</span></label>
+          <input class="input" name="service_name" required value="{{ request.form.get('service_name','') }}" placeholder="e.g. SwiftGo Delivery, Darryl Express">
+        </div>
+
+        <div class="group">
+          <label>Username <span class="required">*</span></label>
+          <input class="input" name="username" required value="{{ request.form.get('username','') }}" placeholder="e.g. swiftgo_delivery" autocomplete="username">
+        </div>
+
+        <div class="group">
+          <label>Email <span class="required">*</span></label>
+          <input class="input" type="email" name="email" required value="{{ request.form.get('email','') }}" placeholder="name@example.com" autocomplete="email">
+        </div>
+
+        <div class="group">
+          <label>Phone / WhatsApp <span class="required">*</span></label>
+          <input class="input" type="tel" name="phone_number" required value="{{ request.form.get('phone_number','') }}" placeholder="e.g. 0203661731">
+        </div>
+
+        <!-- OPERATING LOCATION WITH GHANA HUBS & NO BROKEN SCRIPTS -->
+        <div class="group">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label style="margin-bottom:0">Operating Location <span class="required">*</span></label>
+            <button type="button" onclick="copyFromServiceArea()" style="background:none;border:none;color:#2563EB;font-size:11px;font-weight:700;cursor:pointer;padding:0">📋 Same as Service Area</button>
+          </div>
+          <input class="input" id="operating_location" name="operating_location" required value="{{ request.form.get('operating_location','') }}" placeholder="e.g. Tema, Accra, Spintex, Kumasi..." list="ghana_towns" autocomplete="off" oninput="onLocationInput(this.value)">
+          <datalist id="ghana_towns">
+            <option value="Tema">
+            <option value="Tema Community 1">
+            <option value="Tema Community 25">
+            <option value="Accra Central">
+            <option value="East Legon, Accra">
+            <option value="Spintex Road, Accra">
+            <option value="Madina, Accra">
+            <option value="Lapaz, Accra">
+            <option value="Dansoman, Accra">
+            <option value="Osu, Accra">
+            <option value="Kasoa">
+            <option value="Ashaiman">
+            <option value="Kumasi Central">
+            <option value="Adum, Kumasi">
+            <option value="Takoradi">
+            <option value="Cape Coast">
+            <option value="Koforidua">
+            <option value="Akim Oda">
+            <option value="Asamankese">
+            <option value="Tamale">
+            <option value="Sunyani">
+            <option value="Ho">
+          </datalist>
+          
+          <!-- Fast 1-tap Ghana location pills -->
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+            <span class="loc-pill" onclick="setLocPill('Tema')">📍 Tema</span>
+            <span class="loc-pill" onclick="setLocPill('Accra')">📍 Accra</span>
+            <span class="loc-pill" onclick="setLocPill('Spintex')">📍 Spintex</span>
+            <span class="loc-pill" onclick="setLocPill('East Legon')">📍 East Legon</span>
+            <span class="loc-pill" onclick="setLocPill('Ashaiman')">📍 Ashaiman</span>
+            <span class="loc-pill" onclick="setLocPill('Kumasi')">📍 Kumasi</span>
+            <span class="loc-pill" onclick="setLocPill('Koforidua')">📍 Koforidua</span>
+          </div>
+        </div>
+
+        <div class="group">
+          <label>Service Area <span class="required">*</span></label>
+          <input class="input" id="service_area" name="service_area" required value="{{ request.form.get('service_area','') }}" placeholder="e.g. Tema & Accra, Greater Accra region">
+          <div class="help">The broader towns or regions your couriers can deliver to.</div>
+        </div>
+
+        <div class="group">
+          <label>Delivery Fleet / Vehicle Type</label>
+          <select class="input" name="delivery_type">
+            {% for dtype in delivery_types %}
+            <option value="{{ dtype }}" {% if request.form.get('delivery_type','Motorcycle') == dtype %}selected{% endif %}>{{ dtype }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="group">
+          <label>Company / Brand Logo (Optional)</label>
+          <input class="input" type="file" name="logo" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif">
+          <div class="help">Optional company logo or rider emblem.</div>
+        </div>
+
+        <div class="group">
+          <label>💸 MoMo Payout Account (0% Fee Direct Pay)</label>
+          <input class="input" name="momo_number" value="{{ request.form.get('momo_number','') }}" placeholder="MoMo Number e.g. 024...">
+          <input class="input" name="momo_name" value="{{ request.form.get('momo_name','') }}" placeholder="MoMo Registered Name" style="margin-top:6px">
+          <select class="input" name="momo_network" style="margin-top:6px">
+            <option value="">Select Network</option>
+            <option value="MTN">MTN Mobile Money</option>
+            <option value="Vodafone">Telecel / Vodafone Cash</option>
+            <option value="AirtelTigo">ATMoney (AirtelTigo)</option>
+          </select>
+        </div>
+
+        <div class="group">
+          <label>🏦 Bank Account for Direct Payouts</label>
+          <input class="input" name="bank_name" value="{{ request.form.get('bank_name','') }}" placeholder="e.g. GCB, Ecobank, Stanbic">
+          <input class="input" name="bank_account_number" value="{{ request.form.get('bank_account_number','') }}" placeholder="Bank Account Number" style="margin-top:6px">
+          <input class="input" name="bank_account_name" value="{{ request.form.get('bank_account_name','') }}" placeholder="Account Holder Name" style="margin-top:6px">
+        </div>
+
+        <div class="group">
+          <label>Password <span class="required">*</span></label>
+          <div class="password">
+            <input id="deliveryPassword" class="input" type="password" name="password" required minlength="6" autocomplete="new-password">
+            <button type="button" class="toggle" onclick="togglePassword('deliveryPassword',this)"><span>👁️</span></button>
+          </div>
+        </div>
+
+        <div class="group">
+          <label>Confirm Password <span class="required">*</span></label>
+          <div class="password">
+            <input id="deliveryConfirm" class="input" type="password" name="confirm_password" required minlength="6" autocomplete="new-password">
+            <button type="button" class="toggle" onclick="togglePassword('deliveryConfirm',this)"><span>👁️</span></button>
+          </div>
+        </div>
+
+        <div class="group full">
+          <button class="submit" type="submit">🚚 Create Delivery Service Account</button>
+        </div>
+      </div>
+    </form>
+
+    <a class="back" href="/login">← Back to BizHub Login / Register</a>
+  </div>
+</div>
+
+<script>
+function togglePassword(id, b) {
+  const i = document.getElementById(id);
+  if (!i) return;
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  b.querySelector('span').textContent = show ? '🙈' : '👁️';
+}
+
+function setLocPill(val) {
+  const locInput = document.getElementById('operating_location');
+  const areaInput = document.getElementById('service_area');
+  locInput.value = val;
+  if (!areaInput.value.trim()) {
+    areaInput.value = val + ' & surrounding areas';
+  }
+}
+
+function copyFromServiceArea() {
+  const areaInput = document.getElementById('service_area');
+  const locInput = document.getElementById('operating_location');
+  if (areaInput && areaInput.value.trim()) {
+    locInput.value = areaInput.value.trim();
+  }
+}
+
+function onLocationInput(val) {
+  const areaInput = document.getElementById('service_area');
+  if (areaInput && !areaInput.value.trim() && val.trim().length >= 3) {
+    areaInput.placeholder = 'e.g. ' + val.trim() + ' & surrounding towns';
+  }
+}
+
+document.getElementById('deliveryForm').addEventListener('submit', function(e) {
+  const a = document.getElementById('deliveryPassword');
+  const b = document.getElementById('deliveryConfirm');
+  const loc = document.getElementById('operating_location');
+  const area = document.getElementById('service_area');
+
+  // Auto-sync if one is empty
+  if (!loc.value.trim() && area.value.trim()) {
+    loc.value = area.value.trim();
+  } else if (!area.value.trim() && loc.value.trim()) {
+    area.value = loc.value.trim();
+  }
+
+  if (a.value !== b.value) {
+    e.preventDefault();
+    b.setCustomValidity('Passwords do not match.');
+    b.reportValidity();
+  } else {
+    b.setCustomValidity('');
+  }
+});
+</script>
+</body>
+</html>

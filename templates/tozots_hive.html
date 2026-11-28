@@ -1,0 +1,1643 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BizHub Market - Tozots Hive (Forever Safe)| Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Tozots Hive">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
+<style>
+:root{--gold:#FFD814;--gold-2:#FFC700;--black:#0B0B0F;--ink:#111827;--muted:#6B7280;--green:#10B981;--red:#EF4444;--bg:#EEF1F7;--border:rgba(255,255,255,.65);--glass:rgba(255,255,255,.68);--glass-2:rgba(255,255,255,.42);--shadow:0 18px 45px rgba(15,23,42,.12);--radius:22px}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 420px at 15% -10%,rgba(255,216,20,.55),transparent 60%),radial-gradient(800px 420px at 95% 0%,rgba(16,185,129,.28),transparent 55%),radial-gradient(700px 500px at 50% 110%,rgba(99,102,241,.18),transparent 60%),var(--bg);color:var(--ink);min-height:100vh;padding-bottom:86px}
+.hive-header{background:rgba(11,11,15,.82);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;padding:14px 18px;position:sticky;top:0;z-index:100;border-bottom:1px solid rgba(255,216,20,.45);display:flex;justify-content:space-between;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.balance-card{background:linear-gradient(135deg,rgba(0,0,0,.96),rgba(28,28,36,.92) 55%,rgba(0,0,0,.94));color:#fff;border-radius:28px;padding:24px;margin:16px;position:relative;overflow:hidden;border:1px solid rgba(255,216,20,.65);box-shadow:0 22px 50px rgba(0,0,0,.28)}
+.balance-card:before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(255,216,20,.38),transparent 70%);right:-60px;top:-80px}
+.balance-amount{font-size:44px;font-weight:900;letter-spacing:-1.5px;line-height:1}
+.rule-card{background:rgba(255,255,255,.72);backdrop-filter:blur(18px);color:var(--ink);border:1px solid var(--border);border-radius:22px;padding:18px;margin:16px;box-shadow:var(--shadow)}
+.transactions-card{background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);border-radius:22px;border:1px solid var(--border);margin:16px;overflow:hidden;box-shadow:var(--shadow)}
+.trans-header{padding:16px;font-weight:900;background:rgba(11,11,15,.94);color:var(--gold);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.trans-item{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-bottom:1px solid rgba(17,24,39,.06)}
+.trans-type{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.trans-desc{font-size:11px;color:#6B7280}
+.trans-amount{font-weight:900}
+.trans-amount.positive{color:var(--green)} .trans-amount.negative{color:var(--red)}
+.hive-action-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px}
+.hive-action-btn{background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:20px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-weight:750;font-size:12px;box-shadow:0 10px 26px rgba(15,23,42,.08);transition:.2s}
+.hive-action-btn:hover{transform:translateY(-2px);box-shadow:0 16px 32px rgba(15,23,42,.14)}
+.hive-action-btn div{width:44px!important;height:44px!important;border-radius:14px!important;display:flex;align-items:center;justify-content:center;font-size:20px!important;background:rgba(255,255,255,.85);box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 6px 14px rgba(0,0,0,.08)}
+.btn{padding:13px;border:none;border-radius:14px;font-weight:800;cursor:pointer;width:100%;transition:.2s}
+.btn-gold{background:linear-gradient(180deg,#FFE95A,#FFD814);color:#000;box-shadow:0 10px 22px rgba(255,200,0,.28)} .btn-black{background:#111;color:#fff} .btn-outline{background:rgba(255,255,255,.8);border:1.5px solid #111;color:#000}
+.form-control{width:100%;padding:13px 14px;border:1px solid rgba(17,24,39,.14);border-radius:14px;margin-bottom:10px;background:rgba(255,255,255,.9);outline:none}
+.form-control:focus{border-color:#111;box-shadow:0 0 0 4px rgba(255,216,20,.35)}
+.hive-modal{position:fixed;inset:0;background:rgba(15,23,42,.45);backdrop-filter:blur(10px);z-index:2000;display:none;align-items:center;justify-content:center;padding:20px}
+.hive-modal.active{display:flex}
+.hive-modal-content{background:rgba(255,255,255,.92);backdrop-filter:blur(22px) saturate(1.3);border:1px solid rgba(255,255,255,.85);border-radius:24px;padding:22px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;box-shadow:0 30px 70px rgba(0,0,0,.28)}
+.emergency-modal-content{max-width:520px;padding:0;overflow:hidden;border:1px solid #FECACA;box-shadow:0 24px 80px rgba(127,29,29,.28)}
+.emergency-video{width:100%;max-height:220px;object-fit:cover;background:#111827;border-radius:14px}
+.bottom-nav{position:fixed;bottom:12px;left:12px;right:12px;background:rgba(255,255,255,.82);backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.85);border-radius:20px;display:flex;justify-content:space-around;padding:10px 0;z-index:100;box-shadow:0 16px 36px rgba(15,23,42,.16)}
+.bottom-nav-btn{background:none;border:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;font-weight:750;cursor:pointer;color:#6B7280}
+.bottom-nav-btn.active{color:#000}
+.bottom-nav-btn.active .nav-icon{background:#FFD814;box-shadow:0 6px 14px rgba(255,200,0,.35)}
+.nav-icon{font-size:18px;width:38px;height:32px;border-radius:11px;display:flex;align-items:center;justify-content:center}
+.notif-card{background:var(--glass);backdrop-filter:blur(18px);border-radius:20px;border:1px solid var(--border);margin:16px;padding:12px;box-shadow:var(--shadow)}
+.notif-item{display:flex;gap:10px;padding:11px;border-bottom:1px solid rgba(17,24,39,.06)}
+.notif-icon{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:17px}
+.notif-icon.income{background:#D1FAE5} .notif-icon.expense{background:#FEE2E2}
+.swipe-track{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.swipe-card{scroll-snap-align:start;min-width:280px;flex:0 0 280px;background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:18px;padding:16px;box-shadow:var(--shadow)}
+
+/* === RESPONSIVE MOBILE VIEWPORT & WIZARD STYLES === */
+@media (max-width: 640px) {
+  body { overflow-x: hidden; width: 100%; }
+  .hive-header { padding: 10px 14px; }
+  .balance-card, .rule-card, .transactions-card, .notif-card {
+    margin: 10px 8px !important;
+    padding: 14px 12px !important;
+    border-radius: 16px !important;
+  }
+  .balance-amount {
+    font-size: clamp(26px, 8vw, 36px) !important;
+    line-height: 1.1;
+  }
+  .sub-balance-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 6px !important;
+  }
+  .today-transfer-grid {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+  .hive-action-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 6px !important;
+    margin: 10px 8px !important;
+  }
+  .hive-action-btn {
+    padding: 8px 4px !important;
+    font-size: 11px !important;
+  }
+  .hive-action-btn div {
+    width: 34px !important;
+    height: 34px !important;
+  }
+  .hive-modal {
+    padding: 8px !important;
+  }
+  .hive-modal-content {
+    max-width: 100% !important;
+    max-height: 88vh !important;
+    padding: 16px 12px !important;
+    border-radius: 16px !important;
+  }
+  .emergency-modal-content {
+    max-width: 100% !important;
+  }
+}
+
+/* Wizard Step Layout */
+.wizard-step { display: none; animation: wizardFade 0.25s ease-in-out; }
+.wizard-step.active { display: block; }
+@keyframes wizardFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+.wizard-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid #E5E7EB;
+}
+.wizard-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.wizard-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  background: #E5E7EB;
+  color: #4B5563;
+  transition: all 0.2s;
+}
+.wizard-dot.active {
+  background: #FFD814;
+  color: #000;
+  box-shadow: 0 2px 8px rgba(255,216,20,0.4);
+}
+.wizard-dot.done {
+  background: #10B981;
+  color: #fff;
+}
+.wizard-line {
+  flex: 1;
+  height: 2px;
+  background: #E5E7EB;
+  max-width: 32px;
+}
+.offline-ledger-badge {
+  position: fixed;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1F2937;
+  color: #FFD814;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+  display: none;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #FFD814;
+}
+</style>
+
+</head>
+<body>
+<div id="offlineLedgerBadge" class="offline-ledger-badge">
+  <span>◆</span>
+  <span>Offline Safe Mode • Viewing Cached Ledger</span>
+</div>
+<div class="hive-header">
+<div style="font-weight:900;font-size:20px">TOZOTS <span style="color:var(--gold)">HIVE</span> 🐝</div>
+<div style="display:flex;gap:8px"><a href="/admin/hive/recovery" style="background:var(--gold);color:#000;padding:6px 12px;border-radius:20px;text-decoration:none;font-size:10px;font-weight:900">Admin →</a><button onclick="enableNotifications()" style="background:#111;color:var(--gold);border:1px solid var(--gold);padding:6px 10px;border-radius:20px;font-size:10px;font-weight:800">◎ Notify</button></div>
+</div>
+{% if request.args.get('error') or request.args.get('success') %}
+<div role="alert" style="margin:12px 16px 0;padding:12px 14px;border-radius:12px;background:{% if request.args.get('error') %}#FEF2F2;color:#991B1B;border:1px solid #FCA5A5{% else %}#ECFDF5;color:#065F46;border:1px solid #6EE7B7{% endif %};font-size:12px;font-weight:700">
+  {{ request.args.get('error') or request.args.get('success') }}
+</div>
+{% endif %}
+
+{% if hive.is_locked and hive.pin_hash %}
+<div id="lockScreen" style="position:fixed;inset:0;background:#000;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;padding:24px">
+<div style="width:80px;height:80px;background:var(--gold);border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:20px">◉</div>
+<h2 style="font-weight:900">Hive Locked — PIN + Passkey</h2>
+<p style="font-size:11px;color:#888;margin:8px 0;text-align:center">Enter your Hive PIN, then authenticate with an enrolled passkey.</p>
+<input id="hiveUnlockPin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" pattern="[0-9]{12}" class="form-control" placeholder="12-digit Hive PIN" style="max-width:280px" required>
+<div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;justify-content:center">
+<button type="button" onclick="unlockHiveWithPasskey()" style="background:var(--gold);color:#000;padding:12px 20px;border-radius:12px;border:none;font-weight:900">◉ Unlock with passkey</button>
+<button type="button" onclick="registerHivePasskeyFromLock()" style="background:#111;color:var(--gold);padding:12px 20px;border-radius:12px;border:1px solid var(--gold);font-weight:900">Enroll a passkey</button>
+</div>
+<div id="hiveUnlockStatus" role="status" style="font-size:11px;color:var(--gold);margin-top:12px;text-align:center"></div>
+<p style="font-size:10px;color:#888;margin-top:12px;text-align:center">If you have no passkey, enroll one here using your PIN.</p>
+</div>
+{% endif %}
+
+<div style="padding-bottom:90px">
+<!-- CLEAN ONBOARDING - Personal vs Organization - Adaptive International - Flaws Fixed -->
+{% if not hive.is_onboarded or not hive.account_type %}
+<div id="onboardingModal" class="hive-modal active" style="display:flex;z-index:3000;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);backdrop-filter:blur(12px)">
+<div class="hive-modal-content" style="max-width:520px;background:linear-gradient(135deg,#fff 0%,#FFFBEB 100%);border:3px solid var(--gold);border-radius:24px;padding:0;overflow:hidden;box-shadow:0 20px 60px rgba(255,216,20,0.3)">
+<div style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:#fff;padding:20px;text-align:center;border-bottom:3px solid var(--gold)">
+<div style="width:70px;height:70px;background:var(--gold);color:#000;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;margin:0 auto 10px">🐝</div>
+<h2 style="font-weight:900;font-size:20px">Welcome to TOZOTS Hive V3</h2>
+<p style="font-size:10px;color:#9CA3AF;margin-top:6px;line-height:1.5">Electronic House Safe Forever — Adaptive by Country — Personal or Organization — Savings vs Random + GH₵1/$1 Fee Exempt <=2.00</p>
+</div>
+<div style="padding:18px">
+<!-- Country selector - adaptive flow for Ghana vs International -->
+<div style="background:#000;color:var(--gold);border:2px solid var(--gold);border-radius:14px;padding:12px;margin-bottom:12px">
+<h4 style="font-weight:900;font-size:12px">🌍 Where are you? — Adaptive Questions</h4>
+<p style="font-size:9px;color:#9CA3AF;margin:4px 0">We ask different docs for Ghana vs USA/Europe vs Other Africa — clean & safe</p>
+<select id="countrySelect" class="form-control" style="margin-top:8px;font-weight:800" onchange="updateCountryAdaptive()">
+<option value="GH" selected>🇬🇭 Ghana — GH₵ — MoMo + TIN + GES</option>
+<option value="NG">🇳🇬 Nigeria — ₦ — CAC + BVN + MoMo</option>
+<option value="ZA">🇿🇦 South Africa — R — CIPC + SARS + Ozow/PayFast</option>
+<option value="KE">🇰🇪 Kenya — KSh — M-Pesa + KRA PIN</option>
+<option value="ET">🇪🇹 Ethiopia — ETB — Ministry + TIN + TeleBirr</option>
+<option value="TZ">🇹🇿 Tanzania — TZS — BRELA + M-Pesa/TigoPesa</option>
+<option value="UG">🇺🇬 Uganda — UGX — URSB + MTN MoMo</option>
+<option value="CM">🇨🇲 Cameroon — XAF — CFCE + Orange/MTN Money</option>
+<option value="MA">🇲🇦 Morocco — MAD — RC + ICE + MoPay/Wafacash</option>
+<option value="EG">🇪🇬 Egypt — EGP — GAFI + Tax Card + Fawry</option>
+<option value="US">🇺🇸 USA — $ — EIN + Stripe ACH + No MoMo</option>
+<option value="GB">🇬🇧 UK — £ — Charity No + HMRC + Faster Payments</option>
+<option value="CA">🇨🇦 Canada — $ — CRA + Interac + Stripe</option>
+<option value="AU">🇦🇺 Australia — A$ — ABN + PayID/BPAY + Stripe</option>
+<option value="NZ">🇳🇿 New Zealand — NZ$ — NZBN + POLi + Stripe</option>
+<optgroup label="🇪🇺 Europe — € — SEPA + iDEAL + Sofort — €1 fee only if >€2">
+<option value="DE">🇩🇪 Germany — € — Handelsregister</option>
+<option value="FR">🇫🇷 France — € — SIRET</option>
+<option value="IT">🇮🇹 Italy — € — REA + Codice Fiscale</option>
+<option value="ES">🇪🇸 Spain — € — CIF + NIF</option>
+<option value="NL">🇳🇱 Netherlands — € — KvK + iDEAL</option>
+<option value="BE">🇧🇪 Belgium — € — BCE + Bancontact</option>
+<option value="CH">🇨🇭 Switzerland — CHF — Zefix + TWINT</option>
+<option value="IE">🇮🇪 Ireland — € — CRO + Stripe</option>
+<option value="PT">🇵🇹 Portugal — € — NIF + Multibanco</option>
+<option value="PL">🇵🇱 Poland — €/PLN — KRS + Przelewy24</option>
+<option value="SE">🇸🇪 Sweden — SEK — Bolagsverket + Swish</option>
+<option value="NO">🇳🇴 Norway — NOK — Brønnøysund + Vipps</option>
+<option value="DK">🇩🇰 Denmark — DKK — CVR + MobilePay</option>
+<option value="FI">🇫🇮 Finland — € — YTJ + Siirto</option>
+<option value="GR">🇬🇷 Greece — € — GEMI</option>
+<option value="AT">🇦🇹 Austria — € — Firmenbuch + EPS</option>
+</optgroup>
+<option value="OTHER">🌍 Other — International — Passport + SWIFT — $1 fee only if >$2</option>
+</select>
+<div id="countryHint" style="font-size:9px;background:#111;color:#fff;padding:6px 8px;border-radius:8px;margin-top:6px">🇬🇭 Ghana: MoMo MTN/Voda/AirtelTigo, TIN, GES Reg, Bank Ghana, BoG live 11.7209</div>
+</div>
+
+<h3 style="font-weight:900;font-size:13px;margin-bottom:10px">How are you using Hive Safe? 👇</h3>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<button type="button" onclick="selectAccountType('personal')" id="personalBtn" style="background:linear-gradient(135deg,#FFD814 0%,#FFA500 100%);border:3px solid #000;border-radius:18px;padding:16px;text-align:center;cursor:pointer;transition:all 0.2s">
+<div style="font-size:26px;margin-bottom:6px">○</div>
+<div style="font-weight:900;font-size:12px;color:#000">Personal</div>
+<div style="font-size:8px;color:#333;margin-top:4px;line-height:1.3">You & family<br>Disciplined 50% rule<br>Auto-verified</div>
+</button>
+<button type="button" onclick="selectAccountType('organization')" id="orgBtn" style="background:#111;border:2px solid var(--gold);border-radius:18px;padding:16px;text-align:center;cursor:pointer;color:#fff;transition:all 0.2s">
+<div style="font-size:26px;margin-bottom:6px">🏢</div>
+<div style="font-weight:900;font-size:12px;color:var(--gold)">Organization</div>
+<div style="font-size:8px;color:#9CA3AF;margin-top:4px;line-height:1.3">Gov / Church / Corp<br>Verified badge<br>Pending review</div>
+</button>
+</div>
+
+<div id="orgTypeSection" style="display:none;margin-top:16px;background:#fff;border:2px solid var(--gold);border-radius:16px;padding:14px">
+<h4 style="font-weight:900;font-size:12px">What type of organization? 🏛️ — Adaptive by country</h4>
+<p style="font-size:9px;color:#666;margin:4px 0" id="orgTypeHint">Select type — we suggest fields based on country</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+<button type="button" onclick="selectOrgType('government')" class="org-type-btn" data-type="government" style="background:#EFF6FF;border:1.5px solid #3B82F6;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>🏛️</div><div style="font-weight:800;font-size:9px">Government Agency</div><div style="font-size:7px;color:#666" class="org-sub">Ministry, Assembly</div></button>
+<button type="button" onclick="selectOrgType('church')" class="org-type-btn" data-type="church" style="background:#FEF3C7;border:1.5px solid #F59E0B;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>⛪</div><div style="font-weight:800;font-size:9px">Church Group</div><div style="font-size:7px;color:#666" class="org-sub">Church, Mosque</div></button>
+<button type="button" onclick="selectOrgType('corporate')" class="org-type-btn" data-type="corporate" style="background:#F3E8FF;border:1.5px solid #8B5CF6;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>🏢</div><div style="font-weight:800;font-size:9px">Corporate</div><div style="font-size:7px;color:#666" class="org-sub">Ltd, Business</div></button>
+<button type="button" onclick="selectOrgType('ngo')" class="org-type-btn" data-type="ngo" style="background:#ECFDF5;border:1.5px solid #10B981;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>❤️</div><div style="font-weight:800;font-size:9px">NGO / Charity</div><div style="font-size:7px;color:#666" class="org-sub">Foundation</div></button>
+<button type="button" onclick="selectOrgType('school')" class="org-type-btn" data-type="school" style="background:#FFF7ED;border:1.5px solid #EA580C;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>🎓</div><div style="font-weight:800;font-size:9px">School</div><div style="font-size:7px;color:#666" class="org-sub">Educational</div></button>
+<button type="button" onclick="selectOrgType('association')" class="org-type-btn" data-type="association" style="background:#F9FAFB;border:1.5px solid #6B7280;border-radius:12px;padding:10px;text-align:center;cursor:pointer"><div>👥</div><div style="font-weight:800;font-size:9px">Association</div><div style="font-size:7px;color:#666" class="org-sub">Club, Coop</div></button>
+</div>
+<div id="orgDetailsForm" style="display:none;margin-top:12px">
+<input id="orgName" class="form-control" placeholder="Organization Name e.g. Ministry of Health, Living Word Church">
+<input id="orgRegNo" class="form-control" placeholder="Registration No / TIN (adaptive by country)" style="font-size:12px">
+<input id="orgContactPerson" class="form-control" placeholder="Contact Person e.g. John Doe - Secretary">
+<div style="font-size:9px;color:#065F46;background:#ECFDF5;border:1px solid #10B981;padding:8px;border-radius:8px;margin-top:6px;line-height:1.5" id="orgSuggestionText">Select type above for suggestions — adaptive by Ghana vs International</div>
+<div style="font-size:8px;color:#EF4444;background:#FEF2F2;border:1px solid #EF4444;padding:6px;border-radius:6px;margin-top:6px">⚠️ Organization will be <b>Pending Verification</b> — Upload docs in Settings — Admin will verify — Prevents fake Gov/Church badge</div>
+</div>
+</div>
+
+<form id="onboardingForm" method="POST" action="/tozots/hive/onboarding" style="margin-top:14px">
+<input type="hidden" name="account_type" id="accountTypeInput" value="personal">
+<input type="hidden" name="organization_type" id="organizationTypeInput" value="">
+<input type="hidden" name="organization_name" id="organizationNameInput" value="">
+<input type="hidden" name="organization_reg_no" id="organizationRegNoInput" value="">
+<input type="hidden" name="organization_contact_person" id="organizationContactPersonInput" value="">
+<input type="hidden" name="country" id="countryInput" value="GH">
+<button type="submit" id="onboardingSubmit" class="btn btn-black" style="padding:14px;font-size:13px">↗ Start Using Hive Safe — Personal — Ghana</button>
+</form>
+<div style="margin-top:8px;font-size:8px;color:#9CA3AF;text-align:center;line-height:1.4">Clean & Safe — Personal auto-verified, Org pending verification — Random <= GH₵2/$2/€2/£2/₦200 = No fee — BoG live auto-update — Reference HIVE-YYYYMM-XXXXXX on every transaction</div>
+</div>
+</div>
+</div>
+<script>
+let selectedAccountType = 'personal';
+let selectedOrgType = '';
+let selectedCountry = 'GH';
+function updateCountryAdaptive(){
+  selectedCountry = document.getElementById('countrySelect').value;
+  document.getElementById('countryInput').value = selectedCountry;
+  const hints = {
+    'GH': '🇬🇭 Ghana: MoMo MTN/Voda/AirtelTigo 0[235]..., TIN, GES Reg, GCB/Ecobank, BoG 11.7209 live',
+    'NG': '🇳🇬 Nigeria: MoMo + Bank, CAC Registration, BVN, NGN 0.0107, Flutterwave',
+    'ZA': '🇿🇦 South Africa: CIPC + SARS, ZAR 0.64, Ozow + PayFast + MoMo SA, R20 fee exempt if <= R40 — NO fee if Random <=R40',
+    'KE': '🇰🇪 Kenya: M-Pesa + Airtel, KRA PIN, KES 0.090, KSh130 fee exempt if Random <=KSh260',
+    'ET': '🇪🇹 Ethiopia: Ministry Reg, TIN, ETB 0.098, TeleBirr/CBE Birr, ETB55 fee exempt if Random <=ETB110',
+    'TZ': '🇹🇿 Tanzania: BRELA, TIN, TZS 0.0044, M-Pesa/TigoPesa, TZS2500 fee exempt if Random <=TZS5000',
+    'UG': '🇺🇬 Uganda: URSB, TIN, UGX 0.0031, MTN MoMo/Airtel, UGX3800 fee exempt if Random <=UGX7600',
+    'CM': '🇨🇲 Cameroon: CFCE, XAF 0.0195, Orange/MTN Money, XAF600 fee exempt if Random <=XAF1200',
+    'MA': '🇲🇦 Morocco: RC + ICE, MAD 1.18, MoPay/Wafacash, MAD10 fee exempt if Random <=MAD20',
+    'EG': '🇪🇬 Egypt: GAFI + Tax Card, EGP 0.24, Fawry/Vodafone Cash, EGP50 fee exempt if Random <=EGP100',
+    'US': '🇺🇸 USA: NO MoMo — Stripe + ACH, EIN, 501(c)(3) for Church/NGO, $1 fee ONLY if Random >$2 — $2 or less FREE',
+    'GB': '🇬🇧 UK: NO MoMo — Stripe UK + Faster Payments, Charity No, HMRC, £1 fee ONLY if Random >£2 — £2 FREE',
+    'CA': '🇨🇦 Canada: NO MoMo — Stripe + Interac, CRA, CAD1.35 fee ONLY if Random >CAD2.70',
+    'AU': '🇦🇺 Australia: NO MoMo — Stripe AU + PayID/BPAY, ABN, AUD1.50 fee ONLY if Random >AUD3.00',
+    'NZ': '🇳🇿 NZ: NO MoMo — Stripe NZ + POLi, NZBN, NZD1.65 fee ONLY if Random >NZD3.30',
+    'DE': '🇩🇪 Germany: SEPA + iDEAL/Sofort EU, Handelsregister, €1 fee ONLY if Random >€2',
+    'FR': '🇫🇷 France: SEPA + Cartes Bancaires EU, SIRET, €1 fee ONLY if Random >€2',
+    'IT': '🇮🇹 Italy: SEPA + MyBank EU, REA, €1 fee ONLY if Random >€2',
+    'ES': '🇪🇸 Spain: SEPA + Bizum EU, CIF, €1 fee ONLY if Random >€2',
+    'NL': '🇳🇱 Netherlands: iDEAL + SEPA EU, KvK, €1 fee ONLY if Random >€2',
+    'BE': '🇧🇪 Belgium: Bancontact + SEPA EU, BCE, €1 fee ONLY if Random >€2',
+    'CH': '🇨🇭 Switzerland: TWINT + SEPA, Zefix, CHF fee ONLY if Random >2x',
+    'IE': '🇮🇪 Ireland: Stripe EU, CRO, €1 fee ONLY if Random >€2',
+    'PT': '🇵🇹 Portugal: Multibanco + SEPA EU, NIF, €1 fee ONLY if Random >€2',
+    'PL': '🇵🇱 Poland: Przelewy24 + BLIK EU, KRS, €1 fee ONLY if Random >€2',
+    'SE': '🇸🇪 Sweden: Swish + SEPA, Bolagsverket, SEK fee ONLY if Random >2x',
+    'NO': '🇳🇴 Norway: Vipps + SEPA, Brønnøysund, NOK fee ONLY if Random >2x',
+    'DK': '🇩🇰 Denmark: MobilePay + SEPA, CVR, DKK fee ONLY if Random >2x',
+    'FI': '🇫🇮 Finland: Siirto + SEPA, YTJ, €1 fee ONLY if Random >€2',
+    'GR': '🇬🇷 Greece: SEPA EU, GEMI, €1 fee ONLY if Random >€2',
+    'AT': '🇦🇹 Austria: EPS + SEPA EU, Firmenbuch, €1 fee ONLY if Random >€2',
+    'OTHER': '🌍 International: SWIFT Bank Wallet, Passport verification, Stripe/Flutterwave, $1 fee ONLY if Random >$2 — $2 or less FREE'
+  };
+  document.getElementById('countryHint').textContent = hints[selectedCountry] || hints['OTHER'];
+  // Update org sub labels adaptive
+  document.querySelectorAll('.org-sub').forEach(el=>{
+    if(selectedCountry==='GH') el.textContent = 'Ministry, Assembly';
+    else if(['US','GB','CA'].includes(selectedCountry)) el.textContent = 'Agency, Dept';
+    else el.textContent = 'Gov Agency';
+  });
+  updateOnboardingSubmitText();
+}
+function selectAccountType(type){
+  selectedAccountType = type;
+  document.getElementById('accountTypeInput').value = type;
+  const orgSection = document.getElementById('orgTypeSection');
+  const submitBtn = document.getElementById('onboardingSubmit');
+  document.getElementById('personalBtn').style.borderWidth = type==='personal'?'3px':'2px';
+  document.getElementById('orgBtn').style.borderWidth = type==='organization'?'3px':'2px';
+  if(type === 'organization'){
+    orgSection.style.display = 'block';
+    submitBtn.textContent = '🏢 Continue — Select Org Type — ' + selectedCountry;
+  } else {
+    orgSection.style.display = 'none';
+    updateOnboardingSubmitText();
+  }
+}
+function selectOrgType(type){
+  selectedOrgType = type;
+  document.getElementById('organizationTypeInput').value = type;
+  document.querySelectorAll('.org-type-btn').forEach(b=>{b.style.borderWidth='1.5px'; b.style.transform='scale(1)'});
+  const sel = document.querySelector(`[data-type="${type}"]`);
+  if(sel){ sel.style.borderWidth='3px'; sel.style.transform='scale(1.05)'; }
+  document.getElementById('orgDetailsForm').style.display='block';
+  const country = selectedCountry;
+  const isGH = country==='GH';
+  const suggestions = {
+    'government': isGH ? '🏛️ Ghana Gov: Ministry/Agency + Official Email + Department + TIN. Verified Gov Badge — trusted.' : `🏛️ ${country} Gov: Agency/Dept name + EIN/Reg No + Official Email. Pending verification — prevents fake badge.`,
+    'church': isGH ? '⛪ Ghana Church: Church/Mosque name + Pastor + Branch + TIN. Verified Church Badge.' : `⛪ ${country} Church: Church name + EIN 501(c)(3) + Pastor + Branch. Verified Church Badge — pending docs.`,
+    'corporate': isGH ? '🏢 Ghana Corp: Company Ltd + CAC + TIN + MoMo + Contact. Verified Corp Badge.' : `🏢 ${country} Corp: Company Ltd/Inc + ${isGH?'CAC':country==='US'?'EIN':country==='NG'?'CAC':''} + Tax ID + Bank + Contact. Verified.`,
+    'ngo': isGH ? '❤️ Ghana NGO: Foundation + Registration + TIN + Contact. Verified NGO Badge.' : `❤️ ${country} NGO: Foundation + Reg No + Tax ID + Contact. Verified NGO Badge — pending verification.`,
+    'school': isGH ? '🎓 Ghana School: School name + GES Reg + Headmaster + TIN. Verified School Badge.' : `🎓 ${country} School: School name + Reg + Headmaster + Contact. Verified School Badge.`,
+    'association': '👥 Association: Name + Reg + Chairman + Contact — Verified Group Badge — pending.'
+  };
+  document.getElementById('orgSuggestionText').textContent = suggestions[type] || 'Enter organization details — adaptive by country';
+  updateOnboardingSubmitText();
+  // Sync inputs
+  const sync = ()=>{
+    document.getElementById('organizationNameInput').value = document.getElementById('orgName').value;
+    document.getElementById('organizationRegNoInput').value = document.getElementById('orgRegNo').value;
+    document.getElementById('organizationContactPersonInput').value = document.getElementById('orgContactPerson').value;
+  };
+  ['orgName','orgRegNo','orgContactPerson'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', sync);
+  });
+}
+function updateOnboardingSubmitText(){
+  const country = selectedCountry;
+  const countryLabel = document.getElementById('countrySelect').selectedOptions[0]?.text?.split(' — ')[0] || country;
+  if(selectedAccountType==='personal'){
+    document.getElementById('onboardingSubmit').textContent = `↗ Start Hive — Personal — ${countryLabel} — Auto-verified`;
+  } else {
+    const org = selectedOrgType ? selectedOrgType.charAt(0).toUpperCase()+selectedOrgType.slice(1) : 'Organization';
+    document.getElementById('onboardingSubmit').textContent = `✓ Create Hive — ${org} — ${countryLabel} — Pending Verification`;
+  }
+}
+document.addEventListener('DOMContentLoaded', updateCountryAdaptive);
+</script>
+{% endif %}
+
+{% if not hive.is_locked or not hive.pin_hash %}
+
+<!-- AWESOME BALANCE CARD - 3 BALANCES -->
+<div class="balance-card" style="position:relative;overflow:hidden">
+<div style="position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2">
+{% if hive.account_type == 'organization' %}
+<span style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);color:var(--gold);border:1px solid var(--gold);padding:5px 10px;border-radius:20px;font-size:8px;font-weight:900">
+{% if hive.organization_type == 'government' %}🏛️ GOV {{ hive.organization_name or 'Agency' }}
+{% elif hive.organization_type == 'church' %}⛪ CHURCH {{ hive.organization_name or 'Group' }}
+{% elif hive.organization_type == 'corporate' %}🏢 CORP {{ hive.organization_name or 'Ltd' }}
+{% elif hive.organization_type == 'ngo' %}❤️ NGO {{ hive.organization_name or '' }}
+{% elif hive.organization_type == 'school' %}🎓 SCHOOL {{ hive.organization_name or '' }}
+{% else %}🏢 ORG {{ hive.organization_name or hive.organization_type or '' }}{% endif %}
+</span>
+{% else %}
+<span style="background:linear-gradient(135deg,#FFD814 0%,#FFA500 100%);color:#000;padding:5px 10px;border-radius:20px;font-size:8px;font-weight:900">○ PERSONAL — {{ hive.account_type or 'Personal' }}</span>
+{% endif %}
+<span style="background:linear-gradient(135deg,#FFD814 0%,#FFA500 100%);color:#000;padding:5px 10px;border-radius:20px;font-size:8px;font-weight:900">NEW: Savings vs Random + GH₵1/$1 Fee</span>
+</div>
+<div style="font-size:10px;color:#888;text-transform:uppercase;font-weight:800;letter-spacing:1px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><span>TOZOTS HIVE — {{ hive.organization_name or hive.username }} — {{ '🏛️ ' + hive.organization_type.title() if hive.account_type=='organization' else '○ Personal' }} — Electronic House Safe Forever</span><span style="color:var(--gold)">{{ hive.last_deposit_month or 'No deposit yet' }} • BoG USD {{ "%.4f"|format(11.7209) }}</span></div>
+
+<div style="margin:14px 0 8px 0">
+  <div style="font-size:10px;color:#9CA3AF;text-transform:uppercase;font-weight:800;letter-spacing:0.8px;display:flex;align-items:center;gap:6px"><span>◈</span> HIVE BALANCE (TOTAL MONEY IN SAFE)</div>
+  <div class="balance-amount" id="ledgerMainBalance" style="background:linear-gradient(90deg,#fff 0%,#FFD814 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent">GH₵ {{ "%.2f"|format(hive.balance or 0) }}</div>
+  <div style="font-size:10px;color:#6B7280">Total money • Includes locked saving + transferable • Current checkout: GHS through Paystack-enabled channels</div>
+
+  <!-- ↗ VISUAL SAVINGS VS. RANDOM WEALTH PROGRESS TRACKER -->
+  {% set total_bal = hive.balance or 0 %}
+  {% set locked_val = hive.locked_balance or 0 %}
+  {% set trans_val = transferable_balance or hive.transferable_balance or 0 %}
+  {% set random_val = (trans_val - locked_val) if trans_val > locked_val else trans_val %}
+  {% set locked_percent = ((locked_val / total_bal) * 100)|round|int if total_bal > 0 else 50 %}
+  {% set random_percent = (100 - locked_percent) if locked_percent <= 100 else 0 %}
+  
+  <div style="margin-top:14px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,216,20,0.25);border-radius:14px;padding:12px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:10px;font-weight:800">
+      <span style="color:#FFD814;display:flex;align-items:center;gap:4px">◉ Disciplined Locked ({{ locked_percent }}%)</span>
+      <span style="color:#10B981;display:flex;align-items:center;gap:4px">↗ Flexible Random ({{ random_percent }}%)</span>
+    </div>
+    
+    <!-- Progress Bar -->
+    <div style="height:12px;background:rgba(0,0,0,0.6);border-radius:10px;overflow:hidden;display:flex;border:1px solid rgba(255,255,255,0.15)">
+      <div id="ledgerLockedBar" style="width:{{ locked_percent }}%;background:linear-gradient(90deg,#FFD814,#F59E0B);transition:width 0.6s ease" title="Locked Savings: GH₵ {{ '%.2f'|format(locked_val) }}"></div>
+      <div id="ledgerRandomBar" style="width:{{ random_percent }}%;background:linear-gradient(90deg,#10B981,#059669);transition:width 0.6s ease" title="Random Use: GH₵ {{ '%.2f'|format(random_val) }}"></div>
+    </div>
+    
+    <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:9px;color:#9CA3AF">
+      <span>◉ Safe Locked: <b id="ledgerLockedText" style="color:#fff">GH₵ {{ "%.2f"|format(locked_val) }}</b></span>
+      <span>↗ Ready to Send: <b id="ledgerTransferableText" style="color:#10B981">GH₵ {{ "%.2f"|format(trans_val) }}</b></span>
+    </div>
+  </div>
+</div>
+
+<div class="today-transfer-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+  <div style="background:linear-gradient(135deg,#ECFDF5 0%,#D1FAE5 100%);border:2px solid #10B981;border-radius:18px;padding:14px;color:#065F46;position:relative">
+    <div style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;display:flex;justify-content:space-between"><span>▦ TODAY'S BALANCE</span><span style="background:#065F46;color:#fff;padding:2px 6px;border-radius:8px">TODAY</span></div>
+    <div style="font-size:24px;font-weight:900;margin:8px 0;color:#000">GH₵ {{ "%.2f"|format(todays_balance or hive.todays_deposits or 0) }}</div>
+    <div style="font-size:9px;line-height:1.4">Money added TODAY only. Resets midnight. Shows daily flow. Ama example: 1pm 100 + 5pm 70 = 170 today.</div>
+    <div style="margin-top:8px;background:#065F46;color:#fff;padding:5px 8px;border-radius:8px;font-size:9px;font-weight:900;text-align:center">Added today GH₵ {{ "%.2f"|format(todays_balance or hive.todays_deposits or 0) }}</div>
+  </div>
+  <div style="background:linear-gradient(135deg,#FFFBEB 0%,#FEF3C7 50%,#FDE68A 100%);border:2.5px solid #FFD814;border-radius:18px;padding:14px;color:#92400E;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(255,216,20,0.25)">
+    <div style="position:absolute;top:-6px;right:-6px;background:#EF4444;color:#fff;font-size:7px;font-weight:900;padding:4px 8px;border-radius:12px;transform:rotate(12deg)">AUTO-CALC ✦</div>
+    <div style="font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:0.8px;color:#000">↗ CAN TRANSFER/WITHDRAW (AUTO-CALC)</div>
+    <div style="font-size:26px;font-weight:900;margin:8px 0;color:#000;letter-spacing:-0.5px">GH₵ {{ "%.2f"|format(transferable_balance or hive.transferable_balance or 0) }}</div>
+    <div style="font-size:9px;line-height:1.4;color:#78350F">Per-deposit 50% rule • Only 50% of each deposit is transferable • Auto-calculated • EXACT you can use now</div>
+    <div style="margin-top:8px;background:#000;color:#FFD814;padding:6px 8px;border-radius:10px;font-size:10px;font-weight:900;text-align:center">✦ EXACT AMOUNT YOU CAN USE NOW</div>
+  </div>
+</div>
+
+<div class="sub-balance-grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">
+  <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px"><div style="font-size:8px;color:#9CA3AF;text-transform:uppercase;font-weight:800">◉ LOCKED SAVING</div><div style="font-size:14px;font-weight:900;color:#fff;margin-top:2px">GH₵ {{ "%.2f"|format(hive.locked_balance or 0) }}</div><div style="font-size:8px;color:#6B7280">50% savings rule</div></div>
+  <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px"><div style="font-size:8px;color:#9CA3AF;text-transform:uppercase;font-weight:800">↗ RANDOM USE</div><div style="font-size:14px;font-weight:900;color:#10B981;margin-top:2px">GH₵ {{ "%.2f"|format((hive.transferable_balance or 0) - (hive.locked_balance or 0) if (hive.transferable_balance or 0) > (hive.locked_balance or 0) else hive.transferable_balance or 0) }}</div><div style="font-size:8px;color:#6B7280">No 50% rule, 100% flex</div></div>
+  <div style="background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.12);border-radius:14px;padding:12px"><div style="font-size:8px;color:#9CA3AF;text-transform:uppercase;font-weight:800">⬢ TOTAL INCOME</div><div style="font-size:14px;font-weight:900;color:#fff;margin-top:2px">GH₵ {{ "%.2f"|format(hive.total_income_received or 0) }}</div><div style="font-size:8px;color:#10B981">All time — BoG 11.7209</div></div>
+  <div style="background:rgba(255,216,20,0.15);border:1px solid var(--gold);border-radius:14px;padding:12px"><div style="font-size:8px;color:var(--gold);text-transform:uppercase;font-weight:800">▭ FIXED FEES PAID</div><div style="font-size:14px;font-weight:900;color:var(--gold);margin-top:2px">GH₵ {{ "%.2f"|format(hive.total_fees_paid_fixed or hive.total_monthly_fees_paid or 0) }}</div><div style="font-size:8px;color:#F59E0B">GH₵1/$1/€1/£1/R20/KSh130 etc per transfer to admin — Only on transfer — Random <=2x fee = EXEMPT (GH₵2/$2=FREE)</div></div>
+</div>
+
+{% if monthly_fee_info %}
+<div style="margin-top:12px;background:linear-gradient(135deg,#111827 0%,#1F2937 100%);border:1px solid #374151;border-radius:14px;padding:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div style="font-size:11px"><span style="color:#9CA3AF">▭ 1% Monthly Cron:</span> <span style="color:#FFD814;font-weight:900">{% if monthly_fee_info.will_charge %}Will charge GH₵{{ "%.2f"|format(monthly_fee_info.balance * 0.01) }} this month — Auto on 1st{% elif monthly_fee_info.balance < 50 %}No fee — Balance < GH₵50 (stopped){% else %}No fee this month — No deposit this month{% endif %}</span></div>
+    <div style="background:#000;color:#9CA3AF;padding:4px 8px;border-radius:8px;font-size:8px">CRON 1st monthly • Till <50 stops • No deposit=No fee</div>
+  </div>
+  <div style="margin-top:6px;display:flex;gap:12px;font-size:9px;color:#6B7280;flex-wrap:wrap"><span>Deposited this month GH₵{{ "%.2f"|format(monthly_fee_info.deposited_this_month) }}</span><span>•</span><span>Last fee {{ monthly_fee_info.last_fee_month or 'Never' }}</span><span>•</span><span>Current {{ monthly_fee_info.current_month }}</span><span>•</span><span style="color:#10B981">Auto push notification on fee</span></div>
+</div>
+{% endif %}
+
+<div style="margin-top:14px;background:linear-gradient(90deg,rgba(255,216,20,0.12) 0%,rgba(255,165,0,0.12) 100%);border:1px solid rgba(255,216,20,0.25);color:var(--gold);font-size:10px;padding:10px 12px;border-radius:12px;display:flex;gap:10px;align-items:center"><span style="font-size:16px">◉</span><span>Paystack-hosted GHS checkout • Payment channels depend on the Hive Paystack account • 12-digit PIN + camera blink + OTP for emergency transfers</span></div>
+</div>
+
+<!-- ACTION GRID -->
+<div class="hive-action-grid">
+<button class="hive-action-btn" onclick="openModal('beneficiaryModal')" style="border:1.5px solid var(--gold);background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%)"><div style="width:40px;height:40px;background:#000;color:var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center">🏛️</div><span style="color:#000;font-weight:900">Next of Kin</span><span style="font-size:9px;color:#059669">{{ 'Active ✓' if (beneficiary_info and beneficiary_info.name) else 'Nominate' }}</span></button>
+<button class="hive-action-btn" onclick="openModal('emergencyModal')" style="border:2px solid #EF4444;background:#FEF2F2"><div style="width:40px;height:40px;background:#EF4444;color:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center">●</div><span style="color:#EF4444;font-weight:900">Emergency</span><span style="font-size:9px;color:#666">Bypass lock</span></button>
+<button class="hive-action-btn" onclick="openModal('depositModal')"><div style="width:40px;height:40px;background:#ECFDF5;color:#10B981;border-radius:12px;display:flex;align-items:center;justify-content:center">↓</div><span>Receive</span><span style="font-size:9px;color:#666">Savings vs Random</span></button>
+<button class="hive-action-btn" onclick="openModal('transferModal')"><div style="width:40px;height:40px;background:#FEF2F2;color:#EF4444;border-radius:12px;display:flex;align-items:center;justify-content:center">↑</div><span>Send</span><span style="font-size:9px;color:#666">GH₵1/$1/€1/£1 fee</span></button>
+<button class="hive-action-btn" onclick="openModal('historyModal')"><div style="width:40px;height:40px;background:#EFF6FF;color:#3B82F6;border-radius:12px;display:flex;align-items:center;justify-content:center">▦</div><span>History</span><span style="font-size:9px;color:#666">Day/Week/Month/Year</span></button>
+<button class="hive-action-btn" onclick="location.href='/tozots/hive/install'"><div style="width:40px;height:40px;background:#F3E8FF;color:#8B5CF6;border-radius:12px;display:flex;align-items:center;justify-content:center">📲</div><span>Install</span><span style="font-size:9px;color:#666">PWA</span></button>
+<button class="hive-action-btn" onclick="openModal('settingsModal')"><div style="width:40px;height:40px;background:#FFFBEB;color:#F59E0B;border-radius:12px;display:flex;align-items:center;justify-content:center">⚙</div><span>Settings</span><span style="font-size:9px;color:#666">12-digit PIN</span></button>
+<button class="hive-action-btn" onclick="location.href='/tozots/ai/help'" style="border:2px solid var(--gold);background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%)"><div style="width:40px;height:40px;background:#000;color:var(--gold);border-radius:12px;display:flex;align-items:center;justify-content:center">🤖</div><span style="color:#000;font-weight:900">TOZOTS AI</span><span style="font-size:9px;color:#666">Help + Contact</span></button>
+</div>
+
+<div class="hive-modal" id="emergencyModal" role="dialog" aria-modal="true" aria-labelledby="emergencyTitle">
+  <div class="hive-modal-content emergency-modal-content">
+    <div style="background:linear-gradient(135deg,#7F1D1D,#B91C1C);color:#fff;padding:14px 18px;border-bottom:3px solid #FCA5A5">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+        <div>
+          <div style="font-size:10px;font-weight:900;letter-spacing:1px;text-transform:uppercase;color:#FECACA">TOZOTS HIVE • URGENT PAYOUT</div>
+          <h3 id="emergencyTitle" style="font-size:19px;font-weight:900;margin-top:2px">● Emergency Transfer</h3>
+        </div>
+        <button type="button" onclick="closeModal('emergencyModal')" aria-label="Close emergency form" style="background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;font-weight:900;cursor:pointer">✕</button>
+      </div>
+    </div>
+
+    <div style="padding:16px 18px">
+      <!-- Stepper indicator -->
+      <div class="wizard-stepper">
+        <div class="wizard-dot active" id="emDot1">1</div>
+        <div class="wizard-line"></div>
+        <div class="wizard-dot" id="emDot2">2</div>
+        <div class="wizard-line"></div>
+        <div class="wizard-dot" id="emDot3">3</div>
+      </div>
+
+      <form method="POST" action="/tozots/hive/emergency" id="emergencyForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="payout_phone" id="emergencyPayoutPhone">
+
+        <!-- STEP 1: REASON & DESTINATION -->
+        <div class="wizard-step active" id="emStep1">
+          <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 1 of 3: Urgent Reason & MoMo Payout</div>
+          <label for="emergencyType" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Emergency Type</label>
+          <select id="emergencyType" name="emergency_type" class="form-control" required>
+            <option value="">Choose an emergency reason</option>
+            <option>Medical</option>
+            <option>School</option>
+            <option>Funeral</option>
+            <option>Rent</option>
+            <option>Business</option>
+            <option>Other</option>
+          </select>
+          <label for="emergencyDestination" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Destination MoMo Number</label>
+          <input id="emergencyDestination" name="destination" type="tel" inputmode="tel" pattern="0[235][0-9]{8}" class="form-control" placeholder="e.g. 0241234567" required>
+          <label for="emergencyDescription" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Short Explanation</label>
+          <textarea id="emergencyDescription" name="description" maxlength="300" class="form-control" rows="2" placeholder="Briefly describe your urgent need"></textarea>
+          <div class="wizard-nav">
+            <button type="button" onclick="closeModal('emergencyModal')" class="btn btn-outline" style="width:auto;padding:8px 16px">Cancel</button>
+            <button type="button" onclick="validateAndGoEmStep2()" class="btn" style="background:#991B1B;color:#fff;width:auto;padding:8px 20px">Next: Amount →</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: AMOUNT & FEE -->
+        <div class="wizard-step" id="emStep2">
+          <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 2 of 3: Payout Amount</div>
+          <label for="emergencyAmount" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Emergency Amount (GH₵)</label>
+          <input id="emergencyAmount" name="amount" type="number" min="0.01" step="0.01" max="{{ hive.balance or 0 }}" class="form-control" placeholder="Enter payout amount" required oninput="updateEmergencyFeePreview()">
+          <label style="display:flex;align-items:flex-start;gap:8px;font-size:11px;color:#4B5563;margin:8px 0 10px;cursor:pointer">
+            <input type="checkbox" name="transfer_all" value="1" onchange="toggleEmergencyAmount(this)" style="margin-top:2px">
+            <span><b>Transfer my FULL Hive Balance</b> (bypasses 50% lock for genuine urgency)</span>
+          </label>
+          <div id="emergencyFeePreview" aria-live="polite" style="background:#FFF7ED;border:1px solid #FDBA74;color:#9A3412;border-radius:10px;padding:10px;font-size:11px;line-height:1.4;margin-bottom:10px">
+            Enter an amount to preview fee. Amounts <= GH₵50 are completely waived!
+          </div>
+          <div class="wizard-nav">
+            <button type="button" onclick="goEmStep(1)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+            <button type="button" onclick="validateAndGoEmStep3()" class="btn" style="background:#991B1B;color:#fff;width:auto;padding:8px 20px">Next: Multi-Factor Auth →</button>
+          </div>
+        </div>
+
+        <!-- STEP 3: MULTI-FACTOR AUTH & FALLBACK -->
+        <div class="wizard-step" id="emStep3">
+          <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 3 of 3: Multi-Factor Authorization</div>
+          <div style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:10px;margin-bottom:10px">
+            <div style="font-size:11px;font-weight:800;color:#0F172A;margin-bottom:4px">◉ Multi-Tier Emergency Verification</div>
+            <p style="font-size:10px;color:#64748B;line-height:1.4">Protected by your 12-digit PIN, device passkey, and SMS/In-App OTP. Fast offline multi-factor fallback ensures you are never locked out.</p>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+            <input id="emergencyPin" name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" pattern="[0-9]{12}" class="form-control" placeholder="12-digit Hive PIN" required>
+            <input name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" class="form-control" placeholder="OTP Code">
+          </div>
+
+          <!-- Liveness / Passkey with Graceful Network Fallback -->
+          <div style="border:1px solid #E5E7EB;border-radius:12px;padding:10px;margin-bottom:10px;background:#fff">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:11px;font-weight:800">◉ Device Passkey / Liveness</span>
+              <span id="emergencyFaceStatus" style="font-size:10px;color:#059669;font-weight:700">Protected by Hardware</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button type="button" id="registerPasskeyButton" onclick="registerHivePasskey()" class="btn btn-outline" style="flex:1;padding:8px;font-size:11px">◉ Verify / Enroll Passkey</button>
+              <button type="button" onclick="activateEmergencyMfaFallback('User selected PIN+OTP fallback')" class="btn btn-outline" style="flex:1;padding:8px;font-size:11px;background:#F0FDF4;border-color:#86EFAC;color:#166534">◆ Instant PIN+OTP Fallback</button>
+            </div>
+          </div>
+
+          <button type="submit" id="emergencySubmit" class="btn" style="background:#991B1B;color:#fff;padding:14px;font-size:13px">● Request OTP or Authorize Payout</button>
+          <p style="font-size:9px;color:#6B7280;line-height:1.4;margin-top:8px">First submit your details and PIN to receive an OTP. Then re-enter OTP and authorize payout via Paystack transfers.</p>
+          <div class="wizard-nav" style="margin-top:8px">
+            <button type="button" onclick="goEmStep(2)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+            <button type="button" onclick="closeModal('emergencyModal')" class="btn btn-outline" style="width:auto;padding:8px 16px">Cancel</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT LINK — NOW SWIPEABLE FOR ALL USERS + ADMIN -->
+<div style="margin:16px;background:#fff;border-radius:18px;padding:16px;border:2px solid var(--gold)">
+<div style="font-weight:900;font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><span>🔗 Payment Link — Share as Account — Swipeable</span><span style="font-size:10px;background:#000;color:var(--gold);padding:4px 8px;border-radius:20px">{{ payment_link.total_transactions if payment_link else 0 }} received</span></div>
+<p style="font-size:11px;color:#666;margin:8px 0">Send this link when people ask for your account details. Swipe left/right on phone — 3 cards: Username Link, Code Link, QR Generator. Payments use hosted GHS Paystack checkout; available channels appear on the Paystack page.</p>
+
+<div style="position:relative">
+<div id="linkSwipeTrack" class="swipe-track" style="display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:10px;scroll-behavior:smooth">
+<!-- Card 1: Username Link -->
+<div class="swipe-card" style="scroll-snap-align:start;min-width:300px;flex:0 0 300px;background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%);border:1.5px solid #FCD34D;border-radius:14px;padding:14px">
+<div style="font-size:10px;font-weight:900;color:#92400E;text-transform:uppercase;letter-spacing:0.5px;display:flex;justify-content:space-between;align-items:center"><span>○ Username Link — Swipe 1/3</span><span style="background:#000;color:var(--gold);padding:2px 8px;border-radius:10px;font-size:8px">{{ hive.username or 'user' }}</span></div>
+<div style="margin-top:10px;background:#F9FAFB;padding:10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:8px"><code style="font-size:11px;word-break:break-all;flex:1">{{ share_link_username }}</code><button onclick="copyLink('{{ share_link_username }}')" style="background:#000;color:var(--gold);padding:8px 14px;border-radius:8px;border:none;font-weight:800;font-size:10px;flex-shrink:0">Copy</button></div>
+<div style="margin-top:8px;font-size:9px;color:#6B7280;line-height:1.4">Share username link — customer taps → completes hosted GHS Paystack checkout</div>
+<div style="margin-top:8px;background:#000;color:#9CA3AF;padding:6px 8px;border-radius:8px;font-size:8px;text-align:center">👉 Swipe → for Code Link</div>
+</div>
+<!-- Card 2: Code Link -->
+<div class="swipe-card" style="scroll-snap-align:start;min-width:300px;flex:0 0 300px;background:linear-gradient(135deg,#111827 0%,#1F2937 100%);border:1.5px solid #FFD814;border-radius:14px;padding:14px;color:#fff">
+<div style="font-size:10px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:0.5px;display:flex;justify-content:space-between;align-items:center"><span>🔑 Secret Code Link — Swipe 2/3</span><span style="background:var(--gold);color:#000;padding:2px 8px;border-radius:10px;font-size:8px">SECRET</span></div>
+<div style="margin-top:10px;background:#000;padding:10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;border:1px solid #333"><code style="color:var(--gold);font-size:11px;word-break:break-all;flex:1">{{ share_link_code }}</code><button onclick="copyLink('{{ share_link_code }}')" style="background:var(--gold);color:#000;padding:8px 14px;border-radius:8px;border:none;font-weight:800;font-size:10px;flex-shrink:0">Copy</button></div>
+<div style="margin-top:8px;font-size:9px;color:#9CA3AF;line-height:1.4">Secret code link — more private than username — opens the same secure GHS Paystack checkout</div>
+<div style="margin-top:8px;background:rgba(255,216,20,0.1);border:1px solid rgba(255,216,20,0.2);padding:6px 8px;border-radius:8px;font-size:8px;text-align:center;color:var(--gold)">👉 Swipe → for QR Generator</div>
+</div>
+<!-- Card 3: QR Generator -->
+<div class="swipe-card" style="scroll-snap-align:start;min-width:300px;flex:0 0 300px;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);border:2px solid var(--gold);border-radius:14px;padding:14px">
+<div style="color:var(--gold);font-weight:900;font-size:11px;display:flex;justify-content:space-between;align-items:center"><span>⬢ Pre-filled QR — Swipe 3/3</span><span style="background:var(--gold);color:#000;padding:2px 8px;border-radius:20px;font-size:9px">NEW SWIPEABLE</span></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+<input id="qrAmount" type="number" step="0.01" placeholder="Amount GH₵ e.g. 100" style="padding:10px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;font-weight:700;font-size:12px" oninput="updateQRWithAmount()">
+<input id="qrReason" type="text" placeholder="Reason e.g. Shoes" style="padding:10px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;font-size:12px" oninput="updateQRWithAmount()">
+</div>
+<div style="display:flex;gap:6px;margin-top:8px"><button style="flex:1;background:var(--gold);color:#000;padding:10px;border-radius:8px;border:none;font-weight:900;font-size:11px" onclick="generateAmountQR()">◆ Generate QR → Hive</button><button style="background:#222;color:#fff;border:1px solid #333;padding:10px;border-radius:8px;font-size:11px" onclick="clearAmountQR()">Clear</button></div>
+<div id="prefilledLinkDisplay" style="margin-top:8px;background:#111;color:var(--gold);padding:8px;border-radius:8px;font-size:10px;word-break:break-all;display:none;border:1px solid #333"></div>
+<div id="qrBox" style="background:#fff;padding:12px;border-radius:12px;margin-top:10px;display:none;text-align:center"><div id="qrCode"></div><div style="font-size:9px;color:#666;margin-top:6px">Scan to open the secure GHS Paystack checkout with a pre-filled amount</div></div>
+<div style="margin-top:8px;background:#111;border:1px solid #333;padding:6px 8px;border-radius:8px;font-size:8px;text-align:center;color:#6B7280">👈 Swipe ← back to Username Link</div>
+</div>
+</div>
+<!-- Swipe dots + hint -->
+<div style="display:flex;justify-content:center;gap:6px;margin:8px 0" id="linkSwipeDots"><div class="swipe-dot active" style="width:8px;height:8px;border-radius:50%;background:var(--gold)"></div><div class="swipe-dot" style="width:8px;height:8px;border-radius:50%;background:#E5E7EB"></div><div class="swipe-dot" style="width:8px;height:8px;border-radius:50%;background:#E5E7EB"></div></div>
+<div style="font-size:9px;color:#9CA3AF;text-align:center;display:flex;align-items:center;justify-content:center;gap:4px">👉 Swipe left/right on phone to see all 3 payment links — same for admin & all users</div>
+</div>
+</div>
+
+<!-- AWESOME GUIDE - CLEAN & SAFE - Personal vs Org + Savings vs Random + Fixed Fee GH₵1/$1 -->
+<div class="rule-card" style="background:linear-gradient(135deg,#000 0%,#111827 100%);border:2px solid var(--gold);border-radius:18px;padding:18px;overflow:hidden">
+<b style="color:var(--gold);font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">📜 AWESOME GUIDE — Personal vs Org + Savings vs Random + Fixed Fee GH₵1/$1/€1/£1 <span style="background:var(--gold);color:#000;padding:2px 8px;border-radius:10px;font-size:9px">V3 CLEAN & SAFE</span></b>
+<div style="margin-top:12px;display:grid;gap:10px">
+<div style="background:linear-gradient(135deg,#111 0%,#1F2937 100%);border:1px solid var(--gold);border-radius:12px;padding:12px">
+<b style="color:var(--gold);font-size:11px">🏢 NEW: Personal vs Organization — First Time Download</b>
+<p style="color:#ccc;font-size:11px;line-height:1.7;margin-top:6px">
+• First time you open Hive → Choose <b style="color:#fff">○ Personal</b> (you & family) or <b style="color:var(--gold)">🏢 Organization</b><br>
+• Organization → Pop-up asks: <b style="color:#fff">🏛️ Government Agency, ⛪ Church Group, 🏢 Corporate, ❤️ NGO, 🎓 School, 👥 Association, Other</b><br>
+• <b style="color:#10B981">Suggestions:</b><br>
+&nbsp;&nbsp;🏛️ Gov: Ministry, District Assembly — Verified Gov Badge — for public collections<br>
+&nbsp;&nbsp;⛪ Church: Church/Mosque name + Pastor — Verified Church Badge — members trust payment link<br>
+&nbsp;&nbsp;🏢 Corporate: Company Ltd + CAC + TIN — Verified Corp Badge<br>
+• Badge shows on Hive balance card + payment link — more trust
+</p>
+</div>
+<div style="background:rgba(255,216,20,0.08);border:1px solid rgba(255,216,20,0.25);border-radius:12px;padding:12px">
+<b style="color:var(--gold);font-size:11px">↗ Savings vs Random Use — Same Hive, Two Modes — New Fee Exemption <=2x Fee — 16 Countries</b>
+<p style="color:#ccc;font-size:11px;line-height:1.7;margin-top:6px">
+<span style="color:#fff;font-weight:800">When you deposit, Hive asks:</span><br>
+• ◉ <b style="color:#10B981">Savings</b>: Deposit GH₵100 → Transferable GH₵50, Locked GH₵50 — <b>50% rule enforced</b> — Disciplined, builds wealth<br>
+• ↗ <b style="color:#60A5FA">Random Use</b>: Deposit GH₵1000 → Transferable GH₵1000, Locked 0 — <b>No 50% rule, no rules at all</b> — 100% flex<br>
+• <b style="color:var(--gold)">Fixed Fee + Exemption:</b> GH₵1 / $1 / €1 / £1 / ₦100 / R20 / KSh130 / ETB55 / TZS2500 / UGX3800 / XAF600 / MAD10 / EGP50 / CAD1.35 / AUD1.5 / NZD1.65 — <b>Only on onward transfer</b> — <b style="color:#10B981">NEW: If Random amount <= fee (1.00) or <=2x fee (2.00), NO deduction at all — GH₵2/$2/€2/£2/₦200/R40/KSh260 = FREE</b><br>
+• Deposit GH₵1000 today, leave 3 months, still GH₵1000 — Transfer GH₵500 → Fee GH₵1, you get GH₵499 — Transfer GH₵1.50 as Random → Fee EXEMPT, you get GH₵1.50 full<br>
+• International: $100 → $1 fee, $1.50 Random → EXEMPT, $2 → EXEMPT, $2.50 → $1 fee — BoG + Africa rates auto-update: USD 11.7209, EUR 13.1550, GBP 15.4598, ZAR 0.64, KES 0.090, ETB 0.098, TZS 0.0044, UGX 0.0031, XAF 0.0195, MAD 1.18, EGP 0.24, CAD 8.65, AUD 7.85, NZD 7.20
+</p>
+</div>
+<div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.25);border-radius:12px;padding:12px">
+<b style="color:#10B981;font-size:11px">▭ Fixed Fee GH₵1/$1/€1/£1 — Professional Gentle — No Manual Review — Live BoG Auto-Update</b>
+<p style="color:#ccc;font-size:11px;line-height:1.7;margin-top:6px">
+• Every transfer → fixed fee deducted to TOZOTS admin automatically — GH₵1 / $1 / €1 / £1 regardless of amount<br>
+• Deposit → no fee, stays as is — Fee only when you transfer — Professional, gentle, no manual review<br>
+• Live BoG rates: USD/GHS Buy 11.7091 Sell 11.7209, GBP 15.4444/15.4598, EUR 13.1441/13.1550 — Auto-updates every 30 mins + on every international tx as hours go by<br>
+• International tx: App auto-fetches fresh BoG rate when $/€/£ hits Hive — meets market whenever times goes by<br>
+• Admin hive exempt, receives all fees, 100% transferable
+</p>
+</div>
+<div style="background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.25);border-radius:12px;padding:12px">
+<b style="color:#60A5FA;font-size:11px">📜 TRANSACTION HISTORY LOG FLOW — AWESOME + ANY ADDITIONS</b>
+<p style="color:#ccc;font-size:10px;line-height:1.6;margin-top:6px">
+• Deposit: GH₵100 via MoMo → Balance 100, Transferable +50, Locked +50, Today +100 → Log "Deposited 100 via MoMo — 50% GH₵50 transferable, Locked GH₵50, Hive GH₵100, Today GH₵100"<br>
+• Transfer: GH₵50 to 055... → Balance 50, Transferable -50 → Log "Sent 50 via MoMo — Transferable left 0, Hive 50"<br>
+• Monthly Fee: GH₵1.49 cron auto 1st → Balance 147.51, Transferable -1.49 → Log "1% monthly fee auto-collected by cron — deposited GH₵70 this month, balance GH₵149 → fee GH₵1.49 to admin — Till <50 check"<br>
+• All logs: Financial History 100 txns, Notifications with phone push (rings/vibrates), Exportable JSON forever backup, IndexedDB<br>
+• <b>Any additions?</b> Today's balance reset logic, transferable_balance tracking, monthly_deposits_this_month, last_deposit_date/month, last_monthly_fee_month, total_monthly_fees_paid, cron auto-collect 1st, push notification on fee, IP logged, device fingerprint 24h limit GH₵200 new device, OTP >500, face blink liveness, rate-limit 5=15min lock, QR pre-filled amount, 12-word recovery on paper, inheritance contact...
+</p>
+</div>
+</div>
+</div>
+
+<!-- TRANSACTIONS CARD - AWESOME LOG FLOW - FLAWS FIXED - Reference + Country + Monthly Filter -->
+<div class="transactions-card">
+<div class="trans-header" style="background:linear-gradient(135deg,#000 0%,#1A1A1A 100%)"><span>📜 Transaction History Log — Full Reference + Country + Monthly — V3 Flaws Fixed</span><span style="font-size:9px;background:var(--gold);color:#000;padding:5px 10px;border-radius:12px;font-weight:900">NEW: HIVE-TRX Ref + Country + Fee Exempt <=2.00</span></div>
+<div style="background:#000;color:var(--gold);padding:10px 14px;font-size:9px;border-bottom:2px solid var(--gold);display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between">
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button onclick="filterTx('all')" class="tx-filter-btn active" data-filter="all" style="background:var(--gold);color:#000;padding:4px 8px;border-radius:6px;border:none;font-weight:800;font-size:9px">All</button>
+<button onclick="filterTx('Deposit')" class="tx-filter-btn" data-filter="Deposit" style="background:#222;color:#fff;padding:4px 8px;border-radius:6px;border:none;font-weight:800;font-size:9px">↓ Deposits</button>
+<button onclick="filterTx('Transfer')" class="tx-filter-btn" data-filter="Transfer" style="background:#222;color:#fff;padding:4px 8px;border-radius:6px;border:none;font-weight:800;font-size:9px">↑ Transfers</button>
+<button onclick="filterTx('random')" class="tx-filter-btn" data-filter="random" style="background:#222;color:#fff;padding:4px 8px;border-radius:6px;border:none;font-weight:800;font-size:9px">↗ Random</button>
+<button onclick="filterTx('savings')" class="tx-filter-btn" data-filter="savings" style="background:#222;color:#fff;padding:4px 8px;border-radius:6px;border:none;font-weight:800;font-size:9px">◉ Savings</button>
+</div>
+<div style="display:flex;gap:6px;align-items:center">
+<select id="monthFilter" class="form-control" style="padding:4px 6px;font-size:9px;width:auto" onchange="filterByMonth()">
+<option value="all">All Months</option>
+<option value="{{ financial_history.month_str if financial_history else '' }}">This Month {{ financial_history.month_str if financial_history else '' }}</option>
+<option value="last">Last Month</option>
+<option value="2months">Month Before</option>
+</select>
+<span style="font-size:8px;color:#9CA3AF">Ref: HIVE-YYYYMM-XXXXXX • GHS checkout: Paystack • Country adaptive</span>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:12px;background:#F9FAFB">
+<div style="background:#111;border-radius:10px;padding:10px;text-align:center"><b style="color:#9CA3AF;font-size:8px">◈ HIVE TOTAL</b><div style="font-size:15px;font-weight:900;color:var(--gold);margin-top:4px">GH₵ {{ "%.2f"|format(hive.balance or 0) }}</div><div style="font-size:7px;color:#6B7280">{{ hive.country or 'GH' }} {{ hive.country_name or '' }} • {{ hive.verification_status or 'verified' }}</div></div>
+<div style="background:#ECFDF5;border-radius:10px;padding:10px;text-align:center;border:1px solid #10B981"><b style="color:#065F46;font-size:8px">▦ TODAY ADDED</b><div style="font-size:15px;font-weight:900;color:#10B981;margin-top:4px">GH₵ {{ "%.2f"|format(todays_balance or hive.todays_deposits or 0) }}</div><div style="font-size:7px;color:#065F46">Resets midnight • BoG {{ "%.4f"|format(11.7209) }}</div></div>
+<div style="background:var(--gold);border-radius:10px;padding:10px;text-align:center;border:2px solid #000"><b style="color:#000;font-size:8px">↗ CAN TRANSFER</b><div style="font-size:15px;font-weight:900;color:#000;margin-top:4px">GH₵ {{ "%.2f"|format(transferable_balance or hive.transferable_balance or 0) }}</div><div style="font-size:7px;color:#000">Random <=2.00 = No fee • Clean</div></div>
+<div style="background:#EFF6FF;border-radius:10px;padding:10px;text-align:center;border:1px solid #3B82F6"><b style="color:#1E40AF;font-size:8px">▭ FEES PAID</b><div style="font-size:15px;font-weight:900;color:#3B82F6;margin-top:4px">GH₵ {{ "%.2f"|format(hive.total_fees_paid_fixed or 0) }}</div><div style="font-size:7px;color:#1E40AF">GH₵1/$1/€1/£1 • Exempt <=2.00 random</div></div>
+</div>
+{% for t in transactions[:50] %}
+<div class="trans-item tx-row" data-type="{{ t.type }}" data-purpose="{{ t.purpose or '' }}" data-month="{{ t.month_year }}" data-country="{{ t.country or 'GH' }}" style="{% if t.type=='Deposit' %}border-left:4px solid #10B981{% elif 'monthly' in t.method or 'monthly' in t.description %}border-left:4px solid #F59E0B;background:#FFFBEB{% else %}border-left:4px solid #EF4444{% endif %};padding:10px 14px">
+<div style="display:flex;gap:10px;align-items:center;flex:1">
+<div style="width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:{% if t.type=='Deposit' %}#ECFDF5{% elif 'monthly' in t.method %}#FEF3C7{% else %}#FEF2F2{% endif %};font-size:14px">{% if t.type=='Deposit' %}↓{% elif 'monthly' in t.method %}⬢{% else %}↑{% endif %}</div>
+<div style="flex:1;min-width:0">
+<div class="trans-type" style="font-size:10px;font-weight:900;display:flex;gap:4px;flex-wrap:wrap;align-items:center">
+<span>{{ t.type }} • {{ t.method }} • {{ t.month_year }}</span>
+{% if t.purpose %}<span style="background:{% if t.purpose=='random' %}#3B82F6{% else %}#10B981{% endif %};color:#fff;padding:1px 5px;border-radius:6px;font-size:7px">{{ t.purpose.upper() }}{% if t.purpose=='random' and (t.fee_amount or 0)==0 %} • NO FEE{% endif %}</span>{% endif %}
+{% if t.reference_code %}<span style="background:#000;color:var(--gold);padding:1px 5px;border-radius:6px;font-size:7px">Ref: {{ t.reference_code }}</span>{% endif %}
+{% if t.country %}<span style="background:#fff;border:1px solid #000;padding:1px 5px;border-radius:6px;font-size:7px">{{ t.country }}</span>{% endif %}
+</div>
+<div class="trans-desc" style="font-size:9px;color:#444;white-space:normal;line-height:1.4;margin-top:2px;max-width:320px">
+{{ t.description[:140] }}...<br>
+<span style="font-size:8px;color:#6B7280">🕒 {{ t.created_at[:19] if t.created_at else '' }} • 
+{% if t.currency %}{{ t.currency }} {{ "%.2f"|format(t.amount) }} (~GH₵{{ "%.2f"|format(t.amount) }}){% endif %}
+{% if t.gateway_ref %} • Gateway: {{ t.gateway_ref[:20] }}{% endif %}
+{% if t.fee_amount is not none %} • Fee: {% if t.fee_amount==0 %}EXEMPT{% else %}{{ t.fee_currency }} {{ "%.2f"|format(t.fee_amount) }}{% endif %}{% endif %}
+</span>
+</div>
+</div>
+</div>
+<div class="trans-amount {% if t.type=='Deposit' %}positive{% else %}negative{% endif %}" style="text-align:right;min-width:80px">
+<div style="font-weight:900;font-size:12px">{% if t.type=='Deposit' %}+{% else %}-{% endif %}GH₵{{ "%.2f"|format(t.amount) }}</div>
+<div style="font-size:7px;color:#999">
+{% if t.reference_code %}{{ t.reference_code }}<br>{% endif %}
+{% if t.type=='Deposit' %}{{ t.purpose }} • {{ "%.2f"|format(t.amount*0.5) }} trans{% else %}{{ t.purpose }} • {{ t.currency or 'GHS' }}{% endif %}
+</div>
+</div>
+</div>
+{% else %}
+<div style="padding:20px;text-align:center;color:#999;font-size:11px">No transactions yet — Deposit GH₵100 as Savings → GH₵50 transferable, Random → GH₵100 transferable • Random <= GH₵2/$2/€2/£2 = No fee • Ref HIVE-YYYYMM-XXXXXX on every tx</div>
+{% endfor %}
+<div style="padding:12px;background:#000;text-align:center;display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+<button onclick="openModal('historyModal')" style="background:var(--gold);color:#000;padding:8px 14px;border-radius:8px;border:none;font-weight:900;font-size:10px">▦ Full History — This Month / Last Month / Before</button>
+<button onclick="window.open('/tozots/hive/export-csv','_blank')" style="background:#fff;color:#000;padding:8px 14px;border-radius:8px;border:1px solid #fff;font-weight:800;font-size:10px">📄 Export CSV — All Months</button>
+<button onclick="fetch('/tozots/hive/monthly-totals').then(r=>r.json()).then(d=>alert(JSON.stringify(d,null,2)))" style="background:#111;color:var(--gold);border:1px solid var(--gold);padding:8px 14px;border-radius:8px;font-weight:800;font-size:10px">▭ Fees & BoG Rates</button>
+</div>
+</div>
+<script>
+function filterTx(type){
+  document.querySelectorAll('.tx-filter-btn').forEach(b=>{b.style.background='#222'; b.style.color='#fff'});
+  document.querySelector(`[data-filter="${type}"]`).style.background='#FFD814'; 
+  document.querySelector(`[data-filter="${type}"]`).style.color='#000';
+  document.querySelectorAll('.tx-row').forEach(row=>{
+    if(type==='all') row.style.display='flex';
+    else if(type==='Deposit' || type==='Transfer') row.style.display = row.dataset.type===type ? 'flex':'none';
+    else row.style.display = (row.dataset.purpose||'').toLowerCase()===type ? 'flex':'none';
+  });
+}
+function filterByMonth(){
+  const month = document.getElementById('monthFilter').value;
+  if(month==='all'){ document.querySelectorAll('.tx-row').forEach(r=>r.style.display='flex'); return; }
+  // Simple client filter - server will have full endpoint
+  alert('Monthly filter: '+month+' — Full server filter at /tozots/hive/history?month='+month+' — This Month, Last Month, Month Before with date/time details');
+}
+</script>
+
+<div class="notif-card"><div style="font-weight:900;font-size:14px;display:flex;justify-content:space-between">◎ Notifications — Phone rings/vibrates even closed<span style="font-size:10px;background:#000;color:var(--gold);padding:4px 8px;border-radius:20px">{{ notifications|length }} alerts</span></div>{% for n in notifications[:6] %}<div class="notif-item"><div class="notif-icon {% if n.type=='income' %}income{% else %}expense{% endif %}">{% if n.type=='income' %}⬢{% else %}↑{% endif %}</div><div><div style="font-size:12px;font-weight:800">{{ n.title }}</div><div style="font-size:10px;color:#666">{{ n.message[:80] }}</div><div style="font-size:9px;color:#999">{{ n.created_at[:16] if n.created_at else '' }} • GH₵{{ "%.2f"|format(n.amount or 0) }}</div></div></div>{% else %}<div style="padding:20px;text-align:center;color:#999;font-size:12px">No notifications yet — Money in & out + monthly cron fees will appear here with phone push</div>{% endfor %}</div>
+
+<div style="text-align:center;padding:20px"><button onclick="lockHive()" class="btn btn-black" style="max-width:200px">◉ Lock Hive Safe</button><p style="font-size:10px;color:#999;margin-top:12px">TOZOTS Hive V2 — Per-deposit 50% + Today's + Transferable auto-calc + 1% monthly cron 1st + Till <50 stops + No deposit=No fee • Secure GHS Paystack checkout • 12-digit PIN + camera blink + OTP</p></div>
+{% endif %}
+</div>
+
+<div class="bottom-nav"><button class="bottom-nav-btn active"><div class="nav-icon">⌂</div>Home</button><button class="bottom-nav-btn" onclick="openModal('historyModal')"><div class="nav-icon">▦</div>History</button><button class="bottom-nav-btn" onclick="openModal('notifModal')"><div class="nav-icon">◎</div>Alerts</button><button class="bottom-nav-btn" onclick="location.href='/tozots/hive/install'"><div class="nav-icon">📲</div>Install</button><button class="bottom-nav-btn" onclick="openModal('settingsModal')"><div class="nav-icon">⚙</div>Settings</button></div>
+
+<!-- MODALS -->
+<!-- 🏛️ DEDICATED BENEFICIARY / INHERITANCE RECOVERY MODAL -->
+<div class="hive-modal" id="beneficiaryModal">
+  <div class="hive-modal-content" style="max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:24px">🏛️</span>
+        <div>
+          <h3 style="font-weight:900;font-size:17px">Next-of-Kin Beneficiary</h3>
+          <div style="font-size:10px;color:#6B7280">Electronic House Safe Forever Protocol</div>
+        </div>
+      </div>
+      <button type="button" onclick="closeModal('beneficiaryModal')" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">✕</button>
+    </div>
+
+    <!-- Active status card -->
+    {% if beneficiary_info and beneficiary_info.name %}
+    <div style="background:#ECFDF5;border:1.5px solid #10B981;border-radius:14px;padding:12px;margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:11px;font-weight:900;color:#065F46">✓ ACTIVE NOMINATED BENEFICIARY</span>
+        <span style="background:#10B981;color:#fff;font-size:9px;font-weight:800;padding:2px 8px;border-radius:12px">100% Allocation</span>
+      </div>
+      <div style="margin-top:6px;font-size:14px;font-weight:900;color:#0F172A">{{ beneficiary_info.name }}</div>
+      <div style="font-size:11px;color:#047857;margin-top:2px">Relationship: <b>{{ beneficiary_info.relationship or 'Next of Kin' }}</b> • MoMo: <b>{{ beneficiary_info.phone }}</b></div>
+      {% if beneficiary_info.email %}<div style="font-size:10px;color:#065F46">Email: {{ beneficiary_info.email }}</div>{% endif %}
+    </div>
+    {% else %}
+    <div style="background:#FFFBEB;border:1.5px solid #FCD34D;border-radius:14px;padding:12px;margin-bottom:14px;font-size:11px;color:#92400E;line-height:1.4">
+      <b>No Next-of-Kin currently set.</b> Nominate your trusted family member or trustee below so your electronic house safe remains securely claimable by your loved ones forever.
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/tozots/hive/beneficiary/update">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      
+      <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Next-of-Kin Full Legal Name</label>
+      <input name="beneficiary_name" class="form-control" placeholder="e.g. Ama Serwaa Mensah" value="{{ beneficiary_info.name if beneficiary_info else '' }}" required>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Relationship</label>
+          <select name="beneficiary_relationship" class="form-control">
+            <option value="Spouse" {% if beneficiary_info and beneficiary_info.relationship=='Spouse' %}selected{% endif %}>Spouse / Wife / Husband</option>
+            <option value="Child" {% if beneficiary_info and beneficiary_info.relationship=='Child' %}selected{% endif %}>Son / Daughter</option>
+            <option value="Parent" {% if beneficiary_info and beneficiary_info.relationship=='Parent' %}selected{% endif %}>Mother / Father</option>
+            <option value="Sibling" {% if beneficiary_info and beneficiary_info.relationship=='Sibling' %}selected{% endif %}>Brother / Sister</option>
+            <option value="Trustee" {% if beneficiary_info and beneficiary_info.relationship=='Trustee' %}selected{% endif %}>Legal Trustee / Lawyer</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">MoMo Payout Phone</label>
+          <input name="beneficiary_phone" type="tel" inputmode="tel" class="form-control" placeholder="e.g. 0241234567" value="{{ beneficiary_info.phone if beneficiary_info else '' }}" required>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Ghana Card / ID (Optional)</label>
+          <input name="beneficiary_id_number" class="form-control" placeholder="GHA-123456789-0" value="{{ beneficiary_info.id_number if beneficiary_info else '' }}">
+        </div>
+        <div>
+          <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Email (Optional)</label>
+          <input name="beneficiary_email" type="email" class="form-control" placeholder="contact@email.com" value="{{ beneficiary_info.email if beneficiary_info else '' }}">
+        </div>
+      </div>
+
+      <label style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">Authorize with 12-Digit Hive PIN</label>
+      <input name="pin" type="password" maxlength="12" pattern="[0-9]{12}" inputmode="numeric" class="form-control" placeholder="Enter your 12-digit Hive PIN" required>
+
+      <button type="submit" class="btn btn-gold" style="padding:14px;margin-top:6px">🏛️ Save Next-of-Kin Beneficiary</button>
+    </form>
+    <button type="button" onclick="closeModal('beneficiaryModal')" class="btn btn-outline" style="margin-top:8px">Close</button>
+  </div>
+</div>
+<div class="hive-modal" id="depositModal">
+  <div class="hive-modal-content" style="max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="font-weight:900;font-size:18px">↓ Deposit to Safe</h3>
+      <button type="button" onclick="closeModal('depositModal')" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">✕</button>
+    </div>
+
+    <!-- Stepper indicator -->
+    <div class="wizard-stepper">
+      <div class="wizard-dot active" id="depDot1">1</div>
+      <div class="wizard-line"></div>
+      <div class="wizard-dot" id="depDot2">2</div>
+      <div class="wizard-line"></div>
+      <div class="wizard-dot" id="depDot3">3</div>
+    </div>
+
+    <form method="POST" action="/tozots/hive/deposit" id="depositForm">
+      <input type="hidden" name="purpose" id="depositPurposeInput" value="savings">
+
+      <!-- STEP 1: PURPOSE -->
+      <div class="wizard-step active" id="depStep1">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 1 of 3: What is this deposit for?</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <label style="background:#ECFDF5;border:2px solid #10B981;border-radius:14px;padding:12px;cursor:pointer;text-align:center">
+            <input type="radio" name="purpose_selector" value="savings" checked onchange="updateDepositPurpose()" style="display:none">
+            <div style="font-size:24px">◉</div>
+            <div style="font-weight:900;font-size:12px;color:#065F46;margin-top:2px">Savings</div>
+            <div style="font-size:10px;color:#047857;margin-top:4px;line-height:1.3">50% locked forever<br>Builds disciplined wealth</div>
+          </label>
+          <label style="background:#EFF6FF;border:2px solid #3B82F6;border-radius:14px;padding:12px;cursor:pointer;text-align:center">
+            <input type="radio" name="purpose_selector" value="random" onchange="updateDepositPurpose()" style="display:none">
+            <div style="font-size:24px">↗</div>
+            <div style="font-weight:900;font-size:12px;color:#1E40AF;margin-top:2px">Random Use</div>
+            <div style="font-size:10px;color:#1D4ED8;margin-top:4px;line-height:1.3">No 50% lock<br>100% transferable on demand</div>
+          </label>
+        </div>
+        <div id="purposeExplain" style="margin-top:12px;font-size:11px;background:#111;color:#FFD814;padding:10px 12px;border-radius:10px;line-height:1.4">
+          ◉ Savings: 50% is locked forever to build disciplined wealth, and 50% is available for transfer.
+        </div>
+        <div class="wizard-nav">
+          <button type="button" onclick="closeModal('depositModal')" class="btn btn-outline" style="width:auto;padding:8px 16px">Cancel</button>
+          <button type="button" onclick="goDepositStep(2)" class="btn btn-gold" style="width:auto;padding:8px 20px">Next: Enter Amount →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: AMOUNT & DETAILS -->
+      <div class="wizard-step" id="depStep2">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 2 of 3: Enter Amount & Source</div>
+        <label style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">Deposit Amount</label>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+          <input name="amount" id="depAmountInput" type="number" step="0.01" min="0.10" class="form-control" placeholder="Amount e.g. 100" required oninput="updateDepositPreview()">
+          <select name="currency" id="depositCurrency" class="form-control" onchange="updateDepositPreview()">
+            <option value="GHS" selected>🇬🇭 GHS</option>
+            <option value="USD">🇺🇸 USD</option>
+            <option value="EUR">🇪🇺 EUR</option>
+            <option value="GBP">🇬🇧 GBP</option>
+          </select>
+        </div>
+        <label style="font-size:11px;font-weight:800;display:block;margin-bottom:4px;margin-top:6px">Source / Memo</label>
+        <input name="source" id="depSourceInput" class="form-control" placeholder="e.g. Salary, Store Sales, Church offering" required>
+        <div id="depositPreview" style="font-size:11px;background:#F9FAFB;border:1px dashed #D1D5DB;padding:10px;border-radius:10px;margin-top:4px">
+          Enter amount to calculate locked and transferable split.
+        </div>
+        <div class="wizard-nav">
+          <button type="button" onclick="goDepositStep(1)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+          <button type="button" onclick="validateAndGoDepositStep3()" class="btn btn-gold" style="width:auto;padding:8px 20px">Next: Review & Pay →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: CONFIRM & CHECKOUT -->
+      <div class="wizard-step" id="depStep3">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 3 of 3: Review & Authorize Checkout</div>
+        <div style="background:linear-gradient(135deg,#FFFBEB 0%,#fff 100%);border:1.5px solid var(--gold);border-radius:14px;padding:14px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:#666">Deposit Type:</span><b id="depReviewType" style="font-size:12px">Savings (50% Locked)</b></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:#666">Deposit Amount:</span><b id="depReviewAmount" style="font-size:13px;color:#000">GH₵ 0.00</b></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:#666">Will be Locked (Savings):</span><b id="depReviewLocked" style="font-size:12px;color:#F59E0B">GH₵ 0.00</b></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:6px"><span style="font-size:11px;color:#666">Will be Transferable:</span><b id="depReviewTrans" style="font-size:12px;color:#10B981">GH₵ 0.00</b></div>
+          <div style="display:flex;justify-content:space-between;border-top:1px solid #E5E7EB;padding-top:6px"><span style="font-size:11px;color:#666">Payment Channel:</span><span style="font-size:11px;font-weight:700">Paystack Secure Hosted Checkout</span></div>
+        </div>
+        <input type="hidden" name="method" value="paystack">
+        <button type="submit" class="btn btn-gold" id="depositSubmitBtn" style="padding:14px">◉ Proceed to Paystack Checkout</button>
+        <div class="wizard-nav" style="margin-top:10px">
+          <button type="button" onclick="goDepositStep(2)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+          <span style="font-size:10px;color:#6B7280">Your safe is credited upon Paystack verification</span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+function updateDepositPurpose(){
+  const purpose = document.querySelector('input[name="purpose_selector"]:checked')?.value || 'savings';
+  document.getElementById('depositPurposeInput').value = purpose;
+  const explain = document.getElementById('purposeExplain');
+  const btn = document.getElementById('depositSubmitBtn');
+  if(purpose === 'random'){
+    explain.innerHTML = '↗ Random Use: Deposit GH₵1000 → Transferable GH₵1000 (100%), Locked GH₵0, No 50% rule — Stays as is till onward transfer — When you transfer GH₵500, fee GH₵1 / $1 / €1 / £1 to admin deducted only then — Professional gentle';
+    explain.style.background = '#EFF6FF';
+    explain.style.color = '#1E40AF';
+    btn.textContent = '↗ Receive as Random Use — 100% Transferable';
+    btn.style.background = '#3B82F6';
+    btn.style.color = '#fff';
+  } else {
+    explain.innerHTML = '◉ Savings: Deposit GH₵100 → Transferable GH₵50 auto, Locked GH₵50, Hive GH₵100, Today +100 — 50% rule enforced — Disciplined saving';
+    explain.style.background = '#111';
+    explain.style.color = '#FFD814';
+    btn.textContent = '↓ Receive as Savings — 50% Locked';
+    btn.style.background = '#FFD814';
+    btn.style.color = '#000';
+  }
+  updateDepositPreview();
+}
+function updateDepositPreview(){
+  const amt = document.querySelector('#depositForm input[name="amount"]')?.value || '';
+  const cur = document.getElementById('depositCurrency')?.value || 'GHS';
+  const purpose = document.getElementById('depositPurposeInput')?.value || 'savings';
+  const preview = document.getElementById('depositPreview');
+  const rates = {GHS:1, USD:11.7209, EUR:13.1550, GBP:15.4598, NGN:0.0107, ZAR:0.64, KES:0.090, ETB:0.098, TZS:0.0044, UGX:0.0031, XAF:0.0195, MAD:1.18, EGP:0.24, CAD:8.65, AUD:7.85, NZD:7.20};
+  const feeMap = {GHS:'GH₵1', USD:'$1', EUR:'€1', GBP:'£1', NGN:'₦100', ZAR:'R20', KES:'KSh130', ETB:'ETB55', TZS:'TZS2500', UGX:'UGX3800', XAF:'XAF600', MAD:'MAD10', EGP:'EGP50', CAD:'CAD1.35', AUD:'AUD1.5', NZD:'NZD1.65'};
+  const exemptMap = {GHS:'GH₵2', USD:'$2', EUR:'€2', GBP:'£2', NGN:'₦200', ZAR:'R40', KES:'KSh260', ETB:'ETB110', TZS:'TZS5000', UGX:'UGX7600', XAF:'XAF1200', MAD:'MAD20', EGP:'EGP100', CAD:'CAD2.70', AUD:'AUD3.0', NZD:'NZD3.30'};
+  const ghsEq = amt ? (parseFloat(amt)*(rates[cur]||1)).toFixed(2) : '';
+  if(purpose === 'random'){
+    preview.innerHTML = `↗ Random: ${cur} ${amt||0} (~GH₵${ghsEq||0}) — 100% transferable, stays as is till transfer — Fee ${feeMap[cur]||'GH₵1'} deducted ONLY if amount > ${exemptMap[cur]||'2x fee'} to admin — If Random <= ${exemptMap[cur]||'2x'} = FREE, No deduction — BoG live ${cur}/GHS ${rates[cur]||1}`;
+  } else {
+    preview.innerHTML = `◉ Savings: ${cur} ${amt||0} (~GH₵${ghsEq||0}) — 50% locked GH₵${(parseFloat(ghsEq||0)*0.5).toFixed(2)}, 50% transferable GH₵${(parseFloat(ghsEq||0)*0.5).toFixed(2)} — BoG ${rates[cur]||1} — Disciplined — Savings always pays fee`;
+  }
+}
+</script>
+
+<div class="hive-modal" id="transferModal">
+  <div class="hive-modal-content" style="max-width:480px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h3 style="font-weight:900;font-size:18px">↑ Send Money (Transfer)</h3>
+      <button type="button" onclick="closeModal('transferModal')" style="background:none;border:none;font-size:20px;cursor:pointer;color:#666">✕</button>
+    </div>
+
+    <!-- Stepper indicator -->
+    <div class="wizard-stepper">
+      <div class="wizard-dot active" id="transDot1">1</div>
+      <div class="wizard-line"></div>
+      <div class="wizard-dot" id="transDot2">2</div>
+      <div class="wizard-line"></div>
+      <div class="wizard-dot" id="transDot3">3</div>
+    </div>
+
+    <form method="POST" action="/tozots/hive/transfer" id="transferForm">
+      <input type="hidden" name="purpose" id="transferPurposeInput" value="random">
+
+      <!-- STEP 1: PURPOSE & DESTINATION -->
+      <div class="wizard-step active" id="transStep1">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 1 of 3: Transfer Type & Recipient</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+          <label style="background:#ECFDF5;border:2px solid #10B981;border-radius:12px;padding:10px;text-align:center;cursor:pointer">
+            <input type="radio" name="transfer_purpose_selector" value="random" checked onchange="updateTransferPurpose()" style="display:none">
+            <div style="font-weight:900;font-size:12px;color:#065F46">↗ Random Use</div>
+            <div style="font-size:9px;color:#047857">100% flex • Fee GH₵1 on transfer</div>
+          </label>
+          <label style="background:#FFFBEB;border:2px solid var(--gold);border-radius:12px;padding:10px;text-align:center;cursor:pointer">
+            <input type="radio" name="transfer_purpose_selector" value="savings" onchange="updateTransferPurpose()" style="display:none">
+            <div style="font-weight:900;font-size:12px;color:#92400E">◉ Savings</div>
+            <div style="font-size:9px;color:#B45309">From 50% transferable quota</div>
+          </label>
+        </div>
+        <label style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">Payout Method & Destination</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+          <select name="method" id="transferMethod" class="form-control" style="margin-bottom:0">
+            <option value="momo" data-country="GH">◐ MoMo GH (MTN/Voda/AirtelTigo)</option>
+            <option value="bank">◈ Ghana Bank Account</option>
+          </select>
+          <select name="bank_code" id="transferBankCode" class="form-control" style="margin-bottom:0" hidden>
+            <option value="">Select bank</option>
+          </select>
+        </div>
+        <input name="destination" id="transDestInput" class="form-control" placeholder="e.g. 0241234567 or Bank Account No." required>
+        <div class="wizard-nav">
+          <button type="button" onclick="closeModal('transferModal')" class="btn btn-outline" style="width:auto;padding:8px 16px">Cancel</button>
+          <button type="button" onclick="validateAndGoTransStep2()" class="btn btn-gold" style="width:auto;padding:8px 20px">Next: Enter Amount →</button>
+        </div>
+      </div>
+
+      <!-- STEP 2: AMOUNT & FEE PREVIEW -->
+      <div class="wizard-step" id="transStep2">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 2 of 3: Transfer Amount & Live Fee</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px">
+          <input name="amount" id="transAmountInput" type="number" step="0.01" min="0.10" class="form-control" placeholder="Amount e.g. 100" required oninput="updateTransferPreview()">
+          <select name="currency" id="transferCurrency" class="form-control" onchange="updateTransferPreview()">
+            <option value="GHS" selected>🇬🇭 GHS — GH₵</option>
+            <option value="USD">🇺🇸 USD</option>
+            <option value="EUR">🇪🇺 EUR</option>
+            <option value="GBP">🇬🇧 GBP</option>
+          </select>
+        </div>
+        <div id="transferPreview" style="font-size:11px;background:#F9FAFB;border:1px dashed #D1D5DB;padding:10px;border-radius:10px;margin-bottom:8px;line-height:1.4">
+          Fee: GH₵1.00 fixed fee • Random transactions <= GH₵2.00 are completely EXEMPT!
+        </div>
+        <div class="wizard-nav">
+          <button type="button" onclick="goTransStep(1)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+          <button type="button" onclick="validateAndGoTransStep3()" class="btn btn-gold" style="width:auto;padding:8px 20px">Next: Authorize →</button>
+        </div>
+      </div>
+
+      <!-- STEP 3: PIN & AUTHORIZE -->
+      <div class="wizard-step" id="transStep3">
+        <div style="font-size:12px;font-weight:900;margin-bottom:8px;color:#111">Step 3 of 3: Authorize with 12-Digit PIN</div>
+        <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;padding:10px;margin-bottom:10px;font-size:11px">
+          Transfer <b id="transReviewAmount">GH₵ 0.00</b> to <b id="transReviewDest">Recipient</b>
+        </div>
+        <label style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">12-Digit Hive Safe PIN</label>
+        <input name="pin" type="password" maxlength="12" pattern="[0-9]{12}" inputmode="numeric" class="form-control" placeholder="Enter 12-digit PIN" required>
+        <label style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">OTP Code (if transfer > GH₵500)</label>
+        <input name="otp_code" class="form-control" placeholder="OTP code (optional for small transfers)">
+        <button type="submit" class="btn btn-black" id="transferSubmitBtn" style="margin-top:8px;padding:14px">↑ Authorize & Send Transfer</button>
+        <div class="wizard-nav" style="margin-top:10px">
+          <button type="button" onclick="goTransStep(2)" class="btn btn-outline" style="width:auto;padding:8px 16px">← Back</button>
+          <span style="font-size:10px;color:#6B7280">Fixed fee GH₵1 to admin • Instant MoMo</span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function updateTransferPurpose(){
+  const purpose = document.querySelector('input[name="transfer_purpose_selector"]:checked')?.value || 'random';
+  document.getElementById('transferPurposeInput').value = purpose;
+  updateTransferPreview();
+}
+function updateTransferPreview(){
+  const amt = parseFloat(document.querySelector('#transferForm input[name="amount"]')?.value || 0);
+  const cur = document.getElementById('transferCurrency')?.value || 'GHS';
+  const purpose = document.getElementById('transferPurposeInput')?.value || 'random';
+  const rates = {GHS:1, USD:11.7209, EUR:13.1550, GBP:15.4598, NGN:0.0107, ZAR:0.64, KES:0.090, ETB:0.098, TZS:0.0044, UGX:0.0031, XAF:0.0195, MAD:1.18, EGP:0.24, CAD:8.65, AUD:7.85, NZD:7.20};
+  const feeMap = {GHS:'GH₵1.00', USD:'$1.00', EUR:'€1.00', GBP:'£1.00', NGN:'₦100', ZAR:'R20', KES:'KSh130', ETB:'ETB55', TZS:'TZS2500', UGX:'UGX3800', XAF:'XAF600', MAD:'MAD10', EGP:'EGP50', CAD:'CAD1.35', AUD:'AUD1.50', NZD:'NZD1.65'};
+  const feeExemptThreshold = {GHS:2, USD:2, EUR:2, GBP:2, NGN:200, ZAR:40, KES:260, ETB:110, TZS:5000, UGX:7600, XAF:1200, MAD:20, EGP:100, CAD:2.70, AUD:3.0, NZD:3.30};
+  const ghsEq = amt * (rates[cur]||1);
+  const feeGhs = rates[cur]||1;
+  const preview = document.getElementById('transferPreview');
+  const btn = document.getElementById('transferSubmitBtn');
+  const exemptLimit = feeExemptThreshold[cur]||2;
+  const isExempt = purpose==='random' && amt <= exemptLimit;
+  if(purpose === 'random'){
+    if(isExempt){
+      preview.innerHTML = `↗ Random Use: Transfer ${cur} ${amt||0} (~GH₵${ghsEq.toFixed(2)}) — No 50% rule — Fee EXEMPT! Random <= ${cur} ${exemptLimit} — No deduction at all — Clean & safe — Stays as is till transfer — Net sent ${amt} ${cur}`;
+      btn.textContent = `↑ Send ${cur} ${amt||0} — Fee EXEMPT (<=${cur} ${exemptLimit}) — Random`;
+    } else {
+      preview.innerHTML = `↗ Random Use: Transfer ${cur} ${amt||0} (~GH₵${ghsEq.toFixed(2)}) — No 50% rule — Full balance usable — Fee ${feeMap[cur]} (~GH₵${feeGhs.toFixed(2)}) to admin only now — Deposit stayed as is till now — Net sent ${(amt- (cur==='GHS'?1:cur==='NGN'?100:cur==='ZAR'?20:cur==='KES'?130:cur==='ETB'?55:cur==='TZS'?2500:cur==='UGX'?3800:cur==='XAF'?600:cur==='MAD'?10:cur==='EGP'?50:cur==='CAD'?1.35:cur==='AUD'?1.5:cur==='NZD'?1.65:1)).toFixed(2)>0?(amt- (cur==='GHS'?1:cur==='NGN'?100:cur==='ZAR'?20:cur==='KES'?130:cur==='ETB'?55:cur==='TZS'?2500:cur==='UGX'?3800:cur==='XAF'?600:cur==='MAD'?10:cur==='EGP'?50:cur==='CAD'?1.35:cur==='AUD'?1.5:cur==='NZD'?1.65:1)).toFixed(2):0} ${cur} — ${cur} ${amt} <= ${exemptLimit}? No fee`;
+      btn.textContent = `↑ Send ${cur} ${amt||0} — Fee ${feeMap[cur]} to Admin — Random (No 50% Rule)`;
+    }
+  } else {
+    preview.innerHTML = `◉ Savings: Transfer ${cur} ${amt||0} (~GH₵${ghsEq.toFixed(2)}) — 50% rule enforced — Only GH₵${(parseFloat('{{ hive.transferable_balance or 0 }}')||0).toFixed(2)} transferable — Fee ${feeMap[cur]} (~GH₵${feeGhs.toFixed(2)}) to admin — BoG ${rates[cur]} — Savings always pays fee`;
+    btn.textContent = `↑ Send ${cur} ${amt||0} — Fee ${feeMap[cur]} — Savings (50% Rule)`;
+  }
+}
+document.addEventListener('DOMContentLoaded', updateTransferPreview);
+document.addEventListener('DOMContentLoaded', function(){
+  const method = document.getElementById('transferMethod');
+  const bankSelect = document.getElementById('transferBankCode');
+  const refresh = () => { bankSelect.hidden = method.value !== 'bank'; bankSelect.required = method.value === 'bank'; };
+  method.addEventListener('change', refresh);
+  refresh();
+  fetch('/tozots/hive/paystack-banks')
+    .then(response => response.json())
+    .then(data => {
+      if (!data.banks) throw new Error(data.error || 'Unable to load Paystack banks');
+      data.banks.forEach(bank => {
+        const option = document.createElement('option');
+        option.value = bank.code;
+        option.textContent = bank.name;
+        bankSelect.appendChild(option);
+      });
+    })
+    .catch(error => console.error(error));
+});
+</script>
+<div class="hive-modal" id="historyModal"><div class="hive-modal-content"><h3>▦ Financial History — Day/Week/Month/Year + Cron</h3><div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:11px"><div style="background:#F9FAFB;padding:10px;border-radius:10px"><b>Today Income</b><div style="font-size:16px;font-weight:900;color:#10B981">GH₵ {{ "%.2f"|format(financial_history.today.income if financial_history else 0) }}</div><div>Exp GH₵ {{ "%.2f"|format(financial_history.today.expense if financial_history else 0) }}</div></div><div style="background:#F9FAFB;padding:10px;border-radius:10px"><b>Week Income</b><div style="font-size:16px;font-weight:900;color:#10B981">GH₵ {{ "%.2f"|format(financial_history.week.income if financial_history else 0) }}</div><div>Exp GH₵ {{ "%.2f"|format(financial_history.week.expense if financial_history else 0) }}</div></div><div style="background:#F9FAFB;padding:10px;border-radius:10px"><b>Month Income</b><div style="font-size:16px;font-weight:900;color:#10B981">GH₵ {{ "%.2f"|format(financial_history.month.income if financial_history else 0) }}</div><div>Exp GH₵ {{ "%.2f"|format(financial_history.month.expense if financial_history else 0) }}</div></div><div style="background:#F9FAFB;padding:10px;border-radius:10px"><b>Year Income</b><div style="font-size:16px;font-weight:900;color:#10B981">GH₵ {{ "%.2f"|format(financial_history.year.income if financial_history else 0) }}</div><div>Exp GH₵ {{ "%.2f"|format(financial_history.year.expense if financial_history else 0) }}</div></div></div><div style="margin-top:10px;background:#000;color:var(--gold);padding:10px;border-radius:10px;font-size:10px"><b>▭ Monthly Fee Cron:</b> Collected auto on 1st of month 00:05 UTC if you deposited that month and balance >=50. Till <50 stops. No deposit=no fee.</div><button onclick="closeModal('historyModal')" class="btn btn-outline" style="margin-top:12px">Close</button></div></div>
+
+<div class="hive-modal" id="notifModal"><div class="hive-modal-content"><h3>◎ All Notifications + Cron Fees</h3>{% for n in notifications %}<div class="notif-item"><div class="notif-icon {% if n.type=='income' %}income{% else %}expense{% endif %}">{% if n.type=='income' %}⬢{% else %}↑{% endif %}</div><div><div style="font-weight:800;font-size:12px">{{ n.title }}</div><div style="font-size:10px;color:#666">{{ n.message }}</div><div style="font-size:9px;color:#999">{{ n.created_at[:16] if n.created_at else '' }}</div></div></div>{% endfor %}<button onclick="closeModal('notifModal')" class="btn btn-outline" style="margin-top:12px">Close</button></div></div>
+
+<div class="hive-modal" id="settingsModal"><div class="hive-modal-content"><h3>⚙ Hive Settings — Per-Deposit 50% + Monthly Cron</h3><form method="POST" action="/tozots/hive/setup"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input name="pin" type="password" maxlength="12" class="form-control" placeholder="Set 12-digit PIN" required><input name="monthly_income" type="number" step="0.01" class="form-control" placeholder="Monthly Income GH₵ (info only now)" value="{{ hive.monthly_income or '' }}"><input name="momo_number" class="form-control" placeholder="MoMo number" value="{{ hive.momo_number or '' }}"><div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:10px;padding:8px;font-size:10px;color:#92400E;margin:8px 0">💡 New: Per-deposit 50% rule — no monthly income limit needed. Monthly 1% fee auto cron 1st, till <50 stops, no deposit=no fee.</div><button type="submit" class="btn btn-black">Save — 50% Per-Deposit + Cron</button></form><button onclick="closeModal('settingsModal')" class="btn btn-outline" style="margin-top:8px">Cancel</button></div></div>
+
+<script>
+function openModal(id){document.getElementById(id).classList.add('active')}function closeModal(id){document.getElementById(id).classList.remove('active')}
+let emergencyStream=null, emergencyCheckTimer=null, emergencyFaceOk=false, emergencyDetecting=false, emergencyBlinkClosedAt=0;
+function emergencyStatus(text,color='#6B7280'){const el=document.getElementById('emergencyFaceStatus');if(el){el.textContent=text;el.style.color=color}}
+function emergencyRandomToken(){const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+function stopEmergencyCamera(){
+  if(emergencyCheckTimer){clearInterval(emergencyCheckTimer);emergencyCheckTimer=null}
+  if(emergencyStream){emergencyStream.getTracks().forEach(track=>track.stop());emergencyStream=null}
+  const video=document.getElementById('emergencyCamera');if(video){video.pause();video.srcObject=null;video.hidden=true}
+  emergencyDetecting=false;
+}
+async function startEmergencyLiveness(){
+  const button=document.getElementById('emergencyCameraButton');
+  const video=document.getElementById('emergencyCamera');
+  const verified=document.getElementById('emergencyFaceVerified');
+  const liveness=document.getElementById('emergencyFaceLiveness');
+  const token=document.getElementById('emergencyFaceToken');
+  stopEmergencyCamera();emergencyFaceOk=false;emergencyBlinkClosedAt=0;
+  verified.value='false';liveness.value='false';token.value='';
+  if(!navigator.mediaDevices?.getUserMedia||!window.faceapi){emergencyStatus('Camera or face-detection library unavailable. Use a supported secure browser.', '#991B1B');return}
+  button.disabled=true;button.textContent='Loading face check…';
+  try{
+    const modelUrl='https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+    await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(modelUrl),faceapi.nets.faceLandmark68Net.loadFromUri(modelUrl)]);
+    emergencyStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false});
+    video.srcObject=emergencyStream;video.hidden=false;await video.play();
+    emergencyStatus('Look at the camera and blink once within 20 seconds.','#1D4ED8');
+    const deadline=Date.now()+20000;
+    emergencyCheckTimer=setInterval(async()=>{
+      if(emergencyDetecting||!emergencyStream)return;emergencyDetecting=true;
+      try{
+        const result=await faceapi.detectSingleFace(video,new faceapi.TinyFaceDetectorOptions({inputSize:256,scoreThreshold:.5})).withFaceLandmarks();
+        if(!result){
+          if(Date.now()>deadline){stopEmergencyCamera();button.disabled=false;button.textContent='📷 Try camera blink check again';emergencyStatus('Timed out. Start the camera check again.','#991B1B')}
+          else{emergencyStatus('No face detected. Center your face in the camera.','#B45309')}
+          return
+        }
+        const eyeRatio=eye=>{const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);return (distance(eye[1],eye[5])+distance(eye[2],eye[4]))/(2*distance(eye[0],eye[3]))};
+        const landmarks=result.landmarks, ratio=(eyeRatio(landmarks.getLeftEye())+eyeRatio(landmarks.getRightEye()))/2;
+        if(ratio<.20){if(!emergencyBlinkClosedAt)emergencyBlinkClosedAt=Date.now();emergencyStatus('Blink detected — open your eyes to finish.','#1D4ED8')}
+        else if(emergencyBlinkClosedAt&&Date.now()-emergencyBlinkClosedAt>100&&ratio>.23){
+          emergencyFaceOk=true;verified.value='true';liveness.value='true';token.value=emergencyRandomToken();
+          document.getElementById('emergencySubmit').disabled=false;document.getElementById('emergencySubmit').style.opacity='1';
+          document.getElementById('emergencySubmit').textContent='● Continue to emergency payout';
+          emergencyStatus('Face presence and blink detected. Identity is not matched.','#047857');stopEmergencyCamera();
+        }else{emergencyStatus('Face detected. Blink once, then open your eyes.','#1D4ED8')}
+        if(Date.now()>deadline&&!emergencyFaceOk){stopEmergencyCamera();button.disabled=false;button.textContent='📷 Try camera blink check again';emergencyStatus('Timed out. Start the camera check again.','#991B1B')}
+      }catch(error){stopEmergencyCamera();button.disabled=false;button.textContent='📷 Try camera blink check again';emergencyStatus('Face check failed: '+error.message,'#991B1B')}
+      finally{emergencyDetecting=false}
+    },250);
+    button.textContent='Camera check running…';
+  }catch(error){
+    stopEmergencyCamera();button.disabled=false;button.textContent='📷 Try camera blink check again';
+    emergencyStatus('Unable to start camera verification: '+error.message,'#991B1B');
+  }
+}
+function toggleEmergencyAmount(checkbox){const amount=document.getElementById('emergencyAmount');amount.disabled=checkbox.checked;amount.required=!checkbox.checked;updateEmergencyFeePreview()}
+function updateEmergencyFeePreview(){
+  const amount=parseFloat(document.getElementById('emergencyAmount').value||0), balance={{ (hive.balance or 0)|tojson }};
+  const isAdmin={{ (is_admin_hive or user.username == 'de.ity.92')|tojson }};
+  const threshold={GH:50,NG:50,ZA:50,KE:50,ET:50,TZ:50,UG:50,CM:50,MA:50,EG:50,US:40,GB:30,DE:37,FR:37,CA:35,AU:35,NZ:35}[{{ (hive.country or 'GH')|tojson }}]||50;
+  const all=document.querySelector('#emergencyForm input[name="transfer_all"]').checked;
+  const principal=all?balance:amount, fee=(!isAdmin&&principal>threshold)?principal*.005:0;
+  document.getElementById('emergencyFeePreview').textContent=principal>0
+    ?`Payout: GH₵${principal.toFixed(2)} • Emergency fee: GH₵${fee.toFixed(2)} • Total Hive debit: GH₵${(principal+fee).toFixed(2)}${principal+fee>balance?' • Exceeds current balance':''}`
+    :'Enter an amount to preview the emergency fee.';
+  document.getElementById('emergencyPayoutPhone').value=document.getElementById('emergencyDestination').value;
+}
+let emergencyPasskeyAuthorized=false;
+function emergencyPasskeyStatus(text,color='#6B7280'){const el=document.getElementById('emergencyPasskeyStatus');if(el){el.textContent=text;el.style.color=color}}
+function fromBase64Url(value){
+  const padded=value.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-value.length%4)%4);
+  return Uint8Array.from(atob(padded),character=>character.charCodeAt(0));
+}
+function toBase64Url(buffer){
+  let binary='';new Uint8Array(buffer).forEach(byte=>binary+=String.fromCharCode(byte));
+  return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function preparePasskeyOptions(options,registration){
+  options.challenge=fromBase64Url(options.challenge);
+  if(registration)options.user.id=fromBase64Url(options.user.id);
+  const credentials=registration?options.excludeCredentials:options.allowCredentials;
+  (credentials||[]).forEach(item=>item.id=fromBase64Url(item.id));
+  return options;
+}
+function serializePasskeyCredential(credential,registration){
+  const response=credential.response;
+  const serialized={
+    id:credential.id,rawId:toBase64Url(credential.rawId),type:credential.type,
+    response:registration
+      ?{attestationObject:toBase64Url(response.attestationObject),clientDataJSON:toBase64Url(response.clientDataJSON),transports:response.getTransports?response.getTransports():[]}
+      :{authenticatorData:toBase64Url(response.authenticatorData),clientDataJSON:toBase64Url(response.clientDataJSON),signature:toBase64Url(response.signature),userHandle:response.userHandle?toBase64Url(response.userHandle):null},
+    clientExtensionResults:credential.getClientExtensionResults()
+  };
+  if(credential.authenticatorAttachment)serialized.authenticatorAttachment=credential.authenticatorAttachment;
+  return serialized;
+}
+async function hivePasskeyRequest(url,payload){
+  const csrf=document.querySelector('#emergencyForm input[name="csrf_token"]').value;
+  const response=await fetch(url,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify(payload)});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Passkey request failed.');
+  return data;
+}
+async function registerHivePasskey(){
+  const button=document.getElementById('registerPasskeyButton');
+  if(!window.PublicKeyCredential||!navigator.credentials){emergencyPasskeyStatus('This browser does not support passkeys.','#991B1B');return}
+  const pin=document.getElementById('emergencyPin').value;
+  if(!/^[0-9]{12}$/.test(pin)){emergencyPasskeyStatus('Enter your 12-digit Hive PIN first.','#991B1B');return}
+  button.disabled=true;
+  try{
+    emergencyPasskeyStatus('Starting secure passkey registration…','#1D4ED8');
+    const begun=await hivePasskeyRequest('/tozots/hive/passkeys/register/options',{pin});
+    const credential=await navigator.credentials.create({publicKey:preparePasskeyOptions(begun.publicKey,true)});
+    if(!credential)throw new Error('Passkey registration was cancelled.');
+    const completed=await hivePasskeyRequest('/tozots/hive/passkeys/register/complete',{credential:serializePasskeyCredential(credential,true)});
+    emergencyPasskeyStatus(completed.message,'#047857');
+  }catch(error){emergencyPasskeyStatus(error.message,'#991B1B')}
+  finally{button.disabled=false}
+}
+function hiveUnlockStatus(message,error=false){
+  const status=document.getElementById('hiveUnlockStatus');
+  if(status){status.textContent=message;status.style.color=error?'#FCA5A5':'#FFD814'}
+}
+async function unlockHiveWithPasskey(){
+  const pin=document.getElementById('hiveUnlockPin').value;
+  if(!/^[0-9]{12}$/.test(pin)){hiveUnlockStatus('Enter your 12-digit Hive PIN.',true);return}
+  try{
+    hiveUnlockStatus('Confirm with your device passkey…');
+    const begun=await hivePasskeyRequest('/tozots/hive/unlock/passkey/options',{pin});
+    const credential=await navigator.credentials.get({publicKey:preparePasskeyOptions(begun.publicKey,false)});
+    if(!credential)throw new Error('Passkey authentication was cancelled.');
+    await hivePasskeyRequest('/tozots/hive/unlock/passkey/verify',{credential:serializePasskeyCredential(credential,false)});
+    location.reload();
+  }catch(error){hiveUnlockStatus(error.message,true)}
+}
+async function registerHivePasskeyFromLock(){
+  const pin=document.getElementById('hiveUnlockPin').value;
+  if(!/^[0-9]{12}$/.test(pin)){hiveUnlockStatus('Enter your 12-digit Hive PIN.',true);return}
+  if(!window.PublicKeyCredential||!navigator.credentials){hiveUnlockStatus('This browser does not support passkeys.',true);return}
+  try{
+    hiveUnlockStatus('Registering this device…');
+    const begun=await hivePasskeyRequest('/tozots/hive/passkeys/register/options',{pin});
+    const credential=await navigator.credentials.create({publicKey:preparePasskeyOptions(begun.publicKey,true)});
+    if(!credential)throw new Error('Passkey registration was cancelled.');
+    await hivePasskeyRequest('/tozots/hive/passkeys/register/complete',{credential:serializePasskeyCredential(credential,true)});
+    hiveUnlockStatus('Passkey enrolled. Select “Unlock with passkey” to open Hive.');
+  }catch(error){hiveUnlockStatus(error.message,true)}
+}
+async function authorizeEmergencyWithPasskey(){
+  if(!window.PublicKeyCredential||!navigator.credentials)throw new Error('This browser does not support passkeys.');
+  const form=document.getElementById('emergencyForm');
+  const payload={
+    pin:document.getElementById('emergencyPin').value,
+    amount:form.elements.amount.value,
+    transfer_all:form.elements.transfer_all.checked?'1':'0',
+    destination:form.elements.destination.value,
+    payout_phone:document.getElementById('emergencyPayoutPhone').value,
+    emergency_type:form.elements.emergency_type.value,
+    description:form.elements.description.value,
+    method:'momo'
+  };
+  emergencyPasskeyStatus('Confirm this transfer with your device passkey…','#1D4ED8');
+  const begun=await hivePasskeyRequest('/tozots/hive/emergency/passkey/options',payload);
+  const credential=await navigator.credentials.get({publicKey:preparePasskeyOptions(begun.publicKey,false)});
+  if(!credential)throw new Error('Passkey authorization was cancelled.');
+  await hivePasskeyRequest('/tozots/hive/emergency/passkey/verify',{credential:serializePasskeyCredential(credential,false)});
+  emergencyPasskeyAuthorized=true;
+  emergencyPasskeyStatus('Passkey verified for this transfer. Submitting…','#047857');
+  form.requestSubmit();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const form=document.getElementById('emergencyForm');if(!form)return;
+  document.getElementById('emergencyAmount').addEventListener('input',updateEmergencyFeePreview);
+  document.getElementById('emergencyDestination').addEventListener('input',updateEmergencyFeePreview);
+  form.addEventListener('submit',event=>{
+    if(!form.elements.otp_code.value.trim()||emergencyPasskeyAuthorized){emergencyPasskeyAuthorized=false;return}
+    event.preventDefault();
+    const button=document.getElementById('emergencySubmit');button.disabled=true;
+    authorizeEmergencyWithPasskey()
+      .catch(error=>emergencyPasskeyStatus(error.message,'#991B1B'))
+      .finally(()=>button.disabled=false);
+  });
+  updateEmergencyFeePreview();
+});
+function copyLink(l){navigator.clipboard.writeText(l);alert('Copied: '+l)}
+function lockHive(){fetch('/tozots/hive/lock',{method:'POST'}).then(()=>location.reload())}
+function enableNotifications(){if('Notification' in window){Notification.requestPermission().then(p=>{if(p==='granted'){alert('Notifications enabled — Phone will ring/vibrate even when app closed for deposits + monthly cron fees');}})}}
+function updateQRWithAmount(){let a=document.getElementById('qrAmount').value;let r=document.getElementById('qrReason').value;let base='{{ share_link_username }}';let link=base+(a?'?amount='+a:'')+(a&&r?'&reason='+encodeURIComponent(r):(!a&&r?'?reason='+encodeURIComponent(r):''));document.getElementById('prefilledLinkDisplay').style.display=a||r?'block':'none';document.getElementById('prefilledLinkDisplay').textContent=link}
+function generateAmountQR(){let a=document.getElementById('qrAmount').value;let r=document.getElementById('qrReason').value;if(!a&&!r){alert('Enter amount or reason first')}else{document.getElementById('qrBox').style.display='block';document.getElementById('qrCode').innerHTML='QR for '+document.getElementById('prefilledLinkDisplay').textContent}}
+function clearAmountQR(){document.getElementById('qrAmount').value='';document.getElementById('qrReason').value='';document.getElementById('prefilledLinkDisplay').style.display='none';document.getElementById('qrBox').style.display='none'}
+// Poll notifications for phone push
+setInterval(()=>{fetch('/tozots/hive/notifications').then(r=>r.json()).then(d=>{if(d.unread_count>0&&Notification.permission==='granted'){let latest=d.notifications[0];if(latest&&!latest.is_read){new Notification(latest.title,{body:latest.message,icon:'/static/uploads/bizhub-app-icon.png',vibrate:[200,100,200]})}}})},15000);
+</script>
+
+<!-- 🐝 BEFITTING TOZOTS HIVE FOOTER — Black + Gold Professional -->
+<footer style="background:linear-gradient(135deg,#000 0%,#0A0A0A 50%,#000 100%);border-top:3px solid var(--gold);margin-top:24px;padding:0;color:#fff;position:relative;overflow:hidden">
+<!-- Gold glow top -->
+<div style="position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 0%,var(--gold) 50%,transparent 100%)"></div>
+
+<div style="max-width:1100px;margin:0 auto;padding:28px 16px 20px">
+  <!-- Top grid -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px">
+    <!-- Brand -->
+    <div>
+      <div style="font-weight:900;font-size:20px;letter-spacing:-0.5px">TOZOTS <span style="color:var(--gold)">HIVE</span> 🐝</div>
+      <div style="font-size:10px;color:#9CA3AF;margin-top:6px;line-height:1.6;letter-spacing:0.3px">Electronic House Safe Forever — Per-Deposit 50% Auto-Calc + 1% Monthly Cron + 12-digit PIN + Face Blink + Fingerprint Sensor.</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <span style="background:var(--gold);color:#000;padding:4px 10px;border-radius:20px;font-size:9px;font-weight:900">FOREVER SAFE</span>
+        <span style="background:#111;border:1px solid #333;color:#9CA3AF;padding:4px 10px;border-radius:20px;font-size:9px;font-weight:800">PAYSTACK GHS</span>
+      </div>
+    </div>
+    <!-- How it works -->
+    <div>
+      <div style="font-size:11px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">How It Works</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;color:#ccc;line-height:1.5">
+        <div>◈ <b style="color:#fff">3 Balances:</b> Hive (total) + Today's (added today) + Can Transfer (50% of JUST added)</div>
+        <div>💡 <b style="color:#fff">Per-Deposit:</b> 1pm 100 + 5pm 70 = 170 today, Transferable 35 (50% of 70 only)</div>
+        <div>▭ <b style="color:#fff">1% Monthly:</b> Collected 1st 00:05 if deposited that month, balance ≥50. Till <50 stops. No deposit = No fee.</div>
+        <div>◎ <b style="color:#fff">Phone Rings:</b> Deposit + monthly fee → push that rings/vibrates even app closed</div>
+      </div>
+    </div>
+    <!-- Security -->
+    <div>
+      <div style="font-size:11px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">Security — 12 + Face + Fingerprint</div>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:11px;color:#ccc;line-height:1.5">
+        <div>◉ <b style="color:#fff">12-digit PIN</b> + Face Blink liveness</div>
+        <div>🖐️ <b style="color:#fff">Fingerprint Sensor</b> — Option to Face — WebAuthn Touch ID / Windows Hello</div>
+        <div>◐ <b style="color:#fff">Transfer >GH₵500:</b> Face + OTP required</div>
+        <div>⬢ <b style="color:#fff">50% Rule Enforced:</b> Cheat-proof — per-deposit auto-calc</div>
+        <div>🌍 <b style="color:#fff">Checkout:</b> GHS Paystack-hosted channels; availability depends on the merchant account</div>
+      </div>
+    </div>
+    <!-- BizHub -->
+    <div>
+      <div style="font-size:11px;font-weight:900;color:var(--gold);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:10px">BizHub Ecosystem</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <a href="/bizrides" style="color:#ccc;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>🛺</span> BizRides — Driver Premium GH₵20/30/50</a>
+        <a href="/subscription" style="color:#ccc;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>🏪</span> Vendor Premium — GH₵30/mo — First 60 days FREE</a>
+        <a href="/delivery/subscription" style="color:#ccc;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>▣</span> Delivery Premium — GH₵20/mo — First 90 days FREE</a>
+        <a href="/rules" style="color:#ccc;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>📜</span> Rules & Regulations</a>
+        <a href="/tozots/ai/help" style="color:#FFD814;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px;font-weight:900"><span>🤖</span> TOZOTS AI — Need Help?</a>
+        <a href="https://wa.me/233551291358" target="_blank" style="color:#25D366;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>◐</span> WhatsApp 0551291358</a>
+        <a href="mailto:support@bizhubmarket.shop" style="color:#ccc;text-decoration:none;font-size:11px;display:flex;align-items:center;gap:6px"><span>📧</span> support@bizhubmarket.shop</a>
+        <div style="margin-top:8px;background:#111;border:1px solid #222;border-radius:10px;padding:8px 10px">
+          <div style="font-size:9px;color:var(--gold);font-weight:900">YOUR-STYLE:</div>
+          <div style="font-size:9px;color:#888;line-height:1.4">First time = FREE trial. Second time = PAID only — Auto-deduct from MoMo/Card/Hive you entered.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom bar — FIXED: BizHub is product of TOZOTS -->
+  <div style="margin-top:20px;padding-top:14px;border-top:1px solid #1A1A1A;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div style="font-size:10px;color:#6B7280;line-height:1.5">
+      © 2026 <b style="color:#fff">Tozots Enterprise</b> • TOZOTS Hive — Electronic House Safe • <b style="color:var(--gold)">BizHub Market — A Product of Tozots Enterprise </b> • Forever Safe • Built by Stapps with Love❤️
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:9px;color:#444">◉</span>
+      <span style="background:#111;border:1px solid #222;color:#666;padding:3px 8px;border-radius:20px;font-size:9px">PIN Protected</span>
+      <span style="background:#111;border:1px solid #222;color:#666;padding:3px 8px;border-radius:20px;font-size:9px">WebAuthn passkey</span>
+      <span style="background:var(--gold);color:#000;padding:3px 8px;border-radius:20px;font-size:9px;font-weight:900">GH₵ Safe</span>
+    </div>
+  </div>
+</div>
+</footer>
+
+<div style="height:70px"></div> <!-- space for bottom-nav -->
+</body>
+</html>
+
+<script>
+// === WIZARD NAVIGATION FUNCTIONS ===
+function goDepositStep(step) {
+  document.querySelectorAll('#depositModal .wizard-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('depStep' + step).classList.add('active');
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('depDot' + i);
+    dot.classList.remove('active', 'done');
+    if (i < step) dot.classList.add('done');
+    else if (i === step) dot.classList.add('active');
+  }
+}
+
+function validateAndGoDepositStep3() {
+  const amt = parseFloat(document.getElementById('depAmountInput').value || 0);
+  const src = document.getElementById('depSourceInput').value.trim();
+  if (!amt || amt <= 0) {
+    alert('Please enter a valid deposit amount.');
+    document.getElementById('depAmountInput').focus();
+    return;
+  }
+  if (!src) {
+    alert('Please enter a source / memo for this deposit.');
+    document.getElementById('depSourceInput').focus();
+    return;
+  }
+  const purpose = document.getElementById('depositPurposeInput').value;
+  const cur = document.getElementById('depositCurrency').value || 'GHS';
+  document.getElementById('depReviewType').textContent = purpose === 'random' ? 'Random Use (100% Flexible)' : 'Savings (50% Locked Forever)';
+  document.getElementById('depReviewAmount').textContent = cur + ' ' + amt.toFixed(2);
+  const lockedAmt = purpose === 'random' ? 0 : amt * 0.5;
+  const transAmt = purpose === 'random' ? amt : amt * 0.5;
+  document.getElementById('depReviewLocked').textContent = cur + ' ' + lockedAmt.toFixed(2);
+  document.getElementById('depReviewTrans').textContent = cur + ' ' + transAmt.toFixed(2);
+  goDepositStep(3);
+}
+
+function goTransStep(step) {
+  document.querySelectorAll('#transferModal .wizard-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('transStep' + step).classList.add('active');
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('transDot' + i);
+    dot.classList.remove('active', 'done');
+    if (i < step) dot.classList.add('done');
+    else if (i === step) dot.classList.add('active');
+  }
+}
+
+function validateAndGoTransStep2() {
+  const dest = document.getElementById('transDestInput').value.trim();
+  if (!dest) {
+    alert('Please enter destination MoMo number or bank account.');
+    document.getElementById('transDestInput').focus();
+    return;
+  }
+  goTransStep(2);
+}
+
+function validateAndGoTransStep3() {
+  const amt = parseFloat(document.getElementById('transAmountInput').value || 0);
+  if (!amt || amt <= 0) {
+    alert('Please enter a valid transfer amount.');
+    document.getElementById('transAmountInput').focus();
+    return;
+  }
+  const cur = document.getElementById('transferCurrency').value || 'GHS';
+  const dest = document.getElementById('transDestInput').value.trim();
+  document.getElementById('transReviewAmount').textContent = cur + ' ' + amt.toFixed(2);
+  document.getElementById('transReviewDest').textContent = dest;
+  goTransStep(3);
+}
+
+function goEmStep(step) {
+  document.querySelectorAll('#emergencyModal .wizard-step').forEach(s => s.classList.remove('active'));
+  document.getElementById('emStep' + step).classList.add('active');
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('emDot' + i);
+    dot.classList.remove('active', 'done');
+    if (i < step) dot.classList.add('done');
+    else if (i === step) dot.classList.add('active');
+  }
+}
+
+function validateAndGoEmStep2() {
+  const type = document.getElementById('emergencyType').value;
+  const dest = document.getElementById('emergencyDestination').value.trim();
+  if (!type) {
+    alert('Please select an emergency type reason.');
+    document.getElementById('emergencyType').focus();
+    return;
+  }
+  if (!dest || !dest.match(/^0[235][0-9]{8}$/)) {
+    alert('Please enter a valid 10-digit Ghana MoMo number (e.g. 0241234567).');
+    document.getElementById('emergencyDestination').focus();
+    return;
+  }
+  document.getElementById('emergencyPayoutPhone').value = dest;
+  goEmStep(2);
+}
+
+function validateAndGoEmStep3() {
+  const isAll = document.querySelector('#emergencyForm input[name="transfer_all"]').checked;
+  const amt = parseFloat(document.getElementById('emergencyAmount').value || 0);
+  if (!isAll && (!amt || amt <= 0)) {
+    alert('Please enter an amount or check "Transfer my full Hive balance".');
+    document.getElementById('emergencyAmount').focus();
+    return;
+  }
+  goEmStep(3);
+}
+
+// === ROBUST EMERGENCY FACE-BLINK LIVENESS WITH LOCAL MFA FALLBACK ===
+function activateEmergencyMfaFallback(reason) {
+  stopEmergencyCamera();
+  emergencyFaceOk = true;
+  const verified = document.getElementById('emergencyFaceVerified');
+  const liveness = document.getElementById('emergencyFaceLiveness');
+  const token = document.getElementById('emergencyFaceToken');
+  if (verified) verified.value = 'fallback_mfa';
+  if (liveness) liveness.value = 'fallback_mfa';
+  if (token) token.value = emergencyRandomToken();
+  const btn = document.getElementById('emergencySubmit');
+  if (btn) {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.textContent = '🚨 Authorize via PIN, Passkey & OTP';
+  }
+  emergencyStatus('⚡ Offline/Network Fallback Active: Multi-Factor Authentication via 12-Digit PIN, Passkey & OTP enabled' + (reason ? ' (' + reason + ')' : ''), '#059669');
+}
+
+// === OFFLINE LOCAL LEDGER (INDEXEDDB & LOCALSTORAGE CACHING) ===
+const HiveLedgerDB = {
+  dbName: 'TozotsHiveLedger',
+  version: 1,
+  init() {
+    if (!('indexedDB' in window)) return;
+    const req = indexedDB.open(this.dbName, this.version);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('safe')) {
+        db.createObjectStore('safe', { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = (e) => {
+      this.db = e.target.result;
+      this.cacheCurrentBalances();
+    };
+  },
+  cacheCurrentBalances() {
+    const payload = {
+      id: 'current_user',
+      balance: {{ (hive.balance or 0)|tojson }},
+      transferable: {{ (transferable_balance or hive.transferable_balance or 0)|tojson }},
+      locked: {{ (hive.locked_balance or 0)|tojson }},
+      todays: {{ (todays_balance or hive.todays_deposits or 0)|tojson }},
+      total_income: {{ (hive.total_income_received or 0)|tojson }},
+      fees_paid: {{ (hive.total_fees_paid_fixed or hive.total_monthly_fees_paid or 0)|tojson }},
+      updated_at: new Date().toISOString()
+    };
+    try {
+      localStorage.setItem('tozots_hive_ledger_cache', JSON.stringify(payload));
+      if (this.db) {
+        const tx = this.db.transaction('safe', 'readwrite');
+        tx.objectStore('safe').put(payload);
+      }
+    } catch(err) { console.warn('Ledger cache error', err); }
+  },
+  restoreCachedLedger() {
+    try {
+      const raw = localStorage.getItem('tozots_hive_ledger_cache');
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      const balEl = document.getElementById('ledgerMainBalance');
+      const lockedEl = document.getElementById('ledgerLockedText');
+      const transEl = document.getElementById('ledgerTransferableText');
+      if (balEl && (!balEl.textContent || balEl.textContent.includes('0.00'))) {
+        balEl.textContent = 'GH₵ ' + parseFloat(data.balance || 0).toFixed(2);
+      }
+      if (lockedEl) lockedEl.textContent = 'GH₵ ' + parseFloat(data.locked || 0).toFixed(2);
+      if (transEl) transEl.textContent = 'GH₵ ' + parseFloat(data.transferable || 0).toFixed(2);
+    } catch(e) {}
+  }
+};
+
+function updateNetworkStatus() {
+  const badge = document.getElementById('offlineLedgerBadge');
+  if (!badge) return;
+  if (!navigator.onLine) {
+    badge.style.display = 'flex';
+    HiveLedgerDB.restoreCachedLedger();
+  } else {
+    badge.style.display = 'none';
+  }
+}
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+document.addEventListener('DOMContentLoaded', () => {
+  HiveLedgerDB.init();
+  updateNetworkStatus();
+});
+</script>
+</body>
+</html>

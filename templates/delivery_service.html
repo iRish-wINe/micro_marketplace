@@ -1,276 +1,494 @@
 <!DOCTYPE html>
-<!-- 🚀 REPLICA INJECTOR BOUNDARY PATHWAY AT THE VERY TOP OF ALL FILE TEMPLATES -->
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
-    <meta charset="UTF-8">
+<meta charset="UTF-8">
+<title>BizHub Market - Delivery Services | Ghana Marketplace</title>
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
+<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
+<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+
+<!-- Open Graph for Google -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="BizHub Market">
+<meta property="og:title" content="BizHub Market - Delivery Services | Ghana Marketplace">
+<meta property="og:description" content="Shop and sell products, fast food, delivery & rides in Ghana, brand from Tozots Enterprise.">
+<meta property="og:url" content="https://bizhubmarket.shop">
+<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
+<!-- Organization Schema - THIS makes Google suggest you -->
+<script type="application/ld+json">
+{
+  "@context":"https://schema.org",
+  "@type":"Organization",
+  "name":"BizHub Market",
+  "alternateName":["BizHub","bizhubmarket"],
+  "url":"https://bizhubmarket.shop",
+  "logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
+  "sameAs":[]
+}
+</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Find Delivery Services - BizHub Market</title>
-        <meta name="theme-color" content="#0B192C">
+    <meta name="theme-color" content="#0B192C">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --nav: #0b192c;
-            --accent: #f59e0b;
-            --bg: #f4f7fb;
-            --text: #172033;
-            --muted: #64748b;
-            --border: #dbe3ed;
-            --uber-black: #000000;
-            --uber-gray-border: #e2e2e2;
+            --nav: #0b192c; --accent: #f59e0b; --bg: #f4f7fb; --text: #172033; --muted: #64748b; --border: #dbe3ed;
+            --meta-blue: #0866FF; --meta-blue-hover: #075CE5;
+            --card-shadow: 0 1px 2px rgba(16,24,40,0.05), 0 4px 16px rgba(16,24,40,0.06);
+            --card-shadow-hover: 0 4px 12px rgba(16,24,40,0.08), 0 12px 32px rgba(16,24,40,0.08);
         }
-         /* 👑 🦉 TWITTER HIGH-DENSITY DIM NIGHT THEME PROPERTY OVERRIDE */
         :root.night-theme, .night-theme body {
-            --bg-abyssal: #15202B !important;      /* Twitter's Iconic Dark Blue Background */
-            --bg-light: #15202B !important;        /* Smooth Global Continuity Canvas */
-            --bg-card: #1E2732 !important;         /* Twitter Slate Card Blocks */
-            --text-main: #F7F9F9 !important;       /* Pristine High-Contrast Off-White Text */
-            --text-muted: #8899A6 !important;      /* Muted Ice-Blue Descriptive Labels */
-            --border-color: #38444D !important;    /* Twitter Slate Segment Borders */
-            --primary: #1D9BF0 !important;         /* Twitter Vivid Accent Blue */
-            --primary-light: #1A8CD8 !important;   
-            --nav: #1E2732 !important;
+            --bg-abyssal: #15202B !important; --bg-light: #15202B !important; --bg-card: #1E2732 !important;
+            --text-main: #F7F9F9 !important; --text-muted: #8899A6 !important; --border-color: #38444D !important;
+            --primary: #1D9BF0 !important; --nav: #1E2732 !important;
         }
-
-        /* 🚀 Global Override Elements Cascade to Enforce Theme Uniformity */
         .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell {
-            background-color: var(--bg-card) !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
+            background-color: var(--bg-card) !important; border-color: var(--border-color) !important; color: var(--text-main) !important;
         }
         .night-theme input, .night-theme select, .night-theme textarea {
-            background-color: #15202B !important;
-            border-color: var(--border-color) !important;
-            color: var(--text-main) !important;
+            background-color: #15202B !important; border-color: var(--border-color) !important; color: var(--text-main) !important;
         }
         * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            background: #f3f4f6;
-            color: #111827;
-            font-family: Arial, Helvetica, sans-serif;
-        }
+        body { margin: 0; background: #F0F2F5; color: #050505; font-family: 'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
         a { text-decoration: none; }
-        
-        /* Shared Header & Nav styles matching all_stores.html */
-        .top {
-            background: #131921;
-            color: #fff;
-            padding: 12px 16px;
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .brand {
-            font-size: 22px;
-            font-weight: 900;
-            color: #fff;
-        }
+        .sticky-header-wrap { position: sticky; top: 0; z-index: 1000; backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px); }
+        .top { background: rgba(19,25,33,0.92); backdrop-filter: saturate(180%) blur(20px); color: #fff; padding: 10px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 1001; }
+        .brand { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -0.03em; display: flex; align-items: center; gap: 8px; }
         .brand span { color: #ff9900; }
-        .nav {
-            background: #232f3e;
-            display: flex;
-            gap: 4px;
-            overflow: auto;
-            white-space: nowrap;
-            padding: 0 10px;
-        }
-        .nav a {
-            color: #fff;
-            padding: 11px 12px;
-            font-weight: 700;
-            font-size: 13px;
-        }
+        .brand::before { content: ''; width: 32px; height: 32px; background: linear-gradient(135deg, #ff9900, #f59e0b); border-radius: 9px; display: inline-block; box-shadow: 0 2px 8px rgba(245,158,11,0.3); }
+        .nav { background: rgba(35,47,62,0.94); backdrop-filter: saturate(180%) blur(16px); display: flex; gap: 2px; overflow: auto; white-space: nowrap; padding: 0 12px; border-bottom: 1px solid rgba(255,255,255,0.06); position: sticky; top: 52px; z-index: 1000; scrollbar-width: none; }
+        .nav::-webkit-scrollbar { display: none; }
+        .nav a { color: rgba(255,255,255,0.85); padding: 12px 14px; font-weight: 600; font-size: 13.5px; border-radius: 8px; margin: 4px 2px; transition: all 0.2s; }
+        .nav a:hover { background: rgba(255,255,255,0.08); color: #fff; }
+        .container { max-width: 1180px; margin: 16px auto; padding: 0 12px; }
+        .search-box { background: #fff; padding: 14px; border-radius: 16px; border: 1px solid #E4E6EB; margin-bottom: 14px; box-shadow: var(--card-shadow); }
+        .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+        @media(min-width:768px){ .form-grid { grid-template-columns: 1fr 1fr auto; align-items: end; } }
+        .form-control { width: 100%; padding: 12px 14px; border: 1px solid #CCD0D5; border-radius: 10px; font-size: 14px; font-weight: 500; outline: none; background: #F0F2F5; transition: all 0.2s; font-family: inherit; }
+        .form-control:focus { border-color: var(--meta-blue); background: #fff; box-shadow: 0 0 0 3px rgba(8,102,255,0.12); }
+        .btn-search { background: #050505; color: white; border: none; border-radius: 10px; padding: 12px 22px; font-weight: 700; cursor: pointer; font-size: 14px; }
+        .btn-search:hover { background: #1c1e21; }
 
-        /* Page Layout & Components */
-        .container {
-            max-width: 1180px;
-            margin: 24px auto;
-            padding: 0 16px;
+        /* === CUTE SQUARE GRID 2-3 PER ROW === */
+        .services-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+        @media (min-width: 480px) { .services-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; } }
+        @media (min-width: 768px) { .services-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; } }
+        @media (min-width: 1024px) { .services-grid { grid-template-columns: repeat(5, minmax(0,1fr)); gap: 16px; } }
+
+        .fleet-card {
+            background: #fff; border: 1px solid #E4E6EB; border-radius: 18px; padding: 12px 10px 11px;
+            box-shadow: var(--card-shadow); cursor: pointer; transition: all 0.22s cubic-bezier(0.2,0,0,1);
+            display: flex; flex-direction: column; align-items: center; text-align: center;
+            aspect-ratio: 1 / 1.08; position: relative; overflow: hidden;
         }
-        .search-box {
-            background: white;
-            padding: 20px;
-            border-radius: 12px;
-            border: 1px solid #e2e8f0;
-            margin-bottom: 24px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        .fleet-card:hover { transform: translateY(-3px) scale(1.01); box-shadow: var(--card-shadow-hover); border-color: #D0D3D8; }
+        .fleet-card:active { transform: scale(0.97); }
+        .fleet-logo { width: 58px; height: 58px; border-radius: 16px; object-fit: cover; border: 1px solid #E4E6EB; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 8px; }
+        .fleet-logo-fallback { width: 58px; height: 58px; border-radius: 16px; background: #050505; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 800; margin-bottom: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        .fleet-name { font-size: 13.5px; font-weight: 800; line-height: 1.15; color: #050505; letter-spacing: -0.02em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 31px; max-width: 100%; }
+        .fleet-user { font-size: 11px; color: #8A8D91; font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+        .fleet-loc { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; background: #F0F2F5; border-radius: 20px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: #050505; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fleet-status-dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
+        .dot-available { background: #31A24C; box-shadow: 0 0 0 3px rgba(49,162,76,0.18); }
+        .dot-busy { background: #BCC0C4; }
+
+        /* === MODAL BOTTOM SHEET === */
+        .fleet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 2000; opacity: 0; visibility: hidden; transition: all 0.3s; }
+        .fleet-backdrop.open { opacity: 1; visibility: visible; }
+        .fleet-sheet { position: fixed; left: 50%; bottom: 0; transform: translate(-50%, 100%); width: 100%; max-width: 520px; max-height: 90vh; background: #fff; border-radius: 24px 24px 0 0; z-index: 2001; box-shadow: 0 -8px 40px rgba(0,0,0,0.18); transition: transform 0.38s cubic-bezier(0.32,0.72,0,1); display: flex; flex-direction: column; overflow: hidden; }
+        .fleet-backdrop.open .fleet-sheet { transform: translate(-50%, 0); }
+        @media (min-width: 768px) {
+            .fleet-sheet { bottom: auto; top: 50%; border-radius: 20px; transform: translate(-50%, -50%) scale(0.96); opacity: 0; max-height: 86vh; }
+            .fleet-backdrop.open .fleet-sheet { transform: translate(-50%, -50%) scale(1); opacity: 1; }
         }
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 12px;
-        }
-        @media(min-width:768px) {
-            .form-grid { grid-template-columns: 1fr 1fr auto; }
-        }
-        .form-control {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            font-size: 14px;
-            outline: none;
-        }
-        .form-control:focus { border-color: #232f3e; }
-        .btn-search {
-            background: #131921;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            padding: 10px 24px;
-            font-weight: 700;
-            cursor: pointer;
-            font-size: 14px;
-        }
-        .services-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-            gap: 20px;
-        }
-        .uber-card {
-            background: white;
-            border-radius: 12px;
-            border: 1px solid var(--uber-gray-border);
-            padding: 24px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .status-badge {
-            display: inline-block;
-            padding: 4px 8px;
-            font-size: 11px;
-            font-weight: 800;
-            border-radius: 20px;
-            text-transform: uppercase;
-            margin-top: 6px;
-        }
-        .status-available { background: #ecfdf5; color: #15803d; }
-        .status-unavailable { background: #f1f5f9; color: #475569; }
-        .btn-action {
-            display: block;
-            text-align: center;
-            text-decoration: none;
-            padding: 12px;
-            border-radius: 6px;
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 16px;
-            transition: opacity 0.2s;
-        }
-        .btn-action:hover { opacity: 0.9; }
+        .sheet-handle { width: 36px; height: 5px; background: #E4E6EB; border-radius: 20px; margin: 10px auto 0; }
+        .sheet-scroll { overflow: auto; padding: 16px 18px 22px; -webkit-overflow-scrolling: touch; }
+        .sheet-hero { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+        .sheet-hero img { width: 64px; height: 64px; border-radius: 18px; border: 1px solid #E4E6EB; object-fit: cover; }
+        .sheet-meta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+        .meta-pill { background: #F0F2F5; border-radius: 12px; padding: 10px 12px; }
+        .meta-pill b { display: block; font-size: 11px; color: #65676B; letter-spacing: 0.04em; margin-bottom: 2px; }
+        .meta-pill span { font-size: 13px; font-weight: 700; color: #050505; word-break: break-word; }
+        .btn-action { display: block; text-align: center; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 700; margin-top: 10px; transition: all 0.2s; border: 1px solid transparent; cursor: pointer; width: 100%; }
+        .btn-primary-meta { background: #276ef1; color: white; box-shadow: 0 2px 8px rgba(39,110,241,0.25); }
+        .btn-primary-meta:hover { background: #1e5ad8; }
+        .btn-secondary-meta { background: #fff; color: #050505; border-color: #CCD0D5; }
+        .btn-secondary-meta:hover { background: #F0F2F5; }
+        .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; font-size: 11px; font-weight: 700; border-radius: 20px; text-transform: uppercase; }
+        .status-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+        .status-available { background: #E7F3FF; color: #0064E0; border: 1px solid #BDD8FF; }
+        .status-unavailable { background: #F0F2F5; color: #65676B; border: 1px solid #E4E6EB; }
+        .night-theme .fleet-card, .night-theme .fleet-sheet, .night-theme .search-box { background: var(--bg-card) !important; border-color: var(--border-color) !important; }
+        .night-theme .fleet-loc, .night-theme .meta-pill { background: #15202B !important; }
+        /* === URGENCY MODAL === */
+        .urgency-backdrop{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,5,5,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
+        .urgency-backdrop.open{display:flex;}
+        .urgency-modal{width:100%;max-width:420px;max-height:90dvh;overflow-y:auto;border-radius:24px;padding:22px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.85);box-shadow:0 30px 90px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.9);backdrop-filter:blur(28px) saturate(180%);-webkit-backdrop-filter:blur(28px) saturate(180%);}
+        .urgency-modal h3{margin:0 0 4px;font-size:20px;font-weight:900;letter-spacing:-.03em;color:#050505;}
+        .urgency-modal p{margin:0 0 16px;font-size:13px;line-height:1.45;color:#4b5563;}
+        .urgency-option{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;margin-bottom:9px;border-radius:16px;border:1px solid rgba(5,5,5,.08);background:rgba(255,255,255,.62);cursor:pointer;transition:all .18s;font:inherit;}
+        .urgency-option:hover{background:rgba(255,255,255,.9);transform:translateY(-1px);}
+        .urgency-option.selected{border-color:#276ef1;background:rgba(39,110,241,.1);box-shadow:0 0 0 3px rgba(39,110,241,.12);}
+        .urgency-option .uo-icon{width:38px;height:38px;flex:none;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;background:rgba(5,5,5,.06);}
+        .urgency-option b{display:block;font-size:14px;color:#050505;}
+        .urgency-option small{display:block;font-size:11.5px;color:#6b7280;margin-top:1px;}
+        .urgency-time-wrap{margin:4px 0 12px;padding:12px;border-radius:14px;background:rgba(255,255,255,.6);border:1px solid rgba(5,5,5,.08);}
+        .urgency-time-wrap label{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4b5563;margin-bottom:6px;}
+        .urgency-time-wrap input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #d1d5db;font:inherit;font-size:16px;background:#fff;color:#050505;}
+        .urgency-actions{display:flex;gap:9px;margin-top:14px;}
+        .urgency-actions button{flex:1;min-height:46px;border-radius:14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;border:1px solid transparent;}
+        .urgency-cancel{background:rgba(255,255,255,.7);border-color:rgba(5,5,5,.12);color:#374151;}
+        .urgency-send{background:#276ef1;color:#fff;box-shadow:0 8px 24px rgba(39,110,241,.3);}
+        .urgency-send:disabled{opacity:.6;cursor:wait;}
+        .urgency-status{min-height:18px;margin-top:10px;font-size:12px;font-weight:700;color:#b91c1c;text-align:center;}
+        .sheet-logo-btn{border:0;background:transparent;padding:0;cursor:zoom-in;flex:none;border-radius:18px;line-height:0;}
+        .sheet-logo-btn:focus-visible{outline:3px solid #276ef1;outline-offset:3px;}
+        .logo-viewer{position:fixed;inset:0;z-index:4000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.92);backdrop-filter:blur(10px);}
+        .logo-viewer.open{display:flex;}
+        .logo-viewer img{max-width:100%;max-height:86dvh;border-radius:20px;object-fit:contain;box-shadow:0 30px 90px rgba(0,0,0,.6);}
+        .logo-viewer-close{position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font-size:24px;line-height:1;cursor:pointer;}
     </style>
+{% include "_glass_emoji_assets.html" %}
 </head>
-
 <body>
-
-    <!-- SHARED HEADER -->
-    <header class="top">
-        <a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a>
-        <div style="font-size:12px;color:#cbd5e1">Your Local Market, Unified Online</div>
-    </header>
-
-    <!-- NAVIGATION (Omitting 'Find Delivery') -->
-    <nav class="nav">
-        <a href="{{ url_for('home') }}">☰ Marketplace</a>
-        <a href="{{ url_for('all_stores') }}">All Stores</a>
-        <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
-        <a href="{{ url_for('favorites') if session.get('username') else url_for('login') }}">Favorites</a>
-        <a href="{{ url_for('settings') if session.get('username') else url_for('login') }}">Your Account</a>
-        {% if session.get('role') in ['Vendor','Fast Food'] %}
-            <a href="{{ url_for('vendor_profile', username=session['username']) }}">My Store</a>
-        {% endif %}
-    </nav>
+    <div class="sticky-header-wrap">
+        <header class="top">
+            <a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a>
+            <div class="bh-location" style="display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,0.15);border-radius:10px;background:rgba(255,255,255,0.06);color:#fff;">
+                <span style="font-size:14px">📍</span>
+                <div style="line-height:1.1">
+                {% if session.get('role') == 'Delivery Service' %}
+                    <small style="color:#FEBD69;font-size:8px;font-weight:800;text-transform:uppercase">Dispatching from</small><strong id="liveLocation" style="font-size:10.5px;font-weight:800;display:block">{{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else '') or 'Ghana' }}</strong>
+                {% elif session.get('role') in ['Vendor','Fast Food'] %}
+                    <small style="color:#10B981;font-size:8px;font-weight:800;text-transform:uppercase">Delivering from</small><strong id="liveLocation" style="font-size:10.5px;font-weight:800;display:block">{{ user.business_location or user.city or 'Ghana' }}</strong>
+                {% else %}
+                    <small style="color:#C7D0D9;font-size:8px;font-weight:800;text-transform:uppercase">Ordering from</small><strong id="liveLocation" style="font-size:10.5px;font-weight:800;display:block">{{ (user.city or user.town or user.location or user.delivery_address or user.business_location or 'Ghana') if user is defined and user else 'Ghana' }}</strong>
+                {% endif %}
+                </div>
+            </div>
+        </header>
+        <nav class="nav">
+            <a href="{{ url_for('home') }}">☰ Marketplace</a>
+            <a href="{{ url_for('all_stores') }}">All Stores</a>
+            <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
+            <a href="{{ url_for('favorites') if session.get('username') else url_for('login') }}">Favorites</a>
+            <a href="{{ url_for('settings') if session.get('username') else url_for('login') }}">Your Account</a>
+            {% if session.get('role') in ['Vendor','Fast Food'] %}
+                <a href="{{ url_for('vendor_profile', username=session['username']) }}">My Store</a>
+            {% endif %}
+        </nav>
+    </div>
 
     <div class="container">
-        <!-- SEARCH ENGINE INTERFACE -->
+        {% if request.args.get('request_sent') %}<div role="status" style="margin-bottom:14px;padding:12px 14px;border:1px solid #86efac;border-radius:10px;background:#f0fdf4;color:#166534;font-size:13px;font-weight:800">Delivery request sent successfully. The service will contact you shortly.</div>{% endif %}
+        {% if request.args.get('error') %}<div role="alert" style="margin-bottom:14px;padding:12px 14px;border:1px solid #fca5a5;border-radius:10px;background:#fff1f2;color:#991b1b;font-size:13px;font-weight:700">{{ request.args.get('error') }}</div>{% endif %}
         <div class="search-box">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <div style="width:28px;height:28px;background:#E7F3FF;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;">🔍</div>
+                <span style="font-weight:700;font-size:13.5px;">Cute fleet</span>
+                <span style="font-size:12px;color:#65676B;">· 3 per row · tap to expand</span>
+            </div>
             <form method="GET" action="/delivery/services">
                 <div class="form-grid">
-                    <input type="text" name="location" value="{{ location }}" placeholder="Filter by city location or area..." class="form-control">
-                    <input type="text" name="company" value="{{ company }}" placeholder="Search company name..." class="form-control">
-                    <button type="submit" class="btn-search">🔍 Search Fleet</button>
+                    <input type="text" name="location" value="{{ location }}" placeholder="City, area..." class="form-control">
+                    <input type="text" name="company" value="{{ company }}" placeholder="Company..." class="form-control">
+                    <button type="submit" class="btn-search">Search</button>
                 </div>
             </form>
         </div>
 
-        <!-- SERVICES LOOP DISPATCH MATRIX -->
         <div class="services-grid">
             {% for s in services %}
-                <div class="uber-card">
-                    <div style="text-align: center; margin-bottom: 16px;">
-                        {% if s.logo_file %}
-                            <img src="{{ url_for('static', filename='uploads/' + s.logo_file) }}" alt="logo" style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid #000; margin-bottom: 10px; background:#fafafa;">
-                        {% else %}
-                            <div style="width: 72px; height: 72px; border-radius: 50%; background: #000; color: white; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; margin: 0 auto 10px auto;">🚗</div>
-                        {% endif %}
-                        
-                        <h2 style="margin: 0 0 4px 0; font-size: 18px; font-weight: 800; letter-spacing: -0.5px;">{{ s.service_name }}</h2>
-                        <p style="margin: 0 0 8px 0; color: var(--muted); font-size: 13px;">@{{ s.username }}</p>
-                        
-                        {% if s.availability == 'Available' %}
-                            <span class="status-badge status-available">● Available Now</span>
-                        {% else %}
-                            <span class="status-badge status-unavailable">○ Busy / Offline</span>
-                        {% endif %}
-                    </div>
-
-                    <div style="font-size: 13px; border-top: 1px solid #e2e8f0; padding-top: 12px; margin-bottom: 12px; flex-grow:1;">
-                        <div style="margin-bottom: 6px;"><b>📍 Location:</b> {{ s.operating_location }}</div>
-                        <div style="margin-bottom: 6px;"><b>🗺️ Coverage:</b> {{ s.service_area }}</div>
-                        <div style="margin-bottom: 6px;"><b>⚡ Vehicle:</b> {{ s.delivery_type }}</div>
-                                            <!-- 📞 NEW: DIRECT MOBILE CONTACT ROW INJECTED FOR VENDORS -->
-                    <p style="margin: 0 0 6px 0; font-size: 13.5px; color: var(--text-main);">
-                        <b>📞 Contact Mobile:</b> 
-                        <code style="font-size: 13px; font-weight: 700; background: rgba(0,0,0,0.04); padding: 2px 6px; border-radius: 4px; color: #111;">
-                            +{{ s.phone_number }}
-                        </code>
-                    </p>
-
-                        {% if s.avg_rating %}
-                            <div><b>⭐ Rating:</b> {{ s.avg_rating }} / 5.0 ({{ s.rating_count }} ratings)</div>
-                        {% else %}
-                            <div><b>⭐ Rating:</b> No ratings yet</div>
-                        {% endif %}
-                    </div>
-
-                    <div>
-                        {% if s.availability == 'Available' and session.get('role') in ['Vendor', 'Fast Food'] %}
-                            <form method="POST" action="/delivery/request/{{ s.id }}" style="margin-bottom:6px;">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                                <input type="text" name="message" placeholder="Enter delivery order items & instructions..." class="form-control" style="font-size:12px; margin-bottom:6px;" required>
-                                <button type="submit" class="btn-action" style="width:100%; border:none; background:#276ef1; color:white; font-weight:700; cursor:pointer;">📦 Send Dispatch Request</button>
-                            </form>
-                        {% endif %}
-                        
-                        <form method="POST" action="/delivery/contact/{{ s.id }}">
-                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                            <button type="submit" class="btn-action" style="width:100%; border:1px solid #000; background:white; color:#000; font-weight:700; cursor:pointer;">💬 Contact via WhatsApp</button>
-                        </form>
-                    </div>
-                </div>
+            <div class="fleet-card" 
+                 data-id="{{ s.id }}"
+                 data-name="{{ s.service_name }}"
+                 data-username="{{ s.username }}"
+                 data-location="{{ s.operating_location }}"
+                 data-coverage="{{ s.service_area }}"
+                 data-vehicle="{{ s.delivery_type }}"
+                 data-phone="{{ s.phone_number }}"
+                 data-rating="{{ s.avg_rating if s.avg_rating else '' }}"
+                 data-rating-count="{{ s.rating_count if s.rating_count else '0' }}"
+                 data-availability="{{ s.availability }}"
+                 data-logo="{% if s.logo_file %}{{ url_for('static', filename='uploads/' + s.logo_file) }}{% endif %}"
+                 onclick="openFleet(this)">
+                <div class="fleet-status-dot {% if s.availability == 'Available' %}dot-available{% else %}dot-busy{% endif %}"></div>
+                {% if s.logo_file %}
+                    <img class="fleet-logo" src="{{ url_for('static', filename='uploads/' + s.logo_file) }}" alt="">
+                {% else %}
+                    <div class="fleet-logo-fallback">🚚</div>
+                {% endif %}
+                <div class="fleet-name">{{ s.service_name }}</div>
+                <div class="fleet-user">@{{ s.username }}</div>
+                <div class="fleet-loc">📍 {{ s.operating_location }}</div>
+            </div>
             {% else %}
-                <div style="grid-column: 1/-1; padding: 40px; text-align: center; color: var(--muted); background: white; border-radius: 12px; border: 1px dashed #cbd5e1;">
-                    📭 No active, available delivery service partners found matching your search.
-                </div>
+            <div style="grid-column:1/-1;padding:40px;text-align:center;background:#fff;border-radius:16px;border:1px dashed #CCD0D5;">📭 No fleet found</div>
             {% endfor %}
         </div>
     </div>
 
-  <!-- 👑 CLEAN OFFICIAL LOGISTICS PLATFORM FOOTER -->
-<footer style="margin-top: 40px; padding: 20px 0; border-top: 1px solid var(--border-color); text-align: center; color: var(--text-muted, #718096); font-size: 13px; font-weight: 600;">
-         © 2026 BizHub Marketplace ·Find Delivery Service· A Product Of The TOZOTS  Company
-</footer>
+    <div id="fleetBackdrop" class="fleet-backdrop" onclick="closeFleet(event)">
+        <div class="fleet-sheet" id="fleetSheet" onclick="event.stopPropagation()">
+            <div class="sheet-handle"></div>
+            <div class="sheet-scroll" id="sheetContent"></div>
+        </div>
+    </div>
+
+<footer style="margin-top:24px;padding:16px 0;border-top:1px solid var(--uber-gray-border);text-align:center;color:var(--text-muted);font-size:12px;font-weight:600">© 2026 BizHub Market · Delivery Services · from Tozots Enterprise</footer>
 
 
+<div id="urgencyBackdrop" class="urgency-backdrop" role="dialog" aria-modal="true" aria-labelledby="urgencyTitle">
+  <div class="urgency-modal">
+    <h3 id="urgencyTitle">How urgent is it?</h3>
+    <p>Choose when you need this delivery so the service can plan the trip.</p>
+    <button type="button" class="urgency-option selected" data-urgency="urgent">
+      <span class="uo-icon">⚡</span><span><b>Urgent (right now)</b><small>Send the rider immediately</small></span>
+    </button>
+    <button type="button" class="urgency-option" data-urgency="hour">
+      <span class="uo-icon">⏱️</span><span><b>In an hour time</b><small>Schedule the pickup within the hour</small></span>
+    </button>
+    <button type="button" class="urgency-option" data-urgency="later">
+      <span class="uo-icon">🕒</span><span><b>Later in the day (set time)</b><small>Pick a specific time that works</small></span>
+    </button>
+    <div id="urgencyTimeWrap" class="urgency-time-wrap" hidden>
+      <label for="urgencyTime">Delivery time</label>
+      <input type="time" id="urgencyTime">
+    </div>
+    <div class="urgency-actions">
+      <button type="button" class="urgency-cancel" id="urgencyCancel">Cancel</button>
+      <button type="button" class="urgency-send" id="urgencySend">Send request</button>
+    </div>
+    <div id="urgencyStatus" class="urgency-status" role="status" aria-live="polite"></div>
+  </div>
+</div>
+<div id="logoViewer" class="logo-viewer" role="dialog" aria-modal="true" aria-label="Delivery service logo">
+  <button type="button" class="logo-viewer-close" id="logoViewerClose" aria-label="Close logo">×</button>
+  <img id="logoViewerImg" src="" alt="Delivery service logo">
+</div>
+
+<script>
+const csrfToken = "{{ csrf_token }}";
+function openFleet(el){
+    const d = el.dataset;
+    const safeName = (d.name || '').replace(/"/g, '&quot;');
+    const logoHtml = d.logo ? `<button type="button" class="sheet-logo-btn" data-logo-full="${d.logo}" aria-label="View ${safeName} logo full screen"><img src="${d.logo}" alt="${safeName} logo"></button>` : `<div style="width:64px;height:64px;border-radius:18px;background:#050505;color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;">🚚</div>`;
+    const available = d.availability === 'Available';
+    const ratingHtml = d.rating ? `<div style="display:flex;align-items:center;gap:6px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;font-size:13px;"><span>⭐</span><b>${d.rating}</b><span style="color:#65676B;">/5 · ${d.ratingCount} ratings</span></div>` : `<div style="background:#F0F2F5;border-radius:10px;padding:8px 10px;color:#65676B;font-size:13px;">⭐ No ratings yet</div>`;
+
+    // THIS IS THE FIX: Always include Send Dispatch Request form when available
+    let dispatchHtml = '';
+    if(available){
+        dispatchHtml = `
+        <form id="dispatchForm" data-service-id="${d.id}" data-service-name="${safeName}" method="POST" action="/delivery/request/${d.id}" style="margin-top:12px;">
+            <input type="hidden" name="csrf_token" value="${csrfToken}">
+            <label style="font-size:12px;font-weight:700;color:#050505;margin-bottom:6px;display:block;">Delivery order items & instructions</label>
+            <input type="text" name="message" placeholder="Enter delivery order items & instructions..." class="form-control" style="background:#fff;margin-bottom:8px;" required>
+            <button type="submit" class="btn-action btn-primary-meta" style="border:none;">📦 Send Dispatch Request</button>
+            <div id="dispatchStatus" role="status" aria-live="polite" style="min-height:18px;margin-top:8px;font-size:12px;font-weight:700;text-align:center;"></div>
+        </form>`;
+    } else {
+        dispatchHtml = `<div style="margin-top:12px;background:#F0F2F5;border-radius:12px;padding:12px;font-size:12.5px;color:#65676B;text-align:center;font-weight:600;">○ Currently Busy / Offline - cannot request now</div>`;
+    }
+
+    document.getElementById('sheetContent').innerHTML = `
+        <div class="sheet-hero">
+            ${logoHtml}
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#050505;line-height:1.2;">${d.name}</div>
+                <div style="font-size:12.5px;color:#65676B;font-weight:500;margin-top:2px;">@${d.username}</div>
+                <div style="margin-top:6px;"><span class="status-badge ${available ? 'status-available' : 'status-unavailable'}">${available ? '● Available Now' : '○ Busy / Offline'}</span></div>
+            </div>
+        </div>
+        <div class="sheet-meta-row">
+            <div class="meta-pill"><b>📍 LOCATION</b><span>${d.location}</span></div>
+            <div class="meta-pill"><b>⚡ VEHICLE</b><span>${d.vehicle}</span></div>
+        </div>
+        <div class="meta-pill" style="margin-bottom:10px;"><b>🗺️ COVERAGE AREA</b><span>${d.coverage}</span></div>
+        <div style="display:flex;gap:8px;align-items:center;background:#F0F2F5;border-radius:12px;padding:10px 12px;margin-bottom:12px;">
+            <span style="font-size:12px;font-weight:700;color:#65676B;">📞 CONTACT MOBILE</span>
+            <code style="margin-left:auto;background:#fff;border:1px solid #E4E6EB;border-radius:8px;padding:4px 10px;font-weight:800;font-size:13px;">+${d.phone}</code>
+        </div>
+        ${ratingHtml}
+        ${dispatchHtml}
+        <form method="POST" action="/delivery/contact/${d.id}" style="margin-top:8px;">
+            <input type="hidden" name="csrf_token" value="${csrfToken}">
+            <button type="submit" class="btn-action btn-secondary-meta">💬 Contact via WhatsApp</button>
+        </form>
+        <div style="text-align:center;margin-top:12px;font-size:11px;color:#8A8D91;">Tap outside or swipe down to close</div>
+    `;
+    document.getElementById('fleetBackdrop').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+function closeFleet(e){
+    if(e && e.target.closest('.fleet-sheet') && e.type === 'click' && e.target.id !== 'fleetBackdrop') {
+        // only close if backdrop clicked
+        if(e.target !== document.getElementById('fleetBackdrop')) return;
+    }
+    document.getElementById('fleetBackdrop').classList.remove('open');
+    document.body.style.overflow = '';
+}
+function closeFleetBackdrop(e){
+    if(e.target.id === 'fleetBackdrop') closeFleet();
+}
+document.getElementById('fleetBackdrop').addEventListener('click', closeFleetBackdrop);
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') { document.getElementById('fleetBackdrop').classList.remove('open'); document.body.style.overflow=''; } });
+let startY=0;
+const sheet=document.getElementById('fleetSheet');
+sheet.addEventListener('touchstart', e=>{ startY=e.touches[0].clientY; },{passive:true});
+sheet.addEventListener('touchmove', e=>{
+    const dy=e.touches[0].clientY-startY;
+    if(dy>80){ document.getElementById('fleetBackdrop').classList.remove('open'); document.body.style.overflow=''; }
+},{passive:true});
+
+// Urgency modal + AJAX dispatch
+const urgencyBackdrop = document.getElementById('urgencyBackdrop');
+const urgencyTimeWrap = document.getElementById('urgencyTimeWrap');
+const urgencyTime = document.getElementById('urgencyTime');
+const urgencyStatus = document.getElementById('urgencyStatus');
+const urgencySend = document.getElementById('urgencySend');
+let pendingDispatchForm = null;
+let selectedUrgency = 'urgent';
+
+function setUrgency(value) {
+  selectedUrgency = value;
+  document.querySelectorAll('.urgency-option').forEach(btn => {
+    btn.classList.toggle('selected', btn.dataset.urgency === value);
+  });
+  urgencyTimeWrap.hidden = value !== 'later';
+  if (value === 'later' && !urgencyTime.value) {
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 60);
+    urgencyTime.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  }
+}
+document.querySelectorAll('.urgency-option').forEach(btn => {
+  btn.addEventListener('click', () => setUrgency(btn.dataset.urgency));
+});
+function openUrgencyModal(form) {
+  pendingDispatchForm = form;
+  urgencyStatus.textContent = '';
+  urgencySend.disabled = false;
+  setUrgency('urgent');
+  urgencyBackdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeUrgencyModal() {
+  urgencyBackdrop.classList.remove('open');
+  if (!document.getElementById('fleetBackdrop').classList.contains('open')) document.body.style.overflow = '';
+  pendingDispatchForm = null;
+}
+document.getElementById('urgencyCancel').addEventListener('click', closeUrgencyModal);
+urgencyBackdrop.addEventListener('click', (event) => { if (event.target === urgencyBackdrop) closeUrgencyModal(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && urgencyBackdrop.classList.contains('open')) closeUrgencyModal(); });
+
+document.addEventListener('submit', (event) => {
+  const form = event.target.closest('#dispatchForm');
+  if (!form) return;
+  event.preventDefault();
+  const message = form.querySelector('input[name="message"]');
+  if (!message || !message.value.trim()) { if (message) message.focus(); return; }
+  openUrgencyModal(form);
+});
+
+urgencySend.addEventListener('click', async () => {
+  if (!pendingDispatchForm) return;
+  if (selectedUrgency === 'later' && !urgencyTime.value) {
+    urgencyStatus.textContent = 'Choose a time for a later delivery.';
+    return;
+  }
+  const form = pendingDispatchForm;
+  const serviceId = form.dataset.serviceId;
+  const serviceName = form.dataset.serviceName || 'the service';
+  const body = new FormData(form);
+  body.set('urgency', selectedUrgency);
+  body.set('scheduled_for', selectedUrgency === 'later' ? urgencyTime.value : '');
+  urgencySend.disabled = true;
+  urgencyStatus.style.color = '#4b5563';
+  urgencyStatus.textContent = 'Sending request…';
+  try {
+    const response = await fetch(`/delivery/request/${serviceId}`, {
+      method: 'POST',
+      headers: {
+        'X-CSRF-Token': csrfToken,
+        'X-Requested-With': 'XMLHttpRequest',
+        'Accept': 'application/json'
+      },
+      body
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.ok) throw new Error(data.error || 'The request could not be sent.');
+    urgencyStatus.style.color = '#15803d';
+    urgencyStatus.textContent = data.message || 'Request sent.';
+    const dispatchStatus = document.getElementById('dispatchStatus');
+    if (dispatchStatus) {
+      dispatchStatus.style.color = '#15803d';
+      dispatchStatus.textContent = `✓ Sent to ${serviceName} · ${data.urgency_label || ''}`;
+    }
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn) submitBtn.disabled = true;
+    setTimeout(() => {
+      closeUrgencyModal();
+      document.getElementById('fleetBackdrop').classList.remove('open');
+      document.body.style.overflow = '';
+    }, 1400);
+  } catch (error) {
+    urgencyStatus.style.color = '#b91c1c';
+    urgencyStatus.textContent = error.message;
+    urgencySend.disabled = false;
+  }
+});
+
+// Full-screen logo viewer
+const logoViewer = document.getElementById('logoViewer');
+const logoViewerImg = document.getElementById('logoViewerImg');
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-logo-full]');
+  if (!trigger) return;
+  const src = trigger.dataset.logoFull;
+  if (!src) return;
+  logoViewerImg.src = src;
+  logoViewer.classList.add('open');
+  document.body.style.overflow = 'hidden';
+});
+function closeLogoViewer() {
+  logoViewer.classList.remove('open');
+  logoViewerImg.src = '';
+  if (!document.getElementById('fleetBackdrop').classList.contains('open') && !urgencyBackdrop.classList.contains('open')) document.body.style.overflow = '';
+}
+document.getElementById('logoViewerClose').addEventListener('click', closeLogoViewer);
+logoViewer.addEventListener('click', (event) => { if (event.target === logoViewer) closeLogoViewer(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && logoViewer.classList.contains('open')) closeLogoViewer(); });
+</script>
+
+<!-- LIVE LOCATION AUTO-DETECT for Kofi etc -->
+<script>
+(function(){
+  const el = document.getElementById('liveLocation');
+  if(!el) return;
+  const saved = localStorage.getItem('bizhub_live_town');
+  if(saved && saved !== 'Ghana'){ el.textContent = saved; }
+  if(!navigator.geolocation) return;
+  // Only auto-detect if current text is Ghana or empty
+  if(el.textContent.trim() === 'Ghana' || el.textContent.trim() === ''){
+    navigator.geolocation.getCurrentPosition(async (pos)=>{
+      try{
+        const {latitude, longitude} = pos.coords;
+        const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=10`, {headers:{'Accept':'application/json'}});
+        const data = await res.json();
+        const town = data.address?.town || data.address?.city || data.address?.village || data.address?.municipality || data.address?.county || '';
+        if(town){
+          el.textContent = town;
+          localStorage.setItem('bizhub_live_town', town);
+        }
+      }catch(e){ console.log('geo reverse failed', e); }
+    }, ()=>{}, {enableHighAccuracy:false, timeout:5000});
+  }
+})();
+</script>
 </body>
 </html>
