@@ -4,3 +4,14 @@ static/uploads/*
 .env
 .env.*
 !.env.example
+
+# SQLite database files
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python virtual environment
+venv/
+.venv/
