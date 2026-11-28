@@ -3902,7 +3902,7 @@ if(inlinePublishForm){
                   <script>
                   document.addEventListener('DOMContentLoaded', function(){
                     try{
-                      mapboxgl.accessToken = 'pk.eyJ1IjoiZGVsdGEtc3RhcHBzIiwiYSI6ImNtdmt4MHdmOTAwdHIyd3NhajRydmhkMXcifQ.wQMJYKmPTtd5hOA9dq_2yg';
+                      mapboxgl.accessToken = {{ mapbox_access_token|tojson }};
                       var map = new mapboxgl.Map({
                         container: 'vendorProfileMap',
                         style: 'mapbox://styles/mapbox/streets-v11',
