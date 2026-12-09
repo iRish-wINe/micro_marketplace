@@ -4,47 +4,161 @@ Handlers register on the shared `app` object from core, so endpoint
 names are identical to the original single-file app.py.
 """
 from core import *  # noqa: F401,F403
-from core import (  # noqa: F401
-    _PERF_STATS,
-    _abandoned_carts,
-    _admin_account,
-    _admin_action_response,
-    _admin_create_listing,
-    _ai_assistant_chat,
-    _bizhub_vapid_material,
-    _cloudinary_upload_file,
-    _delete_cloudinary_image_url,
-    _delete_cloudinary_video_url,
-    _delete_local_spark_url,
-    _emergency_passkey_binding,
-    _ensure_admin_user_row,
-    _ensure_ai_workers,
-    _ensure_official_spark_account,
-    _ensure_promotion_history,
-    _ensure_referral_table,
-    _ensure_saved_carts_table,
-    _fallback_insight_answer,
-    _grant_subscription,
-    _hive_ai_context,
-    _is_cloudinary_image_url,
-    _is_cloudinary_video_url,
-    _live_rates_cache,
-    _maybe_reconcile_wallets,
-    _paystack_api,
-    _probe_video_duration,
-    _promotion_history_for,
-    _purge_user_data,
-    _record_promotion,
-    _safe_rows,
-    _sponsor_promo_context,
-    _update_live_payout_from_paystack,
-    _video_upload_size,
-    _webauthn_settings,
-    _websafe_encode,
-)
+import core as _core
+
+# Tolerant binding: a core.py from a different build may not expose every
+# helper. A hard "from core import (...)" raised ImportError and stopped the
+# whole app from booting, so each name is bound individually instead.
+_MISSING_CORE_NAMES = []
+for _name in (
+    "_PERF_STATS",
+    "_abandoned_carts",
+    "_admin_account",
+    "_admin_action_response",
+    "_admin_create_listing",
+    "_ai_assistant_chat",
+    "_bizhub_vapid_material",
+    "_cloudinary_upload_file",
+    "_delete_cloudinary_image_url",
+    "_delete_cloudinary_video_url",
+    "_delete_local_spark_url",
+    "_emergency_passkey_binding",
+    "_ensure_admin_user_row",
+    "_ensure_ai_workers",
+    "_ensure_official_spark_account",
+    "_ensure_promotion_history",
+    "_ensure_referral_table",
+    "_ensure_saved_carts_table",
+    "_fallback_insight_answer",
+    "_grant_subscription",
+    "_hive_ai_context",
+    "_is_cloudinary_image_url",
+    "_is_cloudinary_video_url",
+    "_live_rates_cache",
+    "_maybe_reconcile_wallets",
+    "_paystack_api",
+    "_probe_video_duration",
+    "_promotion_history_for",
+    "_purge_user_data",
+    "_record_promotion",
+    "_safe_rows",
+    "_sponsor_promo_context",
+    "_update_live_payout_from_paystack",
+    "_video_upload_size",
+    "_webauthn_settings",
+    "_websafe_encode",
+):
+    try:
+        globals()[_name] = getattr(_core, _name)
+    except AttributeError:
+        _MISSING_CORE_NAMES.append(_name)
+        globals()[_name] = None
+
+if _MISSING_CORE_NAMES:
+    import logging as _logging
+    _logging.getLogger(__name__).warning(
+        "core.py is missing these helpers: %s", ", ".join(_MISSING_CORE_NAMES)
+    )
+
+if globals().get("_ensure_late_routes") is None:
+    def _ensure_late_routes(*args, **kwargs):
+        """No-op: this build registers its late routes directly."""
+        return None
 
 
 ADMIN_DESK_ASSETS = {"admin_desk.js", "admin_desk.css"}
+
+
+def _admin_notify_user(user_id, title, message, link=None, channels=("inapp",)):
+    """Persist an admin-action notice in the recipient's BizHub notification centre."""
+    if not user_id:
+        logger.error("Could not save admin notification without a recipient: %s", title)
+        return False
+    try:
+        create_notification(
+            user_id,
+            "announcement",
+            title,
+            message,
+            link or url_for("notifications"),
+            channels=channels,
+        )
+    except Exception:
+        logger.exception("Could not save admin notification for user %s", user_id)
+        return False
+    return True
+
+
+def _admin_validate_promotion(title, main_price, discount, starts_at, ends_at):
+    """Validate campaign inputs before creating its linked product."""
+    title = (title or "").strip()
+    if not title:
+        raise ValueError("Enter a promotion title.")
+    try:
+        main_price = float(main_price)
+        discount = float(discount)
+    except (TypeError, ValueError):
+        raise ValueError("Enter a valid original price and discount.")
+    if main_price < 0 or not 0 <= discount <= 100:
+        raise ValueError("The original price must be non-negative and the discount must be between 0 and 100%.")
+
+    def parse_campaign_time(value, fallback):
+        value = (value or "").strip()
+        if not value:
+            return fallback
+        try:
+            parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        except ValueError:
+            raise ValueError("Enter valid promotion start and end dates.")
+        return parsed.replace(tzinfo=timezone.utc) if parsed.tzinfo is None else parsed
+
+    now = datetime.now(timezone.utc)
+    starts = parse_campaign_time(starts_at, now)
+    ends = parse_campaign_time(ends_at, now + timedelta(days=1))
+    if ends <= starts:
+        raise ValueError("Promotion end date must be after its start date.")
+    return title, main_price, discount, starts, ends
+
+
+def _admin_create_promotion(vendor, product_id, title, description, main_price, discount,
+                            starts_at, ends_at):
+    """Create an active campaign linked to a product published for a vendor."""
+    title, main_price, discount, starts, ends = _admin_validate_promotion(
+        title, main_price, discount, starts_at, ends_at,
+    )
+    now = datetime.now(timezone.utc)
+    product = query_db(
+        "SELECT id, title, image_file, video_file FROM products WHERE id=? AND seller=?",
+        (product_id, vendor["username"]), one=True,
+    )
+    if not product:
+        raise ValueError("The new listing could not be linked to its promotion.")
+    promo_price = max(0.0, main_price * (1 - discount / 100))
+    query_db(
+        """INSERT INTO promotions
+           (vendor_id, product_id, title, description, discount, promo_price, main_price,
+            image_file, video_file, starts_at, ends_at, active, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)""",
+        (vendor["id"], product_id, title, description or None, discount, promo_price,
+         main_price, product.get("image_file"), product.get("video_file"),
+         starts.strftime("%Y-%m-%d %H:%M:%S"), ends.strftime("%Y-%m-%d %H:%M:%S"),
+         now.isoformat()),
+    )
+    _record_promotion(
+        vendor["username"], product_id, "Promotion campaign", title, 0,
+        max(1, (ends.date() - starts.date()).days), session.get("admin_username") or "Admin",
+        status="Active", notes="Created by admin", product_title=product.get("title"),
+        source="admin-promo",
+    )
+    try:
+        notify_favorite_customers(
+            vendor["id"], "promotion",
+            f"{vendor.get('company_name') or vendor['username']} launched a promotion",
+            title, url_for("vendor_profile", username=vendor["username"]),
+        )
+    except Exception:
+        logger.exception("Could not notify customers about admin-created promotion")
+    return promo_price
 
 
 def _save_official_spark_file(upload, vendor_id):
@@ -82,6 +196,31 @@ def _admin_desk_asset_path(filename):
             return path
     return None
 
+
+
+# --- Compatibility shim -----------------------------------------------------
+# Older core.py builds do not expose _coerce_ai_text. Importing it directly
+# raised "ImportError: cannot import name '_coerce_ai_text' from 'core'" and
+# stopped the whole app from booting, so the helper is defined locally when
+# the import is unavailable.
+try:  # pragma: no cover - depends on the deployed core.py
+    from core import _coerce_ai_text  # noqa: F401
+except ImportError:  # pragma: no cover
+    def _coerce_ai_text(value):
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (bytes, bytearray)):
+            return value.decode("utf-8", "replace")
+        if isinstance(value, (list, tuple)):
+            return "".join(_coerce_ai_text(part) for part in value)
+        if hasattr(value, "__iter__"):
+            try:
+                return "".join(_coerce_ai_text(part) for part in value)
+            except Exception:
+                return str(value)
+        return str(value)
 
 @app.route("/admin-desk-assets/<path:filename>")
 def admin_desk_asset(filename):
@@ -199,30 +338,28 @@ def admin_abandoned_carts():
 def admin_abandoned_cart_remind():
     if session.get("role") != "Admin":
         return jsonify({"success": False, "error": "Admin only"}), 403
-    username = (request.form.get("username") or request.json.get("username") if request.is_json else request.form.get("username")) or ""
+    payload = request.get_json(silent=True) or {}
+    username = request.form.get("username") or payload.get("username") or ""
     username = str(username).strip()
     if not username:
         return jsonify({"success": False, "error": "Missing username"}), 400
-    user = query_db("SELECT email FROM users WHERE username = ?", (username,), one=True) or {}
-    email = (user.get("email") or "").strip()
-    if not email:
-        return jsonify({"success": False, "error": "That customer has no email on file"}), 400
-    body = (
-        "Hi " + username + ",\n\n"
-        "You left something in your BizHub cart. Your items are still saved — "
-        "open the app and pick up where you left off.\n\n"
-        "— BizHub Market"
+    user = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+    if not user:
+        return jsonify({"success": False, "error": "That customer account no longer exists"}), 404
+    sent = _admin_notify_user(
+        user["id"],
+        "Your BizHub cart is still waiting",
+        "You left items in your cart. They are still saved—open your cart and pick up where you left off.",
+        url_for("cart_page"),
     )
-    sender = globals().get("send_email") or globals().get("_send_email") or globals().get("send_mail")
-    if not sender:
-        logger.warning("Cart reminder for %s not sent: no mail helper configured", username)
-        return jsonify({"success": False, "error": "Email is not configured on this server"}), 503
-    try:
-        sender(email, "Your BizHub cart is still waiting", body)
-    except Exception as exc:
-        logger.warning("Cart reminder to %s failed: %s", username, exc)
-        return jsonify({"success": False, "error": "Could not send the email"}), 500
-    return jsonify({"success": True, "sent_to": email})
+    if not sent:
+        return jsonify({"success": False, "error": "Could not save the in-app reminder. Please try again."}), 500
+    return jsonify({
+        "success": True,
+        "message": f"In-app cart reminder sent to @{username}.",
+        "sent_to": username,
+        "channel": "in-app",
+    })
 
 
 @app.route("/admin/entity-history")
@@ -244,10 +381,13 @@ def admin_entity_history():
         "COALESCE(NULLIF(company_name, ''), username) AS business_label, "
         "email, phone_number, whatsapp_number, plan, subscription_expires_at, "
         "account_status, enforcement_reason, wallet_balance, is_verified_brand, "
-        "verified_brand_type, registered_at FROM users WHERE username = ?",
+        "verified_brand_type, registered_at FROM users WHERE lower(username) = lower(?)",
         (username,), one=True,
-    ) or {}
-    user_id = user.get("id")
+    )
+    if not user:
+        return jsonify({"success": False, "error": "Account not found."}), 404
+    username = user["username"]
+    user_id = user["id"]
     promotions = _promotion_history_for(username, 80)
     featured = _safe_rows(
         "SELECT sl.id, sl.amount, sl.status, sl.starts_at, sl.ends_at, sl.reference, "
@@ -378,7 +518,7 @@ def admin_vendor_search():
     rows = query_db(
         "SELECT username, COALESCE(NULLIF(company_name, ''), username) AS business_label, role "
         "FROM users WHERE role IN ('Vendor','Fast Food') "
-        "AND (username LIKE ? OR COALESCE(NULLIF(company_name, ''), username) LIKE ?) "
+        "AND (lower(username) LIKE lower(?) OR lower(COALESCE(NULLIF(company_name, ''), username)) LIKE lower(?)) "
         "ORDER BY username LIMIT 12",
         ("%" + q + "%", "%" + q + "%"),
     ) or []
@@ -389,7 +529,15 @@ def admin_vendor_search():
 def admin_vendor_products():
     if session.get("role") != "Admin":
         return jsonify({"success": False, "error": "Admin only"}), 403
-    vendor = (request.args.get("vendor") or "").strip()
+    vendor_query = (request.args.get("vendor") or "").strip()
+    vendor_row = query_db(
+        "SELECT username FROM users WHERE lower(username)=lower(?) "
+        "AND role IN ('Vendor','Fast Food')",
+        (vendor_query,), one=True,
+    )
+    if not vendor_row:
+        return jsonify({"success": False, "error": "Choose a valid vendor or kitchen."}), 404
+    vendor = vendor_row["username"]
     rows = query_db(
         "SELECT id, title, price, category, menu_type, description, stock_quantity, "
         "sold_days, served_with, location, image_file, video_file, is_featured "
@@ -525,6 +673,13 @@ def admin_vendor_promo():
         notes="Admin promo rescue" + (" (media replaced)" if has_upload else " (details corrected)"),
         product_title=product.get("title"), source="vendor-promo-rescue",
     )
+    vendor = query_db("SELECT id FROM users WHERE username = ?", (product["seller"],), one=True)
+    if vendor:
+        _admin_notify_user(
+            vendor["id"],
+            "Listing updated by BizHub",
+            f"BizHub administration updated the details or media for '{final_title}'.",
+        )
     return jsonify({
         "success": True,
         "url": url,
@@ -589,6 +744,9 @@ def admin_release_vendor_hold(vendor_id):
     """Admin-only: lift a payment hold once the vendor has settled their debt."""
     if not session.get("username") or not is_admin():
         return redirect(url_for("admin_dashboard", error="Only an admin can release a payment hold."))
+    vendor = query_db("SELECT id, username FROM users WHERE id = ?", (vendor_id,), one=True)
+    if not vendor:
+        return redirect(url_for("admin_dashboard", error="That vendor account no longer exists."))
     engine = bh_payments()
     debt = engine.vendor_debt(vendor_id) if engine else 0
     if debt > 0:
@@ -603,7 +761,16 @@ def admin_release_vendor_hold(vendor_id):
         "UPDATE users SET payment_hold = 0, payment_hold_at = NULL WHERE id = ?", (vendor_id,)
     )
     invalidate_vendor_holds()
-    return redirect(url_for("admin_dashboard", success="Payment hold released."))
+    notified = _admin_notify_user(
+        vendor_id,
+        "Payment hold released",
+        "Your BizHub payment hold has been released. Your account can receive payments again.",
+        url_for("notifications"),
+    )
+    result = "Payment hold released."
+    if not notified:
+        result += " The vendor notification could not be recorded."
+    return redirect(url_for("admin_dashboard", success=result))
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -710,6 +877,11 @@ def admin_featured_activate(sponsor_id):
         reference=row.get("reference"), notes="Activated by admin",
         product_title=row.get("product_title"), source="featured-activate",
     )
+    _admin_notify_user(
+        row.get("vendor_id"),
+        "Featured placement activated",
+        f"Your featured placement for '{row.get('product_title') or 'your listing'}' is now live.",
+    )
     return _admin_action_response(True, f"Featured placement #{sponsor_id} is now live.", reload=True)
 
 
@@ -738,6 +910,11 @@ def admin_featured_extend(sponsor_id):
         reference=row.get("reference"), notes=f"Extended by {days} day(s) by admin",
         product_title=row.get("product_title"), source="featured-extend",
     )
+    _admin_notify_user(
+        row.get("vendor_id"),
+        "Featured placement extended",
+        f"Your featured placement for '{row.get('product_title') or 'your listing'}' was extended by {days} day(s).",
+    )
     return _admin_action_response(
         True, f"Featured placement #{sponsor_id} extended by {days} day(s).", reload=True
     )
@@ -760,6 +937,11 @@ def admin_featured_revoke(sponsor_id):
         reference=row.get("reference"), notes="Revoked by admin",
         product_title=row.get("product_title"), source="featured-revoke",
     )
+    _admin_notify_user(
+        row.get("vendor_id"),
+        "Featured placement ended",
+        f"Your featured placement for '{row.get('product_title') or 'your listing'}' has ended. Contact BizHub support if you need more information.",
+    )
     return _admin_action_response(True, f"Featured placement #{sponsor_id} revoked.", reload=True)
 
 
@@ -772,22 +954,33 @@ def admin_publish_failure_approve(failure_id):
         return _admin_action_response(False, "That failed publish no longer exists.", 404)
     if (row.get("status") or "pending") != "pending":
         return _admin_action_response(False, "This failed publish was already handled.", 409)
-    vendor = query_db("SELECT * FROM users WHERE id=?", (row.get("vendor_id"),), one=True)
+    vendor = query_db(
+        "SELECT * FROM users WHERE id=? OR lower(username)=lower(?) "
+        "ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END LIMIT 1",
+        (row.get("vendor_id"), row.get("vendor_username"), row.get("vendor_id")), one=True,
+    )
     if not vendor:
         return _admin_action_response(False, "The vendor account for this listing no longer exists.", 404)
+    listing_type = (row.get("listing_type") or "general").strip().lower()
     try:
         product_id = _admin_create_listing(
             vendor, row.get("title") or "Untitled listing", row.get("description"),
             row.get("price"), row.get("category"), row.get("menu_type"),
             row.get("image_file"), row.get("video_file"),
             0 if vendor.get("role") == "Fast Food" else 1,
-            listing_type=row.get("listing_type") or "general",
-            sponsor_amount=row.get("sponsor_amount"),
+            listing_type=listing_type,
+            sponsor_amount=SPONSOR_PRICE_GHS if listing_type in {"featured", "sponsored"} else None,
         )
     except ValueError as exc:
         return _admin_action_response(False, str(exc), 400)
     query_db("UPDATE publish_failures SET status='resolved', resolved_product_id=?, resolved_at=? WHERE id=?",
              (product_id, datetime.now(timezone.utc).isoformat(), failure_id))
+    _admin_notify_user(
+        vendor["id"],
+        "Your listing is now published",
+        f"BizHub administration published '{row.get('title') or 'your listing'}' to your store.",
+        channels=("inapp", "email", "push"),
+    )
     return _admin_action_response(
         True,
         f"Published '{row.get('title') or 'listing'}' for @{vendor['username']}.",
@@ -804,11 +997,33 @@ def admin_publish_failure_publish(failure_id):
         return _admin_action_response(False, "That failed publish no longer exists.", 404)
     if (row.get("status") or "pending") != "pending":
         return _admin_action_response(False, "This failed publish was already handled.", 409)
-    vendor = query_db("SELECT * FROM users WHERE id=?", (row.get("vendor_id"),), one=True)
+    vendor = query_db(
+        "SELECT * FROM users WHERE id=? OR lower(username)=lower(?) "
+        "ORDER BY CASE WHEN id=? THEN 0 ELSE 1 END LIMIT 1",
+        (row.get("vendor_id"), row.get("vendor_username"), row.get("vendor_id")), one=True,
+    )
     if not vendor:
         return _admin_action_response(False, "The vendor account for this listing no longer exists.", 404)
     listing_type = (request.form.get("listing_type") or row.get("listing_type") or "general").strip().lower()
+    is_promo = request.form.get("is_promo") == "1"
+    stock_quantity = 0 if vendor.get("role") == "Fast Food" else (
+        request.form.get("promo_stock_quantity") or request.form.get("stock_quantity")
+        if is_promo else request.form.get("stock_quantity")
+    )
+    if is_promo and vendor.get("role") != "Fast Food":
+        try:
+            if int(stock_quantity or 0) < 1:
+                return _admin_action_response(False, "Enter a promo quantity greater than zero.", 400)
+        except (TypeError, ValueError):
+            return _admin_action_response(False, "Enter a valid promo quantity.", 400)
     try:
+        if is_promo:
+            _admin_validate_promotion(
+                request.form.get("promo_title"),
+                request.form.get("promo_main_price") or request.form.get("price"),
+                request.form.get("promo_discount"),
+                request.form.get("promo_starts_at"), request.form.get("promo_ends_at"),
+            )
         product_id = _admin_create_listing(
             vendor,
             (request.form.get("title") or row.get("title") or "Untitled listing").strip(),
@@ -818,19 +1033,41 @@ def admin_publish_failure_publish(failure_id):
             (request.form.get("menu_type") or row.get("menu_type") or "General").strip(),
             (request.form.get("image_file") or row.get("image_file") or "").strip(),
             (request.form.get("video_file") or row.get("video_file") or "").strip(),
-            request.form.get("stock_quantity") or (0 if vendor.get("role") == "Fast Food" else 1),
+            stock_quantity if stock_quantity not in (None, "") else (0 if vendor.get("role") == "Fast Food" else 1),
             listing_type=listing_type,
-            sponsor_amount=request.form.get("sponsor_amount") or row.get("sponsor_amount"),
+            sponsor_amount=SPONSOR_PRICE_GHS if listing_type in {"featured", "sponsored"} else None,
             image_upload=request.files.get("image_upload"),
             video_upload=request.files.get("video_upload"),
             sold_days=(request.form.get("sold_days") or "Everyday").strip(),
             served_with=(request.form.get("served_with") or "").strip(),
             location=(request.form.get("location") or row.get("location") or "").strip(),
         )
+        if is_promo:
+            _admin_create_promotion(
+                vendor, product_id, request.form.get("promo_title"),
+                (request.form.get("promo_description") or "").strip(),
+                request.form.get("promo_main_price") or request.form.get("price") or row.get("price"),
+                request.form.get("promo_discount"),
+                request.form.get("promo_starts_at"), request.form.get("promo_ends_at"),
+            )
     except ValueError as exc:
         return _admin_action_response(False, str(exc), 400)
     query_db("UPDATE publish_failures SET status='resolved', resolved_product_id=?, resolved_at=? WHERE id=?",
              (product_id, datetime.now(timezone.utc).isoformat(), failure_id))
+    if is_promo:
+        _admin_notify_user(
+            vendor["id"], "Your promotion is live",
+            f"BizHub published '{request.form.get('title') or row.get('title') or 'your listing'}' "
+            "with your promotion on Today's Deals and your vendor profile.",
+            url_for("promotions"), channels=("inapp", "email", "push"),
+        )
+    else:
+        _admin_notify_user(
+            vendor["id"],
+            "Your listing is now published",
+            f"BizHub administration published '{request.form.get('title') or row.get('title') or 'your listing'}' to your store.",
+            channels=("inapp", "email", "push"),
+        )
     return _admin_action_response(
         True,
         f"Published '{request.form.get('title') or row.get('title') or 'listing'}' for @{vendor['username']}.",
@@ -842,13 +1079,19 @@ def admin_publish_failure_publish(failure_id):
 def admin_publish_failure_dismiss(failure_id):
     if not is_admin():
         return redirect(url_for("admin_login"))
-    row = query_db("SELECT id, status FROM publish_failures WHERE id=?", (failure_id,), one=True)
+    row = query_db("SELECT id, status, vendor_id, title FROM publish_failures WHERE id=?", (failure_id,), one=True)
     if not row:
         return _admin_action_response(False, "That failed publish no longer exists.", 404)
     if (row.get("status") or "pending") != "pending":
         return _admin_action_response(False, "This failed publish was already handled.", 409)
     query_db("UPDATE publish_failures SET status='dismissed', resolved_at=? WHERE id=?",
              (datetime.now(timezone.utc).isoformat(), failure_id))
+    _admin_notify_user(
+        row.get("vendor_id"),
+        "Listing submission reviewed",
+        f"Your submission '{row.get('title') or 'listing'}' was not published. Contact BizHub support if you need help.",
+        channels=("inapp", "email", "push"),
+    )
     return _admin_action_response(True, "Failed publish dismissed.", reload=True)
 
 
@@ -857,7 +1100,7 @@ def admin_manual_listing():
     if not is_admin():
         return redirect(url_for("admin_login"))
     vendor_username = (request.form.get("vendor_username") or "").strip()
-    vendor = query_db("SELECT * FROM users WHERE username=?", (vendor_username,), one=True)
+    vendor = query_db("SELECT * FROM users WHERE lower(username)=lower(?)", (vendor_username,), one=True)
     if not vendor:
         return _admin_action_response(False, "Choose a valid vendor or kitchen.", 400)
     title = (request.form.get("title") or "").strip()
@@ -868,7 +1111,25 @@ def admin_manual_listing():
         listing_type = "general"
     if listing_type == "sponsored":
         listing_type = "featured"
+    is_promo = request.form.get("is_promo") == "1"
+    stock_quantity = 0 if vendor.get("role") == "Fast Food" else (
+        request.form.get("promo_stock_quantity") or request.form.get("stock_quantity")
+        if is_promo else request.form.get("stock_quantity")
+    )
+    if is_promo and vendor.get("role") != "Fast Food":
+        try:
+            if int(stock_quantity or 0) < 1:
+                return _admin_action_response(False, "Enter a promo quantity greater than zero.", 400)
+        except (TypeError, ValueError):
+            return _admin_action_response(False, "Enter a valid promo quantity.", 400)
     try:
+        if is_promo:
+            _admin_validate_promotion(
+                request.form.get("promo_title"),
+                request.form.get("promo_main_price") or request.form.get("price"),
+                request.form.get("promo_discount"),
+                request.form.get("promo_starts_at"), request.form.get("promo_ends_at"),
+            )
         product_id = _admin_create_listing(
             vendor, title, (request.form.get("description") or "").strip(),
             request.form.get("price") or 0,
@@ -876,25 +1137,45 @@ def admin_manual_listing():
             (request.form.get("menu_type") or "General").strip(),
             (request.form.get("image_file") or "").strip(),
             (request.form.get("video_file") or "").strip(),
-            request.form.get("stock_quantity") or (0 if vendor.get("role") == "Fast Food" else 1),
+            stock_quantity if stock_quantity not in (None, "") else (0 if vendor.get("role") == "Fast Food" else 1),
             listing_type=listing_type,
-            sponsor_amount=request.form.get("sponsor_amount"),
+            sponsor_amount=SPONSOR_PRICE_GHS if listing_type == "featured" else None,
             image_upload=request.files.get("image_upload"),
             video_upload=request.files.get("video_upload"),
             sold_days=(request.form.get("sold_days") or "Everyday").strip(),
             served_with=(request.form.get("served_with") or "").strip(),
             location=(request.form.get("location") or "").strip(),
         )
+        if is_promo:
+            _admin_create_promotion(
+                vendor, product_id, request.form.get("promo_title"),
+                (request.form.get("promo_description") or "").strip(),
+                request.form.get("promo_main_price") or request.form.get("price"),
+                request.form.get("promo_discount"),
+                request.form.get("promo_starts_at"), request.form.get("promo_ends_at"),
+            )
     except ValueError as exc:
         return _admin_action_response(False, str(exc), 400)
     label = "paid featured listing" if listing_type == "featured" else "general listing"
     if listing_type == "featured":
         _record_promotion(
             vendor["username"], product_id, "Featured listing", title,
-            request.form.get("sponsor_amount") or 0, SPONSOR_DURATION_DAYS,
+            SPONSOR_PRICE_GHS, SPONSOR_DURATION_DAYS,
             session.get("admin_username") or "Admin", status="Active",
             notes="Published by admin as a featured listing",
             product_title=title, source="manual-listing",
+        )
+    if is_promo:
+        _admin_notify_user(
+            vendor["id"], "Your promotion is live",
+            f"BizHub published '{title}' with your promotion on Today's Deals and your vendor profile.",
+            url_for("promotions"), channels=("inapp", "email", "push"),
+        )
+    else:
+        _admin_notify_user(
+            vendor["id"], "Listing published",
+            f"BizHub administration published '{title}' to your store.",
+            channels=("inapp", "email", "push"),
         )
     return _admin_action_response(
         True,
@@ -914,14 +1195,21 @@ def admin_post_spark():
     if not is_admin():
         return redirect(url_for("admin_login"))
     caption = (request.form.get("caption") or "").strip()[:280]
+    spark_text = (request.form.get("spark_text") or "").strip()[:280]
+    spark_text_bg = (request.form.get("spark_text_bg") or "").strip()[:32]
+    allowed_text_backgrounds = {
+        "#1F2C34", "#0B192C", "#4A1D6A", "#7A1F4B", "#0B4F3F", "#8A5A00",
+    }
     media_url = (request.form.get("media_url") or "").strip()
     image_upload = request.files.get("image_upload")
     video_upload = request.files.get("video_upload")
     has_image = bool(image_upload and getattr(image_upload, "filename", ""))
     has_video = bool(video_upload and getattr(video_upload, "filename", ""))
     sources = sum(1 for flag in (bool(media_url), has_image, has_video) if flag)
-    if sources == 0:
-        return _admin_action_response(False, "Add a picture, a video, or a Cloudinary link.", 400)
+    if sources == 0 and not spark_text:
+        return _admin_action_response(
+            False, "Add a picture, a video, a Cloudinary link, or write a text Spark.", 400
+        )
     if sources > 1:
         return _admin_action_response(
             False, "Choose one media source: upload a picture, upload a video, or paste a link.", 400
@@ -957,7 +1245,7 @@ def admin_post_spark():
             return _admin_action_response(
                 False, "The picture could not be saved. Try a smaller file.", 400
             )
-    else:
+    elif has_video:
         extension = os.path.splitext(video_upload.filename)[1].lower()
         if extension not in SPARK_VIDEO_EXTENSIONS:
             return _admin_action_response(False, "Videos must be MP4, WEBM or MOV.", 400)
@@ -987,12 +1275,21 @@ def admin_post_spark():
                 False, "The video could not be saved. Try a smaller file.", 400
             )
 
+    else:
+        # Text-only Spark: no media file, the words are the Spark.
+        media_type = "text"
+        stored_url = ""
+        caption = caption or spark_text
+        if spark_text_bg not in allowed_text_backgrounds:
+            return _admin_action_response(False, "Choose an available text Spark background.", 400)
+
     now = datetime.now(timezone.utc)
     query_db(
-        "INSERT INTO sparks (vendor_id, media_url, media_type, caption, created_at, expires_at, is_official) "
-        "VALUES (?,?,?,?,?,?,1)",
+        "INSERT INTO sparks (vendor_id, media_url, media_type, caption, created_at, expires_at, "
+        "text_background, text_color, text_font, is_official) VALUES (?,?,?,?,?,?,?,?,?,1)",
         (vendor_id, stored_url, media_type, caption, now.isoformat(),
-         (now + timedelta(hours=24)).isoformat()),
+         (now + timedelta(hours=24)).isoformat(),
+         spark_text_bg if media_type == "text" else "#1F2C34", "#FFFFFF", "bold"),
     )
     return _admin_action_response(
         True,
@@ -1301,9 +1598,14 @@ def admin_dashboard():
         "revenue": sum(float(row.get("amount") or 0) for row in sponsorships if row.get("status") == "paid"),
     }
     publish_failures = query_db(
-        "SELECT * FROM publish_failures WHERE status='pending' ORDER BY id DESC LIMIT 100") or []
+        "SELECT pf.*, u.username AS account_username, u.company_name AS vendor_company_name, "
+        "u.company_logo AS vendor_company_logo, u.business_location AS vendor_location, "
+        "u.role AS vendor_role FROM publish_failures pf "
+        "LEFT JOIN users u ON u.id = pf.vendor_id OR lower(u.username) = lower(pf.vendor_username) "
+        "WHERE pf.status='pending' ORDER BY pf.id DESC LIMIT 100") or []
     vendors = query_db(
-        "SELECT id, username, company_name, role FROM users WHERE role IN ('Vendor','Fast Food') ORDER BY username LIMIT 500") or []
+        "SELECT id, username, company_name, company_logo, business_location, role "
+        "FROM users WHERE role IN ('Vendor','Fast Food') ORDER BY username LIMIT 500") or []
     payment_holds = []
     try:
         _hold_engine = bh_payments()
@@ -1336,12 +1638,15 @@ def admin_dashboard():
     """)
     tozots_admin = _admin_account()
     official_sparks = _safe_rows(
-        "SELECT s.id, s.media_url, s.media_type, s.caption, s.created_at, s.expires_at, "
+        "SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background, s.text_color, "
+        "s.text_font, s.created_at, s.expires_at, "
         "s.is_official FROM sparks s JOIN users u ON u.id = s.vendor_id "
         "WHERE lower(u.username) = lower(?) ORDER BY s.id DESC LIMIT 24",
         (OFFICIAL_SPARK_USERNAME,),
     )
-    return render_template("admin.html", official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
+    for spark in official_sparks:
+        spark["caption"] = normalize_spark_caption(spark.get("caption"), spark)
+    return render_template("admin.html", official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, sponsor_price=SPONSOR_PRICE_GHS, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
 
 
 @app.route("/admin/support-reset", methods=["GET","POST"])
@@ -1420,6 +1725,11 @@ def admin_adjust_points():
         query_db("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?", (points, now, user_id))
     else:
         query_db("INSERT INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, ?, ?)", (user_id, points, now))
+    _admin_notify_user(
+        target["id"],
+        "Loyalty points updated",
+        f"Your BizHub loyalty points balance is now {points}.",
+    )
     if is_ajax_request():
         return jsonify({"success": True, "message": f"Loyalty points updated to {points} for @{target['username']}.", "user_id": user_id, "points": points})
     return redirect(url_for("admin_dashboard", points_updated="1"))
@@ -1432,7 +1742,17 @@ def admin_delete_coupon(coupon_id):
         if is_ajax_request():
             return jsonify({"success": False, "error": "Unauthorized"}), 401
         return redirect(url_for("admin_login"))
+    coupon = query_db("SELECT code, vendor_id FROM coupons WHERE id = ?", (coupon_id,), one=True)
+    if not coupon:
+        if is_ajax_request():
+            return jsonify({"success": False, "error": "That coupon no longer exists."}), 404
+        return redirect(url_for("admin_dashboard", coupon_error="That coupon no longer exists."))
     query_db("DELETE FROM coupons WHERE id = ?", (coupon_id,))
+    _admin_notify_user(
+        coupon["vendor_id"],
+        "Coupon revoked",
+        f"Your coupon code {coupon['code']} was revoked by BizHub administration.",
+    )
     if is_ajax_request():
         return jsonify({"success": True, "message": f"Coupon #{coupon_id} revoked.", "coupon_id": coupon_id})
     return redirect(url_for("admin_dashboard", coupon_deleted="1"))
@@ -1462,30 +1782,60 @@ def admin_review_verification(request_id):
         return _admin_action_response(False, "That verification request no longer exists.", 404)
     if action not in {"Approved", "Rejected"}:
         return _admin_action_response(False, "Choose Approve or Reject.", 400)
+    vendor_user = query_db("SELECT id, username, role FROM users WHERE id = ?", (item["user_id"],), one=True)
+    if not vendor_user:
+        return _admin_action_response(False, "The account for this verification request no longer exists.", 404)
     now = datetime.now(timezone.utc).isoformat()
     note = (request.form.get("note") or "Reviewed by BizHub administration.").strip()
     query_db("UPDATE verification_requests SET status = ?, note = ?, reviewed_at = ? WHERE id = ?", (action, note, now, request_id))
     if action == "Approved":
-        # 🏆 GLOWING GREEN VERIFIED BIZHUB BRAND - Vendor gets verified badge
-        user_to_verify = query_db("SELECT role FROM users WHERE id = ?", (item["user_id"],), one=True)
-        role_type = user_to_verify["role"] if user_to_verify else "Vendor"
-        brand_type = "Kitchen Brand" if role_type == "Fast Food" else "Store"
+        role_type = vendor_user["role"]
+        brand_type = (
+            "Kitchen Brand" if role_type == "Fast Food"
+            else "Delivery Service" if role_type == "Delivery Service"
+            else "Store"
+        )
         query_db("UPDATE users SET account_status = 'Active', is_verified_brand = 1, verified_at = ?, verified_brand_type = ? WHERE id = ?", (now, brand_type, item["user_id"]))
-        # Notify vendor they got glowing green verified badge
-        vendor_user = query_db("SELECT id, username, role FROM users WHERE id = ?", (item["user_id"],), one=True)
-        if vendor_user:
-            badge_text = "Verified BizHub Kitchen Brand" if vendor_user["role"] == "Fast Food" else "Verified BizHub Store"
-            create_notification(vendor_user["id"], "verification", "✅ You are now Verified!", f"🎉 Congratulations! Your {vendor_user['role']} account has been approved and now shows a glowing green '{badge_text}' badge across BizHub marketplace. Customers will see you as a trusted verified brand!", url_for("vendor_profile", username=vendor_user["username"]))
     else:
-        # Rejected - remove verified badge
         query_db("UPDATE users SET is_verified_brand = 0, verified_brand_type = NULL WHERE id = ?", (item["user_id"],))
-    create_notification(item["user_id"], "announcement", "Verification request reviewed", f"Your BizHub verification request was {action.lower()}.", url_for("features"))
+    role_label = (
+        "Fast Food kitchen" if vendor_user["role"] == "Fast Food"
+        else "delivery service" if vendor_user["role"] == "Delivery Service"
+        else "vendor"
+    )
+    notice_title = "BizHub verification approved" if action == "Approved" else "BizHub verification update"
+    notice_message = (
+        f"Your {role_label} verification was approved. Your verified status is now active."
+        if action == "Approved"
+        else f"Your {role_label} verification request was rejected. Admin note: {note}"
+    )
+    notice_link = (
+        url_for("vendor_profile", username=vendor_user["username"])
+        if vendor_user["role"] in ("Vendor", "Fast Food")
+        else url_for("notifications")
+    )
+    notification_sent = _admin_notify_user(item["user_id"], notice_title, notice_message, notice_link)
     query_db("INSERT INTO admin_audit_log (admin_username, action, target_username, details, created_at) VALUES (?, ?, ?, ?, ?)", (session.get("admin_username", "admin"), "Verification " + action, str(item["user_id"]), note, now))
+    response_message = f"Verification request #{request_id} has been {action.lower()}."
+    if not notification_sent:
+        response_message += " The account status was saved, but its notification could not be recorded."
     return _admin_action_response(
         True,
-        f"Verification request #{request_id} has been {action.lower()}.",
-        request_id=request_id, action=action, reload=True, anchor="verification",
+        response_message,
+        request_id=request_id, action=action, reload=True, notification_sent=notification_sent, anchor="verification",
     )
+
+
+# Legacy endpoint alias: older templates, cached service workers and bookmarked
+# forms still build url_for('review_verification', ...). Without this rule Flask
+# raises BuildError and the whole admin dashboard 500s.
+app.add_url_rule(
+    "/admin/verification/<int:request_id>",
+    endpoint="review_verification",
+    view_func=admin_review_verification,
+    methods=["POST", "GET"],
+    strict_slashes=False,
+)
 
 
 @app.route("/admin/reports/<int:report_id>/review", methods=["POST"])
@@ -1544,10 +1894,17 @@ def log_payment():
         return redirect(url_for("admin_dashboard"))
     tx_type = request.form.get("transaction_type", "Subscription")
     ref = request.form.get("momo_reference", "").strip() or f"WA-{uuid.uuid4().hex[:8].upper()}"
-    if tx_type == "Subscription" and (amount <= 0 or not query_db("SELECT id FROM users WHERE username = ? AND role IN ('Vendor', 'Fast Food', 'Delivery Service')", (username,), one=True)):
-        if is_ajax_request():
-            return jsonify({"success": False, "error": "Invalid vendor username or amount for subscription"}), 400
-        return redirect(url_for("admin_dashboard"))
+    if tx_type == "Subscription":
+        vendor = query_db(
+            "SELECT id, username FROM users WHERE lower(username) = lower(?) "
+            "AND role IN ('Vendor', 'Fast Food', 'Delivery Service')",
+            (username,), one=True,
+        )
+        if amount <= 0 or not vendor:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "Choose a valid vendor or delivery service and enter a positive subscription amount."}), 400
+            return redirect(url_for("admin_dashboard"))
+        username = vendor["username"]
     query_db("INSERT INTO financial_ledger (transaction_type, username, amount, momo_reference, status, created_at) VALUES (?, ?, ?, ?, 'Pending', ?)", (tx_type, username, amount, ref, datetime.now(timezone.utc).isoformat()))
     if tx_type == "Subscription" and amount > 0:
         entry = query_db("SELECT id FROM financial_ledger WHERE momo_reference = ?", (ref,), one=True)
@@ -1577,46 +1934,110 @@ def admin_dispatch_message():
         if is_ajax_request():
             return jsonify({"success": False, "error": "Title and message are required."}), 400
         return redirect(url_for("admin_dashboard"))
-        
+
+    if target_scope not in {"Individual", "Group", "All"}:
+        if is_ajax_request():
+            return jsonify({"success": False, "error": "Choose Individual, Group or All recipients."}), 400
+        return redirect(url_for("admin_dashboard", message_error="Invalid recipient scope."))
+    if target_scope == "Individual":
+        if not target_username:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "Choose a recipient username."}), 400
+            return redirect(url_for("admin_dashboard", message_error="Choose a recipient username."))
+        recipients = query_db("SELECT id FROM users WHERE lower(username) = lower(?)", (target_username,)) or []
+        if not recipients:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "That recipient account could not be found."}), 404
+            return redirect(url_for("admin_dashboard", message_error="That recipient account could not be found."))
+    elif target_scope == "Group":
+        if not target_role:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "Choose a recipient group."}), 400
+            return redirect(url_for("admin_dashboard", message_error="Choose a recipient group."))
+        group_queries = {
+            "Customer": ("SELECT id FROM users WHERE role = 'Customer'", ()),
+            "Rider": ("SELECT id FROM users WHERE role IN ('Rider', 'Customer')", ()),
+            "Vendor": ("SELECT id FROM users WHERE role = 'Vendor'", ()),
+            "Fast Food": ("SELECT id FROM users WHERE role = 'Fast Food'", ()),
+            "Delivery Service": ("SELECT id FROM users WHERE role = 'Delivery Service'", ()),
+            "BizRide Driver": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers)", (),
+            ),
+            "BizRide Driver Moto": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE vehicle_type = ?)",
+                ("Moto",),
+            ),
+            "BizRide Driver Taxi": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE vehicle_type = ?)",
+                ("Taxi",),
+            ),
+            "BizRide Driver Tricycle": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE vehicle_type = ?)",
+                ("Tricycle",),
+            ),
+            "Eastern Region Drivers": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE region LIKE ?)",
+                ("%Eastern%",),
+            ),
+            "Greater Accra Drivers": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE region LIKE ?)",
+                ("%Greater Accra%",),
+            ),
+            "Ashanti Drivers": (
+                "SELECT id FROM users WHERE id IN (SELECT user_id FROM bizride_drivers WHERE region LIKE ?)",
+                ("%Ashanti%",),
+            ),
+        }
+        group_query = group_queries.get(target_role)
+        if not group_query:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "Choose a supported recipient group."}), 400
+            return redirect(url_for("admin_dashboard", message_error="Choose a supported recipient group."))
+        recipients = query_db(group_query[0], group_query[1]) or []
+        if not recipients:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "No accounts were found in that group."}), 404
+            return redirect(url_for("admin_dashboard", message_error="No accounts were found in that group."))
+    else:
+        recipients = query_db("SELECT id FROM users") or []
+        if not recipients:
+            if is_ajax_request():
+                return jsonify({"success": False, "error": "There are no accounts to notify."}), 404
+            return redirect(url_for("admin_dashboard", message_error="There are no accounts to notify."))
+
     now_iso = datetime.now(timezone.utc).isoformat()
-    
-    # 📝 Record the master administrative log statement safely
     query_db(
         "INSERT INTO admin_direct_messages (target_scope, target_username, target_role, title, message, created_at) VALUES (?, ?, ?, ?, ?, ?)",
         (target_scope, target_username or None, target_role or None, title, message, now_iso)
     )
-    
+    notice_title = (
+        f"🔒 Private Admin Note: {title}" if target_scope == "Individual"
+        else f"📢 Group Notice: {title}" if target_scope == "Group"
+        else title
+    )
     recipient_count = 0
-    # CASE 1: Individual Private Communications
-    if target_scope == "Individual":
-        target_user = target_username
-        recipient = query_db("SELECT id FROM users WHERE username = ?", (target_user,), one=True)
-        if recipient:
-            create_notification(recipient["id"], "announcement", f"🔒 Private Admin Note: {title}", message, url_for("notifications"))
-            recipient_count = 1
-            
-    # CASE 2: Specific Operational Group Segment Broadcasting
-    elif target_scope == "Group":
-        recipients = query_db("SELECT id FROM users WHERE role = ?", (target_role,)) or []
-        for r in recipients:
-            create_notification(r["id"], "announcement", f"📢 Group Notice: {title}", message, url_for("notifications"))
-        recipient_count = len(recipients)
-            
-    # CASE 3: Universal Marketplace Global Announcement Fallback
-    else:
-        all_users = query_db("""SELECT id FROM users""") or []
-        for u in all_users:
-            create_notification(u["id"], "announcement", title, message, url_for("notifications"))
-        recipient_count = len(all_users)
-            
-    # Record to security audit trail
+    notification_failures = 0
+    for recipient in recipients:
+        if _admin_notify_user(
+            recipient["id"],
+            notice_title,
+            message,
+            channels=("inapp", "email", "whatsapp", "push"),
+        ):
+            recipient_count += 1
+        else:
+            notification_failures += 1
+
     query_db(
         "INSERT INTO admin_audit_log (admin_username, action, target_username, details, created_at) VALUES (?, ?, ?, ?, ?)",
         (session.get("admin_username", "admin"), f"Dispatched {target_scope} Message", target_username or target_role or "All", title, now_iso)
     )
     if is_ajax_request():
         recipient_desc = target_username or target_role or "All Users"
-        return jsonify({"success": True, "message": f"Successfully dispatched {target_scope} Message to {recipient_desc} ({recipient_count} recipient(s)).", "recipient_count": recipient_count})
+        dispatch_message = f"Successfully dispatched {target_scope} Message to {recipient_desc} ({recipient_count} recipient(s))."
+        if notification_failures:
+            dispatch_message += f" {notification_failures} notification(s) could not be recorded."
+        return jsonify({"success": True, "message": dispatch_message, "recipient_count": recipient_count, "notification_failures": notification_failures})
     return redirect(url_for("admin_dashboard", message_sent="1"))
 
 
@@ -1700,7 +2121,7 @@ def admin_grant_subscription():
             user = None
     if not user and username:
         user = query_db(
-            "SELECT id, username, role, plan, subscription_expires_at FROM users WHERE username = ?",
+            "SELECT id, username, role, plan, subscription_expires_at FROM users WHERE lower(username) = lower(?)",
             (username,), one=True,
         )
     if not user:
@@ -1963,7 +2384,6 @@ def admin_diagnostics():
 # ===========================================================================
 # VAPID KEY VALIDATION ENDPOINTS (used by the admin diagnostic card)
 # ===========================================================================
-@app.route("/admin/vapid/validate", methods=["GET", "POST"])
 def admin_vapid_validate():
     if not is_admin():
         return jsonify({"success": False, "error": "Unauthorized"}), 401
@@ -1981,6 +2401,22 @@ def admin_vapid_validate():
         "active_private_key_preview": preview,
         "build": BIZHUB_BUILD,
     })
+
+
+# Another route module in this build registers /admin/vapid/validate as well,
+# and the decorator form aborted the whole boot with "View function mapping is
+# overwriting an existing endpoint function: admin_vapid_validate". Register
+# explicitly instead: the first handler keeps the plain endpoint name, and a
+# name that is already taken only costs this copy its alias, never the import.
+_vapid_validate_endpoint = "admin_vapid_validate"
+if _vapid_validate_endpoint in app.view_functions:
+    _vapid_validate_endpoint = "admin_vapid_validate_console"
+app.add_url_rule(
+    "/admin/vapid/validate",
+    endpoint=_vapid_validate_endpoint,
+    view_func=admin_vapid_validate,
+    methods=["GET", "POST"],
+)
 
 
 @app.route("/admin/vapid/generate", methods=["POST"])
@@ -2120,10 +2556,23 @@ def admin_reject_bizride_sub(sub_id):
         if is_ajax_request():
             return jsonify({"success": False, "error": "Unauthorized"}), 401
         return redirect(url_for("admin_login"))
+    sub = query_db("SELECT * FROM bizride_subscriptions WHERE id=?", (sub_id,), one=True)
+    if not sub:
+        if is_ajax_request():
+            return jsonify({"success": False, "error": "That BizRide subscription no longer exists."}), 404
+        return redirect(url_for("admin_dashboard", error="BizRide subscription not found."))
     query_db("UPDATE bizride_subscriptions SET status='Rejected' WHERE id=?", (sub_id,))
+    driver = query_db("SELECT user_id FROM bizride_drivers WHERE id=?", (sub["driver_id"],), one=True)
+    if driver:
+        _admin_notify_user(
+            driver["user_id"],
+            "BizRide subscription update",
+            f"Your BizRide subscription for plate {sub.get('plate_number') or 'your vehicle'} was not approved. Contact BizHub support if you need more information.",
+            url_for("bizrides_driver_dashboard"),
+        )
     if is_ajax_request():
-        return jsonify({"success": True, "message": f"BizRide subscription #{sub_id} rejected.", "sub_id": sub_id})
-    return redirect(url_for("admin_dashboard"))
+        return jsonify({"success": True, "message": f"BizRide subscription for plate {sub.get('plate_number') or sub_id} rejected.", "sub_id": sub_id})
+    return redirect(url_for("admin_dashboard", bizride_rejected=sub.get("plate_number") or sub_id))
 
 
 # === ADMIN DRIVER SUBSCRIPTION UPGRADE APPROVAL - Like Vendors & Delivery ===
@@ -2205,6 +2654,14 @@ def admin_toggle_driver_status(driver_id):
         return redirect(url_for("admin_dashboard"))
     new_status = 'Offline' if driver['status']=='Online' else 'Online'
     query_db("UPDATE bizride_drivers SET status=? WHERE id=?", (new_status, driver_id))
+    driver_user = query_db("SELECT id FROM users WHERE id=?", (driver["user_id"],), one=True)
+    if driver_user:
+        _admin_notify_user(
+            driver_user["id"],
+            f"BizRide status changed to {new_status}",
+            f"BizHub administration changed your driver availability to {new_status}.",
+            url_for("bizrides_driver_dashboard"),
+        )
     if is_ajax_request():
         return jsonify({"success": True, "message": f"Driver {driver['username']} status set to {new_status}.", "driver_id": driver_id, "new_status": new_status})
     return redirect(url_for("admin_dashboard"))
@@ -3685,6 +4142,9 @@ def tozots_hive_subscribe():
     ).strip().lower()
     if payment_method == "wallet" and subscriber_type in {"vendor", "delivery"}:
         target = "delivery_subscription" if subscriber_type == "delivery" else "subscription"
+        pin_ok, pin_error = verify_wallet_pin(user["id"], request.form.get("wallet_pin"))
+        if not pin_ok:
+            return redirect(url_for(target, error=pin_error))
         try:
             from subscriptions import pay_subscription_from_wallet
         except Exception:
@@ -4536,7 +4996,7 @@ def tozots_ai_insights():
     if not answer:
         answer = _fallback_insight_answer(question, context, insights)
 
-    return {"success": True, "answer": answer, "insights": insights, "ai_live": ai_live, "context": context}
+    return {"success": True, "answer": _coerce_ai_text(answer), "insights": insights, "ai_live": ai_live, "context": context}
 
 
 @app.route("/admin/routes")

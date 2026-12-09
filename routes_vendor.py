@@ -4,6 +4,7 @@ Handlers register on the shared `app` object from core, so endpoint
 names are identical to the original single-file app.py.
 """
 from core import *  # noqa: F401,F403
+from flask import abort
 from core import (  # noqa: F401
     _apply_cloudinary_video_trim,
     _business_hours_status,
@@ -29,6 +30,7 @@ from core import (  # noqa: F401
     _vendor_listing_history,
     _vendor_listing_summary,
     _vendor_sales_rows,
+    _vendor_weekly_breakdown,
 )
 
 
@@ -186,14 +188,146 @@ def publish_product():
     )
 
 
-@app.route("/delete-item/<int:product_id>")
+@app.route("/delete-item/<int:product_id>", methods=["POST"])
+@app.route("/vendor/delete-product/<int:product_id>", methods=["POST"])
 def delete_item(product_id):
     if "username" not in session:
-        return redirect(url_for("login"))
+        return jsonify({"success": False, "error": "Sign in to manage listings."}), 401
+    if session.get("role") not in ("Vendor", "Fast Food"):
+        return jsonify({"success": False, "error": "Only vendors can manage listings."}), 403
     product = query_db("SELECT * FROM products WHERE id = ?", (product_id,), one=True)
-    if product and product["seller"] == session["username"]:
-        query_db("DELETE FROM products WHERE id = ?", (product_id,))
-    return redirect(url_for("home"))
+    if not product:
+        return jsonify({"success": False, "error": "Listing not found."}), 404
+    if product["seller"] != session["username"]:
+        return jsonify({"success": False, "error": "You can only delete your own listings."}), 403
+    seller = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
+    if seller:
+        query_db(
+            "UPDATE promotions SET active = 0 WHERE product_id = ? AND vendor_id = ?",
+            (product_id, seller["id"]),
+        )
+    for statement in (
+        "DELETE FROM product_hearts WHERE product_id = ?",
+        "DELETE FROM sponsored_listings WHERE product_id = ?",
+    ):
+        try:
+            query_db(statement, (product_id,))
+        except Exception:
+            pass
+    query_db("DELETE FROM products WHERE id = ?", (product_id,))
+    return jsonify({"success": True, "product_id": product_id})
+
+
+@app.route("/vendor/edit-product/<int:product_id>", methods=["POST"])
+def edit_vendor_product(product_id):
+    if "username" not in session or session.get("role") not in ("Vendor", "Fast Food"):
+        return jsonify({"success": False, "error": "Sign in as a vendor to edit listings."}), 401
+    vendor = query_db("SELECT * FROM users WHERE username = ?", (session["username"],), one=True)
+    product = query_db(
+        "SELECT * FROM products WHERE id = ? AND seller = ?",
+        (product_id, session["username"]), one=True,
+    )
+    if not vendor or not product:
+        return jsonify({"success": False, "error": "Listing not found."}), 404
+
+    title = (request.form.get("title") or request.form.get("meal_name") or "").strip()[:160]
+    description = (
+        request.form.get("description") or request.form.get("meal_description") or ""
+    ).strip()[:2000]
+    location = (request.form.get("location") or "").strip()[:160]
+    is_fast_food = vendor.get("role") == "Fast Food"
+    category = "Fast Food" if is_fast_food else (request.form.get("category") or "").strip()
+    menu_type = (request.form.get("menu_type") or "Main Dishes").strip()
+    served_with = (
+        request.form.get("served_with") or request.form.get("accompaniments") or ""
+    ).strip()[:500]
+    try:
+        price = float(request.form.get("price") or "")
+        stock_quantity = 0 if is_fast_food else int(request.form.get("stock_quantity") or "")
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Enter a valid price and stock quantity."}), 400
+    if not title or not (0 <= price <= 1_000_000_000) or (not is_fast_food and stock_quantity < 0):
+        return jsonify({"success": False, "error": "Check the listing title, price, and stock quantity."}), 400
+    if not is_fast_food and category not in VENDOR_CATEGORIES:
+        return jsonify({"success": False, "error": "Choose a valid product category."}), 400
+    if is_fast_food and menu_type not in {"Main Dishes", "Sides", "Drinks", "Desserts"}:
+        return jsonify({"success": False, "error": "Choose a valid menu section."}), 400
+
+    sold_days = "Everyday"
+    if is_fast_food:
+        requested_days = (request.form.get("sold_days") or "Everyday").strip()
+        if requested_days.lower() != "everyday":
+            selected_days = {day.strip() for day in requested_days.split(",") if day.strip()}
+            if not selected_days or not selected_days.issubset(set(SOLD_DAYS_ORDER)):
+                return jsonify({"success": False, "error": "Choose valid days for this meal."}), 400
+            sold_days = ",".join(day for day in SOLD_DAYS_ORDER if day in selected_days)
+
+    image = request.files.get("product_image")
+    video = request.files.get("product_video")
+    has_image = bool(image and image.filename)
+    has_video = bool(video and video.filename)
+    if has_image and has_video and not is_fast_food:
+        return jsonify({"success": False, "error": "Upload one media file at a time."}), 400
+
+    image_file = product.get("image_file") or ""
+    video_file = product.get("video_file")
+    if request.form.get("remove_media") == "1":
+        image_file, video_file = "", None
+    if has_image:
+        extension = os.path.splitext(secure_filename(image.filename))[1].lower()
+        if extension not in {".png", ".jpg", ".jpeg", ".webp", ".gif"}:
+            return jsonify({"success": False, "error": "Images must be PNG, JPG, JPEG, WEBP, or GIF."}), 400
+        image_file = _cloudinary_upload_file(image, f"bizhub/products/{vendor['id']}", "image")
+        if not image_file:
+            image_file = f"product-{uuid.uuid4().hex}{extension}"
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+            image.save(os.path.join(app.config["UPLOAD_FOLDER"], image_file))
+        if not has_video:
+            video_file = None
+    if has_video:
+        if not subscription_status(vendor).get("is_premium"):
+            return jsonify({"success": False, "error": "Upgrade to Premium Store to attach showcase videos."}), 403
+        extension = os.path.splitext(secure_filename(video.filename))[1].lower()
+        if extension not in VIDEO_EXTENSIONS:
+            return jsonify({"success": False, "error": "Videos must be MP4, WebM, or MOV files."}), 400
+        video_error = _validate_product_video(
+            video, "",
+            request.form.get("video_duration"),
+            request.form.get("video_trim_start"),
+            request.form.get("video_trim_end"),
+        )
+        if video_error:
+            return jsonify({"success": False, "error": video_error}), 400
+        video_file = _cloudinary_upload_file(video, f"bizhub/products/{vendor['id']}", "video")
+        if not video_file:
+            video_file = f"video-{uuid.uuid4().hex}{extension}"
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+            video.save(os.path.join(app.config["UPLOAD_FOLDER"], video_file))
+        video_file = _apply_cloudinary_video_trim(
+            video_file,
+            request.form.get("video_trim_start"),
+            request.form.get("video_trim_end"),
+        )
+        if not has_image:
+            image_file = ""
+    if not is_fast_food and not image_file and not video_file:
+        return jsonify({"success": False, "error": "Add an image or video before saving this listing."}), 400
+
+    if not location:
+        location = vendor.get("business_location") or "Accra"
+    new_status = "Available" if is_fast_food or stock_quantity > 0 else product.get("status", "Available")
+    query_db(
+        """UPDATE products SET title = ?, price = ?, description = ?, category = ?,
+        menu_type = ?, served_with = ?, stock_quantity = ?, location = ?, image_file = ?,
+        video_file = ?, sold_days = ?, status = ? WHERE id = ? AND seller = ?""",
+        (
+            title, price, description, category, menu_type,
+            html.escape(served_with) if served_with else None, stock_quantity,
+            location, image_file, video_file, sold_days, new_status,
+            product_id, session["username"],
+        ),
+    )
+    return jsonify({"success": True, "product_id": product_id})
 
 
 @app.route("/featured-products")
@@ -278,7 +412,12 @@ def promo_marketplace():
         deal["is_owner"] = bool(current_user and current_user["role"] in ("Vendor", "Fast Food") and current_user["id"] == row["vendor_user_id"])
         deal["is_favorite"] = int(row["vendor_user_id"]) in favorite_vendor_ids
         deal["effective_price"] = promo_effective_price(deal, deal)
-        deal["original_price"] = float(row["main_price"]) if row.get("main_price") is not None else float(row["product_price"])
+        # A promotion can exist without a linked product (LEFT JOIN), so
+        # product_price is legitimately None here.
+        deal["original_price"] = (
+            float(row["main_price"]) if row.get("main_price") is not None
+            else float(row.get("product_price") or 0)
+        )
         deal["vendor_whatsapp"] = normalize_whatsapp_number(row.get("whatsapp_number"))
         deal["inquiry_text"] = quote(f"Hello {row.get('company_name') or row.get('vendor_username')}, I saw your promo ad on Biz Hub and I'd want to know much about it")
         
@@ -460,8 +599,16 @@ def vendor_sales_ledger():
         bucket["revenue"] += r["total"]
     products = sorted(by_product.values(), key=lambda x: -x["revenue"])
     listings = _vendor_listing_history(username)
+    weekly = _vendor_weekly_breakdown(rows)
+    previous_weekly = _vendor_weekly_breakdown(rows, offset_days=7)
     return {
         "success": True,
+        "weekly": weekly,
+        "weekly_previous": previous_weekly,
+        "weekly_total": round(sum(day["revenue"] for day in weekly), 2),
+        "weekly_orders": sum(day["orders"] for day in weekly),
+        "weekly_units": sum(day["units"] for day in weekly),
+        "weekly_previous_total": round(sum(day["revenue"] for day in previous_weekly), 2),
         "totals": {
             "revenue": earnings["total"],
             "units": earnings["units"],
@@ -587,7 +734,11 @@ def vendor_history_log(username):
     )
 
 
-@app.route("/vendor/orders/latest")
+# routes_orders.py owns the canonical `vendor_orders_latest` endpoint for this
+# same URL. Registering the name twice made Flask abort at import time with
+# "View function mapping is overwriting an existing endpoint function", so this
+# copy keeps its own endpoint name. The URL is unchanged either way.
+@app.route("/vendor/orders/latest", endpoint="vendor_orders_latest_vendor")
 def vendor_orders_latest():
     """Lightweight poll used by the vendor orders page for new-order alerts."""
     if "username" not in session:
@@ -659,6 +810,51 @@ def vendor_orders():
     return redirect(url_for("order_history"))
 
 
+def _vendor_buyer_orders(vendor_username, customer_username, only_awaiting=True):
+    """Every live order one buyer placed with one seller.
+
+    The seller approves a buyer, not a line item, so this is the unit the
+    approve and decline buttons act on.
+    """
+    sql = (
+        "SELECT DISTINCT o.* FROM orders o JOIN order_items oi ON oi.order_id = o.id "
+        "WHERE oi.seller = ? AND o.customer_username = ? AND o.status != 'Cancelled'"
+    )
+    params = [vendor_username, customer_username]
+    if only_awaiting:
+        sql += " AND COALESCE(o.approval_status, 'Awaiting vendor approval') = 'Awaiting vendor approval'"
+    return query_db(sql + " ORDER BY o.id ASC", params) or []
+
+
+def _approve_orders_for_buyer(vendor, customer_username):
+    """Approve every awaiting order this buyer placed with this seller."""
+    orders = _vendor_buyer_orders(vendor["username"], customer_username)
+    if not orders:
+        return []
+    now = datetime.now(timezone.utc).isoformat()
+    approved_ids = []
+    for order in orders:
+        query_db(
+            "UPDATE orders SET approval_status='Approved', approved_at=? WHERE id=?",
+            (now, order["id"]),
+        )
+        approved_ids.append(order["id"])
+    customer = query_db(
+        "SELECT * FROM users WHERE username=?", (customer_username,), one=True
+    )
+    if customer:
+        refs = ", ".join(f"#{oid}" for oid in approved_ids)
+        create_notification(
+            customer["id"],
+            "order",
+            "Order approved",
+            f"{vendor.get('company_name') or vendor['username']} approved {refs}. "
+            "You can now proceed to payment.",
+            url_for("order_history"),
+        )
+    return approved_ids
+
+
 @app.route("/vendor/orders/<int:order_id>/approve", methods=["POST"])
 def approve_vendor_order(order_id):
     if "username" not in session:
@@ -675,27 +871,44 @@ def approve_vendor_order(order_id):
     if not order:
         abort(404)
 
-    now = datetime.now(timezone.utc).isoformat()
-    query_db(
-        "UPDATE orders SET approval_status='Approved', approved_at=? WHERE id=?",
-        (now, order_id),
-    )
-
-    customer = query_db(
-        "SELECT * FROM users WHERE username=?", (order["customer_username"],), one=True
-    )
-    if customer:
-        create_notification(
-            customer["id"],
-            "order",
-            "Order approved",
-            f"{user.get('company_name') or user['username']} approved order #{order_id}. "
-            "You can now proceed to payment.",
-            url_for("order_history"),
+    # Approving one order approves the buyer's whole set with this seller, so
+    # a buyer is never left half-approved.
+    approved_ids = _approve_orders_for_buyer(user, order["customer_username"])
+    if not approved_ids:
+        flash("That order is already approved.", "success")
+    else:
+        flash(
+            f"Approved {len(approved_ids)} order{'s' if len(approved_ids) != 1 else ''} "
+            "for this buyer. They can now pay.",
+            "success",
         )
+    return redirect(url_for("order_history"))
 
-    flash("Order approved. The buyer can now pay.", "success")
-    return redirect(url_for("vendor_orders"))
+
+# routes_orders.py owns the canonical `approve_vendor_buyer` endpoint. This
+# route keeps its own endpoint name so both URLs stay live without a duplicate.
+@app.route(
+    "/vendor/buyers/<username>/approve",
+    methods=["POST"],
+    endpoint="vendor_buyer_approve",
+)
+def approve_vendor_buyer(username):
+    """Approve every awaiting order from one buyer in a single tap."""
+    if "username" not in session:
+        return redirect(url_for("login"))
+    user = query_db("SELECT * FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return redirect(url_for("login"))
+    approved_ids = _approve_orders_for_buyer(user, username)
+    if not approved_ids:
+        flash("Nothing to approve for that buyer.", "success")
+    else:
+        flash(
+            f"Approved {len(approved_ids)} order{'s' if len(approved_ids) != 1 else ''} "
+            f"for @{username}. They can now pay.",
+            "success",
+        )
+    return redirect(url_for("order_history"))
 
 
 @app.route("/vendor/orders/<int:order_id>/decline", methods=["POST"])
@@ -715,26 +928,65 @@ def decline_vendor_order(order_id):
         abort(404)
 
     reason = (request.form.get("reason") or "").strip()
-    query_db(
-        "UPDATE orders SET approval_status='Declined', approval_note=? WHERE id=?",
-        (reason, order_id),
-    )
+    orders = _vendor_buyer_orders(user["username"], order["customer_username"])
+    for row in orders:
+        query_db(
+            "UPDATE orders SET approval_status='Declined', approval_note=? WHERE id=?",
+            (reason, row["id"]),
+        )
 
     customer = query_db(
         "SELECT * FROM users WHERE username=?", (order["customer_username"],), one=True
     )
     if customer:
         detail = f" Reason: {reason}" if reason else ""
+        refs = ", ".join(f"#{row['id']}" for row in orders) or f"#{order_id}"
         create_notification(
             customer["id"],
             "order",
             "Order declined",
-            f"{user.get('company_name') or user['username']} declined order #{order_id}.{detail}",
+            f"{user.get('company_name') or user['username']} declined {refs}.{detail}",
             url_for("cart_page"),
         )
 
     flash("Order declined. The buyer has been notified.", "success")
-    return redirect(url_for("vendor_orders"))
+    return redirect(url_for("order_history"))
+
+
+# routes_orders.py owns the canonical `decline_vendor_buyer` endpoint. This
+# route keeps its own endpoint name so both URLs stay live without a duplicate.
+@app.route(
+    "/vendor/buyers/<username>/decline",
+    methods=["POST"],
+    endpoint="vendor_buyer_decline",
+)
+def decline_vendor_buyer(username):
+    """Decline every awaiting order from one buyer in a single tap."""
+    if "username" not in session:
+        return redirect(url_for("login"))
+    user = query_db("SELECT * FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return redirect(url_for("login"))
+    reason = (request.form.get("reason") or "").strip()
+    orders = _vendor_buyer_orders(user["username"], username)
+    for row in orders:
+        query_db(
+            "UPDATE orders SET approval_status='Declined', approval_note=? WHERE id=?",
+            (reason, row["id"]),
+        )
+    customer = query_db("SELECT * FROM users WHERE username=?", (username,), one=True)
+    if customer and orders:
+        detail = f" Reason: {reason}" if reason else ""
+        refs = ", ".join(f"#{row['id']}" for row in orders)
+        create_notification(
+            customer["id"],
+            "order",
+            "Order declined",
+            f"{user.get('company_name') or user['username']} declined {refs}.{detail}",
+            url_for("cart_page"),
+        )
+    flash("Orders declined. The buyer has been notified.", "success")
+    return redirect(url_for("order_history"))
 
 
 @app.route("/vendor/bio/save", methods=["POST"])
@@ -881,6 +1133,27 @@ def vendor_profile(username):
             sponsored_product_ids.add(int(sponsor_row["product_id"]))
     for product in products:
         product["is_featured"] = int(product["id"]) in sponsored_product_ids
+    # Coupon badges: every live coupon the viewer may use is stamped on the
+    # listings it covers, so the storefront, the fast-food tabs and the cart
+    # all agree on which items are discounted.
+    viewer_username = session.get("username")
+    coupon_badges = vendor_coupon_badges(vendor["id"], viewer_username)
+    for product in products:
+        badge = coupon_badge_for_product(coupon_badges, product["id"])
+        product["coupon"] = badge
+        product["coupon_pct"] = float(badge.get("discount") or 0) if badge else 0
+    # Coupon items lead their section, then featured items, then newest.
+    # Fast-food sections keep their menu order so Mains/Sides/Drinks/Desserts
+    # each open with their own discounted dishes.
+    menu_rank = {"Main Dishes": 1, "Sides": 2, "Drinks": 3, "Desserts": 4}
+    is_fast_food = vendor.get("role") == "Fast Food"
+    products.sort(key=lambda p: (
+        menu_rank.get(p.get("menu_type"), 5) if is_fast_food else 0,
+        0 if p.get("coupon") else 1,
+        0 if p.get("is_featured") else 1,
+        -int(p.get("id") or 0),
+    ))
+    vendor_coupons = vendor_live_coupons(vendor["id"], viewer_username)
     reviews = query_db("SELECT r.*, u.username AS reviewer_username FROM reviews r JOIN users u ON u.id = r.reviewer_id WHERE r.vendor_id = ? ORDER BY r.id DESC", (vendor["id"],)) or []
     review_summary = query_db("SELECT AVG(rating) AS average_rating, COUNT(*) AS review_count FROM reviews WHERE vendor_id = ?", (vendor["id"],), one=True) or {"average_rating": None, "review_count": 0}
     categories = get_vendor_categories(vendor["id"])
@@ -896,6 +1169,7 @@ def vendor_profile(username):
         }
     for promo_item in active_promos:
         linked_product = promo_products.get(int(promo_item["product_id"])) if promo_item.get("product_id") else None
+        promo_item["product"] = linked_product
         promo_item["promo_product_title"] = linked_product.get("title") if linked_product else None
         promo_item["promo_product_image"] = linked_product.get("image_file") if linked_product else None
         promo_item["promo_product_video"] = linked_product.get("video_file") if linked_product else None
@@ -904,6 +1178,11 @@ def vendor_profile(username):
         
     promo = active_promos[0] if active_promos else None
     favorite = False
+    favorite_count = 0
+    try:
+        favorite_count = int((query_db("SELECT COUNT(*) AS c FROM favorites WHERE vendor_id = ?", (vendor["id"],), one=True) or {}).get("c") or 0)
+    except Exception:
+        favorite_count = 0
     if session.get("username"):
         current_user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
         if current_user and current_user["id"] != vendor["id"]:
@@ -928,7 +1207,7 @@ def vendor_profile(username):
     listing_history = _vendor_listing_history(vendor["username"])
     listing_summary = _vendor_listing_summary(listing_history)
     return render_template("vendor_profile.html",
-        mapbox_access_token=MAPBOX_ACCESS_TOKEN, user=current_template_user, vendor=vendor, products=products, categories=categories, product_categories=PRODUCT_CATEGORIES, promo=promo, active_promos=active_promos, favorite=favorite, product_count=len(products), subscription=vendor_status, vendor_whatsapp=vendor_whatsapp, vendor_whatsapp_text=vendor_whatsapp_text, reviews=reviews, review_summary=review_summary, is_owner=is_owner, is_verified_brand=is_verified_brand, welcome_message=welcome_message, favorite_added_message=favorite_added_message, vendor_schedule=vendor_schedule, cart_count=cart_count, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS, vendor_bio=vendor_bio, can_use_bio=can_use_bio, store_link=store_link, bio_platforms=BIO_SOCIAL_PLATFORMS, what_we_sell_items=what_we_sell_items, listing_history=listing_history, listing_summary=listing_summary, history_log_url=url_for("vendor_history_log", username=vendor["username"]))
+        mapbox_access_token=MAPBOX_ACCESS_TOKEN, user=current_template_user, vendor=vendor, products=products, categories=categories, product_categories=PRODUCT_CATEGORIES, promo=promo, active_promos=active_promos, favorite=favorite, favorite_count=favorite_count, product_count=len(products), subscription=vendor_status, vendor_whatsapp=vendor_whatsapp, vendor_whatsapp_text=vendor_whatsapp_text, reviews=reviews, review_summary=review_summary, is_owner=is_owner, is_verified_brand=is_verified_brand, welcome_message=welcome_message, favorite_added_message=favorite_added_message, vendor_schedule=vendor_schedule, cart_count=cart_count, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS, vendor_bio=vendor_bio, can_use_bio=can_use_bio, store_link=store_link, bio_platforms=BIO_SOCIAL_PLATFORMS, what_we_sell_items=what_we_sell_items, listing_history=listing_history, listing_summary=listing_summary, history_log_url=url_for("vendor_history_log", username=vendor["username"]), vendor_coupons=vendor_coupons)
 
 
 @app.route("/top-brands")
@@ -1034,10 +1313,17 @@ def promotions():
             return {"success": False, "error": "Your vendor account could not be found."}, 401
         return redirect(url_for("login"))
     subscription = subscription_status(vendor)
-    if not (subscription.get("is_premium") or subscription.get("is_super")):
+    can_manage_promotions = bool(subscription.get("is_premium") or subscription.get("is_super"))
+    if not can_manage_promotions and request.method == "POST":
         if is_ajax:
             return {"success": False, "error": "Promotions are available to Premium and Super subscribers. Upgrade your plan to launch a campaign."}, 403
         return redirect(url_for("subscription", feature="promotions"))
+    if not can_manage_promotions:
+        existing_campaign = query_db(
+            "SELECT id FROM promotions WHERE vendor_id=? LIMIT 1", (vendor["id"],), one=True,
+        )
+        if not existing_campaign:
+            return redirect(url_for("subscription", feature="promotions"))
     promo_error = None
     if request.method == "POST":
         title = (request.form.get("title") or "").strip()
@@ -1321,7 +1607,7 @@ def promotions():
             promo_row.get("id") in sponsored_promo_ids
             or (promo_row.get("product_id") and int(promo_row["product_id"]) in sponsored_product_ids)
         )
-    return render_template("promotions.html", vendor=vendor, promotions=promo_rows, products=products, product_categories=PRODUCT_CATEGORIES, subscription=subscription, promo_error=promo_error, saved=request.args.get("saved")=="1", is_fast_food=is_fast_food, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS)
+    return render_template("promotions.html", vendor=vendor, promotions=promo_rows, products=products, product_categories=PRODUCT_CATEGORIES, subscription=subscription, can_manage_promotions=can_manage_promotions, promo_error=promo_error, saved=request.args.get("saved")=="1", is_fast_food=is_fast_food, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS)
 
 
 @app.route("/promotions/<int:promotion_id>/deactivate", methods=["POST"])
@@ -1353,7 +1639,8 @@ def sparks_page():
         return render_template(
             "sparks.html",
             live_feeds=[], ended_feeds=[], sparks=[],
-            total_count=0, sparks_json=[], ended_json=[],
+            spark_groups=[], spark_groups_json=[], spark_of_week=None,
+            total_count=0, ended_json=[],
         )
 
 

@@ -152,12 +152,17 @@ def youtube_pubsub():
 @app.route("/live")
 @app.route("/live/studio")
 def live_studio():
+    admin_text_sparks_only = is_admin()
     vendor = _current_vendor_for_ai()
+    if not vendor and not admin_text_sparks_only:
+        return redirect(url_for("login"))
+    if admin_text_sparks_only:
+        vendor = query_db("SELECT * FROM users WHERE username=?", (session.get("username"),), one=True)
     if not vendor:
         return redirect(url_for("login"))
-    if not subscription_status(vendor)["is_super"]:
+    if not admin_text_sparks_only and not subscription_status(vendor)["is_super"]:
         return redirect(url_for("subscription", error="Go Live and Sparks require an active Super subscription."))
-    youtube_connection = _youtube_connection(vendor["id"])
+    youtube_connection = None if admin_text_sparks_only else _youtube_connection(vendor["id"])
     youtube_status = _youtube_live_status(vendor["id"]) if youtube_connection else {"connected": False, "is_live": False}
     youtube_notice = ""
     if request.args.get("youtube_connected"):
@@ -170,6 +175,7 @@ def live_studio():
         "live_room.html",
         studio=True,
         user=vendor,
+        admin_text_sparks_only=admin_text_sparks_only,
         csrf_token=get_csrf_token(),
         agora_configured=bool(AGORA_APP_ID and AGORA_APP_CERTIFICATE),
         youtube_configured=bool(YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET),

@@ -103,6 +103,10 @@
 .watch-ad-btn{flex:0 0 auto;background:#fff;border:1.5px solid #111;color:#111;padding:8px 10px;border-radius:20px;font-size:10px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;min-height:34px}
 .watch-ad-btn:active{background:#F3F4F6}
 .verified-bizhub-badge{display:inline-flex;align-items:center;background:linear-gradient(135deg,#10B981 0%,#059669 100%);color:#fff;font-size:8px;font-weight:900;padding:3px 7px;border-radius:20px;animation:glowGreen 2s infinite}
+.deal-vendor-link{color:inherit;text-decoration:none;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deal-vendor-link:hover{text-decoration:underline;color:#92400e}
+.deal-detail{font-size:10px;line-height:1.4;color:#6B7280;margin:0 0 3px}
+.deal-detail strong{color:#374151;font-weight:800}
 .verified-bizhub-badge.kitchen{background:linear-gradient(135deg,#F59E0B 0%,#D97706 100%);animation:glowOrange 2s infinite}
 @keyframes glowGreen{0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}50%{box-shadow:0 0 0 5px rgba(16,185,129,0)}100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}}
 @keyframes glowOrange{0%{box-shadow:0 0 0 0 rgba(245,158,11,.7)}50%{box-shadow:0 0 0 5px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
@@ -180,12 +184,15 @@ body::after{width:260px;height:260px;right:-76px;top:46%;background:radial-gradi
 
 <div class="deals-grid">
 {% for deal in deals or [] %}
+{% set deal_video = deal.product_video or deal.video_file %}
+{% set deal_video_url = (deal.product_video|product_video_url if deal.product_video else (media_url(deal.video_file) if deal.video_file else '')) %}
+{% set deal_image = (deal.product_image|product_image_url(800) if deal.product_image else (media_url(deal.image_file) if deal.image_file else '')) %}
 {% if deal.is_fast_food %}
 <div class="card deal-promo-card deal-promo-gold" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.08);border:1px solid #E5E7EB;display:flex;flex-direction:column">
 <div style="position:relative">
-<div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#111;margin:0" onclick="{% if deal.product_video %}openMediaModal('{{ url_for('stream_video', filename=deal.product_video) }}','video'){% elif deal.product_image %}openMediaModal('{{ url_for('static', filename='uploads/' + deal.product_image) }}','image'){% endif %}">
-{% if deal.product_video %}<video autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video>
-{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>🛍️</span>')">
+<div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#111;margin:0" onclick="{% if deal_video %}openMediaModal('{{ deal_video_url|e }}','video'){% elif deal_image %}openMediaModal('{{ deal_image|e }}','image'){% endif %}">
+{% if deal_video %}<video src="{{ deal_video_url|e }}" muted playsinline preload="metadata"{% if deal_image %} poster="{{ deal_image|e }}"{% endif %} style="width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
+{% elif deal_image %}<img src="{{ deal_image|e }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>🛍️</span>')">
 {% else %}<span class="emoji-glass lg">🍔</span>{% endif %}
 </div>
 <div style="position:absolute;top:8px;left:8px;display:flex;gap:4px">
@@ -196,17 +203,20 @@ body::after{width:260px;height:260px;right:-76px;top:46%;background:radial-gradi
 </div>
 <div style="padding:10px 12px;flex:1;display:flex;flex-direction:column">
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px">
-<span style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or 'Kitchen')[:20] }}</span>
+<a class="deal-vendor-link" href="{{ url_for('vendor_profile', username=deal.vendor_username) }}" style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or 'Kitchen')[:28] }}</a>
 {% if deal.is_verified_brand %}<span class="verified-bizhub-badge kitchen">✅ Verified</span>{% endif %}
 </div>
-<h4 style="font-size:13px;font-weight:800;margin:0 0 2px 0;line-height:1.2">{{ deal.title[:36] }}</h4>
-<p style="color:#6B7280;font-size:10px;margin:0 0 6px 0;line-height:1.3;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="width:18px;height:18px">📍</span> {{ deal.product_location or 'Ghana' }} • ⏱ 20-30 min • ⭐ 4.8</p>
+{% if deal.product_title %}<h4 style="font-size:13px;font-weight:800;margin:0 0 3px 0;line-height:1.2">{{ deal.product_title[:50]|e }}</h4>{% endif %}
+<p class="deal-detail"><strong>Promotion:</strong> {{ deal.title[:60]|e }}</p>
+<p class="deal-detail"><strong>Location:</strong> {{ (deal.business_location or deal.product_location or 'Ghana')|e }}</p>
+{% if deal.stock_quantity is not none and deal.stock_quantity >= 0 %}<p class="deal-detail"><strong>Available:</strong> {{ deal.stock_quantity }}</p>{% endif %}
+<p style="color:#6B7280;font-size:10px;margin:0 0 6px 0;line-height:1.3">⏱ 20-30 min · ⭐ 4.8</p>
 <div style="background:#F9FAFB;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;border:1px solid #F3F4F6">
 <div><span style="font-size:9px;color:#6B7280;text-decoration:line-through">GH₵ {{ "%.2f"|format(deal.original_price) }}</span><div style="font-size:15px;font-weight:900;color:#000">GH₵ {{ "%.2f"|format(deal.effective_price) }}</div></div>
 {% if deal.discount_percent %}<span style="background:#06C167;color:#fff;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:900">-{{ deal.discount_percent|int }}%</span>{% endif %}
 </div>
 <div style="margin-top:auto;display:flex;gap:6px;flex-wrap:wrap">
-{% set ad_video = deal.promo_video or deal.promo_ad_video or deal.ad_video %}{% if ad_video %}<button type="button" class="watch-ad-btn" onclick="openMediaModal('{{ ad_video if ad_video.startswith('http') else url_for('stream_video', filename=ad_video) }}','video')" aria-label="Watch promo ad">▶ Watch promo ad</button>{% endif %}
+{% if deal.video_file and deal.video_file != deal.product_video %}<button type="button" class="watch-ad-btn" onclick="event.stopPropagation();openMediaModal('{{ media_url(deal.video_file)|e }}','video')" aria-label="View promo item ad">▶ View promo item ad</button>{% endif %}
 {% if not deal.is_owner and deal.product_id %}
 <button type="button" class="bizhub-add-to-cart-btn" data-product-id="{{ deal.product_id }}" data-product-title="{{ deal.title }}" style="flex:1;background:#000;color:#fff;border:none;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none;width:18px;height:18px">🛒</span> Add • GH₵ {{ "%.0f"|format(deal.effective_price) }}</button>
 {% endif %}
@@ -216,9 +226,9 @@ body::after{width:260px;height:260px;right:-76px;top:46%;background:radial-gradi
 {% else %}
 <div class="card deal-promo-card" style="background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.08);border:1.5px solid {% if deal.is_verified_brand %}#A7F3D0{% else %}#FECACA{% endif %};display:flex;flex-direction:column">
 <div style="position:relative">
-<div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#fff;margin:0" onclick="{% if deal.product_video %}openMediaModal('{{ url_for('stream_video', filename=deal.product_video) }}','video'){% elif deal.product_image %}openMediaModal('{{ url_for('static', filename='uploads/' + deal.product_image) }}','image'){% endif %}">
-{% if deal.product_video %}<video autoplay muted playsinline preload="auto" style="width:100%;height:100%;object-fit:cover"><source src="{{ url_for('stream_video', filename=deal.product_video) }}"></video>
-{% elif deal.product_image %}<img src="{{ url_for('static', filename='uploads/' + deal.product_image) }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>📦</span>')">
+<div class="card-media-wrapper" style="height:150px !important;border-radius:16px 16px 0 0;background:#fff;margin:0" onclick="{% if deal_video %}openMediaModal('{{ deal_video_url|e }}','video'){% elif deal_image %}openMediaModal('{{ deal_image|e }}','image'){% endif %}">
+{% if deal_video %}<video src="{{ deal_video_url|e }}" muted playsinline preload="metadata"{% if deal_image %} poster="{{ deal_image|e }}"{% endif %} style="width:100%;height:100%;object-fit:cover;pointer-events:none"></video>
+{% elif deal_image %}<img src="{{ deal_image|e }}" style="width:100%;height:100%;object-fit:cover" loading="lazy" decoding="async" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span class=&quot;emoji-glass lg&quot;>📦</span>')">
 {% else %}<span class="emoji-glass lg">📦</span>{% endif %}
 {% if not deal.is_owner %}
 <button type="button" class="product-heart-btn" data-product-id="{{ deal.product_id }}" style="position:absolute;top:8px;right:8px;width:36px;height:36px;background:rgba(255,255,255,0.82);backdrop-filter:blur(16px);border:1px solid #FECACA;border-radius:12px;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.08);z-index:5"><span class="heart-icon" style="font-size:14px">🤍</span><span class="heart-count" data-count="{{ product_heart_count(deal.product_id) }}">{{ product_heart_count(deal.product_id) }}</span></button>
@@ -231,16 +241,19 @@ body::after{width:260px;height:260px;right:-76px;top:46%;background:radial-gradi
 </div>
 <div style="padding:10px 12px;flex:1;display:flex;flex-direction:column">
 <div style="display:flex;align-items:center;gap:5px;margin-bottom:4px">
-<span style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or deal.business_label or 'Store')[:18] }}</span>
+<a class="deal-vendor-link" href="{{ url_for('vendor_profile', username=deal.vendor_username) }}" style="font-size:11px;font-weight:900;color:#000">{{ (deal.company_name or deal.vendor_username or deal.business_label or 'Store')[:28] }}</a>
 {% if deal.is_verified_brand %}<span class="verified-bizhub-badge">✅</span>{% endif %}
 </div>
-<h4 style="font-size:13px;font-weight:800;margin:0 0 4px 0;line-height:1.2">{{ deal.title[:32] }}</h4>
+{% if deal.product_title %}<h4 style="font-size:13px;font-weight:800;margin:0 0 3px 0;line-height:1.2">{{ deal.product_title[:50]|e }}</h4>{% endif %}
+<p class="deal-detail"><strong>Promotion:</strong> {{ deal.title[:60]|e }}</p>
+<p class="deal-detail"><strong>Location:</strong> {{ (deal.business_location or deal.product_location or 'Ghana')|e }}</p>
+{% if deal.stock_quantity is not none and deal.stock_quantity >= 0 %}<p class="deal-detail"><strong>Available:</strong> {{ deal.stock_quantity }}</p>{% endif %}
 <div style="background:#F9FAFB;border-radius:8px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border:1px solid #F3F4F6">
 <div><span style="font-size:9px;color:#6B7280;text-decoration:line-through">GH₵ {{ "%.2f"|format(deal.original_price) }}</span><div style="font-size:15px;font-weight:900;color:#B12704">GH₵ {{ "%.2f"|format(deal.effective_price) }}</div></div>
 {% if deal.discount_percent %}<span style="background:#CC0C39;color:#fff;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:900">-{{ deal.discount_percent|int }}%</span>{% endif %}
 </div>
 <div style="margin-top:auto;display:flex;gap:6px;flex-wrap:wrap">
-{% set ad_video = deal.promo_video or deal.promo_ad_video or deal.ad_video %}{% if ad_video %}<button type="button" class="watch-ad-btn" onclick="openMediaModal('{{ ad_video if ad_video.startswith('http') else url_for('stream_video', filename=ad_video) }}','video')" aria-label="Watch promo ad">▶ Watch promo ad</button>{% endif %}
+{% if deal.video_file and deal.video_file != deal.product_video %}<button type="button" class="watch-ad-btn" onclick="event.stopPropagation();openMediaModal('{{ media_url(deal.video_file)|e }}','video')" aria-label="View promo item ad">▶ View promo item ad</button>{% endif %}
 {% if not deal.is_owner and deal.product_id %}
 <button type="button" class="bizhub-add-to-cart-btn" data-product-id="{{ deal.product_id }}" data-product-title="{{ deal.title }}" style="flex:1;background:#FFD814;border:1px solid #FCD200;color:#111;padding:8px 12px;border-radius:20px;font-size:11px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none;width:18px;height:18px">🛒</span> Add to Cart</button>
 {% endif %}

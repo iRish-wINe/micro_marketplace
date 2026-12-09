@@ -1,8 +1,8 @@
 """Payment providers and the engine factory.
 
 ``init_payments(db=..., app=...)`` builds the PaymentEngine, the Ledger, and
-the provider registry. Paystack is enabled when PAYSTACK_SECRET_KEY is set; a
-manual provider keeps local development and tests working without keys.
+the provider registry. The selected Paystack secret is controlled by
+PAYSTACK_MODE; a manual provider keeps local development working without keys.
 """
 
 import os
@@ -11,6 +11,7 @@ import requests
 
 from engine import PaymentEngine, PaymentError
 from ledger import Ledger
+from paystack_config import active_paystack_secret_key
 
 
 def to_minor(amount):
@@ -27,7 +28,7 @@ class PaystackProvider:
     name = "paystack"
 
     def __init__(self, secret_key=None, base_url="https://api.paystack.co"):
-        self.secret_key = secret_key or os.environ.get("PAYSTACK_SECRET_KEY", "")
+        self.secret_key = secret_key or active_paystack_secret_key()
         self.base_url = base_url.rstrip("/")
         self.enabled = bool(self.secret_key)
 

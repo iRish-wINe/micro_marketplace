@@ -12,11 +12,14 @@ DEBIT = "debit"
 
 ACCOUNT_NAMES = {
     "1000": "Clearing",
+    "1100": "Platform wallet (Tozots)",
     "2000": "Wallet liability",
     "2010": "Vendor payable",
     "2020": "Dispatcher payable",
     "2110": "Vendor receivable",
     "3000": "Tozots drawings",
+    "3010": "Owner contributions",
+    "3020": "Platform drawings",
     "4000": "Subscription revenue",
     "4010": "Commission revenue",
     "4020": "Service fee revenue",
@@ -24,11 +27,14 @@ ACCOUNT_NAMES = {
 
 ACCOUNT_TYPES = {
     "1000": "asset",
+    "1100": "asset",
     "2000": "liability",
     "2010": "liability",
     "2020": "liability",
     "2110": "asset",
     "3000": "equity",
+    "3010": "equity",
+    "3020": "equity",
     "4000": "revenue",
     "4010": "revenue",
     "4020": "revenue",
@@ -148,6 +154,27 @@ class Ledger:
 
     def payable_balance(self, owner_id, account_code="2010"):
         return self.raw_net(account_code, owner_id)
+
+    def platform_balance(self):
+        """Money the Tozots wallet can actually draw, straight from the ledger.
+
+        Fees collected (4000/4010/4020) plus owner top-ups (3010) minus every
+        drawing (3020). Drawings are posted as debits, so their raw net is
+        negative and is subtracted here — that is what makes a withdrawal
+        reduce the balance instead of inflating it.
+        """
+        revenue = sum(self.raw_net(code) for code in ("4000", "4010", "4020"))
+        contributions = self.raw_net("3010")
+        drawings = -self.raw_net("3020")
+        return revenue + contributions - drawings
+
+    def platform_fee_breakdown(self):
+        """Fees collected per revenue account, in minor units."""
+        return {
+            "subscriptions": self.raw_net("4000"),
+            "commission": self.raw_net("4010"),
+            "service_fees": self.raw_net("4020"),
+        }
 
     def trial_balance(self):
         """Difference between total debits and total credits, in minor units."""

@@ -43,6 +43,22 @@ def install(app, namespace):
                 return False
         return bool(session.get("is_admin"))
 
+    def route(rule, endpoint=None, **options):
+        """Register a rule only when its endpoint name is still free.
+
+        routes_admin.py owns the canonical admin endpoints and is imported
+        before this patch runs. Claiming the same name here aborted the whole
+        boot with "View function mapping is overwriting an existing endpoint
+        function", so a patch fills gaps instead of overwriting. The URL keeps
+        working either way: routes_admin.py already serves every rule below.
+        """
+        def decorator(view_func):
+            name = endpoint or view_func.__name__
+            if name not in app.view_functions:
+                app.add_url_rule(rule, endpoint=name, view_func=view_func, **options)
+            return view_func
+        return decorator
+
     def admin_hive():
         if callable(get_admin_hive):
             try:
@@ -176,7 +192,7 @@ def install(app, namespace):
                 return "#"
         app.jinja_env.globals["safe_url_for"] = safe_url_for
 
-    @app.route("/admin/hive")
+    @route("/admin/hive")
     def admin_hive_dashboard():
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -200,7 +216,7 @@ def install(app, namespace):
             hive_owner_status=request.args.get("owner"),
         )
 
-    @app.route("/admin/hive/bootstrap-owner", methods=["POST"])
+    @route("/admin/hive/bootstrap-owner", methods=["POST"])
     def admin_hive_bootstrap_owner():
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -225,7 +241,7 @@ def install(app, namespace):
             ensure_hive(created["id"])
         return redirect(url_for("admin_hive_dashboard", owner="created"))
 
-    @app.route("/admin/featured/<int:sponsor_id>/activate", methods=["POST"])
+    @route("/admin/featured/<int:sponsor_id>/activate", methods=["POST"])
     def admin_featured_activate(sponsor_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -234,7 +250,7 @@ def install(app, namespace):
                  (starts_at, ends_at, datetime.now(timezone.utc).isoformat(), sponsor_id))
         return redirect(url_for("admin_dashboard") + "#featured")
 
-    @app.route("/admin/featured/<int:sponsor_id>/extend", methods=["POST"])
+    @route("/admin/featured/<int:sponsor_id>/extend", methods=["POST"])
     def admin_featured_extend(sponsor_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -253,7 +269,7 @@ def install(app, namespace):
             query_db("UPDATE sponsored_listings SET status='paid', ends_at=? WHERE id=?", (new_end, sponsor_id))
         return redirect(url_for("admin_dashboard") + "#featured")
 
-    @app.route("/admin/featured/<int:sponsor_id>/revoke", methods=["POST"])
+    @route("/admin/featured/<int:sponsor_id>/revoke", methods=["POST"])
     def admin_featured_revoke(sponsor_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -261,7 +277,7 @@ def install(app, namespace):
                  (now_str(), sponsor_id))
         return redirect(url_for("admin_dashboard") + "#featured")
 
-    @app.route("/admin/publish-failures/<int:failure_id>/approve", methods=["POST"])
+    @route("/admin/publish-failures/<int:failure_id>/approve", methods=["POST"])
     def admin_publish_failure_approve(failure_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -277,7 +293,7 @@ def install(app, namespace):
                          (product_id, datetime.now(timezone.utc).isoformat(), failure_id))
         return redirect(url_for("admin_dashboard") + "#publish-failures")
 
-    @app.route("/admin/publish-failures/<int:failure_id>/publish", methods=["POST"])
+    @route("/admin/publish-failures/<int:failure_id>/publish", methods=["POST"])
     def admin_publish_failure_publish(failure_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -299,7 +315,7 @@ def install(app, namespace):
                          (product_id, datetime.now(timezone.utc).isoformat(), failure_id))
         return redirect(url_for("admin_dashboard") + "#publish-failures")
 
-    @app.route("/admin/publish-failures/<int:failure_id>/dismiss", methods=["POST"])
+    @route("/admin/publish-failures/<int:failure_id>/dismiss", methods=["POST"])
     def admin_publish_failure_dismiss(failure_id):
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -307,7 +323,7 @@ def install(app, namespace):
                  (datetime.now(timezone.utc).isoformat(), failure_id))
         return redirect(url_for("admin_dashboard") + "#publish-failures")
 
-    @app.route("/admin/manual-listing", methods=["POST"])
+    @route("/admin/manual-listing", methods=["POST"])
     def admin_manual_listing():
         if not admin_ok():
             return redirect(url_for("admin_login"))
@@ -364,7 +380,7 @@ def install(app, namespace):
             logger.exception("Could not load admin featured/publish-failure data")
             return empty
 
-    @app.route("/admin/verification/<int:request_id>/review", methods=["POST"], endpoint="admin_review_verification")
+    @route("/admin/verification/<int:request_id>/review", methods=["POST"], endpoint="admin_review_verification")
     def admin_review_verification(request_id):
         """Apply an approve/reject decision to a verification request.
 
@@ -404,7 +420,7 @@ def install(app, namespace):
                     logger.exception("Verification notification failed")
         return redirect(url_for("admin_dashboard") + "#verification")
 
-    @app.route("/admin/account-history", methods=["GET"], endpoint="admin_account_history")
+    @route("/admin/account-history", methods=["GET"], endpoint="admin_account_history")
     def admin_account_history():
         """Truthful per-account history: only rows that really belong to them."""
         if not admin_ok():

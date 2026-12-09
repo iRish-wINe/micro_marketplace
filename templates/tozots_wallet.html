@@ -8,7 +8,9 @@
 <link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
 <meta name="theme-color" content="#0B192C">
 <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#04070A;
@@ -63,9 +65,9 @@
     -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
   .orb-sub{font-size:12px;color:var(--muted)}
   .fee-list{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:6px}
-.fee-list li{font-size:12.5px;line-height:1.5;color:#475467;padding-left:14px;position:relative}
+.fee-list li{font-size:12.5px;line-height:1.5;color:var(--muted);padding-left:14px;position:relative}
 .fee-list li::before{content:"";position:absolute;left:0;top:7px;width:5px;height:5px;border-radius:50%;background:#F59E0B}
-.fee-list b{color:#0F172A;font-weight:800}
+.fee-list b{color:var(--text);font-weight:800}
 .hero-copy h1{margin:0 0 8px;font-size:clamp(20px,4vw,28px);letter-spacing:-.03em;line-height:1.2}
   .hero-copy p{margin:0 0 16px;color:var(--muted);font-size:14px;line-height:1.6;max-width:52ch}
   .hero-actions{display:flex;gap:10px;flex-wrap:wrap}
@@ -119,7 +121,28 @@
   .status-badge.credit{color:#9BFFC4;background:rgba(34,224,122,.14);border:1px solid rgba(34,224,122,.35)}
   .status-badge.ok{color:#C8FF9B;background:rgba(182,255,106,.14);border:1px solid rgba(182,255,106,.35)}
   .status-badge.bad{color:#FFB4B4;background:rgba(255,107,107,.14);border:1px solid rgba(255,107,107,.35)}
+  .filter-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .filter-tabs::-webkit-scrollbar{display:none}
+  .filter-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;
+    border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:var(--muted);
+    font-size:12px;font-weight:800;letter-spacing:.04em;cursor:pointer;white-space:nowrap;transition:.16s}
+  .filter-tab:hover{border-color:rgba(182,255,106,.45);color:var(--ink)}
+  .filter-tab.active{background:rgba(182,255,106,.16);border-color:rgba(182,255,106,.55);color:#C8FF9B}
+  .filter-tab .n{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:999px;
+    background:rgba(255,255,255,.1);color:inherit}
+  .filter-tab.active .n{background:rgba(182,255,106,.25)}
+  .tx-hidden{display:none!important}
+  @media(max-width:640px){
+    .filter-tabs{gap:6px}
+    .filter-tab{padding:7px 12px;font-size:11.5px}
+  }
   .status-badge.neutral{color:#BFD4FF;background:rgba(127,178,255,.14);border:1px solid rgba(127,178,255,.35)}
+  .payout-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;margin-left:8px;vertical-align:middle}
+  .payout-badge.pending{color:#FFD79B;background:rgba(255,176,32,.16);border:1px solid rgba(255,176,32,.45)}
+  .payout-badge.processing{color:#BFD4FF;background:rgba(127,178,255,.16);border:1px solid rgba(127,178,255,.45)}
+  .payout-badge.paid{color:#9BFFC4;background:rgba(34,224,122,.16);border:1px solid rgba(34,224,122,.45)}
+  .payout-badge.failed{color:#FFB4B4;background:rgba(255,107,107,.16);border:1px solid rgba(255,107,107,.45)}
+  .payout-badge.rejected{color:#FFB4B4;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35)}
   .filter-bar{padding:16px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid var(--brd);margin-bottom:14px}
   .filter-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
   @media(max-width:900px){.filter-grid{grid-template-columns:repeat(2,1fr)}}
@@ -246,6 +269,62 @@
 .collection-id-copy{margin-left:auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(34,224,122,.45);background:#fff;color:#065F46;font-size:11px;font-weight:900;cursor:pointer}
 .collection-id-copy:hover{background:#ECFDF5}
 @media(max-width:640px){.collection-id-value{font-size:13px}.collection-id-copy{margin-left:0}}
+.tz-preview{margin-top:8px;padding:9px 11px;border-radius:11px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:12px;line-height:1.5}
+.tz-preview b{font-weight:900;color:#0F172A}
+.tz-preview.is-bad{background:#FFF5F5;border-color:#FECACA;color:#B91C1C}
+.tz-preview-empty{color:#64748B}
+.tz-role{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;background:#475569}
+.tz-review{border:1px solid #E2E8F0;border-radius:14px;padding:12px 14px;background:#F8FAFC;margin-bottom:10px}
+.tz-review-row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13px;color:#475569}
+.tz-review-row b{color:#0F172A;font-weight:900;font-variant-numeric:tabular-nums}
+.tz-review-net{padding-top:8px;border-top:1px dashed #CBD5E1;margin-top:4px;font-size:14px}
+.tz-review-net b{color:#047857}
+.tz-review-sep{height:1px;background:#E2E8F0;margin:8px 0}
+.tz-review-note{font-size:11.5px;color:#64748B;margin:0 0 12px;line-height:1.5}
+.tz-review-warn{font-size:12px;font-weight:700;color:#B91C1C;background:#FFF5F5;border:1px solid #FECACA;border-radius:10px;padding:8px 10px;margin:0 0 10px}
+.tz-verified{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(90deg,#1D4ED8,#2563EB)}
+</style>
+
+<style id="bh-tx-modal-css">
+.tx-modal{position:fixed;inset:0;z-index:100950;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tx-modal.open{display:flex}
+.tx-modal-panel{width:100%;max-width:460px;max-height:88dvh;display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:20px;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.6);padding:16px}
+.tx-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tx-modal-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+.tx-modal-head b{display:block;margin-top:2px;font-size:17px;font-weight:900}
+.tx-modal-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;line-height:1;cursor:pointer;flex:none}
+.tx-modal-body{flex:1;min-height:0;overflow-y:auto;padding-top:12px;font-size:12.5px;line-height:1.5}
+.tx-amount{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-bottom:12px}
+.tx-amount.in{color:#86EFAC}.tx-amount.out{color:#FCA5A5}
+.tx-line{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.tx-line span{color:rgba(244,242,255,.55);font-weight:700;flex:none}
+.tx-line b{text-align:right;font-weight:800;word-break:break-word}
+.tx-modal-actions{display:flex;gap:8px;padding-top:12px;flex-wrap:wrap}
+.tx-btn{flex:1;min-width:130px;min-height:42px;border-radius:11px;border:1px solid transparent;background:linear-gradient(145deg,#FFE9A8,#F6C75E 46%,#C98A16);color:#241706;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.tx-btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.row[data-tx]{cursor:pointer;transition:background .16s ease}
+.row[data-tx]:hover{background:rgba(255,255,255,.05)}
+</style>
+
+<style id="bh-momo-net-css">
+.momo-net-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.momo-net{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:12px;border:1.5px solid #E5E7EB;background:#fff;cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease}
+.momo-net input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.momo-logo{display:block;width:100%;max-width:54px}
+.momo-logo svg{display:block;width:100%;height:auto;border-radius:6px}
+.momo-net b{font-size:10.5px;font-weight:800;color:#374151;text-align:center;line-height:1.2}
+.momo-net:has(input:checked){border-color:#F59E0B;background:#FFFBF0;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.momo-net:has(input:checked) b{color:#92400E}
+.momo-net:focus-within{outline:2px solid #F59E0B;outline-offset:2px}
+@media(max-width:380px){.momo-net-grid{gap:6px}.momo-net{padding:8px 4px}.momo-net b{font-size:9.5px}}
+</style>
+
+<style id="tozots-performance">
+@media(max-width:700px),(hover:none){
+  .bg-glow,.panel,.stat,.balance-orb,.row-orb,.flash,dialog,.tx-modal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .warning-banner,.pulse-dot{animation:none!important}
+  .panel,.stat,.balance-orb{box-shadow:0 8px 24px rgba(0,0,0,.3)!important}
+}
 </style>
 </head>
 <body>
@@ -306,7 +385,7 @@
   <section class="hero">
     <div class="balance-orb">
       <span class="orb-label">Tozots Wallet</span>
-      <strong class="orb-amount">GH₵{{ '%.2f'|format(balance) }}</strong>
+      <strong class="orb-amount">GH₵{{ '%.2f'|format(balance|default(0)) }}</strong>
       <span class="orb-sub">Platform earnings available</span>
     </div>
     <div class="hero-copy">
@@ -321,7 +400,7 @@
       <ul class="fee-list">
         <li><b>2% marketplace commission</b> — taken from every completed order.</li>
         <li><b>Wallet to MoMo fee · GH₵1.00</b> — charged each time a user cashes out a wallet balance to mobile money.</li>
-        <li><b>Sponsored product fee · GH₵40.00</b> — charged when a vendor promotes a listing.</li>
+        <li><b>Sponsored product fee · GH₵30.00</b> — charged when a vendor promotes a listing.</li>
         <li><b>Live gift commission · 15%</b> — BizHub's share of every live gift, after payment fees.</li>
         <li><b>Subscriptions &amp; Hive fees</b> — vendor plans and monthly Tozots Hive service fees.</li>
         <li><b>Other service fees</b> — delivery, ride and any remaining ledger fee lines.</li>
@@ -329,9 +408,8 @@
       <div class="hero-actions">
         <button class="btn" type="button" onclick="openDialog('topup')">Top up from bank/card</button>
         <button class="btn" type="button" onclick="openDialog('withdraw')">Withdraw funds</button>
-        <form method="post" action="/admin/tozots-wallet/sync-hive" style="display:inline">
-          <button class="btn ghost" type="submit">Sync Hive fees 🔄</button>
-        </form>
+        <button class="btn ghost" type="button" onclick="openDialog('sendFunds')">Send funds</button>
+        <button class="btn ghost" type="button" onclick="openDialog('tozotsSettings')">Wallet settings</button>
       </div>
     </div>
   </section>
@@ -414,23 +492,54 @@
     {% endfor %}
     <div class="stat total">
       <div class="stat-orb">🏆</div>
-      <div class="stat-value">GH₵{{ '%.2f'|format(total_earnings) }}</div>
+      <div class="stat-value">GH₵{{ '%.2f'|format(total_earnings|default(0)) }}</div>
       <div class="stat-label">Total earnings</div>
     </div>
+  </section>
+
+  <section class="panel" id="feeDetail">
+    <div class="panel-head">
+      <h2>Fees collected — who paid what 🧾</h2>
+      <span class="hint">GH₵{{ '%.2f'|format(total_fees|default(0)) }} across {{ fee_rows|length if fee_rows else 0 }} transactions</span>
+    </div>
+    <p class="note">Every row is a real ledger transaction: the payer, the fee type, what it was for and the exact time it was collected. Nothing here is estimated.</p>
+    {% if fee_rows %}
+    <div class="table-wrap">
+      <table class="ledger-table">
+        <thead>
+          <tr><th>When</th><th>Paid by</th><th>Fee</th><th>For</th><th>Reference</th><th class="num">Amount</th></tr>
+        </thead>
+        <tbody>
+          {% for row in fee_rows %}
+          <tr>
+            <td>{{ row.stamp or '—' }}</td>
+            <td><b>{{ row.payer }}</b>{% if row.payer_role %}<span class="tz-role">{{ row.payer_role }}</span>{% endif %}</td>
+            <td>{{ row.label }}</td>
+            <td>{{ row.description or '—' }}</td>
+            <td><code>{{ row.reference }}</code></td>
+            <td class="num">GH₵{{ '%.2f'|format(row.fee) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="note">No fees have been collected yet. The first subscription, 2% commission or service fee will appear here with its payer and timestamp.</p>
+    {% endif %}
   </section>
 
   {% set ofg = other_fee_groups if other_fee_groups is defined and other_fee_groups else none %}
   <section class="panel fee-split">
     <div class="panel-head">
       <h2>Other fees, split four ways 🧾</h2>
-      <span class="hint">Wrap cards · Live gifts · Hive fees · Uncategorised</span>
+      <span class="hint">Wrap cards · Live gifts · Hive fees · Spark badges · Uncategorised</span>
     </div>
     {% if ofg %}
       {% set fee_total = ofg.total %}
       {% set fee_groups = ofg.groups %}
       {% set fee_stamp = ofg.generated_at %}
     {% else %}
-      {% set ns = namespace(wrap=0, gifts=0, hive=0, other=0, wrap_n=0, gifts_n=0, hive_n=0, other_n=0) %}
+      {% set ns = namespace(wrap=0, gifts=0, hive=0, spark=0, other=0, wrap_n=0, gifts_n=0, hive_n=0, spark_n=0, other_n=0) %}
       {% for item in breakdown %}
         {% set lbl = (item.label or '')|lower %}
         {% if 'wrap' in lbl or 'card' in lbl %}
@@ -439,6 +548,8 @@
           {% set ns.gifts = ns.gifts + (item.amount|float) %}{% set ns.gifts_n = ns.gifts_n + 1 %}
         {% elif 'hive' in lbl %}
           {% set ns.hive = ns.hive + (item.amount|float) %}{% set ns.hive_n = ns.hive_n + 1 %}
+        {% elif 'spark' in lbl or 'badge' in lbl %}
+          {% set ns.spark = ns.spark + (item.amount|float) %}{% set ns.spark_n = ns.spark_n + 1 %}
         {% elif 'commission' in lbl or 'subscription' in lbl or 'sponsor' in lbl %}
         {% else %}
           {% set ns.other = ns.other + (item.amount|float) %}{% set ns.other_n = ns.other_n + 1 %}
@@ -446,39 +557,71 @@
       {% endfor %}
       {% set fee_total = ns.wrap + ns.gifts + ns.hive + ns.other %}
       {% set fee_groups = [
-        {'label': 'Wrap cards', 'emoji': '🎁', 'amount': ns.wrap, 'count': ns.wrap_n},
-        {'label': 'Live gifts', 'emoji': '💝', 'amount': ns.gifts, 'count': ns.gifts_n},
-        {'label': 'Hive fees', 'emoji': '🐝', 'amount': ns.hive, 'count': ns.hive_n},
-        {'label': 'Uncategorised', 'emoji': '🧩', 'amount': ns.other, 'count': ns.other_n}
+        {'key': 'wrap_cards', 'label': 'Wrap cards', 'emoji': '🎁', 'amount': ns.wrap, 'count': ns.wrap_n, 'last_at': '',
+         'detail': {'what': 'Gift-wrap and greeting-card add-ons bought by shoppers at checkout.', 'origin': 'Charged when a buyer ticks gift wrap or a card on an order.', 'purpose': 'Covers the wrap materials and the hand-written card the vendor prepares.'}},
+        {'key': 'live_gifts', 'label': 'Live gifts', 'emoji': '💝', 'amount': ns.gifts, 'count': ns.gifts_n, 'last_at': '',
+         'detail': {'what': "BizHub's share of every gift sent during a live stream.", 'origin': 'Deducted automatically from each live gift before the host share is paid.', 'purpose': 'Funds the live streaming platform, payment processing and host payouts.'}},
+        {'key': 'hive_fees', 'label': 'Hive fees', 'emoji': '🐝', 'amount': ns.hive, 'count': ns.hive_n, 'last_at': '',
+         'detail': {'what': 'Monthly Tozots Hive service fees from vendor plans.', 'origin': 'Billed to vendors on their Hive plan cycle, then moved onto the ledger.', 'purpose': 'Keeps the Hive storefront, catalogue and messaging running.'}},
+        {'key': 'spark_badges', 'label': 'Spark verification badges', 'emoji': '✨', 'amount': ns.spark, 'count': ns.spark_n, 'last_at': '',
+         'detail': {'what': 'Fees paid for a Spark verification badge.', 'origin': 'Charged when a creator buys or renews a verification badge on their Spark profile.', 'purpose': 'Covers identity review and keeps the verified badge trustworthy.'}},
+        {'key': 'uncategorised', 'label': 'Uncategorised', 'emoji': '🧩', 'amount': ns.other, 'count': ns.other_n, 'last_at': '',
+         'detail': {'what': 'Revenue lines that do not match a named fee yet.', 'origin': 'Any ledger credit that no fee rule claimed.', 'purpose': 'Kept visible so nothing silently disappears from the total.'}}
       ] %}
       {% set fee_stamp = 'grouped from the income breakdown' %}
     {% endif %}
     <div class="fee-split-total">
       <div>
         <span class="fee-split-kicker">Other fees collected</span>
-        <strong class="fee-split-amount">GH₵{{ '%.2f'|format(fee_total) }}</strong>
+        <strong class="fee-split-amount">GH₵{{ '%.2f'|format(fee_total|default(0)) }}</strong>
       </div>
       <span class="fee-split-badge">{{ fee_groups|length }} groups</span>
     </div>
     <div class="fee-bar" role="img" aria-label="Share of other fees by group">
       {% for g in fee_groups %}
         {% set share = ((g.amount|float) / fee_total * 100) if fee_total else 0 %}
-        <span class="fee-bar-seg seg-{{ loop.index }}" style="width:{{ '%.2f'|format(share) }}%" title="{{ g.label }} · GH₵{{ '%.2f'|format(g.amount|float) }}"></span>
+        <span class="fee-bar-seg seg-{{ loop.index }}" style="width:{{ '%.2f'|format(share|default(0)) }}%" title="{{ g.label }} · GH₵{{ '%.2f'|format(g.amount|float) }}"></span>
       {% endfor %}
     </div>
     <div class="fee-grid">
       {% for g in fee_groups %}
         {% set share = ((g.amount|float) / fee_total * 100) if fee_total else 0 %}
-        <div class="fee-cell">
-          <div class="fee-cell-top"><span class="fee-orb">{{ g.emoji }}</span><span class="fee-share">{{ '%.1f'|format(share) }}%</span></div>
+        <button type="button" class="fee-cell" data-fee-key="{{ g.key }}" data-fee-label="{{ g.label|e }}" data-fee-emoji="{{ g.emoji }}" data-fee-amount="{{ '%.2f'|format(g.amount|float) }}" data-fee-count="{{ g.count }}" data-fee-share="{{ '%.1f'|format(share|default(0)) }}" data-fee-last="{{ (g.last_at or '')|e }}" data-fee-what="{{ (g.detail.what if g.detail else '')|e }}" data-fee-origin="{{ (g.detail.origin if g.detail else '')|e }}" data-fee-purpose="{{ (g.detail.purpose if g.detail else '')|e }}" onclick="openFeeDetail(this)">
+          <div class="fee-cell-top"><span class="fee-orb">{{ g.emoji }}</span><span class="fee-share">{{ '%.1f'|format(share|default(0)) }}%</span></div>
           <div class="fee-amount">GH₵{{ '%.2f'|format(g.amount|float) }}</div>
           <div class="fee-label">{{ g.label }}</div>
-          <div class="fee-meta">{{ g.count }} ledger line{{ '' if g.count == 1 else 's' }}</div>
-        </div>
+          <div class="fee-meta">{{ g.count }} ledger line{{ '' if g.count == 1 else 's' }} · Tap for detail</div>
+        </button>
       {% endfor %}
     </div>
     <p class="fee-foot">Grouped from the double-entry ledger · {{ fee_stamp }}</p>
   </section>
+
+  <div class="fee-modal" id="feeModal" role="dialog" aria-modal="true" aria-labelledby="feeModalTitle" hidden>
+    <div class="fee-modal-backdrop" onclick="closeFeeDetail()"></div>
+    <div class="fee-modal-panel">
+      <div class="fee-modal-head">
+        <span class="fee-modal-orb" id="feeModalOrb">🧾</span>
+        <div class="fee-modal-headtext">
+          <h3 id="feeModalTitle">Fee detail</h3>
+          <p id="feeModalSub">What this fee is and where it came from</p>
+        </div>
+        <button type="button" class="fee-modal-close" onclick="closeFeeDetail()" aria-label="Close">✕</button>
+      </div>
+      <div class="fee-modal-figures">
+        <div><span>Collected</span><b id="feeModalAmount">GH₵0.00</b></div>
+        <div><span>Share</span><b id="feeModalShare">0%</b></div>
+        <div><span>Ledger lines</span><b id="feeModalCount">0</b></div>
+      </div>
+      <dl class="fee-modal-list">
+        <div><dt>What it is</dt><dd id="feeModalWhat">—</dd></div>
+        <div><dt>Where it comes from</dt><dd id="feeModalOrigin">—</dd></div>
+        <div><dt>What it pays for</dt><dd id="feeModalPurpose">—</dd></div>
+        <div><dt>Last activity</dt><dd id="feeModalLast">No activity yet</dd></div>
+      </dl>
+      <button type="button" class="fee-modal-done" onclick="closeFeeDetail()">Done</button>
+    </div>
+  </div>
 
   <section class="panel">
     <div class="panel-head">
@@ -488,12 +631,12 @@
     <div class="audit-summary">
       <div class="audit-box debit">
         <div class="k"><span>Total debits</span><span class="status-badge debit">Debit</span></div>
-        <div class="v">GH₵{{ '%.2f'|format(total_debits) }}</div>
+        <div class="v">GH₵{{ '%.2f'|format(total_debits|default(0)) }}</div>
         <div class="sub">Money flowing out of accounts</div>
       </div>
       <div class="audit-box credit">
         <div class="k"><span>Total credits</span><span class="status-badge credit">Credit</span></div>
-        <div class="v">GH₵{{ '%.2f'|format(total_credits) }}</div>
+        <div class="v">GH₵{{ '%.2f'|format(total_credits|default(0)) }}</div>
         <div class="sub">Money flowing into accounts</div>
       </div>
       <div class="audit-box diff {{ 'ok' if difference == 0 else 'bad' }}">
@@ -502,7 +645,7 @@
             {{ 'Balanced' if difference == 0 else 'Unbalanced' }}
           </span>
         </div>
-        <div class="v">GH₵{{ '%.2f'|format(difference) }}</div>
+        <div class="v">GH₵{{ '%.2f'|format(difference|default(0)) }}</div>
         <div class="sub">Debits minus credits</div>
       </div>
       <div class="audit-box count">
@@ -530,7 +673,7 @@
         <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:800;{{ 'background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);color:#6EE7B7' if sync_status.up_to_date else 'background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.5);color:#FCD34D' }}">
           {{ '✅ Member wallets are in sync with the Tozots Wallet' if sync_status.up_to_date else '⚠️ Member wallets need reconciliation' }}
         </span>
-        <span style="font-size:12px;color:var(--muted)">Member wallets: <b style="color:var(--ink)">GH₵{{ '%.2f'|format(sync_status.member_total) }}</b> · Platform: <b style="color:var(--ink)">GH₵{{ '%.2f'|format(sync_status.platform_total) }}</b> · Books {{ 'balanced' if sync_status.balanced else 'out of balance by GH₵' ~ '%.2f'|format(sync_status.difference) }}</span>
+        <span style="font-size:12px;color:var(--muted)">Member wallets: <b style="color:var(--ink)">GH₵{{ '%.2f'|format(sync_status.member_total|default(0)) }}</b> · Platform: <b style="color:var(--ink)">GH₵{{ '%.2f'|format(sync_status.platform_total|default(0)) }}</b> · Books {{ 'balanced' if sync_status.balanced else 'out of balance by GH₵' ~ '%.2f'|format(sync_status.difference|default(0)) }}</span>
         <span style="font-size:11.5px;color:var(--muted);margin-left:auto">{{ ('Last checked ' ~ sync_status.last_run) if sync_status.last_run else 'Not reconciled yet' }}</span>
       </div>
     </section>
@@ -630,16 +773,24 @@
       <span class="count">Showing {{ filtered_count }} entr{{ 'y' if filtered_count == 1 else 'ies' }}{{ ' matching filters' if has_filters else '' }}</span>
     </div>
     {% if audit_entries %}
+      <div class="filter-tabs" id="txTabs" role="tablist" aria-label="Filter transactions">
+        <button type="button" class="filter-tab active" role="tab" aria-selected="true" data-filter="all" onclick="filterTx(this)">All <span class="n" data-count="all">0</span></button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="debit" onclick="filterTx(this)">Money out <span class="n" data-count="debit">0</span></button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="credit" onclick="filterTx(this)">Money in <span class="n" data-count="credit">0</span></button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="payout" onclick="filterTx(this)">Payouts <span class="n" data-count="payout">0</span></button>
+        <button type="button" class="filter-tab" role="tab" aria-selected="false" data-filter="fee" onclick="filterTx(this)">Fees <span class="n" data-count="fee">0</span></button>
+      </div>
       <div class="table-wrap">
-        <table>
-          <thead><tr><th>Reference</th><th>Category</th><th>Account</th><th>Owner</th><th class="num">Debit</th><th class="num">Credit</th><th>Date</th></tr></thead>
+        <table id="txTable">
+          <thead><tr><th>Reference</th><th>Category</th><th>Account</th><th>Owner</th><th>Type</th><th class="num">Debit</th><th class="num">Credit</th><th>Date</th></tr></thead>
           <tbody>
             {% for e in audit_entries %}
-              <tr>
+              <tr data-dir="{{ e.direction }}" data-cat="{{ e.category }}">
                 <td>{{ e.reference }}</td>
                 <td>{{ e.category|replace('_',' ')|title }}</td>
                 <td>{{ e.account_code }} · {{ e.account_name }}</td>
                 <td>{{ 'Platform' if not e.owner_id else '#' ~ e.owner_id }}</td>
+                <td><span class="status-badge {{ 'debit' if e.direction == 'debit' else 'credit' }}">{{ e.direction|title }}</span></td>
                 <td class="num debit">{% if e.direction == 'debit' %}GH₵{{ '%.2f'|format(e.amount) }}{% else %}—{% endif %}</td>
                 <td class="num credit">{% if e.direction == 'credit' %}GH₵{{ '%.2f'|format(e.amount) }}{% else %}—{% endif %}</td>
                 <td>{{ e.created_at[:16]|replace('T',' · ') }}</td>
@@ -648,6 +799,46 @@
           </tbody>
         </table>
       </div>
+      <script>
+      (function () {
+        var PAYOUT = ['withdrawal', 'admin_withdrawal', 'payout', 'admin_transfer'];
+        var FEE = ['subscription', 'commission', 'service_fee', 'hive_fee', 'fee'];
+        function bucket(row) {
+          var cat = (row.getAttribute('data-cat') || '').toLowerCase();
+          var dir = (row.getAttribute('data-dir') || '').toLowerCase();
+          if (PAYOUT.indexOf(cat) !== -1) return 'payout';
+          if (FEE.indexOf(cat) !== -1) return 'fee';
+          return dir === 'debit' ? 'debit' : 'credit';
+        }
+        window.filterTx = function (btn) {
+          var want = btn.getAttribute('data-filter');
+          var rows = document.querySelectorAll('#txTable tbody tr');
+          var shown = 0;
+          rows.forEach(function (row) {
+            var hit = want === 'all' || bucket(row) === want;
+            row.classList.toggle('tx-hidden', !hit);
+            if (hit) shown++;
+          });
+          document.querySelectorAll('#txTabs .filter-tab').forEach(function (tab) {
+            var on = tab === btn;
+            tab.classList.toggle('active', on);
+            tab.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          var empty = document.getElementById('txFilterEmpty');
+          if (empty) empty.style.display = shown ? 'none' : 'block';
+        };
+        var counts = { all: 0, debit: 0, credit: 0, payout: 0, fee: 0 };
+        document.querySelectorAll('#txTable tbody tr').forEach(function (row) {
+          counts.all++;
+          counts[bucket(row)]++;
+        });
+        Object.keys(counts).forEach(function (key) {
+          var el = document.querySelector('[data-count="' + key + '"]');
+          if (el) el.textContent = counts[key];
+        });
+      })();
+      </script>
+      <div class="empty" id="txFilterEmpty" style="display:none"><span>🔎</span>No transactions in this tab.</div>
       {% if total_count %}
         <div class="pagination">
           <div class="page-size">
@@ -680,7 +871,7 @@
   <section class="panel">
     <div class="panel-head">
       <h2>Books health</h2>
-      <span class="hint">Drawn so far: GH₵{{ '%.2f'|format(drawn) }}</span>
+      <span class="hint">Drawn so far: GH₵{{ '%.2f'|format(drawn|default(0)) }}</span>
     </div>
     <div class="health {{ '' if trial_balance == 0 else 'bad' }}">
       <span>{{ '✅' if trial_balance == 0 else '⚠️' }}</span>
@@ -688,7 +879,7 @@
         {% if trial_balance == 0 %}
           Ledger is balanced — every debit has a matching credit.
         {% else %}
-          Ledger is out of balance by GH₵{{ '%.2f'|format(trial_balance / 100) }}. Investigate before withdrawing.
+          Ledger is out of balance by GH₵{{ '%.2f'|format(trial_balance / 100|default(0)) }}. Investigate before withdrawing.
         {% endif %}
       </span>
     </div>
@@ -703,7 +894,7 @@
       {% set icons = {'wallet_funding':'💰','wallet_transfer':'🔁','marketplace':'🛍️','subscription':'🔁','platform_fee':'⚡','service':'🚗','withdrawal':'📤','payout':'🏦','admin_withdrawal':'🏦'} %}
       {% for t in recent %}
         {% set party = (t.counterparty if t.counterparty is defined and t.counterparty else wallet_counterparty(t.description))|trim %}
-        <div class="row">
+        <div class="row" data-tx="{{ t.reference }}" role="button" tabindex="0">
           <div class="row-orb">{{ icons.get(t.category, '💠') }}</div>
           <div class="row-main">
             <div class="row-title">{{ wallet_action_label(t.category, t.credited) }}{% if party %}<span class="row-party">{{ party }}</span>{% endif %}</div>
@@ -737,11 +928,11 @@
     </div>
     {% if withdrawals %}
       {% for w in withdrawals %}
-        <div class="row">
+        <div class="row" data-tx="{{ w.reference }}" role="button" tabindex="0">
           <div class="row-orb">{{ '✅' if w.status == 'paid' else ('🚀' if w.status == 'processing' else '⏳') }}</div>
           <div class="row-main">
             <div class="row-title">{{ w.destination or 'Mobile money' }}</div>
-            <div class="row-sub">User #{{ w.user_id }} · {{ w.network or 'MoMo' }} · {{ w.status|title }}</div>
+            <div class="row-sub">User #{{ w.user_id }} · {{ w.network or 'MoMo' }}<span class="payout-badge {{ (w.status or 'pending')|lower }}">{{ (w.status or 'pending')|title }}</span></div>
           </div>
           <div class="row-amount">GH₵{{ '%.2f'|format(w.amount_minor / 100) }}</div>
         </div>
@@ -773,31 +964,54 @@
 </div>
 
 <dialog id="withdraw">
-  <form class="dlg" method="post" action="/admin/tozots-wallet/withdraw">
+  <form class="dlg" method="post" action="/admin/tozots-wallet/withdraw" id="tzWithdrawForm">
     <h3>Withdraw from Tozots Wallet 🏦</h3>
-    <p class="sub">Available: GH₵{{ '%.2f'|format(balance) }}</p>
-    <div class="field">
-      <label for="tz-amount">Amount (GH₵)</label>
-      <input id="tz-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+    <p class="sub">Available: GH₵{{ '%.2f'|format(balance|default(0)) }}</p>
+
+    <div id="tzStep1">
+      <div class="field">
+        <label for="tz-amount">Amount (GH₵)</label>
+        <input id="tz-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+      </div>
+      <div class="field">
+        <label for="tz-method">Withdraw to</label>
+        <select id="tz-method" name="method">
+          <option value="momo">Mobile money (MoMo)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="tz-dest" id="tz-dest-label">Mobile money number</label>
+        <input id="tz-dest" name="destination" type="tel" placeholder="024 000 0000">
+      </div>
+      <div class="field">
+        <label>Network</label>
+        <div class="momo-net-grid" role="radiogroup" aria-label="Mobile money network"><label class="momo-net"><input type="radio" name="network" value="mtn" checked><span class="momo-logo"><svg viewBox="0 0 48 32" role="img" aria-label="MTN"><rect width="48" height="32" rx="7" fill="#fff" stroke="#E5E7EB"/><ellipse cx="24" cy="16" rx="18" ry="10" fill="#FFCC00"/><text x="24" y="19.5" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="9" font-weight="900" fill="#000">MTN</text></svg></span><b>MTN MoMo</b></label><label class="momo-net"><input type="radio" name="network" value="telecel"><span class="momo-logo"><svg viewBox="0 0 48 32" role="img" aria-label="Telecel"><rect width="48" height="32" rx="7" fill="#E30613"/><text x="24" y="20" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8.5" font-weight="900" fill="#fff">Telecel</text></svg></span><b>Telecel Cash</b></label><label class="momo-net"><input type="radio" name="network" value="airteltigo"><span class="momo-logo"><svg viewBox="0 0 48 32" role="img" aria-label="AirtelTigo"><rect width="48" height="32" rx="7" fill="#fff" stroke="#E5E7EB"/><text x="24" y="20" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="8" font-weight="900"><tspan fill="#E40000">airtel</tspan><tspan fill="#0057B8">tigo</tspan></text></svg></span><b>AirtelTigo Money</b></label></div>
+      </div>
+      <div class="field">
+        <label for="tz-withdraw-pin">Wallet PIN</label>
+        <input id="tz-withdraw-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
+      </div>
+      <p class="sub" style="margin:0 0 12px">This draws money <b>out</b> of the Tozots wallet — the balance goes down. Pending member payouts are released from the Withdrawal requests list below.</p>
+      <p class="tz-review-warn" id="tzRvWarn" hidden></p>
+      <button class="btn" type="button" id="tzReviewBtn">Review withdrawal</button>
+      <button class="btn ghost" type="button" onclick="closeDialog('withdraw')">Cancel</button>
     </div>
-    <div class="field">
-      <label for="tz-method">Withdraw to</label>
-      <select id="tz-method" name="method" onchange="bhTozotsMethod(this.value)">
-        <option value="bank">Bank account</option>
-        <option value="card">Bank card</option>
-        <option value="momo">Mobile money</option>
-      </select>
+
+    <div id="tzStep2" hidden>
+      <p class="sub" style="margin:0 0 10px">Step 2 of 2 — check the numbers, then confirm. Nothing has moved yet.</p>
+      <div class="tz-review">
+        <div class="tz-review-row"><span>Recipient receives</span><b id="tzRvAmount">—</b></div>
+        <div class="tz-review-row"><span>Payout fee</span><b id="tzRvFee">—</b></div>
+        <div class="tz-review-row tz-review-net"><span>Total leaving wallet</span><b id="tzRvTotal">—</b></div>
+        <div class="tz-review-sep"></div>
+        <div class="tz-review-row"><span>Balance before</span><b id="tzRvBefore">—</b></div>
+        <div class="tz-review-row"><span>Balance after</span><b id="tzRvAfter">—</b></div>
+        <div class="tz-review-row"><span>Paying to</span><b id="tzRvDest">—</b></div>
+      </div>
+      <p class="tz-review-note" id="tzRvNote"></p>
+      <button class="btn" type="submit" id="tzConfirmBtn">Confirm withdrawal</button>
+      <button class="btn ghost" type="button" id="tzBackBtn">Back</button>
     </div>
-    <div class="field">
-      <label for="tz-dest" id="tz-dest-label">Account number</label>
-      <input id="tz-dest" name="destination" type="text" placeholder="0123456789012">
-    </div>
-    <div class="field" id="tz-bank-field">
-      <label for="tz-bank">Bank name</label>
-      <input id="tz-bank" name="bank_name" type="text" placeholder="e.g. GCB Bank">
-    </div>
-    <button class="btn" type="submit">Withdraw</button>
-    <button class="btn ghost" type="button" onclick="closeDialog('withdraw')">Cancel</button>
   </form>
 </dialog>
 
@@ -822,28 +1036,70 @@
   </form>
 </dialog>
 
+<dialog id="sendFunds">
+  <form class="dlg" method="post" action="/admin/tozots-wallet/send">
+    <h3>Send funds</h3><p class="sub">Send to another BizHub wallet or a Ghana mobile money number.</p>
+    <div class="field"><label for="tz-send-amount">Amount (GH₵)</label><input id="tz-send-amount" name="amount" type="number" min="1" step="0.01" required></div>
+    <div class="field"><label for="tz-send-channel">Send to</label><select id="tz-send-channel" name="channel" onchange="toggleTozotsSend(this.value)"><option value="wallet">BizHub wallet</option><option value="momo">Mobile money</option></select></div>
+    <div class="field"><label for="tz-send-destination" id="tz-send-destination-label">Username or wallet ID</label><input id="tz-send-destination" name="destination" type="text" placeholder="@username or BH-..." required><div id="tzSendPreview" class="tz-preview" aria-live="polite"><span class="tz-preview-empty">Enter a wallet ID — the owner and account type appear here.</span></div></div>
+    <div class="field" id="tz-send-network-field" hidden><label for="tz-send-network">Network</label><select id="tz-send-network" name="network"><option value="mtn">MTN MoMo</option><option value="telecel">Telecel Cash</option><option value="airteltigo">AirtelTigo Money</option></select></div>
+    <div class="field"><label for="tz-send-note">Note</label><input id="tz-send-note" name="note" maxlength="120" placeholder="Optional transfer note"></div>
+    <div class="field"><label for="tz-send-pin">Wallet PIN</label><input id="tz-send-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" required></div>
+    <button class="btn" type="submit">Send funds</button><button class="btn ghost" type="button" onclick="closeDialog('sendFunds')">Cancel</button>
+  </form>
+</dialog>
+
+<dialog id="tozotsSettings">
+  <form class="dlg" method="post" action="/admin/tozots-wallet/pin">
+    <h3>Tozots Wallet settings</h3><p class="sub">{{ 'Change' if wallet_pin_set else 'Set' }} the 4-digit PIN used for withdrawals and transfers.</p>
+    {% if wallet_pin_set %}<div class="field"><label for="tz-current-pin">Current PIN</label><input id="tz-current-pin" name="current_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div>{% endif %}
+    <div class="field"><label for="tz-new-pin">New 4-digit PIN</label><input id="tz-new-pin" name="new_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div>
+    <div class="field"><label for="tz-confirm-pin">Confirm PIN</label><input id="tz-confirm-pin" name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required></div>
+    <button class="btn" type="submit">Save PIN</button><button class="btn ghost" type="button" onclick="closeDialog('tozotsSettings')">Cancel</button>
+  </form>
+</dialog>
+
 <script>
   function openDialog(id){ var d=document.getElementById(id); if(d&&d.showModal) d.showModal(); }
   function closeDialog(id){ var d=document.getElementById(id); if(d&&d.close) d.close(); }
-  function bhTozotsMethod(method){
-    var dest = document.getElementById('tz-dest');
-    var label = document.getElementById('tz-dest-label');
-    var bankField = document.getElementById('tz-bank-field');
-    if(!dest || !label) return;
-    if(method === 'bank'){
-      label.textContent = 'Account number';
-      dest.placeholder = '0123456789012';
-      if(bankField) bankField.hidden = false;
-    } else if(method === 'card'){
-      label.textContent = 'Card number';
-      dest.placeholder = '1234 5678 9012 3456';
-      if(bankField) bankField.hidden = true;
-    } else {
-      label.textContent = 'Mobile money number';
-      dest.placeholder = '024 000 0000';
-      if(bankField) bankField.hidden = true;
-    }
+  function toggleTozotsSend(value){
+    var momo=value==='momo', label=document.getElementById('tz-send-destination-label'), input=document.getElementById('tz-send-destination'), networks=document.getElementById('tz-send-network-field');
+    if(label)label.textContent=momo?'Mobile money number':'Username or wallet ID';
+    if(input){input.type=momo?'tel':'text';input.placeholder=momo?'024 000 0000':'@username or BH-...';}
+    if(networks)networks.hidden=!momo;
   }
+  document.addEventListener('DOMContentLoaded',function(){var q=new URLSearchParams(location.search);if(q.get('settings'))openDialog('tozotsSettings');if(q.get('send'))openDialog('sendFunds');});
+  // Show the owner and account type for the wallet ID being paid, exactly
+  // like the member wallet does, so the admin never sends to a stranger.
+  (function(){
+    var input = document.getElementById('tz-send-destination');
+    var box = document.getElementById('tzSendPreview');
+    if(!input || !box) return;
+    var timer = null, seq = 0;
+    function render(name, type, verified, bad){
+      box.classList.toggle('is-bad', !!bad);
+      if(bad){ box.innerHTML = '<span class="tz-preview-empty">' + bad + '</span>'; return; }
+      box.innerHTML = '<b>' + name + '</b>' +
+        (type ? '<span class="tz-role">' + type + '</span>' : '') +
+        (verified ? '<span class="tz-verified">✔ Verified BizHub</span>' : '');
+    }
+    function lookup(){
+      var id = (input.value || '').trim().replace(/^@/, '').toUpperCase();
+      if(!id){ box.classList.remove('is-bad'); box.innerHTML = '<span class="tz-preview-empty">Enter a wallet ID — the owner and account type appear here.</span>'; return; }
+      var mine = ++seq;
+      fetch('/api/wallet/resolve?wallet_id=' + encodeURIComponent(id), {credentials:'same-origin', headers:{'Accept':'application/json'}})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(d){
+          if(mine !== seq) return;
+          if(d && (d.name || d.username)) render(d.name || d.username, d.user_type || d.role || '', !!d.verified, null);
+          else render('', '', false, 'No wallet matches that ID yet.');
+        })
+        .catch(function(){ if(mine === seq) render('', '', false, 'Could not check that wallet ID.'); });
+    }
+    input.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(lookup, 350); });
+    input.addEventListener('blur', lookup);
+  })();
+  // Payouts are mobile money only — no bank or card rails.
   function changePageSize(size){
     var url = new URL(window.location.href);
     url.searchParams.set('per_page', size);
@@ -874,6 +1130,173 @@ function bhCopyWalletId(btn){
     document.body.removeChild(ta); done();
   }
 }
+</script>
+
+<div class="tx-modal" id="txModal" role="dialog" aria-modal="true" aria-label="Transaction details">
+  <div class="tx-modal-panel">
+    <div class="tx-modal-head">
+      <div><span class="tx-modal-kicker">Transaction</span><b id="txModalTitle">Details</b></div>
+      <button type="button" class="tx-modal-close" id="txModalClose" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="tx-modal-body" id="txModalBody">Loading&hellip;</div>
+    <div class="tx-modal-actions" id="txModalActions"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal = document.getElementById("txModal");
+  if (!modal) return;
+  var body = document.getElementById("txModalBody");
+  var title = document.getElementById("txModalTitle");
+  var actions = document.getElementById("txModalActions");
+  var IS_ADMIN = {{ 'true' if session.get('is_admin') else 'false' }};
+  var CSRF = {{ (csrf_token or '')|tojson }};
+  function close(){ modal.classList.remove("open"); }
+  function money(v){ return "GH\u20b5" + Number(v || 0).toFixed(2); }
+  function line(label, value){
+    if (value === undefined || value === null || value === "") return "";
+    return '<div class="tx-line"><span>' + label + '</span><b>' + String(value) + '</b></div>';
+  }
+  async function open(reference){
+    modal.classList.add("open");
+    body.textContent = "Loading\u2026";
+    actions.replaceChildren();
+    try {
+      var data=null,lastError="";
+      for (var path of ["/api/wallet/transaction/","/api/wallet/transactions/"]) {
+        var res=await fetch(path+encodeURIComponent(reference),{headers:{"Accept":"application/json"}});
+        var payload=await res.json().catch(function(){return {};});
+        if(res.ok&&payload.success){data=payload;break;}
+        lastError=payload.error||lastError;
+      }
+      if (!data) throw new Error(lastError || "Could not load this transaction.");
+      var t = data.transaction;
+      title.textContent = t.kind === "withdrawal" ? "Withdrawal" : (t.kind === "topup" ? "Wallet top-up" : "Wallet movement");
+      body.innerHTML =
+        '<div class="tx-amount ' + (t.direction === "credit" ? "in" : "out") + '">' +
+          (t.direction === "credit" ? "+" : "\u2212") + money(t.amount) + '</div>' +
+        line("Status", String(t.status || "").toUpperCase()) +
+        line("From", t.payer) +
+        line("To", t.payee) +
+        line("Channel", t.channel) +
+        line("Category", t.category) +
+        line("Fee", t.fee ? money(t.fee) : "") +
+        line("Reference", t.reference) +
+        line("Date", t.created_label) +
+        line("Processed", t.processed_label) +
+        line("Processed by", t.processed_by) +
+        line("Note", t.note) +
+        line("Description", t.description) +
+        (t.order ? (
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)">' +
+            '<span style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f6c75e;margin-bottom:7px">Paid for order #' + t.order.id + '</span>' +
+            (t.order.items || []).map(function(it){
+              return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0">' +
+                '<span>' + it.quantity + ' \u00d7 ' + it.title + '</span></div>';
+            }).join('') +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0 0;font-weight:800">' +
+              '<span>Order total</span><b>' + money(t.order.total) + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;opacity:.82">' +
+              '<span>Paid with</span><b>' + (t.order.payment_method === 'wallet' ? 'BizHub Wallet' : 'Paystack') + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;opacity:.82">' +
+              '<span>Seller</span><b>@' + (t.order.vendor || '\u2014') + '</b></div>' +
+          '</div>'
+        ) : '');
+      if (IS_ADMIN && t.kind === "withdrawal" && ["pending","processing"].indexOf(String(t.status||"").toLowerCase()) !== -1) {
+        var release = document.createElement("button");
+        release.className = "tx-btn";
+        release.textContent = "Release payout";
+        release.onclick = function(){ act(t.reference, "release"); };
+        var reject = document.createElement("button");
+        reject.className = "tx-btn ghost";
+        reject.textContent = "Reject & refund";
+        reject.onclick = function(){ act(t.reference, "reject"); };
+        actions.append(release, reject);
+      }
+    } catch (err) {
+      body.textContent = err.message;
+    }
+  }
+  async function act(reference, action){
+    body.textContent = "Working\u2026";
+    try {
+      var res = await fetch("/admin/tozots-wallet/withdrawals/" + encodeURIComponent(reference) + "/" + action, {
+        method: "POST",
+        headers: {"Accept":"application/json","Content-Type":"application/json","X-CSRF-Token": CSRF},
+        body: "{}"
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || !data.success) throw new Error(data.error || data.message || "Could not update this withdrawal.");
+      body.textContent = data.message || "Done.";
+      setTimeout(function(){ location.reload(); }, 900);
+    } catch (err) {
+      body.textContent = err.message;
+    }
+  }
+  document.addEventListener("click", function(event){
+    var trigger = event.target.closest("[data-tx]");
+    if (trigger) { event.preventDefault(); open(trigger.dataset.tx); return; }
+    if (event.target === modal || event.target.closest("#txModalClose")) close();
+  });
+  document.addEventListener("keydown", function(event){
+    if (event.key === "Escape") close();
+    if ((event.key === "Enter" || event.key === " ") && event.target.closest("[data-tx]")) { event.preventDefault(); open(event.target.closest("[data-tx]").dataset.tx); }
+  });
+})();
+  // Two-step withdrawal: price it, show the fee and net, then confirm.
+  (function(){
+    var form=document.getElementById('tzWithdrawForm');
+    if(!form) return;
+    var step1=document.getElementById('tzStep1'), step2=document.getElementById('tzStep2');
+    var reviewBtn=document.getElementById('tzReviewBtn'), backBtn=document.getElementById('tzBackBtn');
+    var confirmBtn=document.getElementById('tzConfirmBtn'), warn=document.getElementById('tzRvWarn');
+    var confirmed=false;
+    function money(v){ return 'GH₵' + Number(v||0).toFixed(2); }
+    function destLabel(){
+      var d=(document.getElementById('tz-dest').value||'').trim();
+      var net=document.querySelector('input[name="network"]:checked');
+      var m=document.getElementById('tz-method').value;
+      if(m==='momo') return (net?net.value.toUpperCase():'MoMo')+' · '+(d||'—');
+      return (m==='card'?'Card · ':'Bank · ')+(d||'—');
+    }
+    function say(msg){ warn.hidden=!msg; warn.textContent=msg||''; }
+    reviewBtn.addEventListener('click', function(){
+      var amount=parseFloat(document.getElementById('tz-amount').value||'0');
+      var pin=(document.getElementById('tz-withdraw-pin').value||'').trim();
+      if(!(amount>0)){ say('Enter an amount first.'); return; }
+      if(!/^\d{4}$/.test(pin)){ say('Enter your 4-digit wallet PIN first.'); return; }
+      var body=new FormData();
+      body.append('amount', amount);
+      body.append('method', document.getElementById('tz-method').value);
+      reviewBtn.disabled=true; reviewBtn.textContent='Checking…';
+      fetch('/admin/tozots-wallet/withdraw/quote',{method:'POST',body:body,credentials:'same-origin',headers:{'Accept':'application/json','X-CSRF-Token':CSRF}})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+          if(!d || !d.ok) throw new Error((d&&d.error)||'Could not price that withdrawal.');
+          document.getElementById('tzRvAmount').textContent=money(d.amount);
+          document.getElementById('tzRvFee').textContent='− '+money(d.fee);
+          document.getElementById('tzRvTotal').textContent=money(d.total);
+          document.getElementById('tzRvBefore').textContent=money(d.balance_before);
+          document.getElementById('tzRvAfter').textContent=money(d.balance_after);
+          document.getElementById('tzRvDest').textContent=destLabel();
+          document.getElementById('tzRvNote').textContent=d.fee_rule+'. The balance falls by the total, fee included.';
+          confirmBtn.disabled=!d.can_proceed;
+          say(d.can_proceed?'':'That is more than the wallet holds. Lower the amount.');
+          step1.hidden=true; step2.hidden=false;
+        })
+        .catch(function(e){ say(e.message||'Could not price that withdrawal.'); })
+        .finally(function(){ reviewBtn.disabled=false; reviewBtn.textContent='Review withdrawal'; });
+    });
+    backBtn.addEventListener('click', function(){ step2.hidden=true; step1.hidden=false; say(''); });
+    form.addEventListener('submit', function(e){
+      if(confirmed) return;
+      e.preventDefault();
+      if(step2.hidden){ say('Review the withdrawal first.'); return; }
+      confirmed=true;
+      confirmBtn.disabled=true; confirmBtn.textContent='Withdrawing…';
+      form.submit();
+    });
+  })();
 </script>
 </body>
 </html>

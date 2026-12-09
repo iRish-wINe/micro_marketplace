@@ -440,6 +440,17 @@ main.main-content > div[id],
 .spark-thumb{position:relative;width:64px;height:64px;padding:0;border:1px solid #E5E7EB;border-radius:11px;overflow:hidden;background:#0B192C;cursor:zoom-in;display:block}
 .spark-thumb img,.spark-thumb video{width:100%;height:100%;object-fit:cover;display:block}
 .spark-thumb .spark-thumb-zoom{position:absolute;inset:auto 0 0 0;background:rgba(15,23,42,.72);color:#fff;font-size:8.5px;font-weight:900;letter-spacing:.04em;text-align:center;padding:2px 0}
+.spark-thumb-text{display:flex;align-items:center;justify-content:center;padding:4px 4px 12px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:8.5px;font-weight:700;line-height:1.2;overflow:hidden}
+.spark-thumb-text .spark-thumb-text-body{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.admin-text-spark-preview{position:relative;display:flex;flex-direction:column;justify-content:space-between;aspect-ratio:9/13;max-width:190px;margin:10px auto 0;padding:10px;border-radius:14px;overflow:hidden;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;box-shadow:0 10px 24px -16px rgba(15,23,42,.8)}
+.admin-text-spark-preview .atsp-top{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:800;color:rgba(255,255,255,.9);text-align:left}
+.admin-text-spark-preview .atsp-avatar{width:18px;height:18px;border-radius:50%;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:9px;flex:none}
+.admin-text-spark-preview .atsp-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.admin-text-spark-preview .atsp-time{margin-left:auto;font-weight:600;color:rgba(255,255,255,.7);flex:none}
+.admin-text-spark-preview .atsp-body{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 2px;min-height:0}
+.admin-text-spark-preview .atsp-text{font-size:14px;font-weight:700;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical;overflow:hidden}
+.admin-text-spark-preview .atsp-foot{font-size:7px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);text-align:left}
+.bh-admin-text-status{width:100%;min-height:60vh;display:flex;align-items:center;justify-content:center;padding:28px;border-radius:14px;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:clamp(24px,5vw,38px);font-weight:700;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* ---- Media lightbox (admin) ---- */
 .bh-media-lightbox{position:fixed;inset:0;z-index:2147483200;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(6,10,18,.94);backdrop-filter:blur(14px)}
@@ -1044,7 +1055,6 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <div style="font-size:11px;color:#475569;background:#F1F5F9;border:1px solid #E2E8F0;border-radius:8px;padding:8px 10px;line-height:1.5">
   In-app notifications are saved instantly. Email, WhatsApp and phone push are queued and delivered in the background, so this form returns as soon as the message is stored.
-  <div style="margin-top:6px">Replies go to <a href="mailto:support@bizhubmarket.shop" style="color:#1D4ED8;font-weight:800">support@bizhubmarket.shop</a> — every outgoing BizHub email now carries that address.</div>
 </div>
 
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -1074,7 +1084,7 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <option value="Greater Accra Drivers">🌍 Greater Accra Drivers (Accra)</option>
 <option value="Ashanti Drivers">🌍 Ashanti Drivers (Kumasi)</option>
 </select>
-<div style="margin-top:8px;font-size:10px;color:#6B7280;background:#FFFBEB;padding:6px 8px;border-radius:6px">Group messaging sends to all users in that role. For Eastern drivers, selects drivers where region = Eastern towns.</div>
+<div style="margin-top:8px;font-size:10px;color:#6B7280;background:#FFFBEB;padding:6px 8px;border-radius:6px">Messages go to matching accounts. BizRide groups filter by vehicle type or the driver's saved region.</div>
 </div>
 
 <!-- INDIVIDUAL SELECTOR - WITH GROUP + PREDICTIVE SEARCH -->
@@ -1153,10 +1163,10 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 // Enhanced communication terminal logic
 const allUsersData = [
   {% for u in users or [] %}
-  {username: "{{ u.username }}", full_name: "{{ u.company_name or u.full_name or u.username }}", phone: "{{ u.whatsapp_number or u.phone or '' }}", role: "{{ u.role }}", business_location: "{{ u.business_location or '' }}", plate: ""},
+  {username: {{ u.username|tojson }}, full_name: {{ (u.company_name or u.full_name or u.username)|tojson }}, phone: {{ (u.whatsapp_number or u.phone or '')|tojson }}, role: {{ u.role|tojson }}, business_location: {{ (u.business_location or '')|tojson }}, logo: {{ media_url(u.company_logo)|tojson }}, plate: ""},
   {% endfor %}
   {% for d in bizride_drivers or [] %}
-  {username: "{{ d.username }}", full_name: "{{ d.full_name or d.username }}", phone: "{{ d.phone or d.whatsapp_number or '' }}", role: "BizRide Driver " + {{ (d.vehicle_type or "")|tojson }}, business_location: "{{ d.service_location or d.region or '' }}", plate: "{{ d.plate_number }}", vehicle_type: "{{ d.vehicle_type }}", region: "{{ d.region }}"},
+  {username: {{ d.username|tojson }}, full_name: {{ (d.full_name or d.username)|tojson }}, phone: {{ (d.phone or d.whatsapp_number or '')|tojson }}, role: {{ ("BizRide Driver " ~ (d.vehicle_type or ""))|tojson }}, business_location: {{ (d.service_location or d.region or '')|tojson }}, plate: {{ (d.plate_number or '')|tojson }}, vehicle_type: {{ (d.vehicle_type or '')|tojson }}, region: {{ (d.region or '')|tojson }}},
   {% endfor %}
 ];
 
@@ -1314,6 +1324,7 @@ document.addEventListener('click', function(e){
       <strong style="color:#6D28D9">Private Key:</strong>
       <code id="vapidActivePrivKey" style="background:#F3F4F6;padding:2px 6px;border-radius:4px;word-break:break-all;font-size:10.5px">Loading...</code>
     </div>
+    <div id="vapidActiveSource" style="margin-top:6px;font-size:10.5px;color:#6B7280"></div>
   </div>
 
   <!-- Interactive Custom Key Validator Form -->
@@ -1346,6 +1357,16 @@ document.addEventListener('click', function(e){
     <div id="vapidDiagResultBox" style="display:none;margin-top:12px;padding:12px;border-radius:8px;border:1.5px solid #CBD5E1;font-size:12px">
       <div id="vapidDiagHeader" style="font-weight:800;font-size:13px;margin-bottom:6px"></div>
       <div id="vapidDiagDetails" style="font-size:11.5px;line-height:1.5"></div>
+    </div>
+
+    <!-- Generated .env block -->
+    <div id="vapidEnvOutput" style="display:none;margin-top:12px;padding:12px;border-radius:8px;border:1.5px solid #A7F3D0;background:#F0FDF4">
+      <div style="font-weight:800;font-size:12px;color:#166534;margin-bottom:6px">Paste BOTH lines into .env, then restart the app</div>
+      <textarea id="vapidEnvLines" readonly rows="2" style="width:100%;font-family:monospace;font-size:10.5px;padding:8px;border-radius:6px;border:1px solid #86EFAC;background:#fff;resize:vertical"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="action-btn" onclick="copyVapidEnvLines()" style="background:#059669;color:#fff;border:none;padding:6px 12px;font-size:11px;border-radius:8px">📋 Copy both lines</button>
+        <span style="font-size:10.5px;color:#166534">Setting only one half makes every browser subscription fail with 403.</span>
+      </div>
     </div>
   </div>
 </div>
@@ -1388,16 +1409,23 @@ async function checkActiveVapidStatus() {
         badge.style.color = '#991B1B';
         badge.style.border = '1px solid #FECACA';
       }
-      if (formatEl) formatEl.textContent = 'Format: ' + (diag.format || 'Unknown') + ' • Curve: ' + (diag.curve || 'N/A');
+      if (formatEl) {
+        formatEl.textContent = 'Format: ' + (diag.format || 'Unknown') + ' • Curve: ' + (diag.curve || 'N/A');
+        if (!diag.valid && diag.error) formatEl.textContent += ' • ' + diag.error;
+      }
       if (pubEl) pubEl.textContent = data.active_public_key || 'None';
       if (privEl) privEl.textContent = data.active_private_key_preview || 'None';
+      const sourceEl = document.getElementById('vapidActiveSource');
+      if (sourceEl) sourceEl.textContent = data.source ? ('Key source: ' + data.source) : '';
     } else {
       badge.className = 'badge badge-danger';
       badge.textContent = 'Check Failed';
+      if (formatEl) formatEl.textContent = (data && data.error) ? data.error : ('HTTP ' + res.status + ' from /admin/vapid/validate');
     }
   } catch(e) {
     badge.className = 'badge badge-danger';
-    badge.textContent = 'Network Error';
+    badge.textContent = 'Check Failed';
+    if (formatEl) formatEl.textContent = e.message || 'Could not reach /admin/vapid/validate';
   }
 }
 
@@ -1429,7 +1457,7 @@ async function testCustomVapidKey() {
     const res = await fetch('/admin/vapid/validate', {
       method: 'POST',
       body: formData,
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': '{{ csrf_token }}' }
     });
     const raw = await res.text();
     let data;
@@ -1480,7 +1508,7 @@ async function generateFreshVapidPair() {
   try {
     const res = await fetch('/admin/vapid/generate', {
       method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' }
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-Token': '{{ csrf_token }}' }
     });
     const raw = await res.text();
     let data;
@@ -1488,11 +1516,23 @@ async function generateFreshVapidPair() {
       throw new Error('Server returned HTTP ' + res.status + ' instead of JSON. Open /admin/diagnostics to confirm the deployed build.');
     }
     if (res.ok && data.success) {
-      document.getElementById('vapidTestPrivateKey').value = data.private_key;
-      document.getElementById('vapidTestPublicKey').value = data.public_key;
+      const privInput = document.getElementById('vapidTestPrivateKey');
+      const pubInput = document.getElementById('vapidTestPublicKey');
+      if (privInput && data.private_key) privInput.value = data.private_key;
+      if (pubInput && data.public_key) pubInput.value = data.public_key;
+      const envBox = document.getElementById('vapidEnvOutput');
+      const envLines = document.getElementById('vapidEnvLines');
+      if (envBox && envLines) {
+        const pubKey = data.public_key || '';
+        const privKey = data.private_key || '';
+        if (pubKey || privKey) {
+          envLines.value = data.env_lines || ('BIZ_HUB_VAPID_PUBLIC_KEY=' + pubKey + '\nBIZ_HUB_VAPID_PRIVATE_KEY=' + privKey);
+          envBox.style.display = 'block';
+        }
+      }
       testCustomVapidKey();
       if (typeof showAdminToast === 'function') {
-        showAdminToast('Generated new RFC 8292 P-256 key pair. You can copy it into your .env file.', 'success', 'Key Pair Ready');
+        showAdminToast('Generated new RFC 8292 P-256 key pair. Copy both .env lines below.', 'success', 'Key Pair Ready');
       }
     } else {
       if (typeof showAdminToast === 'function') showAdminToast('Failed to generate key pair: ' + (data.error || 'Server error'), 'error');
@@ -1502,13 +1542,36 @@ async function generateFreshVapidPair() {
   }
 }
 
+function copyVapidEnvLines() {
+  const el = document.getElementById('vapidEnvLines');
+  if (!el || !el.value) return;
+  const done = function() {
+    if (typeof showAdminToast === 'function') showAdminToast('Both .env lines copied.', 'success');
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(el.value).then(done).catch(function() {
+      el.select();
+      document.execCommand('copy');
+      done();
+    });
+  } else {
+    el.select();
+    document.execCommand('copy');
+    done();
+  }
+}
+
 function clearVapidTestInputs() {
   const priv = document.getElementById('vapidTestPrivateKey');
   const pub = document.getElementById('vapidTestPublicKey');
   const resultBox = document.getElementById('vapidDiagResultBox');
+  const envBox = document.getElementById('vapidEnvOutput');
+  const envLines = document.getElementById('vapidEnvLines');
   if (priv) priv.value = '';
   if (pub) pub.value = '';
   if (resultBox) resultBox.style.display = 'none';
+  if (envBox) envBox.style.display = 'none';
+  if (envLines) envLines.value = '';
 }
 
 document.addEventListener('DOMContentLoaded', function() {
@@ -1687,24 +1750,88 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 
+<style id="verif-enhance">
+/* ---- Verification: keyword/status filters, audit trail, mobile cards ---- */
+.verif-filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0 0 12px 0;padding:12px;background:#F8FAFC;border:1.5px solid var(--border);border-radius:12px}
+.verif-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.verif-field.is-search{flex:1 1 280px}
+.verif-field.is-status{flex:0 1 180px}
+.verif-label{font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#64748B}
+.verif-filters .form-control{margin:0;background:#fff}
+.verif-count{font-size:11.5px;font-weight:800;color:#475569;white-space:nowrap;padding-bottom:10px}
+.verif-table th{white-space:nowrap}
+.verif-table td{vertical-align:top}
+.verif-table .verif-note{max-width:320px;font-size:12px;color:#334155;line-height:1.45}
+.verif-empty td{text-align:center;padding:24px;color:var(--muted);font-size:12.5px}
+.verif-audit{margin-top:18px;padding-top:16px;border-top:1.5px dashed var(--border)}
+.verif-audit-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.verif-audit-head h4{margin:0;font-size:13px;font-weight:900;color:#0F172A}
+.verif-audit-sub{margin:4px 0 0;font-size:11px;color:var(--muted)}
+.verif-audit .verif-count{padding-bottom:0}
+.verif-audit-wrap{margin-top:10px;max-height:340px;overflow:auto}
+.verif-audit-table thead th{position:sticky;top:0;z-index:1}
+
+@media(max-width:768px){
+  .verif-filters{flex-direction:column;align-items:stretch;padding:10px}
+  .verif-field.is-search,.verif-field.is-status{flex:1 1 auto}
+  .verif-count{padding-bottom:0;text-align:right}
+  .verif-wrap{overflow:visible !important;border:0 !important;background:transparent !important;border-radius:0 !important;margin-top:0}
+  .verif-table{min-width:0 !important;width:100% !important;display:block;margin-top:0}
+  .verif-table thead{display:none}
+  .verif-table tbody{display:block}
+  .verif-table tr.verif-row{display:block;border:1.5px solid var(--border);border-radius:14px;background:#fff;margin:0 0 10px 0;padding:12px 14px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+  .verif-table tr.verif-row:hover td{background:transparent}
+  .verif-table tr.verif-row td{display:block;width:100%;border:0 !important;padding:7px 0 !important;text-align:left !important;vertical-align:top}
+  .verif-table tr.verif-row td + td{border-top:1px dashed #E2E8F0 !important;padding-top:9px !important}
+  .verif-table tr.verif-row td::before{content:attr(data-label);display:block;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#94A3B8;margin-bottom:4px}
+  .verif-table tr.verif-row td[data-label="Action"] form{display:flex !important;flex-wrap:wrap;justify-content:flex-start !important;gap:8px !important;width:100%}
+  .verif-table tr.verif-row td[data-label="Action"] form input[name="note"]{flex:1 1 100%;max-width:none !important;min-height:40px}
+  .verif-table tr.verif-row td[data-label="Action"] form select{flex:1 1 40%;min-height:40px}
+  .verif-table tr.verif-row td[data-label="Action"] form button{flex:1 1 40%;min-height:40px}
+  .verif-table .verif-note{max-width:none}
+  .verif-empty{display:block;border:1.5px dashed var(--border);border-radius:14px;background:#fff;margin-bottom:10px}
+  .verif-empty td{display:block;border:0 !important;padding:18px 14px !important}
+  .verif-audit-wrap{max-height:none;overflow:visible;border:0 !important;background:transparent !important}
+}
+</style>
+
 <div class="card" id="verification">
 <h3>🆔 Identity Verification Profiles — Glowing Green Verified Badge System</h3>
 <div style="background:linear-gradient(135deg,#ECFDF5 0%,#D1FAE5 100%);border:2px solid #10B981;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
 <div style="width:36px;height:36px;background:linear-gradient(135deg,#10B981,#059669);border-radius:50%;display:grid;place-items:center;color:#fff;animation:glowGreenVerified 2s infinite">✅</div>
 <div><div style="font-weight:900;color:#065F46;font-size:13px">When you approve, vendor gets glowing green badge</div><div style="font-size:11px;color:#047857;margin-top:2px">Vendor → Verified BizHub Store (green glow) | Fast Food → Verified BizHub Kitchen Brand (orange glow) • Shows across marketplace, top 20, vendor profile, product cards</div></div>
 </div>
-<div class="table-swipe-wrap">
-<table>
-<thead><tr><th>User / Vendor</th><th>Verification Request & Document</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
+
+<!-- KEYWORD + STATUS FILTERS -->
+<div class="verif-filters" role="search" aria-label="Filter verification requests">
+  <div class="verif-field is-search">
+    <label class="verif-label" for="verifSearch">🔍 Keyword</label>
+    <input id="verifSearch" type="search" class="form-control" autocomplete="off" placeholder="Search name, company, role, note or document…" aria-label="Search verification requests by keyword">
+  </div>
+  <div class="verif-field is-status">
+    <label class="verif-label" for="verifStatus">Status</label>
+    <select id="verifStatus" class="form-control" aria-label="Filter verification requests by status">
+      <option value="all">All statuses</option>
+      <option value="Pending">Pending</option>
+      <option value="Approved">Approved</option>
+      <option value="Rejected">Rejected</option>
+    </select>
+  </div>
+  <div class="verif-count" id="verifCount" aria-live="polite"></div>
+</div>
+
+<div class="table-swipe-wrap verif-wrap">
+<table class="verif-table" id="verificationTable">
+<thead><tr><th>User / Vendor</th><th>Verification Request &amp; Document</th><th>Status</th><th style="text-align:right">Action</th></tr></thead>
 <tbody>
 {% for req in verification_requests or [] %}
-<tr>
-<td>
+<tr class="verif-row" data-status="{{ req.status }}" data-search="{{ ((req.username or '') ~ ' ' ~ (req.company_name or '') ~ ' ' ~ (req.role or '') ~ ' ' ~ (req.note or '') ~ ' ' ~ (req.user_message or '') ~ ' ' ~ (req.document or ''))|lower }}">
+<td data-label="User / Vendor">
   <b style="font-size:13px;color:#0F172A">{{ req.username }}</b>
   <div style="font-size:11px;color:#64748B;margin-top:2px">{{ req.role }} • {{ req.company_name or req.username }}</div>
   {% if req.get('created_at') %}<div style="font-size:10px;color:#94A3B8;margin-top:2px">Requested: {{ req.created_at[:10] }}</div>{% endif %}
 </td>
-<td>
+<td data-label="Request &amp; Document">
   {% if req.get('document') %}
     <a href="{{ url_for('static', filename='uploads/' + req.document) }}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#2563EB;background:#EFF6FF;padding:4px 8px;border-radius:6px;border:1px solid #BFDBFE">📄 View Document</a>
   {% elif req.get('user_message') %}
@@ -1713,19 +1840,19 @@ document.addEventListener('DOMContentLoaded', function() {
       {{ req.user_message }}
     </div>
   {% else %}
-    <span style="font-size:11px;color:#64748B;font-style:italic">Identity & brand verification requested</span>
+    <span style="font-size:11px;color:#64748B;font-style:italic">Identity &amp; brand verification requested</span>
   {% endif %}
   {% if req.get('note') %}
     <div style="font-size:10px;color:#64748B;margin-top:3px"><b>Admin Note:</b> {{ req.note }}</div>
   {% endif %}
 </td>
-<td style="text-align:center">
+<td data-label="Status" style="text-align:center">
   <span class="badge {% if req.status=='Approved' %}badge-verified{% elif req.status=='Pending' %}badge-pending{% else %}badge-danger{% endif %}">
     {{ req.status }}
   </span>
 </td>
-<td style="text-align:right">
-  <form method="POST" action="{{ url_for('admin_review_verification', request_id=req.id) }}" style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end">
+<td data-label="Action" style="text-align:right">
+  <form method="POST" action="{{ url_for('admin_review_verification', request_id=req.id) }}" data-admin-action="verification" style="display:inline-flex;gap:6px;align-items:center;justify-content:flex-end">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <input type="text" name="note" placeholder="Admin note..." class="form-control" style="font-size:11px;padding:5px 8px;max-width:120px;border-radius:6px">
     <select name="action" class="form-control" style="padding:5px 8px;font-size:11px;border-radius:6px">
@@ -1737,12 +1864,88 @@ document.addEventListener('DOMContentLoaded', function() {
 </td>
 </tr>
 {% else %}
-<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--muted)">No pending verifications</td></tr>
+<tr class="verif-empty"><td colspan="4">No pending verifications</td></tr>
 {% endfor %}
+<tr class="verif-empty" id="verifNoMatch" style="display:none"><td colspan="4">No requests match your filters.</td></tr>
 </tbody>
 </table>
 </div>
+
+<!-- VERIFICATION AUDIT TRAIL -->
+{% set vcount = namespace(n=0) %}
+{% for log in admin_audit_logs or [] %}
+  {% if (log.action or '').startswith('Verification') %}{% set vcount.n = vcount.n + 1 %}{% endif %}
+{% endfor %}
+<div class="verif-audit" id="verification-audit">
+  <div class="verif-audit-head">
+    <h4>📜 Verification Audit Trail — Approvals &amp; Rejections</h4>
+    <span class="verif-count">{{ vcount.n }} decision{{ '' if vcount.n == 1 else 's' }}</span>
+  </div>
+  <p class="verif-audit-sub">Every approve/reject action recorded in the admin audit log, newest first.</p>
+  <div class="table-swipe-wrap verif-audit-wrap">
+  <table class="verif-table verif-audit-table">
+  <thead><tr><th>Date</th><th>Admin</th><th>Decision</th><th>Vendor / User</th><th>Note</th></tr></thead>
+  <tbody>
+  {% for log in admin_audit_logs or [] %}
+    {% if (log.action or '').startswith('Verification') %}
+    {% set _matches = (users or [])|selectattr('id', 'equalto', (log.target_username|int))|list %}
+    <tr class="verif-row">
+      <td data-label="Date"><small>{{ log.created_at[:19] if log.created_at else 'N/A' }}</small></td>
+      <td data-label="Admin"><b>{{ log.admin_username or 'admin' }}</b></td>
+      <td data-label="Decision">
+        <span class="badge {{ 'badge-verified' if 'Approved' in (log.action or '') else 'badge-danger' }}">{{ 'Approved' if 'Approved' in (log.action or '') else 'Rejected' }}</span>
+      </td>
+      <td data-label="Vendor / User">{{ (_matches[0].username or 'Unknown') if _matches else 'User #' ~ (log.target_username or '?') }}</td>
+      <td data-label="Note" class="verif-note">{{ log.details or '—' }}</td>
+    </tr>
+    {% endif %}
+  {% endfor %}
+  {% if vcount.n == 0 %}
+  <tr class="verif-empty"><td colspan="5">No verification decisions logged yet</td></tr>
+  {% endif %}
+  </tbody>
+  </table>
+  </div>
 </div>
+</div>
+
+<script>
+(function(){
+  function initVerificationFilters(){
+    var search = document.getElementById('verifSearch');
+    var status = document.getElementById('verifStatus');
+    var table = document.getElementById('verificationTable');
+    if(!search || !status || !table) return;
+    var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.verif-row'));
+    var noMatch = document.getElementById('verifNoMatch');
+    var count = document.getElementById('verifCount');
+    function apply(){
+      var q = (search.value || '').trim().toLowerCase();
+      var s = status.value || 'all';
+      var shown = 0;
+      rows.forEach(function(row){
+        var hay = (row.getAttribute('data-search') || '').toLowerCase();
+        var st = row.getAttribute('data-status') || '';
+        var ok = (s === 'all' || st === s) && (!q || hay.indexOf(q) !== -1);
+        row.style.display = ok ? '' : 'none';
+        if(ok) shown++;
+      });
+      if(noMatch) noMatch.style.display = (rows.length && !shown) ? '' : 'none';
+      if(count){
+        count.textContent = rows.length ? (shown + ' of ' + rows.length + ' shown') : 'No requests';
+      }
+    }
+    search.addEventListener('input', apply);
+    status.addEventListener('change', apply);
+    apply();
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', initVerificationFilters);
+  } else {
+    initVerificationFilters();
+  }
+})();
+</script>
 
 
 <div class="card" id="bizrides" style="border:2px solid #06C167">
@@ -2031,7 +2234,7 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 <thead><tr><th>User / Store / Partner</th><th>Contact & Location</th><th>Status</th><th style="text-align:right">Actions</th></tr></thead>
 <tbody id="usersDirectoryTbody">
 {% for user in users or [] %}
-<tr class="user-row" id="user-row-{{ user.id }}" data-id="{{ user.id }}" data-username="{{ (user.username or '')|lower }}" data-company="{{ (user.company_name or '')|lower }}" data-role="{{ user.role }}" data-email="{{ (user.email or '')|lower }}" data-phone="{{ (user.whatsapp_number or user.phone or '')|lower }}" data-location="{{ (user.operating_location or user.business_location or '')|lower }}" data-status="{{ user.account_status }}">
+<tr class="user-row" id="user-row-{{ user.id }}" data-id="{{ user.id }}" data-username="{{ user.username or '' }}" data-company="{{ user.company_name or '' }}" data-role="{{ user.role }}" data-email="{{ user.email or '' }}" data-phone="{{ user.whatsapp_number or user.phone or '' }}" data-location="{{ user.operating_location or user.business_location or '' }}" data-status="{{ user.account_status }}">
 <td>
   <div style="display:flex;align-items:center;gap:10px">
     <div style="width:38px;height:38px;border-radius:10px;background:#F1F5F9;border:1.5px solid #CBD5E1;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;color:#1E293B;flex-shrink:0">
@@ -2197,7 +2400,29 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   <label style="font-size:11.5px;font-weight:800;color:#334155">…or paste a Cloudinary link
     <input name="media_url" placeholder="https://res.cloudinary.com/…" style="width:100%;margin-top:5px;padding:10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px">
   </label>
-  <p style="margin:0;font-size:11px;color:#64748B">Use one source only: a picture, a video, or a link. Videos are checked against the 30-second limit.</p>
+  <div style="border:1px dashed #CBD5E1;border-radius:12px;padding:12px;background:#F8FAFC">
+    <div style="font-size:11.5px;font-weight:900;color:#334155;margin-bottom:8px">✍️ Or publish a text Spark (no media needed)</div>
+    <textarea id="adminSparkText" name="spark_text" maxlength="280" rows="3" placeholder="Write the announcement, deal or message…" style="width:100%;padding:10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px;resize:vertical"></textarea>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px">
+      <label style="font-size:11px;font-weight:800;color:#334155">Background
+        <select id="adminSparkTextBg" name="spark_text_bg" style="width:100%;margin-top:4px;padding:8px;border:1px solid #CBD5E1;border-radius:9px;font-size:11.5px;background:#fff">
+          <option value="#1F2C34">Dark slate (WhatsApp)</option>
+          <option value="#0B192C">Navy</option>
+          <option value="#4A1D6A">Purple</option>
+          <option value="#7A1F4B">Pink</option>
+          <option value="#0B4F3F">Green</option>
+          <option value="#8A5A00">Gold</option>
+        </select>
+      </label>
+    </div>
+    <div class="admin-text-spark-preview" id="adminSparkTextPreview" style="background:#1F2C34;color:#fff">
+      <div class="atsp-top"><span class="atsp-avatar">💬</span><span class="atsp-name">BizHub Official</span><span class="atsp-time">now</span></div>
+      <div class="atsp-body"><span class="atsp-text" id="adminSparkTextPreviewText">Your message preview</span></div>
+      <div class="atsp-foot">BizHub</div>
+    </div>
+    <p style="margin:8px 0 0;font-size:10.5px;color:#64748B;text-align:center">Text Sparks use the WhatsApp status style: bold, centred text on the colour you pick.</p>
+  </div>
+  <p style="margin:0;font-size:11px;color:#64748B">Use one media source only: a picture, a video, or a link — or leave media empty and write a text Spark. Videos are checked against the 30-second limit.</p>
   <button class="btn btn-gold" type="submit" style="justify-self:start">✨ Publish official Spark</button>
 </form>
 {% if official_sparks %}
@@ -2208,13 +2433,18 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 {% for spark in official_sparks %}
 <tr>
   <td data-label="Preview">
-    <button type="button" class="spark-thumb"
+    <button type="button" class="spark-thumb{% if spark.media_type == 'text' %} spark-thumb-text{% endif %}"
             data-media-url="{{ spark.media_url }}"
             data-media-type="{{ spark.media_type or 'image' }}"
             data-media-caption="{{ (spark.caption or 'Official Spark')|e }}"
+            data-media-bg="{{ spark.text_background or '#1F2C34' }}"
+            data-media-color="{{ spark.text_color or '#FFFFFF' }}"
             onclick="openAdminMedia(this)"
-            aria-label="Open preview of {{ (spark.caption or 'this Spark')|e }}">
-      {% if spark.media_type == 'video' %}
+            aria-label="Open preview of {{ (spark.caption or 'this Spark')|e }}"
+            {% if spark.media_type == 'text' %}style="background:{{ spark.text_background or '#1F2C34' }};color:{{ spark.text_color or '#FFFFFF' }}"{% endif %}>
+      {% if spark.media_type == 'text' %}
+      <span class="spark-thumb-text-body">{{ spark.caption }}</span>
+      {% elif spark.media_type == 'video' %}
       <video src="{{ spark.media_url }}" muted playsinline preload="metadata" aria-hidden="true"></video>
       {% else %}
       <img src="{{ spark.media_url }}" alt="" loading="lazy">
@@ -2223,7 +2453,7 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
     </button>
   </td>
   <td data-label="Caption">{{ spark.caption or '—' }}</td>
-  <td data-label="Type">{{ 'Video' if spark.media_type == 'video' else 'Picture' }}</td>
+  <td data-label="Type">{{ 'Text' if spark.media_type == 'text' else ('Video' if spark.media_type == 'video' else 'Picture') }}</td>
   <td data-label="Posted"><small>{{ spark.created_at|bh_datetime }}</small></td>
   <td data-label="Expires"><small>{{ spark.expires_at|bh_datetime }}</small></td>
   <td data-label="Actions" class="no-label">
@@ -2252,7 +2482,11 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 <tbody>
 {% for f in publish_failures or [] %}
 <tr>
-  <td data-label="Vendor"><b>{{ f.vendor_username or '—' }}</b></td>
+  <td data-label="Vendor">
+    {% if f.vendor_company_logo %}<img src="{{ media_url(f.vendor_company_logo) }}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:6px">{% endif %}
+    <b>{{ f.vendor_company_name or f.account_username or f.vendor_username or '—' }}</b>
+    <br><small style="color:#64748B">{{ f.account_username or f.vendor_username or '' }} · {{ f.vendor_role or 'Vendor' }} · {{ f.vendor_location or 'Location not set' }}</small>
+  </td>
   <td data-label="Item">{{ f.title or '(no title)' }}<br><small style="color:#64748B">{{ (f.description or '')[:80] }}</small></td>
   <td data-label="Price">GH₵ {{ "%.2f"|format(f.price or 0) }}</td>
   <td data-label="Category">{{ f.category or '—' }}<br><small style="color:#64748B">{{ f.menu_type or '' }}</small></td>
@@ -2273,14 +2507,32 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
       <summary style="cursor:pointer;font-size:11px;font-weight:800;color:#1D4ED8">✎ Edit &amp; publish</summary>
       <form method="POST" action="/admin/publish-failures/{{ f.id }}/publish" enctype="multipart/form-data" style="margin-top:8px;display:grid;gap:6px">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC">
+          {% if f.vendor_company_logo %}<img src="{{ media_url(f.vendor_company_logo) }}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:11px">{% else %}<span style="width:38px;height:38px;border-radius:11px;background:#E2E8F0;display:grid;place-items:center">🏪</span>{% endif %}
+          <span><b>{{ f.vendor_company_name or f.account_username or f.vendor_username or 'Vendor' }}</b><br><small>{{ f.account_username or f.vendor_username or '' }} · {{ f.vendor_role or 'Vendor' }} · {{ f.vendor_location or 'Location not set' }}</small></span>
+        </div>
         <input name="title" value="{{ f.title or '' }}" placeholder="Title" class="form-control" required>
         <input name="price" type="number" step="0.01" min="0" value="{{ f.price or 0 }}" placeholder="Price" class="form-control" required>
         <input name="category" value="{{ f.category or '' }}" placeholder="Category" class="form-control">
         <input name="menu_type" value="{{ f.menu_type or '' }}" placeholder="Menu type" class="form-control">
-        <input name="stock_quantity" type="number" min="0" value="{{ f.stock_quantity or 1 }}" placeholder="Stock" class="form-control">
+        {% if f.vendor_role != 'Fast Food' %}<input name="stock_quantity" type="number" min="0" value="{{ f.stock_quantity or 1 }}" placeholder="Quantity available" class="form-control">{% endif %}
         <input name="sold_days" value="{{ f.sold_days or '' }}" placeholder="Sold days" class="form-control">
         <input name="served_with" value="{{ f.served_with or '' }}" placeholder="Served with" class="form-control">
-        <input name="location" value="{{ f.location or '' }}" placeholder="Store location" class="form-control">
+        <input name="location" value="{{ f.location or f.vendor_location or '' }}" placeholder="Store location" class="form-control">
+        <select name="listing_type" class="form-control">
+          <option value="general">General listing</option>
+          <option value="featured">Featured placement · GH₵ {{ "%.2f"|format(sponsor_price) }}</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800"><input type="checkbox" name="is_promo" value="1" onchange="toggleAdminPromoFields(this,'failedPromo{{ f.id }}')"> Publish as a promotion</label>
+        <div id="failedPromo{{ f.id }}" style="display:none;grid-column:1/-1;padding:10px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;gap:6px">
+          <input name="promo_title" placeholder="Promotion campaign title" class="form-control">
+          <textarea name="promo_description" placeholder="Promotion description" class="form-control" rows="2"></textarea>
+          <input name="promo_main_price" type="number" min="0" step="0.01" value="{{ f.price or 0 }}" placeholder="Original price GH₵" class="form-control">
+          <input name="promo_discount" type="number" min="0" max="100" step="0.01" placeholder="Discount percentage" class="form-control">
+          {% if f.vendor_role != 'Fast Food' %}<input name="promo_stock_quantity" type="number" min="1" value="{{ f.stock_quantity or 1 }}" placeholder="Promo quantity available" class="form-control">{% endif %}
+          <input name="promo_starts_at" type="datetime-local" class="form-control" aria-label="Promotion start date">
+          <input name="promo_ends_at" type="datetime-local" class="form-control" aria-label="Promotion end date">
+        </div>
         <input name="image_file" value="{{ f.image_file or '' }}" placeholder="Image file or URL" class="form-control">
         <input name="video_file" value="{{ f.video_file or '' }}" placeholder="Video file or URL" class="form-control">
         <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700">
@@ -2306,35 +2558,45 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 
 <h4 style="font-size:13px;font-weight:900;margin:18px 0 8px">➕ Create a listing for a vendor</h4>
 <p style="font-size:12px;color:#64748B;margin:0 0 10px">Publishes straight to the vendor's storefront. Pick a general listing or a paid featured placement — featured runs are written to the vendor's promotion history.</p>
-<form method="POST" action="/admin/manual-listing" enctype="multipart/form-data" id="manualListingForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px">
+<style>
+#manualListingForm .admin-listing-field{display:grid;gap:6px;min-width:0;font-size:11.5px;font-weight:800;color:#334155}
+#manualListingForm .form-control{font-size:13px}
+</style>
+<form method="POST" action="/admin/manual-listing" enctype="multipart/form-data" id="manualListingForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;padding:16px;border:1px solid #E2E8F0;border-radius:14px;background:linear-gradient(145deg,#fff,#F8FAFC)">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <div style="display:flex;flex-direction:column;gap:6px;min-width:0;grid-column:1/-1">
-    <div style="display:flex;gap:6px;min-width:0">
-      <input type="text" id="vendorPickerSearch" class="form-control" placeholder="🔍 Search vendor by store, name or @username" autocomplete="off" oninput="filterVendorPicker(this.value)" style="padding:8px;min-width:0">
-      <button type="button" class="action-btn" onclick="openAdminUserPicker('vendor','vendorPickerSelect')" title="Search for a vendor" style="white-space:nowrap;padding:8px 10px">🔍 Find</button>
+  <div style="grid-column:1/-1;display:grid;gap:9px">
+    <label for="vendorPickerSearch" style="font-size:12px;font-weight:900;color:#334155">Choose the store or kitchen</label>
+    <div style="display:flex;gap:8px;min-width:0">
+      <input type="text" id="vendorPickerSearch" class="form-control" placeholder="Search by store name or exact @username" autocomplete="off" oninput="filterVendorPicker(this.value)" style="min-width:0">
+      <button type="button" class="action-btn" onclick="openAdminUserPicker('vendor','vendorPickerSelect')" title="Search for a vendor" style="white-space:nowrap;padding:8px 12px">Find</button>
     </div>
-    <select name="vendor_username" id="vendorPickerSelect" class="form-control" required>
-      <option value="">Choose vendor…</option>
+    <select name="vendor_username" id="vendorPickerSelect" class="form-control" required onchange="updateAdminVendorPreview()">
+      <option value="">Choose a vendor…</option>
       {% for v in vendors or [] %}
-      <option value="{{ v.username }}" data-search="{{ (v.username ~ ' ' ~ (v.company_name or '') ~ ' ' ~ v.role)|lower }}">{{ v.username }}{% if v.company_name %} — {{ v.company_name }}{% endif %} ({{ v.role }})</option>
+      <option value="{{ v.username }}" data-search="{{ (v.username ~ ' ' ~ (v.company_name or '') ~ ' ' ~ v.role ~ ' ' ~ (v.business_location or ''))|lower }}" data-role="{{ v.role }}" data-location="{{ v.business_location or '' }}" data-name="{{ v.company_name or v.username }}" data-logo="{{ media_url(v.company_logo) }}">{{ v.company_name or v.username }} — @{{ v.username }} ({{ v.role }})</option>
       {% endfor %}
     </select>
+    <div id="adminVendorPreview" style="display:none;align-items:center;gap:12px;padding:12px;border:1px solid #DBEAFE;border-radius:12px;background:#EFF6FF">
+      <img id="adminVendorPreviewLogo" alt="" style="display:none;width:48px;height:48px;object-fit:cover;border-radius:13px;background:#fff">
+      <span id="adminVendorPreviewFallback" style="width:48px;height:48px;border-radius:13px;background:#DBEAFE;display:grid;place-items:center;font-size:22px">🏪</span>
+      <span style="min-width:0"><b id="adminVendorPreviewName"></b><br><small id="adminVendorPreviewMeta" style="color:#475569"></small></span>
+    </div>
   </div>
-  <input name="title" placeholder="Item or meal name" class="form-control" required>
-  <input name="price" type="number" step="0.01" min="0" placeholder="Price GH₵" class="form-control" required>
-  <input name="category" placeholder="Category (e.g. Fashion)" class="form-control">
-  <input name="menu_type" placeholder="Menu type (kitchens only)" class="form-control">
-  <input name="stock_quantity" type="number" min="0" value="1" placeholder="Stock" class="form-control">
-  <input name="sold_days" placeholder="Sold days (e.g. Mon–Sat)" class="form-control">
-  <input name="served_with" placeholder="Served with (kitchens)" class="form-control">
-  <input name="location" placeholder="Store location (defaults to vendor's)" class="form-control">
-  <select name="listing_type" id="manualListingType" class="form-control" onchange="toggleManualSponsor(this.value)">
+  <label class="admin-listing-field">Item title<input name="title" placeholder="e.g. Classic Sneakers or Jollof Meal" class="form-control" required></label>
+  <label class="admin-listing-field">Selling price (GH₵)<input name="price" type="number" step="0.01" min="0" placeholder="0.00" class="form-control" required></label>
+  <label class="admin-listing-field">Category<input name="category" placeholder="e.g. Fashion" class="form-control"></label>
+  <label class="admin-listing-field">Menu type<input name="menu_type" placeholder="For kitchens" class="form-control"></label>
+  <label class="admin-listing-field" id="manualStockField"><span id="manualStockLabel">Quantity available</span><input id="manualStockQuantity" name="stock_quantity" type="number" min="0" value="1" placeholder="Available quantity" class="form-control"></label>
+  <label class="admin-listing-field">Store location<input id="manualLocation" name="location" placeholder="Auto-filled from vendor profile" class="form-control"></label>
+  <label class="admin-listing-field">Sold days<input name="sold_days" placeholder="e.g. Mon–Sat" class="form-control"></label>
+  <label class="admin-listing-field">Served with<input name="served_with" placeholder="For kitchens" class="form-control"></label>
+  <label class="admin-listing-field">Listing placement<select name="listing_type" id="manualListingType" class="form-control" onchange="toggleManualSponsor(this.value)">
     <option value="general">General listing (free)</option>
     <option value="featured">Featured / sponsored placement</option>
-  </select>
-  <input name="sponsor_amount" id="manualSponsorAmount" type="number" step="0.01" min="0" placeholder="Sponsor amount GH₵" class="form-control" style="display:none">
-  <input name="image_file" placeholder="Image file or URL" class="form-control">
-  <input name="video_file" placeholder="Video file or URL" class="form-control">
+  </select></label>
+  <div id="manualSponsorFee" style="display:none;padding:10px 12px;border:1px solid #FDE68A;border-radius:11px;background:#FFFBEB;color:#78350F;font-size:12px;font-weight:800">Featured placement fee: GH₵ {{ "%.2f"|format(sponsor_price) }} (fixed)</div>
+  <input name="image_file" placeholder="Image file or URL (optional if uploaded)" class="form-control">
+  <input name="video_file" placeholder="Video file or URL (optional if uploaded)" class="form-control">
   <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer">
     <span style="white-space:nowrap">📷 Upload image</span>
     <input type="file" name="image_upload" accept="image/*" style="font-size:11px;min-width:0">
@@ -2343,8 +2605,18 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
     <span style="white-space:nowrap">🎬 Upload video</span>
     <input type="file" name="video_upload" accept="video/*" style="font-size:11px;min-width:0">
   </label>
-  <textarea name="description" placeholder="Description" class="form-control" rows="2" style="grid-column:1/-1"></textarea>
-  <button class="btn btn-green" style="grid-column:1/-1;justify-content:center">Publish listing</button>
+  <label class="admin-listing-field" style="grid-column:1/-1">Description<textarea name="description" placeholder="Add helpful details customers need to know" class="form-control" rows="3"></textarea></label>
+  <label style="grid-column:1/-1;display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #FDE68A;border-radius:11px;background:#FFFBEB;font-size:12px;font-weight:900;color:#78350F"><input id="manualPromoToggle" type="checkbox" name="is_promo" value="1" onchange="toggleManualPromoFields()"> Publish this item as a promotion</label>
+  <div id="manualPromoFields" style="display:none;grid-column:1/-1;padding:14px;border:1px solid #FDE68A;border-radius:12px;background:#FFFBEB;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px">
+    <label class="admin-listing-field">Promotion title<input name="promo_title" placeholder="e.g. Weekend Special" class="form-control"></label>
+    <label class="admin-listing-field">Original price (GH₵)<input name="promo_main_price" type="number" min="0" step="0.01" placeholder="Defaults to item price" class="form-control"></label>
+    <label class="admin-listing-field">Discount (%)<input name="promo_discount" type="number" min="0" max="100" step="0.01" placeholder="e.g. 15" class="form-control"></label>
+    <label class="admin-listing-field">Promotion starts<input name="promo_starts_at" type="datetime-local" class="form-control"></label>
+    <label class="admin-listing-field">Promotion ends<input name="promo_ends_at" type="datetime-local" class="form-control"></label>
+    <label class="admin-listing-field" style="grid-column:1/-1">Campaign description<textarea name="promo_description" placeholder="Describe this promotion" class="form-control" rows="2"></textarea></label>
+    <p style="grid-column:1/-1;margin:0;font-size:11px;color:#92400E">For kitchens, promo availability follows the kitchen's made-to-order listing. For stores, enter the quantity reserved for the deal.</p>
+  </div>
+  <button class="btn btn-green" style="grid-column:1/-1;justify-content:center;padding:12px">Publish listing</button>
 </form>
 </div>
 
@@ -2556,7 +2828,7 @@ document.addEventListener('DOMContentLoaded', function(){
       out.push({
         username: r.getAttribute('data-username') || '',
         company: r.getAttribute('data-company') || '',
-        role: (r.getAttribute('data-role') || '').toLowerCase(),
+        role: r.getAttribute('data-role') || '',
         phone: r.getAttribute('data-phone') || '',
         location: r.getAttribute('data-location') || ''
       });
@@ -2595,9 +2867,10 @@ document.addEventListener('DOMContentLoaded', function(){
     if(!box) return;
     var needle = String(q || '').toLowerCase().trim();
     var list = userIndex().filter(function(u){
-      if(aupMode === 'vendor' && u.role.indexOf('vendor') === -1 && u.role.indexOf('fast food') === -1) return false;
+      var role = u.role.toLowerCase();
+      if(aupMode === 'vendor' && role.indexOf('vendor') === -1 && role.indexOf('fast food') === -1) return false;
       if(!needle) return true;
-      return (u.username + ' ' + u.company + ' ' + u.phone + ' ' + u.location + ' ' + u.role).indexOf(needle) !== -1;
+      return (u.username + ' ' + u.company + ' ' + u.phone + ' ' + u.location + ' ' + u.role).toLowerCase().indexOf(needle) !== -1;
     }).slice(0, 40);
     if(!list.length){
       box.innerHTML = '<div class="aup-empty">No user matches “' + esc(q) + '”. Try a shorter search.</div>';
@@ -2625,8 +2898,28 @@ document.addEventListener('DOMContentLoaded', function(){
         if(!found){
           var opt = document.createElement('option');
           opt.value = username;
-          opt.textContent = username;
+          var user = Array.isArray(allUsersData)
+            ? allUsersData.find(function(item){ return item.username === username; })
+            : null;
+          opt.textContent = user ? (user.full_name || username) + ' — @' + username + ' (' + user.role + ')' : username;
+          if(user){
+            opt.setAttribute('data-role', user.role || '');
+            opt.setAttribute('data-location', user.business_location || '');
+            opt.setAttribute('data-name', user.full_name || username);
+            opt.setAttribute('data-logo', user.logo || '');
+            opt.setAttribute('data-search', (username + ' ' + user.full_name + ' ' + user.role + ' ' + user.business_location).toLowerCase());
+          }
           el.appendChild(opt);
+          if(window.__vendorOptions && aupMode === 'vendor'){
+            window.__vendorOptions.push({
+              value: username, label: opt.textContent,
+              search: (opt.getAttribute('data-search') || opt.textContent).toLowerCase(),
+              role: user ? user.role || '' : '',
+              location: user ? user.business_location || '' : '',
+              name: user ? user.full_name || username : username,
+              logo: user ? user.logo || '' : ''
+            });
+          }
         }
         el.value = username;
       } else {
@@ -2645,7 +2938,14 @@ document.addEventListener('DOMContentLoaded', function(){
       window.__vendorOptions = Array.prototype.slice.call(sel.options)
         .filter(function(o){ return o.value; })
         .map(function(o){
-          return {value:o.value, label:o.textContent, search:(o.getAttribute('data-search') || o.textContent).toLowerCase()};
+            return {
+              value:o.value, label:o.textContent,
+              search:(o.getAttribute('data-search') || o.textContent).toLowerCase(),
+              role:o.getAttribute('data-role') || '',
+              location:o.getAttribute('data-location') || '',
+              name:o.getAttribute('data-name') || '',
+              logo:o.getAttribute('data-logo') || ''
+            };
         });
     }
     var current = sel.value;
@@ -2653,8 +2953,8 @@ document.addEventListener('DOMContentLoaded', function(){
     var list = window.__vendorOptions.filter(function(o){
       return !needle || o.search.indexOf(needle) !== -1;
     });
-    sel.innerHTML = '<option value="">Choose vendor…</option>' + list.map(function(o){
-      return '<option value="' + esc(o.value) + '">' + esc(o.label) + '</option>';
+    sel.innerHTML = '<option value="">Choose a vendor…</option>' + list.map(function(o){
+      return '<option value="' + esc(o.value) + '" data-role="' + esc(o.role) + '" data-location="' + esc(o.location) + '" data-name="' + esc(o.name) + '" data-logo="' + esc(o.logo) + '" data-search="' + esc(o.search) + '">' + esc(o.label) + '</option>';
     }).join('');
     if(current && list.some(function(o){ return o.value === current; })) sel.value = current;
   };
@@ -2693,7 +2993,7 @@ window.ADMIN_DESK_CONFIG = {
 
 <section style="margin:24px auto;max-width:760px;padding:18px;border-radius:18px;background:rgba(255,255,255,.9);border:1px solid #E4E9F0;box-shadow:0 12px 30px -24px rgba(15,23,42,.5)">
   <h2 style="margin:0 0 4px;font-size:15px;font-weight:900;display:flex;align-items:center;gap:8px">🛒 Abandoned carts</h2>
-  <p style="margin:0 0 12px;font-size:11.5px;color:#667085;line-height:1.5">Carts with items that have not been touched for 6 hours. Send a reminder to bring the customer back.</p>
+  <p style="margin:0 0 12px;font-size:11.5px;color:#667085;line-height:1.5">Carts with items that have not been touched for 6 hours. Send an in-app notification to bring the customer back; an email address is not required.</p>
   <div id="abandonedCartsBody" style="font-size:12px;color:#667085">Loading…</div>
 </section>
 <script>
@@ -2713,7 +3013,7 @@ window.ADMIN_DESK_CONFIG = {
             '<td style="padding:8px 6px;color:#667085">'+esc(c.email||'no email')+'</td>'+
             '<td style="padding:8px 6px">'+esc(c.units)+' items</td>'+
             '<td style="padding:8px 6px;color:#667085">'+esc((c.updated_at||'').replace('T',' ').slice(0,16))+'</td>'+
-            '<td style="padding:8px 6px;text-align:right"><button type="button" data-user="'+esc(c.username)+'" class="remind-btn" style="padding:6px 10px;border-radius:8px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-size:11px;font-weight:900;cursor:pointer">Send reminder</button></td>'+
+            '<td style="padding:8px 6px;text-align:right"><button type="button" data-user="'+esc(c.username)+'" class="remind-btn" style="padding:6px 10px;border-radius:8px;border:1px solid #A7F3D0;background:#ECFDF5;color:#065F46;font-size:11px;font-weight:900;cursor:pointer">Send in-app reminder</button></td>'+
           '</tr>';
         }).join('');
         body.innerHTML='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr style="text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:#98A2B3"><th style="padding:6px">Customer</th><th style="padding:6px">Email</th><th style="padding:6px">Cart</th><th style="padding:6px">Idle since</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>';
@@ -2725,7 +3025,7 @@ window.ADMIN_DESK_CONFIG = {
             fetch('/admin/abandoned-carts/remind',{method:'POST',body:form,headers:{'X-Requested-With':'XMLHttpRequest'}})
               .then(function(r){ return r.json(); })
               .then(function(res){
-                btn.textContent = res && res.success ? 'Sent ✓' : 'Failed';
+                btn.textContent = res && res.success ? 'Notified ✓' : 'Failed';
                 if(!res || !res.success){ btn.disabled=false; btn.title=(res&&res.error)||''; }
               })
               .catch(function(){ btn.textContent='Failed'; btn.disabled=false; });
@@ -2929,7 +3229,7 @@ function openEntityHistory(username){
   document.getElementById("ehTitle").textContent="@"+username;
   document.getElementById("ehSub").textContent="Loading full history…";
   body.innerHTML='<p style="color:#64748B;font-size:12.5px">Loading…</p>';
-  fetch("/admin/account-history?username="+encodeURIComponent(username),{headers:{"X-Requested-With":"XMLHttpRequest","Accept":"application/json"}})
+  fetch("/admin/entity-history?username="+encodeURIComponent(username),{headers:{"X-Requested-With":"XMLHttpRequest","Accept":"application/json"}})
     .then(function(r){return r.json();})
     .then(function(data){
       if(!data||!data.success){body.innerHTML='<p style="color:#B91C1C;font-weight:800">'+ehEsc((data&&data.error)||"Could not load history.")+"</p>";return;}
@@ -2958,6 +3258,342 @@ function closeEntityHistory(){var o=document.getElementById("entityHistoryOverla
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeEntityHistory();});
 </script>
 
+<style id="adk-typing-style">
+.adk-typing{display:none;align-items:center;gap:8px;padding:6px 12px;font-size:11.5px;font-weight:700;color:#475569;background:rgba(241,245,249,.92);border:1px solid rgba(226,232,240,.9);border-radius:999px;width:fit-content;margin:0 0 6px 2px;animation:adkTypingIn .18s ease}
+.adk-typing.on{display:inline-flex}
+.adk-typing .adk-dots{display:inline-flex;gap:4px;align-items:center}
+.adk-typing .adk-dots i{width:6px;height:6px;border-radius:50%;background:#16A34A;animation:adkPulse 1.25s infinite ease-in-out}
+.adk-typing .adk-dots i:nth-child(2){animation-delay:.18s}
+.adk-typing .adk-dots i:nth-child(3){animation-delay:.36s}
+@keyframes adkPulse{0%,70%,100%{transform:scale(.72);opacity:.4;box-shadow:0 0 0 0 rgba(22,163,74,.35)}35%{transform:scale(1.12);opacity:1;box-shadow:0 0 0 5px rgba(22,163,74,0)}}
+@keyframes adkTypingIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.adk-quick{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 8px;scrollbar-width:none;align-items:center}
+.adk-quick::-webkit-scrollbar{display:none}
+.adk-quick button{flex:0 0 auto;border:1px solid #E2E8F0;background:#F8FAFC;color:#334155;font-size:11px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:background .15s,border-color .15s,transform .15s}
+.adk-quick button:hover{background:#ECFDF5;border-color:#A7F3D0;color:#047857;transform:translateY(-1px)}
+.adk-quick .adk-manage{background:#0B192C;color:#FBBF24;border-color:#0B192C}
+.adk-seen{display:block;margin-top:3px;font-size:9.5px;font-weight:800;letter-spacing:.02em;color:#16A34A;text-align:right}
+.adk-retention{display:flex;align-items:center;gap:6px;padding:7px 11px;margin:0 0 8px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;font-size:10.5px;font-weight:700;line-height:1.4}
+.adk-mute{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font-size:14px;cursor:pointer;margin-left:6px;transition:background .15s,transform .15s}
+.adk-mute:hover{background:rgba(255,255,255,.24);transform:scale(1.06)}
+.adk-mute.is-muted{background:#DC2626;border-color:#DC2626}
+.adk-search{display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:8px 11px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0}
+.adk-search input{flex:1;border:0;background:transparent;outline:none;font-size:12px;color:#0F172A;min-width:0}
+.adk-search input::placeholder{color:#94A3B8}
+.adk-qm{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;background:rgba(9,15,25,.55);backdrop-filter:blur(6px);padding:16px}
+.adk-qm.open{display:flex}
+.adk-qm-panel{width:min(100%,460px);max-height:82dvh;overflow-y:auto;background:#fff;border-radius:18px;padding:18px;box-shadow:0 24px 70px rgba(2,6,23,.35)}
+.adk-qm-panel h4{margin:0 0 4px;font-size:16px;font-weight:900;color:#0B192C}
+.adk-qm-panel p{margin:0 0 12px;font-size:11.5px;color:#64748B;line-height:1.5}
+.adk-qm-row{display:flex;gap:6px;align-items:flex-start;margin-bottom:8px}
+.adk-qm-row textarea{flex:1;min-height:44px;resize:vertical;border:1px solid #D7DFE9;border-radius:9px;padding:8px 10px;font-size:12px;font-family:inherit}
+.adk-qm-row button{border:0;border-radius:8px;padding:8px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.adk-qm-save{background:#0B192C;color:#fff}
+.adk-qm-del{background:#FEF2F2;color:#B91C1C}
+.adk-qm-add{width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px dashed #CBD5E1;background:#F8FAFC;color:#334155;font-weight:800;font-size:12px;cursor:pointer}
+.adk-qm-close{width:100%;margin-top:10px;padding:10px;border-radius:10px;border:0;background:#F1F5F9;color:#334155;font-weight:800;font-size:12px;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.adk-typing .adk-dots i{animation:none;opacity:.85}}
+</style>
+<script>
+(function(){
+  var COMPOSER = '#adminDeskComposer textarea, .adk-composer textarea, .admin-desk-composer textarea, [data-adk-composer] textarea, #adkInput, .adk-input, #adminDeskInput, .adk-composer input[type=text]';
+  var HEADER = '.adk-header, .admin-desk-header, #adminDeskHeader, .adk-topbar, .adk-head';
+  var LIST = '.adk-list, .adk-conversations, .admin-desk-list, [data-adk-list], .adk-threads, .adk-people';
+  var lastPing = 0, timer = null, current = null, row = null, audioCtx = null;
+  var lastUnread = -1, lastLatestId = 0, lastReadId = -1;
+  var quickHost = null, noticeHost = null, searchHost = null, muteBtn = null;
+  var templates = [], muted = false;
+  try { muted = localStorage.getItem('adkMuted') === '1'; } catch(e) {}
+
+  function token(){ return (typeof ADMIN_CSRF_TOKEN !== 'undefined') ? ADMIN_CSRF_TOKEN : ''; }
+  function withUsername(){
+    var el = document.querySelector('[data-with-username]');
+    if (el) return el.getAttribute('data-with-username');
+    var m = location.hash.match(/with=([^&]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+
+  /* ---------- chime ---------- */
+  function chime(){
+    if (muted) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t = audioCtx.currentTime;
+      [880, 1174.66].forEach(function(f, i){
+        var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = f;
+        var at = t + i * 0.09;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.linearRampToValueAtTime(0.055, at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.30);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(at); o.stop(at + 0.32);
+      });
+    } catch (e) {}
+  }
+
+  /* ---------- mute toggle in the header ---------- */
+  function ensureMute(){
+    if (muteBtn && document.body.contains(muteBtn)) return muteBtn;
+    var head = document.querySelector(HEADER);
+    if (!head) return null;
+    muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'adk-mute' + (muted ? ' is-muted' : '');
+    muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+    muteBtn.title = muted ? 'Chimes muted — tap to unmute' : 'Mute chimes';
+    muteBtn.textContent = muted ? '🔇' : '🔔';
+    muteBtn.addEventListener('click', function(){
+      muted = !muted;
+      try { localStorage.setItem('adkMuted', muted ? '1' : '0'); } catch(e) {}
+      muteBtn.classList.toggle('is-muted', muted);
+      muteBtn.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      muteBtn.title = muted ? 'Chimes muted — tap to unmute' : 'Mute chimes';
+      muteBtn.textContent = muted ? '🔇' : '🔔';
+      if (!muted) chime();
+    });
+    head.appendChild(muteBtn);
+    return muteBtn;
+  }
+
+  /* ---------- search above the conversation list ---------- */
+  function ensureSearch(){
+    if (searchHost && document.body.contains(searchHost)) return searchHost;
+    var list = document.querySelector(LIST);
+    if (!list || !list.parentElement) return null;
+    searchHost = document.createElement('div');
+    searchHost.className = 'adk-search';
+    searchHost.innerHTML = '<span aria-hidden="true">🔍</span><input type="search" placeholder="Search by customer name…" aria-label="Search conversations by customer name">';
+    var input = searchHost.querySelector('input');
+    input.addEventListener('input', function(){
+      var q = input.value.trim().toLowerCase();
+      var items = list.children;
+      Array.prototype.forEach.call(items, function(item){
+        if (!item || item.nodeType !== 1) return;
+        var name = (item.getAttribute('data-username') || item.getAttribute('data-name') || item.textContent || '').toLowerCase();
+        item.style.display = (!q || name.indexOf(q) !== -1) ? '' : 'none';
+      });
+    });
+    list.parentElement.insertBefore(searchHost, list);
+    return searchHost;
+  }
+
+  /* ---------- typing ---------- */
+  function ensureRow(el){
+    if (row && document.body.contains(row)) return row;
+    row = document.createElement('div');
+    row.className = 'adk-typing';
+    row.setAttribute('role','status');
+    row.setAttribute('aria-live','polite');
+    row.innerHTML = '<span class="adk-dots"><i></i><i></i><i></i></span><span class="adk-typing-text"></span>';
+    var host = el.closest('form') || el.parentElement;
+    if (host && host.parentElement) host.parentElement.insertBefore(row, host);
+    else if (host) host.appendChild(row);
+    return row;
+  }
+  function ping(el){
+    var now = Date.now();
+    if (now - lastPing < 2200) return;
+    lastPing = now;
+    fetch('/api/admin-desk/typing', {
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-CSRF-Token':token()},
+      body: JSON.stringify({conversation: ''}),
+      credentials:'same-origin'
+    }).catch(function(){});
+  }
+  function pollTyping(el){
+    fetch('/api/admin-desk/typing', {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        var box = ensureRow(el), txt = box.querySelector('.adk-typing-text');
+        var people = (d && d.typing) || [];
+        if (people.length) {
+          var names = people.slice(0,2).map(function(p){ return '@' + p.username; });
+          txt.textContent = names.join(' and ') + (people.length > 2 ? ' and ' + (people.length-2) + ' others' : '') + (people.length === 1 ? ' is typing…' : ' are typing…');
+          box.classList.add('on');
+        } else { box.classList.remove('on'); txt.textContent = ''; }
+      }).catch(function(){});
+  }
+
+  /* ---------- quick replies (server-backed) ---------- */
+  function loadTemplates(){
+    fetch('/api/admin-desk/quick-replies', {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){ if (d && d.success) { templates = d.templates || []; renderQuick(); } })
+      .catch(function(){});
+  }
+  function renderQuick(){
+    if (!quickHost) return;
+    Array.prototype.slice.call(quickHost.querySelectorAll('button[data-tpl]')).forEach(function(b){ b.remove(); });
+    var manage = quickHost.querySelector('.adk-manage');
+    templates.forEach(function(t){
+      var b = document.createElement('button');
+      b.type = 'button'; b.setAttribute('data-tpl', t.id); b.textContent = t.body;
+      b.title = t.body;
+      b.addEventListener('click', function(){
+        var el = document.querySelector(COMPOSER);
+        if (!el) return;
+        el.value = t.body;
+        el.dispatchEvent(new Event('input', {bubbles:true}));
+        el.focus();
+      });
+      quickHost.insertBefore(b, manage);
+    });
+  }
+  function ensureQuick(el){
+    if (quickHost && document.body.contains(quickHost)) return quickHost;
+    quickHost = document.createElement('div');
+    quickHost.className = 'adk-quick';
+    var manage = document.createElement('button');
+    manage.type = 'button'; manage.className = 'adk-manage'; manage.textContent = '＋ Manage';
+    manage.addEventListener('click', openManager);
+    quickHost.appendChild(manage);
+    var host = el.closest('form') || el.parentElement;
+    if (host && host.parentElement) host.parentElement.insertBefore(quickHost, host);
+    else if (host) host.appendChild(quickHost);
+    loadTemplates();
+    return quickHost;
+  }
+
+  /* ---------- quick-reply manager ---------- */
+  var qm = null;
+  function openManager(){
+    if (!qm) {
+      qm = document.createElement('div');
+      qm.className = 'adk-qm';
+      qm.innerHTML = '<div class="adk-qm-panel"><h4>Quick replies</h4><p>Add, edit or delete the templates shown above your composer.</p><div id="adkQmRows"></div><button type="button" class="adk-qm-add">＋ Add template</button><button type="button" class="adk-qm-close">Done</button></div>';
+      qm.addEventListener('click', function(e){ if (e.target === qm) closeManager(); });
+      qm.querySelector('.adk-qm-close').addEventListener('click', closeManager);
+      qm.querySelector('.adk-qm-add').addEventListener('click', function(){ addRow(''); });
+      document.body.appendChild(qm);
+    }
+    qm.classList.add('open');
+    renderManager();
+  }
+  function closeManager(){ if (qm) qm.classList.remove('open'); }
+  function renderManager(){
+    var host = qm.querySelector('#adkQmRows');
+    host.innerHTML = '';
+    templates.forEach(function(t){ addRow(t.body, t.id); });
+  }
+  function addRow(body, id){
+    var host = qm.querySelector('#adkQmRows');
+    var rowEl = document.createElement('div');
+    rowEl.className = 'adk-qm-row';
+    rowEl.innerHTML = '<textarea maxlength="500" placeholder="Write the reply…"></textarea><button type="button" class="adk-qm-save">Save</button><button type="button" class="adk-qm-del">Delete</button>';
+    var ta = rowEl.querySelector('textarea');
+    ta.value = body || '';
+    rowEl.querySelector('.adk-qm-save').addEventListener('click', function(){
+      var text = ta.value.trim();
+      if (!text) return;
+      var url = id ? '/api/admin-desk/quick-replies/' + id : '/api/admin-desk/quick-replies';
+      fetch(url, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':token()},
+        body: JSON.stringify({body: text}),
+        credentials:'same-origin'
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.success) { templates = d.templates || []; renderManager(); renderQuick(); }
+      }).catch(function(){});
+    });
+    rowEl.querySelector('.adk-qm-del').addEventListener('click', function(){
+      if (!id) { rowEl.remove(); return; }
+      fetch('/api/admin-desk/quick-replies/' + id + '/delete', {
+        method:'POST', headers:{'X-CSRF-Token':token()}, credentials:'same-origin'
+      }).then(function(r){ return r.json(); }).then(function(d){
+        if (d && d.success) { templates = d.templates || []; renderManager(); renderQuick(); }
+      }).catch(function(){});
+    });
+    host.appendChild(rowEl);
+  }
+
+  /* ---------- 24-hour notice ---------- */
+  function ensureNotice(el){
+    if (noticeHost && document.body.contains(noticeHost)) return noticeHost;
+    noticeHost = document.createElement('div');
+    noticeHost.className = 'adk-retention';
+    noticeHost.innerHTML = '<span aria-hidden="true">⏳</span><span>Messages in public and private chats disappear after <b>24 hours</b>. Save anything you need to keep.</span>';
+    var host = el.closest('form') || el.parentElement;
+    if (host && host.parentElement) host.parentElement.insertBefore(noticeHost, host);
+    else if (host) host.appendChild(noticeHost);
+    return noticeHost;
+  }
+
+  /* ---------- chime on new customer message ---------- */
+  function pollStatus(){
+    fetch('/api/admin-desk/status', {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.success) return;
+        var unread = Number(d.unread || 0);
+        var latest = d.latest || null;
+        var latestId = latest ? Number(latest.id || 0) : 0;
+        var fromCustomer = latest && latest.author_key !== 'admin';
+        if (lastUnread >= 0 && unread > lastUnread && fromCustomer && latestId !== lastLatestId) chime();
+        lastUnread = unread;
+        if (latestId) lastLatestId = latestId;
+      }).catch(function(){});
+  }
+
+  /* ---------- read receipts ---------- */
+  function pollReceipts(){
+    var who = withUsername();
+    var url = '/api/admin-desk/receipts' + (who ? '?with_username=' + encodeURIComponent(who) : '');
+    fetch(url, {credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if (!d || !d.success) return;
+        var readId = Number(d.last_read_id || 0);
+        if (readId === lastReadId) return;
+        lastReadId = readId;
+        Array.prototype.forEach.call(document.querySelectorAll('[data-message-id],[data-id]'), function(n){
+          var id = Number(n.getAttribute('data-message-id') || n.getAttribute('data-id') || 0);
+          if (!id) return;
+          var mine = n.getAttribute('data-author-key') === 'admin' || n.classList.contains('is-admin') || n.classList.contains('adk-mine');
+          if (!mine) return;
+          var old = n.querySelector('.adk-seen');
+          if (id <= readId) {
+            if (!old) { var tag = document.createElement('span'); tag.className = 'adk-seen'; tag.textContent = '✓✓ Seen'; n.appendChild(tag); }
+          } else if (old) { old.remove(); }
+        });
+      }).catch(function(){});
+  }
+
+  function attach(el){
+    if (!el || el.__adkTyping) return;
+    el.__adkTyping = true;
+    el.addEventListener('input', function(){ ping(el); });
+    el.addEventListener('focus', function(){ ping(el); });
+    ensureQuick(el);
+    ensureNotice(el);
+  }
+
+  function scan(){
+    ensureMute();
+    ensureSearch();
+    var el = document.querySelector(COMPOSER);
+    if (!el) return;
+    attach(el);
+    if (current !== el) {
+      current = el;
+      if (timer) clearInterval(timer);
+      timer = setInterval(function(){ pollTyping(el); pollReceipts(); }, 3000);
+      pollTyping(el); pollReceipts();
+    }
+  }
+
+  if (document.readyState !== 'loading') scan();
+  document.addEventListener('DOMContentLoaded', scan);
+  new MutationObserver(scan).observe(document.body, {childList:true, subtree:true});
+  setInterval(scan, 4000);
+  setInterval(pollStatus, 8000);
+  pollStatus();
+})();
+</script>
 </body>
 
 <script>
@@ -3096,10 +3732,10 @@ function onUserDirectorySearch(val) {
     const id = r.getAttribute('data-id') || '';
 
     let matchScore = 0;
-    if (company.includes(q)) matchScore += 3;
-    if (username.includes(q)) matchScore += 2;
-    if (phone.includes(q)) matchScore += 2;
-    if (location.includes(q)) matchScore += 1;
+    if (company.toLowerCase().includes(q)) matchScore += 3;
+    if (username.toLowerCase().includes(q)) matchScore += 2;
+    if (phone.toLowerCase().includes(q)) matchScore += 2;
+    if (location.toLowerCase().includes(q)) matchScore += 1;
 
     if (matchScore > 0) {
       matches.push({ id: id, username: username, company: company, role: role, phone: phone, location: location, score: matchScore });
@@ -3649,9 +4285,9 @@ function setupAdminAjaxForms() {
         }
 
         // 6. Identity Verification Review
-        else if (formAction.includes('verification')) {
+        else if (form.dataset.adminAction === 'verification' || formAction.includes('verification') || formAction.includes('verify-user')) {
           const row = form.closest('tr');
-          const actionVal = form.querySelector('select[name="action"]')?.value || 'Approved';
+          const actionVal = data.action || form.querySelector('select[name="action"]')?.value || 'Approved';
           if (row) {
             const badge = row.querySelector('.badge');
             if (badge) {
@@ -3660,6 +4296,7 @@ function setupAdminAjaxForms() {
             }
           }
           form.innerHTML = '<span style="color:#059669;font-weight:800;font-size:12px">✅ ' + actionVal + '</span>';
+          if (data.reload) setTimeout(function(){ window.location.reload(); }, 650);
           return;
         }
 
@@ -3795,7 +4432,12 @@ function setupAdminAjaxForms() {
       }
     } catch(err) {
       console.error('AJAX form submission error:', err);
-      showAdminToast('Network connection error: ' + err.message, 'error', 'Network Error');
+      if (form.dataset.adminAction === 'verification') {
+        showAdminToast('The response was interrupted. Reloading to confirm the saved verification status.', 'warning', 'Checking Status');
+        setTimeout(function(){ window.location.reload(); }, 900);
+      } else {
+        showAdminToast('Network connection error: ' + err.message, 'error', 'Network Error');
+      }
     } finally {
       if (submitBtn && submitBtn.dataset.busy === '1') {
         submitBtn.dataset.busy = '0';
@@ -3874,7 +4516,14 @@ function openAdminMedia(trigger){
   var box = ensureAdminMediaLightbox();
   var body = box.querySelector('.bh-media-lightbox-body');
   body.innerHTML = '';
-  if(type === 'video'){
+  if(type === 'text'){
+    var status = document.createElement('div');
+    status.className = 'bh-admin-text-status';
+    status.style.background = trigger.getAttribute('data-media-bg') || '#1F2C34';
+    status.style.color = trigger.getAttribute('data-media-color') || '#FFFFFF';
+    status.textContent = caption || 'Text Spark';
+    body.appendChild(status);
+  }else if(type === 'video'){
     var v = document.createElement('video');
     v.src = url; v.controls = true; v.autoplay = true; v.playsInline = true;
     v.setAttribute('playsinline', '');
@@ -3897,6 +4546,22 @@ function closeAdminMedia(){
   if(body) body.innerHTML = '';
   document.body.style.overflow = '';
 }
+
+/* Live WhatsApp-style preview for the admin text Spark composer. */
+(function(){
+  var text = document.getElementById('adminSparkText');
+  var bg = document.getElementById('adminSparkTextBg');
+  var preview = document.getElementById('adminSparkTextPreview');
+  var previewText = document.getElementById('adminSparkTextPreviewText');
+  if(!text || !bg || !preview || !previewText) return;
+  function paint(){
+    previewText.textContent = (text.value || '').trim() || 'Your message preview';
+    preview.style.background = bg.value || '#1F2C34';
+  }
+  text.addEventListener('input', paint);
+  bg.addEventListener('change', paint);
+  paint();
+})();
 
 /* ------------------------------------------------------------------
    Reconciliation tiles — each tile opens the detail behind the number.
@@ -4055,13 +4720,1185 @@ function filterPayouts(){
 }
 
 /* ------------------------------------------------------------------
-   Manual listing: reveal the sponsor amount for featured placements.
+   Manual listing: vendor profile, fixed featured fee, and promo fields.
 ------------------------------------------------------------------ */
 function toggleManualSponsor(value){
-  var input = document.getElementById('manualSponsorAmount');
-  if(!input) return;
+  var fee = document.getElementById('manualSponsorFee');
   var featured = value === 'featured' || value === 'sponsored';
-  input.style.display = featured ? '' : 'none';
-  if(!featured) input.value = '';
+  if(fee) fee.style.display = featured ? 'block' : 'none';
 }
+function updateAdminVendorPreview(){
+  var select = document.getElementById('vendorPickerSelect');
+  var option = select && select.options[select.selectedIndex];
+  var preview = document.getElementById('adminVendorPreview');
+  if(!option || !option.value){
+    if(preview) preview.style.display = 'none';
+    return;
+  }
+  var role = option.getAttribute('data-role') || '';
+  var location = option.getAttribute('data-location') || '';
+  var logo = option.getAttribute('data-logo') || '';
+  var name = option.getAttribute('data-name') || option.value;
+  var nameEl = document.getElementById('adminVendorPreviewName');
+  var metaEl = document.getElementById('adminVendorPreviewMeta');
+  var locationInput = document.getElementById('manualLocation');
+  var logoEl = document.getElementById('adminVendorPreviewLogo');
+  var fallback = document.getElementById('adminVendorPreviewFallback');
+  if(nameEl) nameEl.textContent = name;
+  if(metaEl) metaEl.textContent = '@' + option.value + ' · ' + role + ' · ' + (location || 'Location not set');
+  if(locationInput) locationInput.value = location;
+  if(logoEl){
+    logoEl.src = logo;
+    logoEl.style.display = logo ? 'block' : 'none';
+  }
+  if(fallback) fallback.style.display = logo ? 'none' : 'grid';
+  if(preview) preview.style.display = 'flex';
+  updateManualListingFields();
+}
+function updateManualListingFields(){
+  var select = document.getElementById('vendorPickerSelect');
+  var option = select && select.options[select.selectedIndex];
+  var isKitchen = !!(option && option.getAttribute('data-role') === 'Fast Food');
+  var stockField = document.getElementById('manualStockField');
+  var stockInput = document.getElementById('manualStockQuantity');
+  var stockLabel = document.getElementById('manualStockLabel');
+  var promoOn = !!(document.getElementById('manualPromoToggle') || {}).checked;
+  if(stockField) stockField.style.display = isKitchen ? 'none' : '';
+  if(stockInput){
+    stockInput.name = promoOn ? 'promo_stock_quantity' : 'stock_quantity';
+    stockInput.required = !isKitchen && promoOn;
+    stockInput.min = promoOn ? '1' : '0';
+    stockInput.setAttribute('aria-label', promoOn ? 'Promo quantity available' : 'Quantity available');
+  }
+  if(stockLabel) stockLabel.textContent = promoOn ? 'Promo quantity available' : 'Quantity available';
+}
+function toggleManualPromoFields(){
+  var checkbox = document.getElementById('manualPromoToggle');
+  var fields = document.getElementById('manualPromoFields');
+  var enabled = !!(checkbox && checkbox.checked);
+  if(fields) fields.style.display = enabled ? 'grid' : 'none';
+  if(fields){
+    fields.querySelectorAll('[name="promo_title"],[name="promo_discount"]').forEach(function(input){
+      input.required = enabled;
+    });
+  }
+  updateManualListingFields();
+}
+function toggleAdminPromoFields(checkbox, panelId){
+  var panel = document.getElementById(panelId);
+  var enabled = !!(checkbox && checkbox.checked);
+  if(panel) panel.style.display = enabled ? 'grid' : 'none';
+  if(panel){
+    panel.querySelectorAll('[name="promo_title"],[name="promo_discount"]').forEach(function(input){
+      input.required = enabled;
+    });
+    var stock = panel.querySelector('[name="promo_stock_quantity"]');
+    if(stock) stock.required = enabled;
+  }
+}
+</script>
+
+<!-- ============================================================
+     ADMIN MOBILE PRO — responsive polish + tappable insight tiles
+     Pure presentation layer. No form, route or workflow is changed.
+     ============================================================ -->
+<style id="admin-mobile-pro">
+/* ---------- 1. Tokens ---------- */
+:root{
+  --adm-line:#E6EAF2;
+  --adm-line-soft:#EEF2F7;
+  --adm-ink-2:#475467;
+  --adm-ink-3:#8A94A6;
+  --adm-brand:#0B192C;
+  --adm-gold:#F59E0B;
+  --adm-radius:16px;
+  --adm-shadow:0 1px 2px rgba(16,24,40,.05), 0 10px 28px -22px rgba(16,24,40,.45);
+}
+
+/* ---------- 2. Buttons that never had a base style ---------- */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 14px;border-radius:10px;font-size:12px;font-weight:800;
+  line-height:1.2;cursor:pointer;border:1px solid transparent;
+  transition:filter .15s ease,transform .15s ease;
+}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{transform:scale(.98)}
+.btn-gold{background:#F59E0B;color:#0B192C;border-color:#F59E0B}
+.btn-red{background:#DC2626;color:#fff;border-color:#DC2626}
+.btn-green{background:#059669;color:#fff;border-color:#059669}
+.btn-approve{background:#2563EB;color:#fff;border-color:#2563EB}
+
+/* ---------- 3. Card chrome ---------- */
+.card{position:relative}
+.card h3{letter-spacing:-.01em;line-height:1.35}
+
+/* ---------- 4. Metric tiles: tappable everywhere ---------- */
+.metric-card{
+  border:1px solid var(--adm-line) !important;
+  border-radius:14px !important;
+  box-shadow:0 1px 2px rgba(16,24,40,.04) !important;
+  cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.metric-card::before{height:3px !important;border-radius:14px 14px 0 0;background:var(--adm-tone,#F59E0B) !important}
+.metric-card::after{
+  content:"\203A";
+  position:absolute;top:8px;right:11px;
+  font-size:16px;font-weight:900;line-height:1;
+  color:#C3CBD9;
+  transition:transform .16s ease,color .16s ease;
+}
+.metric-card:hover{border-color:#CBD5E1 !important;box-shadow:0 10px 24px -18px rgba(16,24,40,.55) !important}
+.metric-card:hover::after{color:var(--adm-brand);transform:translateX(2px)}
+.metric-card:active{transform:scale(.985)}
+.metric-card:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+
+/* ---------- 5. Scroll containers for wide tables ---------- */
+.adm-scroll{
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;
+  border:1px solid var(--adm-line);
+  border-radius:12px;
+  background:var(--card);
+  margin-top:10px;
+  max-width:100%;
+}
+.adm-scroll--bare{border:0;border-radius:0;background:transparent;margin-top:0}
+.adm-scroll > table{margin-top:0 !important}
+
+/* ---------- 6. Insight modal ---------- */
+.adm-modal{
+  position:fixed;inset:0;z-index:2147483400;
+  display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(8,15,30,.55);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .22s ease,visibility .22s ease;
+  padding:0;
+}
+.adm-modal.is-open{opacity:1;visibility:visible;pointer-events:auto}
+.adm-modal__panel{
+  width:100%;max-width:540px;
+  background:var(--card,#fff);
+  color:var(--text,#0F172A);
+  border-radius:22px 22px 0 0;
+  box-shadow:0 -24px 60px -20px rgba(2,6,23,.45);
+  max-height:88vh;
+  display:flex;flex-direction:column;
+  transform:translateY(26px);
+  transition:transform .28s cubic-bezier(.16,1,.3,1);
+  padding-bottom:env(safe-area-inset-bottom);
+  overflow:hidden;
+}
+.adm-modal.is-open .adm-modal__panel{transform:translateY(0)}
+.adm-modal__grab{width:38px;height:4px;border-radius:999px;background:#D7DEE8;margin:9px auto 0;flex:0 0 auto}
+.adm-modal__head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 12px;flex:0 0 auto}
+.adm-modal__icon{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;
+  font-size:20px;background:linear-gradient(135deg,#EFF6FF,#E0EAFF);
+  border:1px solid #DBEAFE;flex:0 0 auto;
+}
+.adm-modal__titles{min-width:0;flex:1}
+.adm-modal__eyebrow{display:block;font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--adm-ink-3)}
+.adm-modal__title{margin:2px 0 0;font-size:16px;font-weight:900;line-height:1.3;color:var(--text,#0F172A);letter-spacing:-.01em}
+.adm-modal__close{
+  width:34px;height:34px;border-radius:999px;border:1px solid var(--adm-line);
+  background:var(--card,#fff);color:#64748B;font-size:14px;cursor:pointer;
+  flex:0 0 auto;display:grid;place-items:center;line-height:1;
+}
+.adm-modal__close:hover{background:#F1F5F9;color:#0F172A}
+.adm-modal__body{padding:0 18px 4px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1 1 auto;min-height:0}
+.adm-hero{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:2px 0 12px}
+.adm-hero__value{font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1.05;color:var(--text,#0F172A);overflow-wrap:anywhere}
+.adm-pill{
+  display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:900;
+  letter-spacing:.05em;text-transform:uppercase;padding:5px 10px;border-radius:999px;
+  border:1px solid transparent;white-space:nowrap;
+}
+.adm-pill--good{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+.adm-pill--warn{background:#FFFBEB;color:#92400E;border-color:#FDE68A}
+.adm-pill--neutral{background:#F1F5F9;color:#475569;border-color:#E2E8F0}
+.adm-block{padding:12px 0;border-top:1px solid var(--adm-line-soft)}
+.adm-block__label{font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--adm-ink-3);margin-bottom:6px}
+.adm-block__text{margin:0;font-size:13px;line-height:1.6;color:var(--adm-ink-2)}
+.adm-tip{
+  display:flex;gap:9px;padding:11px 12px;border-radius:12px;
+  background:#F8FAFC;border:1px solid var(--adm-line-soft);
+  font-size:12.5px;line-height:1.55;color:#334155;
+}
+.adm-tip__ico{flex:0 0 auto;font-size:14px;line-height:1.35}
+.adm-meta{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.adm-meta__cell{padding:9px 10px;border-radius:10px;background:#F8FAFC;border:1px solid var(--adm-line-soft);min-width:0}
+.adm-meta__k{display:block;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--adm-ink-3)}
+.adm-meta__v{display:block;font-size:12px;font-weight:800;color:var(--text,#0F172A);margin-top:2px;overflow-wrap:anywhere}
+.adm-modal__foot{
+  display:flex;gap:8px;padding:12px 18px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--adm-line-soft);background:var(--card,#fff);flex:0 0 auto;
+}
+.adm-btn{
+  flex:1;min-height:46px;border-radius:12px;font-size:13px;font-weight:900;cursor:pointer;
+  border:1px solid transparent;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:filter .15s ease,transform .15s ease;
+}
+.adm-btn:active{transform:scale(.985)}
+.adm-btn--primary{background:var(--adm-brand);color:#fff;border-color:var(--adm-brand)}
+.adm-btn--primary:hover{filter:brightness(1.12)}
+.adm-btn--ghost{background:var(--card,#fff);color:#334155;border-color:var(--adm-line)}
+.adm-btn--ghost:hover{background:#F8FAFC}
+
+/* ---------- 7. Night theme ---------- */
+.night-theme .adm-modal__panel{background:#1E293B;color:#F8FAFC}
+.night-theme .adm-modal__title{color:#F8FAFC}
+.night-theme .adm-hero__value{color:#F8FAFC}
+.night-theme .adm-block__text{color:#CBD5E1}
+.night-theme .adm-tip{background:#0F172A;border-color:#334155;color:#CBD5E1}
+.night-theme .adm-meta__cell{background:#0F172A;border-color:#334155}
+.night-theme .adm-meta__v{color:#F8FAFC}
+.night-theme .adm-btn--ghost{background:#0F172A;color:#E2E8F0;border-color:#334155}
+.night-theme .adm-modal__close{background:#0F172A;border-color:#334155;color:#CBD5E1}
+.night-theme .adm-modal__icon{background:#0F172A;border-color:#334155}
+.night-theme .adm-modal__foot{background:#1E293B;border-color:#334155}
+.night-theme .adm-modal__grab{background:#475569}
+.night-theme .metric-card{border-color:#334155 !important}
+.night-theme .adm-scroll{border-color:#334155;background:#1E293B}
+
+/* ---------- 8. Phone layout ---------- */
+@media (max-width:900px){
+  /* Header: two clean rows instead of four squeezed items */
+  .bh-global-header{box-shadow:0 2px 14px rgba(2,6,23,.22)}
+  .bh-topbar{
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand user" "search search";
+    align-items:center;
+    gap:8px 10px;
+    padding:10px 12px 9px !important;
+    min-height:0 !important;
+  }
+  .bh-brand{grid-area:brand;min-width:0}
+  .bh-brand strong{display:block;font-size:15px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bh-location{display:none !important}
+  .bh-search{grid-area:search;max-width:none !important;width:100%;height:40px;border-radius:10px;min-width:0}
+  .bh-search input{font-size:16px;padding:0 12px}
+  .bh-search button{width:44px;font-size:15px}
+  .bh-topbar > div:last-child{
+    grid-area:user;
+    display:inline-flex;align-items:center;
+    padding:6px 10px;border-radius:999px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.16);
+    font-size:10.5px !important;
+    line-height:1.2;
+    white-space:nowrap;
+    max-width:52vw;
+  }
+  .adm-chip-name{max-width:26vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .adm-chip-out{color:#fff;text-decoration:none;font-weight:900;padding-left:8px;margin-left:8px;border-left:1px solid rgba(255,255,255,.25)}
+  .bh-subbar{
+    min-height:44px;padding:0 8px;gap:2px;
+    scroll-snap-type:x proximity;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .bh-subbar::-webkit-scrollbar{display:none}
+  .bh-subbar a{font-size:10.5px;padding:8px 10px;border-radius:8px;scroll-snap-align:start}
+
+  /* Page frame */
+  .container{display:block !important;max-width:100% !important;padding:0 12px !important;margin:0 auto}
+  .sidebar{display:none !important}
+  main.main-content{padding:12px 0 34px !important;gap:12px !important;width:100%}
+  body > footer{margin-top:24px !important;padding:18px 14px !important;font-size:11px !important;line-height:1.6}
+
+  /* Cards: straight edges, one accent bar instead of a crooked left border */
+  .card{
+    padding:14px 13px !important;
+    border-radius:16px !important;
+    margin-bottom:0 !important;
+    box-shadow:var(--adm-shadow);
+  }
+  .card.adm-accented{
+    border-width:1px !important;
+    border-color:var(--adm-line) !important;
+    overflow:hidden;
+  }
+  .card.adm-accented::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:3px;
+    background:var(--adm-accent,#F59E0B);
+    border-radius:16px 16px 0 0;
+    pointer-events:none;z-index:1;
+  }
+  .card h3{font-size:14px !important;padding-bottom:9px !important;margin-bottom:11px !important}
+  .card h4{font-size:12.5px !important;line-height:1.4}
+  .card > p{font-size:12px !important;line-height:1.55}
+
+  /* Stat tiles */
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:9px !important}
+  .metrics-grid > .metric-card:last-child:nth-child(odd){grid-column:1/-1}
+  .metric-card{
+    padding:13px 13px 12px !important;
+    min-height:86px;
+    display:flex !important;
+    flex-direction:column;
+    justify-content:space-between;
+    gap:6px;
+  }
+  .metric-card .label{
+    font-size:9.5px !important;
+    line-height:1.3 !important;
+    letter-spacing:.05em !important;
+    color:var(--adm-ink-3) !important;
+    padding-right:14px;
+  }
+  .metric-card .val{
+    font-size:19px !important;
+    line-height:1.15 !important;
+    letter-spacing:-.02em;
+    margin-top:0 !important;
+    overflow-wrap:anywhere;
+  }
+
+  /* Tables */
+  .table-wrap,.table-swipe-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px}
+  .table-wrap table,.table-swipe-wrap table{min-width:640px}
+  .adm-table--lg{min-width:600px}
+  .adm-table--xl{min-width:760px}
+  table.adm-table--lg{min-width:600px}
+  table.adm-table--xl{min-width:760px}
+  table{font-size:12px}
+  th{padding:9px 10px !important;font-size:9.5px !important;letter-spacing:.04em;white-space:nowrap}
+  td{padding:9px 10px !important;font-size:11.5px !important}
+  table input,table select,table textarea{
+    font-size:12.5px !important;min-height:36px !important;
+    padding:7px 9px !important;border-radius:8px !important;
+  }
+  table .action-btn,table button:not(.spark-thumb){
+    font-size:11px !important;padding:7px 10px !important;
+    min-height:34px !important;border-radius:8px !important;
+  }
+  table img{max-width:100%}
+
+  /* Forms: 16px stops iOS zoom, compact inside tables */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="submit"]):not([type="button"]),
+  select,textarea,.form-control{
+    font-size:16px !important;
+    min-height:44px;
+    padding:10px 12px;
+    border-radius:10px;
+    max-width:100%;
+  }
+  textarea{min-height:104px;line-height:1.5}
+  input[type="checkbox"],input[type="radio"]{width:18px;height:18px;min-height:0 !important;flex:0 0 auto}
+  input[type="file"]{font-size:12px !important;min-height:0 !important;padding:8px !important;max-width:100%}
+  form[style*="grid-template-columns"]{grid-template-columns:1fr !important}
+  form.adm-form-ledger{grid-template-columns:1fr 1fr !important;gap:8px !important}
+  form.adm-form-ledger > div:first-of-type{grid-column:1/-1}
+  form.adm-form-ledger > button[type="submit"]{grid-column:1/-1;min-height:46px}
+
+  .action-btn,.btn{min-height:40px;border-radius:10px}
+  .action-btn{font-size:12px !important;padding:9px 12px !important}
+
+  /* Loyalty + reconciliation blocks */
+  .lg-head{padding:14px !important}
+  .lg-body{padding:12px !important}
+  .lg-chip{font-size:10.5px;padding:6px 10px}
+  .rec-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px !important}
+  .rec-tile{padding:11px 12px !important}
+  .rec-tile .rec-value{font-size:17px !important}
+  .rec-tile .rec-hint{font-size:9.5px !important}
+  .promo-swipe table{min-width:760px}
+  .spark-thumb{width:56px;height:56px}
+}
+
+@media (max-width:640px){
+  .adm-modal{align-items:flex-end;padding:0}
+  .adm-modal__panel{border-radius:22px 22px 0 0;max-height:90vh}
+}
+@media (min-width:641px){
+  .adm-modal{align-items:center;padding:24px}
+  .adm-modal__panel{border-radius:22px;max-height:82vh;transform:translateY(10px) scale(.98)}
+  .adm-modal.is-open .adm-modal__panel{transform:translateY(0) scale(1)}
+  .adm-modal__grab{display:none}
+}
+
+@media (max-width:400px){
+  .container{padding:0 10px !important}
+  .card{padding:13px 11px !important}
+  .metric-card{padding:11px 11px 10px !important;min-height:80px}
+  .metric-card .val{font-size:17px !important}
+  .metric-card .label{font-size:9px !important}
+  .adm-hero__value{font-size:26px}
+  .adm-meta{grid-template-columns:1fr}
+}
+@media (max-width:380px){
+  .adm-chip-name{display:none}
+  .adm-chip-out{border-left:0;padding-left:0;margin-left:0}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .adm-modal,.adm-modal__panel,.metric-card,.btn,.adm-btn{transition:none !important}
+}
+</style>
+
+<script id="admin-mobile-pro-js">
+(function(){
+  'use strict';
+  if(window.__admMobilePro) return;
+  window.__admMobilePro = true;
+
+  var TONE = {good:'#10B981', warn:'#F59E0B', neutral:'#94A3B8'};
+
+  var INSIGHTS = {
+    'total verified revenue':{icon:'💰',kind:'Money',target:'#transactions',targetLabel:'Open transaction ledgers',
+      meaning:'Money that has been matched to a mobile-money reference and posted to the ledger. Only entries an admin has verified are counted here.',
+      tip:'If a payment is missing, log it in Transaction Ledgers and press "Verify + Issue Receipt".'},
+    'verified revenue':{icon:'💰',kind:'Money',target:'#transactions',targetLabel:'Open transaction ledgers',
+      meaning:'Confirmed income for the period. Unverified mobile-money claims are excluded until an admin checks the reference.',
+      tip:'Open the ledger to see the reference behind every verified entry.'},
+    'pending momo':{icon:'📲',kind:'Money',target:'#transactions',targetLabel:'Review pending payments',
+      meaning:'Mobile-money payments customers say they have sent, but that no admin has confirmed yet. This money is not counted as revenue.',
+      tip:'Match each MoMo reference against the SMS or statement, then verify or reject it in the ledger.'},
+    'verified transactions':{icon:'✅',kind:'Count',target:'#transactions',targetLabel:'Open transaction ledgers',
+      meaning:'How many ledger entries have been verified. Each verified entry issues a subscription receipt automatically.',
+      tip:'Open the ledger to inspect the reference and receipt for any entry.'},
+    'total verified count':{icon:'✅',kind:'Count',target:'#transactions',targetLabel:'Open transaction ledgers',
+      meaning:'The number of ledger entries marked Verified. It is the count behind the verified revenue figure.',
+      tip:'Filter the ledger by status to compare verified and pending rows.'},
+    'all ledger entries':{icon:'📒',kind:'Count',target:'#transactions',targetLabel:'Open transaction ledgers',
+      meaning:'Every row in the double-entry ledger, whether verified, pending or rejected.',
+      tip:'Scan the status column to find rows that still need a decision.'},
+    'reports pending':{icon:'🚩',kind:'Count',target:'#moderation',targetLabel:'Open moderation sheets',
+      meaning:'User reports waiting for a moderation decision. Each one needs a Dismiss, Warn, Suspend or Terminate action.',
+      tip:'Review the report, add a reason, then apply enforcement. The action is written to the audit log.'},
+    'pending reports':{icon:'🚩',kind:'Count',target:'#moderation',targetLabel:'Open moderation sheets',
+      meaning:'Reports that have been filed but not yet reviewed by an admin.',
+      tip:'Work the queue from oldest to newest so reporters get a response.'},
+    'reviewed reports':{icon:'🗂️',kind:'Count',target:'#moderation',targetLabel:'Open moderation sheets',
+      meaning:'Reports that already carry an enforcement decision and an admin note.',
+      tip:'Use the audit log to see who actioned each report and why.'},
+    'total reports':{icon:'📋',kind:'Count',target:'#moderation',targetLabel:'Open moderation sheets',
+      meaning:'Every report ever filed against a vendor, driver or customer.',
+      tip:'A rising total with few reviews means the queue needs attention.'},
+    'audit logs':{icon:'📜',kind:'Count',target:'#audit',targetLabel:'Open the audit log',
+      meaning:'A permanent trail of every enforcement action taken by an admin, with the reason and timestamp.',
+      tip:'Use it to trace who changed an account status and when.'},
+    'disputes pending':{icon:'⚠️',kind:'Count',target:'#disputes',targetLabel:'Open disputes and fraud logs',
+      meaning:'Customer disputes and fraud reports waiting for a resolution.',
+      tip:'Resolve with a note so the reporter is notified automatically.'},
+    'pending disputes':{icon:'⚠️',kind:'Count',target:'#disputes',targetLabel:'Open disputes and fraud logs',
+      meaning:'Open disputes that still need an admin decision.',
+      tip:'Check the order reference before issuing a refund.'},
+    'fraud type':{icon:'🛡️',kind:'Count',target:'#disputes',targetLabel:'Open disputes and fraud logs',
+      meaning:'Disputes filed under the Fraud subject. These carry the highest risk to buyers.',
+      tip:'Escalate fraud cases and review the account in Moderation.'},
+    'total disputes':{icon:'⚖️',kind:'Count',target:'#disputes',targetLabel:'Open disputes and fraud logs',
+      meaning:'All disputes and fraud logs on record, resolved or not.',
+      tip:'Open the table to see the reporter, order and admin note for each case.'},
+    'active delivery services':{icon:'🚚',kind:'Count',target:'#delivery',targetLabel:'Open the delivery network',
+      meaning:'Delivery partners currently available on the network.',
+      tip:'Check coverage before promising a delivery window to a vendor.'},
+    'pending requests':{icon:'📦',kind:'Count',target:'#delivery',targetLabel:'Open the delivery network',
+      meaning:'Delivery requests waiting for a driver to accept.',
+      tip:'If this stays high, message the delivery group from the dispatch terminal.'},
+    'whatsapp integration':{icon:'💬',kind:'Status',target:'#delivery',targetLabel:'Open the delivery network',
+      meaning:'Vendors hand delivery jobs to drivers over wa.me links, so no extra app is needed.',
+      tip:'This is a status indicator. No action is required.'},
+    'live now':{icon:'⭐',kind:'Count',target:'#featured',targetLabel:'Open featured placements',
+      meaning:'Sponsored placements currently visible to shoppers on the storefront.',
+      tip:'Revoke a placement to free the slot, or extend it before the window closes.'},
+    'pending':{icon:'⏳',kind:'Count',target:'#featured',targetLabel:'Open featured placements',
+      meaning:'Sponsorships that have been paid for but not yet activated.',
+      tip:'Activate once the Paystack reference is confirmed.'},
+    'failed':{icon:'⛔',kind:'Count',target:'#featured',targetLabel:'Open featured placements',
+      meaning:'Sponsorship payments that did not complete.',
+      tip:'Ask the vendor to retry, or publish the listing manually from Failed Publishes.'},
+    'sponsorship revenue':{icon:'🏷️',kind:'Money',target:'#featured',targetLabel:'Open featured placements',
+      meaning:'Total value of sponsorship payments recorded for featured placements.',
+      tip:'Open the table to match each amount to its payment reference.'}
+  };
+
+  function norm(s){
+    return String(s == null ? '' : s).toLowerCase().replace(/\s+/g,' ').replace(/[·•]/g,' ').trim();
+  }
+  function esc(s){
+    var d = document.createElement('div');
+    d.textContent = (s == null ? '' : String(s));
+    return d.innerHTML;
+  }
+  function num(s){
+    var m = String(s == null ? '' : s).replace(/[^0-9.\-]/g,'');
+    var n = parseFloat(m);
+    return isNaN(n) ? 0 : n;
+  }
+  function toneFor(key, n){
+    if(/pending|failed|drift|fraud/.test(key)) return n > 0 ? 'warn' : 'good';
+    if(/revenue|live|verified|paid/.test(key)) return n > 0 ? 'good' : 'neutral';
+    return 'neutral';
+  }
+  function pillText(tone){
+    if(tone === 'warn') return 'Needs attention';
+    if(tone === 'good') return 'Looking good';
+    return 'For reference';
+  }
+  function sectionOf(card){
+    var host = card.closest('.card') || card.closest('section');
+    if(!host) return 'Admin dashboard';
+    var h = host.querySelector('h3, h2, .lg-title');
+    return h ? h.textContent.replace(/\s+/g,' ').trim() : 'Admin dashboard';
+  }
+
+  /* ---------- Modal engine ---------- */
+  var modal = null, panel = null, lastFocus = null;
+
+  function ensureModal(){
+    if(modal) return modal;
+    modal = document.createElement('div');
+    modal.className = 'adm-modal';
+    modal.id = 'admInsightModal';
+    modal.setAttribute('role','dialog');
+    modal.setAttribute('aria-modal','true');
+    modal.setAttribute('aria-labelledby','admInsightTitle');
+    modal.setAttribute('aria-hidden','true');
+    modal.innerHTML =
+      '<div class="adm-modal__panel" role="document">' +
+        '<div class="adm-modal__grab" aria-hidden="true"></div>' +
+        '<div class="adm-modal__head">' +
+          '<span class="adm-modal__icon" id="admInsightIcon" aria-hidden="true">📊</span>' +
+          '<div class="adm-modal__titles">' +
+            '<span class="adm-modal__eyebrow" id="admInsightEyebrow">Insight</span>' +
+            '<h2 class="adm-modal__title" id="admInsightTitle">Metric</h2>' +
+          '</div>' +
+          '<button type="button" class="adm-modal__close" aria-label="Close insight">✕</button>' +
+        '</div>' +
+        '<div class="adm-modal__body" id="admInsightBody"></div>' +
+        '<div class="adm-modal__foot" id="admInsightFoot"></div>' +
+      '</div>';
+    document.body.appendChild(modal);
+    panel = modal.querySelector('.adm-modal__panel');
+    modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+    modal.querySelector('.adm-modal__close').addEventListener('click', closeModal);
+    document.addEventListener('keydown', onKey);
+    return modal;
+  }
+
+  function onKey(e){
+    if(!modal || !modal.classList.contains('is-open')) return;
+    if(e.key === 'Escape'){ e.preventDefault(); closeModal(); return; }
+    if(e.key !== 'Tab') return;
+    var f = panel.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+
+  function openModal(){
+    ensureModal();
+    lastFocus = document.activeElement;
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function(){
+      var c = modal.querySelector('.adm-modal__close');
+      if(c) c.focus();
+    }, 60);
+  }
+
+  function closeModal(){
+    if(!modal) return;
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+    if(lastFocus && lastFocus.focus){
+      try{ lastFocus.focus({preventScroll:true}); }catch(err){ lastFocus.focus(); }
+    }
+  }
+
+  function openInsight(card){
+    var labelEl = card.querySelector('.label');
+    var valEl = card.querySelector('.val');
+    var label = labelEl ? labelEl.textContent.replace(/\s+/g,' ').trim() : 'Metric';
+    var value = valEl ? valEl.textContent.replace(/\s+/g,' ').trim() : '—';
+    var key = norm(label);
+    var def = INSIGHTS[key];
+    var section = sectionOf(card);
+
+    if(!def){
+      def = {
+        icon:'📊', kind:'Measure', target:null, targetLabel:'',
+        meaning:'This tile summarises ' + label.toLowerCase() + ' for the section below. It refreshes every time the dashboard loads.',
+        tip:'Open the section to see the records behind this number.'
+      };
+    }
+
+    var n = num(value);
+    var tone = toneFor(key, n);
+    var host = card.closest('.card') || card.closest('section');
+    var target = def.target || (host && host.id ? '#' + host.id : null);
+
+    ensureModal();
+    modal.querySelector('#admInsightIcon').textContent = def.icon || '📊';
+    modal.querySelector('#admInsightEyebrow').textContent = 'Insight · ' + (def.kind || 'Measure');
+    modal.querySelector('#admInsightTitle').textContent = label;
+
+    var body = modal.querySelector('#admInsightBody');
+    body.innerHTML =
+      '<div class="adm-hero">' +
+        '<span class="adm-hero__value">' + esc(value) + '</span>' +
+        '<span class="adm-pill adm-pill--' + tone + '">' + pillText(tone) + '</span>' +
+      '</div>' +
+      '<div class="adm-block">' +
+        '<div class="adm-block__label">What this means</div>' +
+        '<p class="adm-block__text">' + esc(def.meaning) + '</p>' +
+      '</div>' +
+      '<div class="adm-block">' +
+        '<div class="adm-block__label">What to do next</div>' +
+        '<div class="adm-tip"><span class="adm-tip__ico" aria-hidden="true">💡</span><span>' + esc(def.tip) + '</span></div>' +
+      '</div>' +
+      '<div class="adm-block">' +
+        '<div class="adm-block__label">Where it comes from</div>' +
+        '<div class="adm-meta">' +
+          '<div class="adm-meta__cell"><span class="adm-meta__k">Section</span><span class="adm-meta__v">' + esc(section) + '</span></div>' +
+          '<div class="adm-meta__cell"><span class="adm-meta__k">Measure</span><span class="adm-meta__v">' + esc(def.kind || 'Measure') + '</span></div>' +
+        '</div>' +
+      '</div>';
+
+    var foot = modal.querySelector('#admInsightFoot');
+    foot.innerHTML =
+      '<button type="button" class="adm-btn adm-btn--ghost" data-adm-close>Close</button>' +
+      (target ? '<button type="button" class="adm-btn adm-btn--primary" data-adm-go>Open section</button>' : '');
+
+    foot.querySelector('[data-adm-close]').addEventListener('click', closeModal);
+    var go = foot.querySelector('[data-adm-go]');
+    if(go && target){
+      go.addEventListener('click', function(){
+        closeModal();
+        setTimeout(function(){
+          var el = document.querySelector(target);
+          if(!el) return;
+          if(typeof window.highlightActiveAdminTab === 'function'){
+            try{ window.highlightActiveAdminTab(target); }catch(err){}
+          }
+          el.scrollIntoView({behavior:'smooth', block:'start'});
+          el.classList.remove('target-highlight');
+          void el.offsetWidth;
+          el.classList.add('target-highlight');
+        }, 160);
+      });
+    }
+
+    openModal();
+  }
+
+  /* ---------- Tappable stat tiles ---------- */
+  function initMetricCards(){
+    var cards = document.querySelectorAll('.metric-card');
+    for(var i = 0; i < cards.length; i++){
+      (function(card){
+        if(card.getAttribute('data-adm-insight') === '1') return;
+        card.setAttribute('data-adm-insight','1');
+
+        var labelEl = card.querySelector('.label');
+        var valEl = card.querySelector('.val');
+        var label = labelEl ? labelEl.textContent.replace(/\s+/g,' ').trim() : 'Metric';
+        var value = valEl ? valEl.textContent.replace(/\s+/g,' ').trim() : '';
+        var key = norm(label);
+        var tone = toneFor(key, num(value));
+
+        card.style.setProperty('--adm-tone', TONE[tone]);
+        card.setAttribute('role','button');
+        card.setAttribute('tabindex','0');
+        card.setAttribute('aria-haspopup','dialog');
+        card.setAttribute('aria-label', label + ': ' + value + '. Open insight.');
+
+        card.addEventListener('click', function(){ openInsight(card); });
+        card.addEventListener('keydown', function(e){
+          if(e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar'){
+            e.preventDefault();
+            openInsight(card);
+          }
+        });
+      })(cards[i]);
+    }
+  }
+
+  /* ---------- Card accent bars ---------- */
+  function accentCards(){
+    var cards = document.querySelectorAll('.card');
+    for(var i = 0; i < cards.length; i++){
+      var card = cards[i];
+      if(card.classList.contains('adm-accented')) continue;
+      var cs = window.getComputedStyle(card);
+      var w = parseFloat(cs.borderLeftWidth) || 0;
+      if(w >= 3){
+        card.style.setProperty('--adm-accent', cs.borderLeftColor);
+        card.classList.add('adm-accented');
+      }
+    }
+  }
+
+  /* ---------- Strip developer suffixes from section titles ---------- */
+  var TITLE_FIXES = [
+    ' — Light Red & White + Verified Badge System',
+    ' — Full Behaviour Restored (Reports + Enforcement)',
+    ' — Full Behaviour Restored',
+    ' — Uber Theme + WhatsApp',
+    ' — Glowing Green Verified Badge System',
+    ' — Verification & Eastern Township Fares (Whole Ghana) 🇬🇭',
+    ' — Sponsored Listings',
+    ' — Approve or Publish Manually',
+    ' — Riders & Drivers + Smart Search'
+  ];
+  function cleanTitles(){
+    var heads = document.querySelectorAll('.card h3, .card h2');
+    for(var i = 0; i < heads.length; i++){
+      var h = heads[i];
+      if(h.children.length) continue;
+      var t = h.textContent;
+      var out = t;
+      for(var j = 0; j < TITLE_FIXES.length; j++){
+        out = out.split(TITLE_FIXES[j]).join('');
+      }
+      out = out.replace(/\s{2,}/g,' ').trim();
+      if(out && out !== t) h.textContent = out;
+    }
+  }
+
+  /* ---------- Give every wide table a scroll container ---------- */
+  function wrapTables(){
+    var tables = document.querySelectorAll('table');
+    for(var i = 0; i < tables.length; i++){
+      var t = tables[i];
+      var p = t.parentElement;
+      if(!p) continue;
+
+      var cols = t.querySelectorAll('thead th').length;
+      if(cols >= 6) t.classList.add('adm-table--xl');
+      else if(cols >= 4) t.classList.add('adm-table--lg');
+
+      if(p.classList.contains('adm-scroll')) continue;
+      if(p.matches('.table-wrap,.table-swipe-wrap,.verif-wrap,.promo-swipe,.adm-scroll')) continue;
+
+      var cs = window.getComputedStyle(p);
+      if(/(auto|scroll)/.test(cs.overflowX)) continue;
+
+      var wrap = document.createElement('div');
+      var hasBorder = (parseFloat(cs.borderTopWidth) || 0) > 0;
+      wrap.className = 'adm-scroll' + (hasBorder ? ' adm-scroll--bare' : '');
+      p.insertBefore(wrap, t);
+      wrap.appendChild(t);
+    }
+  }
+
+  /* ---------- Ledger form: two tidy columns on phones ---------- */
+  function classifyForms(){
+    var forms = document.querySelectorAll('form');
+    for(var i = 0; i < forms.length; i++){
+      if(forms[i].querySelector('input[name="momo_reference"]')){
+        forms[i].classList.add('adm-form-ledger');
+      }
+    }
+  }
+
+  /* ---------- Compact account chip in the header ---------- */
+  function tidyHeaderChip(){
+    var top = document.querySelector('.bh-topbar');
+    if(!top) return;
+    var chip = top.lastElementChild;
+    if(!chip || chip.tagName !== 'DIV' || chip.classList.contains('bh-location')) return;
+    if(chip.getAttribute('data-adm-tidy') === '1') return;
+    var link = chip.querySelector('a[href*="admin_logout"]');
+    if(!link) return;
+    var raw = (chip.textContent || '').replace(/\s+/g,' ').trim();
+    var name = raw.split('|')[0].replace(/Logout/i,'').trim() || 'Admin';
+    chip.setAttribute('data-adm-tidy','1');
+    chip.innerHTML = '<span class="adm-chip-name">' + esc(name) + '</span>' +
+      '<a class="adm-chip-out" href="' + esc(link.getAttribute('href')) + '">Logout</a>';
+  }
+
+  /* ---------- Keep page padding in sync with the real header height ---------- */
+  function resyncHeader(){
+    var header = document.querySelector('.bh-global-header');
+    if(!header) return;
+    var h = Math.ceil(header.getBoundingClientRect().height);
+    if(h > 0){
+      document.documentElement.style.setProperty('--bh-header-h', h + 'px');
+      document.body.style.paddingTop = h + 'px';
+    }
+  }
+  function debounce(fn, wait){
+    var t;
+    return function(){
+      clearTimeout(t);
+      t = setTimeout(fn, wait);
+    };
+  }
+
+  function init(){
+    tidyHeaderChip();
+    accentCards();
+    cleanTitles();
+    wrapTables();
+    classifyForms();
+    initMetricCards();
+    resyncHeader();
+    setTimeout(resyncHeader, 250);
+    setTimeout(resyncHeader, 900);
+    window.addEventListener('load', resyncHeader);
+    window.addEventListener('resize', debounce(resyncHeader, 150));
+    window.addEventListener('orientationchange', function(){ setTimeout(resyncHeader, 260); });
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+
+<!-- ============================================================
+     ADMIN MOBILE ACTIONS — table filters, pull-to-refresh,
+     fixed quick-create bar. Presentation only.
+     ============================================================ -->
+<style id="admin-mobile-actions">
+/* ---------- Table keyword filter ---------- */
+.adm-filter{display:none}
+.adm-filter__input{
+  flex:1 1 auto;min-width:0;border:0;outline:0;background:transparent;
+  font-size:16px;font-weight:600;color:var(--text,#0F172A);padding:0;
+}
+.adm-filter__input::placeholder{color:#94A3B8;font-weight:600}
+.adm-filter__count{
+  flex:0 0 auto;font-size:10px;font-weight:900;letter-spacing:.03em;
+  color:#475467;background:#F1F5F9;border:1px solid #E2E8F0;
+  padding:3px 8px;border-radius:999px;white-space:nowrap;
+}
+.adm-filter-empty td{
+  text-align:center;padding:18px 12px !important;
+  color:#94A3B8;font-size:12px;font-weight:700;
+}
+
+/* ---------- Pull to refresh ---------- */
+.adm-ptr{
+  position:fixed;left:50%;top:calc(var(--bh-header-h,118px) + 6px);
+  transform:translate(-50%,-70px);
+  z-index:9998;display:flex;align-items:center;gap:8px;
+  padding:8px 14px;border-radius:999px;
+  background:var(--card,#fff);border:1px solid var(--adm-line,#E6EAF2);
+  box-shadow:0 12px 26px -16px rgba(16,24,40,.65);
+  font-size:11.5px;font-weight:800;color:#334155;
+  opacity:0;pointer-events:none;
+  transition:transform .2s ease,opacity .2s ease;
+}
+.adm-ptr.is-active{opacity:1;transition:none}
+.adm-ptr.is-ready{color:#065F46;border-color:#A7F3D0;background:#ECFDF5}
+.adm-ptr.is-loading{opacity:1;transform:translate(-50%,0) !important}
+.adm-ptr__spinner{
+  width:14px;height:14px;border-radius:50%;flex:0 0 auto;
+  border:2px solid #CBD5E1;border-top-color:#2563EB;
+}
+.adm-ptr.is-loading .adm-ptr__spinner{animation:admPtrSpin .7s linear infinite}
+@keyframes admPtrSpin{to{transform:rotate(360deg)}}
+
+/* ---------- Quick create bar ---------- */
+.adm-quickbar{display:none}
+
+@media (max-width:900px){
+  html,body{overscroll-behavior-y:contain}
+
+  .adm-filter{
+    display:flex;align-items:center;gap:9px;
+    margin:0 0 9px;padding:0 12px;
+    min-height:46px;border-radius:12px;
+    background:var(--card,#fff);border:1px solid var(--adm-line,#E6EAF2);
+    box-shadow:0 1px 2px rgba(16,24,40,.04);
+  }
+  .adm-filter:focus-within{border-color:#93C5FD;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .adm-filter__ico{font-size:13px;opacity:.65;flex:0 0 auto}
+
+  .adm-quickbar{
+    position:fixed;left:0;right:0;bottom:0;z-index:9990;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:2px;
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.97);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-top:1px solid var(--adm-line,#E6EAF2);
+    box-shadow:0 -10px 26px -20px rgba(16,24,40,.7);
+    transition:transform .24s ease;
+  }
+  .adm-quickbar__item{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:7px 4px;border:0;background:transparent;border-radius:12px;
+    font-family:inherit;font-size:9.5px;font-weight:900;letter-spacing:.02em;
+    color:#475467;cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:background .15s ease,transform .15s ease;
+  }
+  .adm-quickbar__item:active{background:#F1F5F9;transform:scale(.96)}
+  .adm-quickbar__item:focus-visible{outline:2px solid #2563EB;outline-offset:-2px}
+  .adm-quickbar__ico{font-size:17px;line-height:1}
+  .adm-quickbar__lbl{line-height:1.1;white-space:nowrap}
+
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom))}
+
+  body:has(.adm-modal.is-open) .adm-quickbar,
+  body:has(.aup-overlay.is-open) .adm-quickbar,
+  body:has(.bh-media-lightbox.is-open) .adm-quickbar{transform:translateY(115%)}
+}
+
+.night-theme .adm-filter{background:#1E293B;border-color:#334155}
+.night-theme .adm-filter__input{color:#F8FAFC}
+.night-theme .adm-filter__count{background:#0F172A;border-color:#334155;color:#CBD5E1}
+.night-theme .adm-quickbar{background:rgba(30,41,59,.97);border-top-color:#334155}
+.night-theme .adm-quickbar__item{color:#CBD5E1}
+.night-theme .adm-quickbar__item:active{background:#0F172A}
+.night-theme .adm-ptr{background:#1E293B;border-color:#334155;color:#E2E8F0}
+
+@media (prefers-reduced-motion:reduce){
+  .adm-ptr,.adm-quickbar,.adm-quickbar__item{transition:none !important}
+}
+</style>
+
+<script id="admin-mobile-actions-js">
+(function(){
+  'use strict';
+  if(window.__admMobileActions) return;
+  window.__admMobileActions = true;
+
+  var MOBILE = function(){ return window.matchMedia('(max-width:900px)').matches; };
+
+  /* ==========================================================
+     1. Real-time keyword filter above wide tables
+     ========================================================== */
+  function scrollHostOf(table){
+    var node = table.parentElement;
+    var guard = 0;
+    while(node && node !== document.body && guard < 6){
+      if(node.matches('.table-wrap,.table-swipe-wrap,.adm-scroll,.verif-wrap,.promo-swipe')) return node;
+      var cs = window.getComputedStyle(node);
+      if(/(auto|scroll)/.test(cs.overflowX)) return node;
+      node = node.parentElement;
+      guard++;
+    }
+    return table.parentElement;
+  }
+
+  function buildFilter(table){
+    if(table.getAttribute('data-adm-filtered') === '1') return;
+    if(!table.tBodies || !table.tBodies.length) return;
+    if(table.closest('details')) return;
+
+    var cols = table.querySelectorAll('thead th').length;
+    if(cols < 4) return;
+
+    var card = table.closest('.card') || table.closest('section');
+    if(card && card.querySelector('#userDirectorySearch, .verif-filters, input[name="plate_search"]')) return;
+
+    var host = scrollHostOf(table);
+    if(!host || !host.parentNode) return;
+    if(host.parentNode.querySelector(':scope > .adm-filter')) return;
+
+    table.setAttribute('data-adm-filtered','1');
+
+    var bar = document.createElement('div');
+    bar.className = 'adm-filter';
+    bar.innerHTML =
+      '<span class="adm-filter__ico" aria-hidden="true">🔍</span>' +
+      '<input type="search" class="adm-filter__input" placeholder="Filter these rows…" aria-label="Filter table rows" autocomplete="off">' +
+      '<span class="adm-filter__count" aria-live="polite"></span>';
+    host.parentNode.insertBefore(bar, host);
+
+    var input = bar.querySelector('.adm-filter__input');
+    var count = bar.querySelector('.adm-filter__count');
+    var tbody = table.tBodies[0];
+    var rows = [];
+    for(var i = 0; i < tbody.rows.length; i++){
+      if(!tbody.rows[i].classList.contains('adm-filter-empty')) rows.push(tbody.rows[i]);
+    }
+
+    var empty = document.createElement('tr');
+    empty.className = 'adm-filter-empty';
+    empty.style.display = 'none';
+    empty.innerHTML = '<td colspan="' + (cols || 1) + '">No rows match that keyword.</td>';
+    tbody.appendChild(empty);
+
+    function apply(){
+      var q = (input.value || '').trim().toLowerCase();
+      var shown = 0;
+      for(var r = 0; r < rows.length; r++){
+        var hit = !q || (rows[r].textContent || '').toLowerCase().indexOf(q) !== -1;
+        rows[r].style.display = hit ? '' : 'none';
+        if(hit) shown++;
+      }
+      empty.style.display = (q && shown === 0) ? '' : 'none';
+      count.textContent = q ? (shown + '/' + rows.length) : String(rows.length);
+    }
+
+    input.addEventListener('input', apply);
+    input.addEventListener('search', apply);
+    apply();
+  }
+
+  function initFilters(){
+    var tables = document.querySelectorAll('table');
+    for(var i = 0; i < tables.length; i++) buildFilter(tables[i]);
+  }
+
+  /* ==========================================================
+     2. Pull-to-refresh
+     ========================================================== */
+  var THRESHOLD = 72;
+  var ptr = null, ptrLabel = null;
+  var startY = 0, startX = 0, pulling = false, dist = 0, busy = false;
+
+  function ensurePtr(){
+    if(ptr) return ptr;
+    ptr = document.createElement('div');
+    ptr.className = 'adm-ptr';
+    ptr.setAttribute('aria-hidden','true');
+    ptr.innerHTML = '<span class="adm-ptr__spinner" aria-hidden="true"></span><span class="adm-ptr__label">Pull to refresh</span>';
+    document.body.appendChild(ptr);
+    ptrLabel = ptr.querySelector('.adm-ptr__label');
+    return ptr;
+  }
+
+  function resetPtr(){
+    if(!ptr) return;
+    ptr.classList.remove('is-active','is-ready');
+    ptr.style.transform = '';
+    ptr.style.opacity = '';
+  }
+
+  function paintPtr(){
+    ensurePtr();
+    ptr.classList.add('is-active');
+    ptr.style.transform = 'translate(-50%,' + Math.min(dist - 70, 0) + 'px)';
+    var ready = dist >= THRESHOLD;
+    ptr.classList.toggle('is-ready', ready);
+    ptrLabel.textContent = ready ? 'Release to refresh' : 'Pull to refresh';
+  }
+
+  function triggerRefresh(){
+    ensurePtr();
+    busy = true;
+    ptr.classList.remove('is-active','is-ready');
+    ptr.classList.add('is-loading');
+    ptr.style.transform = '';
+    ptrLabel.textContent = 'Refreshing…';
+    setTimeout(function(){ window.location.reload(); }, 420);
+  }
+
+  function onTouchStart(e){
+    if(busy || !MOBILE()) return;
+    if(e.touches.length !== 1) return;
+    if(window.scrollY > 0) return;
+    if(document.body.style.overflow === 'hidden') return;
+    var t = e.target;
+    if(t && t.closest && t.closest('input,textarea,select,.adm-scroll,.table-swipe-wrap,.table-wrap,.promo-swipe,.verif-wrap,.adm-modal,.aup-overlay')) return;
+    startY = e.touches[0].clientY;
+    startX = e.touches[0].clientX;
+    pulling = true;
+    dist = 0;
+  }
+
+  function onTouchMove(e){
+    if(!pulling || busy) return;
+    if(e.touches.length !== 1){ pulling = false; resetPtr(); return; }
+    var dy = e.touches[0].clientY - startY;
+    var dx = Math.abs(e.touches[0].clientX - startX);
+    if(dy <= 0 || window.scrollY > 0 || dx > Math.abs(dy)){
+      pulling = false;
+      resetPtr();
+      return;
+    }
+    dist = Math.min(dy * 0.55, 110);
+    if(dist > 6){
+      if(e.cancelable) e.preventDefault();
+      paintPtr();
+    }
+  }
+
+  function onTouchEnd(){
+    if(!pulling) return;
+    pulling = false;
+    if(dist >= THRESHOLD){ triggerRefresh(); }
+    else { resetPtr(); }
+    dist = 0;
+  }
+
+  function initPullToRefresh(){
+    if(!('ontouchstart' in window)) return;
+    document.addEventListener('touchstart', onTouchStart, {passive:true});
+    document.addEventListener('touchmove', onTouchMove, {passive:false});
+    document.addEventListener('touchend', onTouchEnd, {passive:true});
+    document.addEventListener('touchcancel', function(){ pulling = false; resetPtr(); }, {passive:true});
+  }
+
+  /* ==========================================================
+     3. Fixed quick-create bar
+     ========================================================== */
+  var ACTIONS = [
+    {ico:'➕', label:'Listing', target:'#manualListingForm', nav:'#publish-failures'},
+    {ico:'✨', label:'Spark',   target:'#sparks form',       nav:'#sparks'},
+    {ico:'📢', label:'Message', target:'#messaging form',    nav:'#messaging'},
+    {ico:'💸', label:'Payment', target:'#transactions form', nav:'#transactions'}
+  ];
+
+  function goTo(target, nav){
+    var el = document.querySelector(target) || document.querySelector(nav);
+    if(!el) return;
+    if(typeof window.highlightActiveAdminTab === 'function'){
+      try{ window.highlightActiveAdminTab(nav); }catch(err){}
+    }
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    var card = el.closest('.card') || el;
+    card.classList.remove('target-highlight');
+    void card.offsetWidth;
+    card.classList.add('target-highlight');
+    var focusable = el.matches('input,select,textarea') ? el : el.querySelector('input:not([type="hidden"]),select,textarea');
+    if(focusable){
+      setTimeout(function(){
+        try{ focusable.focus({preventScroll:true}); }catch(err){}
+      }, 420);
+    }
+  }
+
+  function initQuickBar(){
+    if(document.querySelector('.adm-quickbar')) return;
+    var bar = document.createElement('nav');
+    bar.className = 'adm-quickbar';
+    bar.setAttribute('aria-label','Quick create actions');
+    var html = '';
+    for(var i = 0; i < ACTIONS.length; i++){
+      html += '<button type="button" class="adm-quickbar__item" data-adm-target="' + ACTIONS[i].target + '" data-adm-nav="' + ACTIONS[i].nav + '" aria-label="Create: ' + ACTIONS[i].label + '">' +
+        '<span class="adm-quickbar__ico" aria-hidden="true">' + ACTIONS[i].ico + '</span>' +
+        '<span class="adm-quickbar__lbl">' + ACTIONS[i].label + '</span>' +
+      '</button>';
+    }
+    bar.innerHTML = html;
+    document.body.appendChild(bar);
+    bar.addEventListener('click', function(e){
+      var btn = e.target.closest('[data-adm-target]');
+      if(!btn) return;
+      goTo(btn.getAttribute('data-adm-target'), btn.getAttribute('data-adm-nav'));
+    });
+  }
+
+  /* ==========================================================
+     Boot
+     ========================================================== */
+  function init(){
+    initFilters();
+    initPullToRefresh();
+    initQuickBar();
+  }
+
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
 </script>

@@ -78,6 +78,7 @@ def _countdown_fields(expiry, now=None):
             "minutes_left": 0,
             "expiry_ts": None,
             "renewal_due_soon": False,
+        "expiry_note_due": False,
             "countdown_label": "",
             "countdown_urgent": False,
         }
@@ -100,6 +101,8 @@ def _countdown_fields(expiry, now=None):
         "minutes_left": minutes_left,
         "expiry_ts": int(expiry.timestamp() * 1000),
         "renewal_due_soon": due_soon,
+        # The cockpit note is a 7-day warning; the countdown stays at 3 days.
+        "expiry_note_due": 0 < total_minutes <= 7 * 24 * 60,
         "countdown_label": label,
         "countdown_urgent": 0 < total_minutes <= 24 * 60,
     }
@@ -126,6 +129,7 @@ def subscription_status(user):
         "minutes_left": 0,
         "expiry_ts": None,
         "renewal_due_soon": False,
+        "expiry_note_due": False,
         "countdown_label": "",
         "countdown_urgent": False,
     }
@@ -137,17 +141,12 @@ def subscription_status(user):
     has_time_left = bool(expiry and expiry > now)
     days_left = (expiry - now).days if has_time_left else 0
     trial_start = parse_subscription_expiry(user.get("trial_started_at"))
-    time_fields = {
-        "expires_time": expiry.strftime("%H:%M UTC") if expiry else None,
-        "start_date": trial_start.strftime("%d %b %Y") if trial_start else None,
-        "start_time": trial_start.strftime("%H:%M UTC") if trial_start else None,
-        "start_iso": trial_start.isoformat() if trial_start else None,
-    }
     countdown = _countdown_fields(expiry, now)
 
     # --- auto_renew + next_billing from the billing row ---
     auto_renew = False
     next_billing = None
+    billing_started = None
     try:
         query_db = _query_db()
         uid = user.get("id")
@@ -157,7 +156,7 @@ def subscription_status(user):
             # table has never had. Both raised, and the bare except below
             # reported auto-renew as off for every member on the platform.
             row = query_db(
-                "SELECT auto_deduct, next_billing FROM tozots_hive_subscriptions "
+                "SELECT auto_deduct, next_billing, created_at FROM tozots_hive_subscriptions "
                 "WHERE subscriber_id = ? ORDER BY id DESC LIMIT 1",
                 (uid,),
                 one=True,
@@ -165,10 +164,19 @@ def subscription_status(user):
             if row:
                 auto_renew = bool(row.get("auto_deduct"))
                 next_billing = row.get("next_billing")
+                billing_started = parse_subscription_expiry(row.get("created_at"))
     except Exception:
         # Fallback if the billing table is not ready yet
         auto_renew = bool(user.get("auto_deduct") or user.get("auto_renew"))
         next_billing = user.get("next_billing")
+
+    started = trial_start or billing_started
+    time_fields = {
+        "expires_time": expiry.strftime("%H:%M UTC") if expiry else None,
+        "start_date": started.strftime("%d %b %Y") if started else None,
+        "start_time": started.strftime("%H:%M UTC") if started else None,
+        "start_iso": started.isoformat() if started else None,
+    }
 
     eligible_role = user.get("role") in {
         "Vendor",
@@ -635,13 +643,14 @@ def _record_wallet_subscription(user, plan, cycle, amount, reference):
             query_db(
                 "UPDATE tozots_hive_subscriptions SET subscriber_type = ?, plan_type = ?, "
                 "amount = ?, billing_cycle = ?, payment_method = 'wallet', "
-                "status = 'Active', next_billing = ?, updated_at = ? WHERE id = ?",
+                "status = 'Active', next_billing = ?, created_at = ?, updated_at = ? WHERE id = ?",
                 (
                     user.get("role") or "Vendor",
                     (plan or "").lower(),
                     amount,
                     (cycle or "monthly").lower(),
                     expires.isoformat(),
+                    now.isoformat(),
                     now.isoformat(),
                     existing["id"],
                 ),

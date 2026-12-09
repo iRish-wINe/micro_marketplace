@@ -42,6 +42,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
+  input,select,textarea{font-size:16px!important}
   body{min-height:100vh;background:var(--ink);color:var(--text);
     font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     -webkit-font-smoothing:antialiased;overflow-x:hidden}
@@ -51,7 +52,11 @@
       radial-gradient(48vw 48vw at 96% 4%, rgba(0,196,106,.15), transparent 60%),
       radial-gradient(70vw 70vw at 50% 120%, rgba(182,255,106,.09), transparent 66%),
       linear-gradient(180deg,#04070A 0%,#050A0D 55%,#04070A 100%)}
-  .wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:20px 18px 64px}
+  .wrap{position:relative;z-index:1;width:100%;min-width:0;max-width:1120px;margin:0 auto;padding:20px 18px 64px}
+  .wrap>*{min-width:0;max-width:100%}
+  @media(max-width:560px){.wrap{padding:14px 12px 48px}}
+  .wallet-quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .wallet-quick-actions .btn{flex:1 1 105px;padding:11px 12px;text-align:center;text-decoration:none}
   .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px;flex-wrap:wrap}
   .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:700;letter-spacing:-.02em}
   .brand-dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;
@@ -124,6 +129,58 @@
     backdrop-filter:blur(22px) saturate(160%);
     box-shadow:0 20px 50px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.10);
     padding:20px;margin-bottom:18px}
+  .wallet-pin-toggle{display:inline-flex;list-style:none}
+  .wallet-pin-toggle::-webkit-details-marker{display:none}
+  .wallet-pin-settings[open]>.wallet-pin-toggle{margin-bottom:14px}
+  /* wallet settings modal */
+  .ws-open{display:inline-flex;align-items:center;gap:8px}
+  .ws-modal{position:fixed;inset:0;z-index:100800;display:none;align-items:flex-end;justify-content:center;background:rgba(9,15,25,.55);backdrop-filter:blur(8px);padding:0}
+  .ws-modal.open{display:flex;animation:wsFade .22s ease}
+  @keyframes wsFade{from{opacity:0}to{opacity:1}}
+  .ws-panel{width:min(100%,520px);max-height:88dvh;overflow-y:auto;overscroll-behavior:contain;background:#fff;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -18px 60px rgba(2,6,23,.28);animation:wsRise .28s cubic-bezier(.22,1,.36,1)}
+  @media(min-width:640px){.ws-modal{align-items:center;padding:20px}.ws-panel{border-radius:22px}}
+  @keyframes wsRise{from{transform:translateY(28px);opacity:.6}to{transform:translateY(0);opacity:1}}
+  .ws-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:4px}
+  .ws-head h3{margin:0;font-size:18px;font-weight:900;letter-spacing:-.02em}
+  .ws-head p{margin:4px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+  .ws-close{border:0;background:#F1F5F9;color:#334155;width:34px;height:34px;border-radius:50%;font-size:16px;font-weight:900;cursor:pointer;flex:0 0 auto}
+  .ws-block{margin-top:16px;padding-top:16px;border-top:1px solid #EEF2F6}
+  .ws-block:first-of-type{border-top:0;padding-top:8px}
+  .ws-block-title{font-size:11px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#94A3B8;margin-bottom:10px}
+  /* animated auto-renew switch */
+  .ws-switch-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:#F8FAFC;border:1px solid #E8EEF5}
+  .ws-switch-copy{flex:1;min-width:0}
+  .ws-switch-copy strong{display:block;font-size:13.5px;font-weight:800;color:#0F172A}
+  .ws-switch-copy span{display:block;font-size:11.5px;color:#64748B;line-height:1.45;margin-top:2px}
+  .ws-switch{position:relative;flex:0 0 auto;width:52px;height:30px;border-radius:999px;border:0;background:#CBD5E1;cursor:pointer;padding:0;transition:background .28s cubic-bezier(.22,1,.36,1),box-shadow .28s ease}
+  .ws-switch .ws-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(2,6,23,.25);transition:transform .28s cubic-bezier(.34,1.56,.64,1)}
+  .ws-switch.on{background:linear-gradient(135deg,#22C55E,#16A34A);box-shadow:0 0 0 4px rgba(34,197,94,.14)}
+  .ws-switch.on .ws-knob{transform:translateX(22px)}
+  .ws-switch.busy{opacity:.65;pointer-events:none}
+  .ws-switch.busy .ws-knob{animation:wsSpin .7s linear infinite}
+  @keyframes wsSpin{0%{transform:translateX(22px) scale(.86)}50%{transform:translateX(22px) scale(1.06)}100%{transform:translateX(22px) scale(.86)}}
+  .ws-pin-reveal{margin-top:10px;display:grid;gap:8px;animation:wsSlide .24s ease}
+  @keyframes wsSlide{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+  .ws-pin-reveal label{font-size:11.5px;font-weight:800;color:#475569}
+  .ws-pin-reveal input{width:100%;padding:11px 12px;border-radius:11px;border:1px solid #D7DFE9;font-size:15px;letter-spacing:.3em;text-align:center}
+  .ws-flash{margin-top:12px;padding:10px 12px;border-radius:11px;font-size:12px;font-weight:700;display:none}
+  .ws-flash.ok{display:block;background:#ECFDF5;color:#047857;border:1px solid #A7F3D0}
+  .ws-flash.err{display:block;background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA}
+  /* activity tabs */
+  .wallet-tabs{display:flex;gap:6px;padding:4px;background:#F1F5F9;border-radius:12px;margin-bottom:14px;overflow-x:auto}
+  .wallet-tab{flex:1 1 auto;white-space:nowrap;border:0;background:transparent;padding:9px 14px;border-radius:9px;font-size:12.5px;font-weight:800;color:#64748B;cursor:pointer;transition:background .2s ease,color .2s ease,box-shadow .2s ease}
+  .wallet-tab.active{background:#fff;color:#0F172A;box-shadow:0 2px 8px rgba(2,6,23,.08)}
+  .renewal-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F1F5F9}
+  .renewal-row:last-child{border-bottom:0}
+  .renewal-orb{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:16px;background:#F8FAFC;border:1px solid #E8EEF5;flex:0 0 auto}
+  .renewal-main{flex:1;min-width:0}
+  .renewal-main strong{display:block;font-size:13px;font-weight:800;color:#0F172A}
+  .renewal-main span{display:block;font-size:11px;color:#64748B;margin-top:2px;word-break:break-word}
+  .renewal-amt{font-size:13px;font-weight:900;font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .renewal-pill{display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+  .renewal-pill.paid{background:#ECFDF5;color:#047857}
+  .renewal-pill.failed{background:#FEF2F2;color:#B91C1C}
+  .renewal-pill.pending{background:#FFFBEB;color:#B45309}
   .panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
   .panel-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.01em}
   .panel-head .hint{font-size:12px;color:var(--muted)}
@@ -136,6 +193,16 @@
   .row-main{flex:1;min-width:0}
   .row-title{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .row-sub{font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .payout-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;margin-left:6px;vertical-align:middle}
+  .payout-badge.pending{color:#FFD79B;background:rgba(255,176,32,.16);border:1px solid rgba(255,176,32,.45)}
+  .payout-badge.processing{color:#BFD4FF;background:rgba(127,178,255,.16);border:1px solid rgba(127,178,255,.45)}
+  .payout-badge.paid{color:#9BFFC4;background:rgba(34,224,122,.16);border:1px solid rgba(34,224,122,.45)}
+  .payout-badge.failed{color:#FFB4B4;background:rgba(255,107,107,.16);border:1px solid rgba(255,107,107,.45)}
+  .payout-badge.rejected{color:#FFB4B4;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.35)}
+  .wallet-export{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wallet-export-month{padding:7px 10px;border-radius:10px;border:1px solid rgba(15,23,42,.14);background:#fff;font-size:12px;font-weight:700;color:#0F172A}
+  .wallet-export-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:10px;background:linear-gradient(135deg,#F59E0B,#F97316);color:#1A1206;font-size:12px;font-weight:900;text-decoration:none;white-space:nowrap;box-shadow:0 6px 16px rgba(245,158,11,.28)}
+  .wallet-export-btn:hover{filter:brightness(1.05)}
   .row-amount{font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
   .row-amount.in{color:var(--green)}
   .row-amount.out{color:var(--danger)}
@@ -166,6 +233,10 @@
     border:1px solid var(--brd-glow);box-shadow:0 0 24px rgba(34,224,122,.3), inset 0 1px 0 rgba(255,255,255,.4)}
   .wallet-id-name{font-size:15px;font-weight:800;letter-spacing:-.01em}
   .wallet-id-meta{font-size:11px;color:var(--muted);margin-top:2px}
+  .wallet-id-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .wallet-id-actions .btn{padding:8px 11px;font-size:11px}
+  .wallet-id-meta{overflow-wrap:anywhere}
+  .wallet-id-feedback{flex-basis:100%;margin:0;color:var(--muted);font-size:11px}
   .wallet-id-badge{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#C8FF9B;background:rgba(182,255,106,.12);border:1px solid rgba(182,255,106,.35)}
   .trust-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:18px}
   @media(max-width:640px){.trust-grid{grid-template-columns:1fr}}
@@ -354,6 +425,172 @@
 /* The "Active" pill on the wallet ID strip breathes in step. */
 .wallet-id-badge{animation:liveGlow 2.6s ease-in-out infinite}
 </style>
+<style id="bh-recipient-preview-css">
+.recipient-preview{margin-top:8px;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,.12),rgba(236,72,153,.12));border:1px solid rgba(139,92,246,.35);font-size:12px;line-height:1.45}
+.recipient-preview .rp-empty{color:#64748B}
+.recipient-preview .rp-name{display:block;font-weight:900;font-size:14px;background:linear-gradient(90deg,#7C3AED,#DB2777);-webkit-background-clip:text;background-clip:text;color:transparent}
+.recipient-preview .rp-type{display:inline-block;margin-top:3px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(90deg,#7C3AED,#DB2777)}
+.recipient-preview.is-bad{border-color:#FECACA;background:#FFF5F5}
+.recipient-preview .rp-verified{display:inline-block;margin-top:4px;margin-left:6px;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;background:linear-gradient(90deg,#1D4ED8,#2563EB);box-shadow:0 2px 8px rgba(37,99,235,.35)}
+.transfer-fee-note{display:flex;gap:8px;align-items:flex-start;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;font-size:11.5px;line-height:1.5;font-weight:600}
+.transfer-fee-note.is-charged{background:#FEF3C7;border-color:#FCD34D;color:#78350F}
+.earn-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.earn-stat{padding:11px 12px;border-radius:14px;background:#F8FAFC;border:1px solid #E2E8F0}
+.earn-stat span{display:block;font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#94A3B8}
+.earn-stat b{display:block;margin-top:4px;font-size:15px;font-weight:900;color:#0F172A;letter-spacing:-.02em}
+.earn-stat.is-net{background:linear-gradient(135deg,#ECFDF5,#D1FAE5);border-color:#A7F3D0}
+.earn-stat.is-net b{color:#047857}
+.earn-list{display:flex;flex-direction:column;gap:10px}
+.earn-row{padding:12px 13px;border-radius:14px;background:#fff;border:1px solid #E2E8F0;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.earn-row-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.earn-row-top b{font-size:16px;font-weight:900;color:#047857;letter-spacing:-.02em}
+.earn-route{padding:3px 9px;border-radius:999px;font-size:10px;font-weight:900;color:#fff;background:#475569}
+.earn-route.wallet{background:linear-gradient(90deg,#7C3AED,#DB2777)}
+.earn-route.momo{background:linear-gradient(90deg,#F59E0B,#EA580C)}
+.earn-route.card{background:linear-gradient(90deg,#2563EB,#0EA5E9)}
+.earn-route.delivery{background:linear-gradient(90deg,#059669,#10B981)}
+.earn-items{margin:6px 0 8px;font-size:12.5px;font-weight:700;color:#0F172A;line-height:1.45}
+.earn-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
+.earn-meta div{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:3px 0;border-bottom:1px dashed #EEF2F6}
+.earn-meta dt{color:#64748B;font-weight:700;margin:0}
+.earn-meta dd{margin:0;color:#0F172A;font-weight:800;text-align:right}
+@media(max-width:520px){.earn-stats{grid-template-columns:1fr 1fr}.earn-meta{grid-template-columns:1fr}}
+</style>
+
+<style id="bh-tx-modal-css">
+.tx-modal{position:fixed;inset:0;z-index:100950;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,23,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tx-modal.open{display:flex}
+.tx-modal-panel{width:100%;max-width:460px;max-height:88dvh;display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:20px;border:1px solid rgba(255,255,255,.14);box-shadow:0 30px 90px rgba(0,0,0,.6);padding:16px}
+.tx-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.tx-modal-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+.tx-modal-head b{display:block;margin-top:2px;font-size:17px;font-weight:900}
+.tx-modal-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;line-height:1;cursor:pointer;flex:none}
+.tx-modal-body{flex:1;min-height:0;overflow-y:auto;padding-top:12px;font-size:12.5px;line-height:1.5}
+.tx-amount{font-size:26px;font-weight:900;letter-spacing:-.02em;margin-bottom:12px}
+.tx-amount.in{color:#86EFAC}.tx-amount.out{color:#FCA5A5}
+.tx-line{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.tx-line span{color:rgba(244,242,255,.55);font-weight:700;flex:none}
+.tx-line b{text-align:right;font-weight:800;word-break:break-word}
+.tx-modal-actions{display:flex;gap:8px;padding-top:12px;flex-wrap:wrap}
+.tx-btn{flex:1;min-width:130px;min-height:42px;border-radius:11px;border:1px solid transparent;background:linear-gradient(145deg,#FFE9A8,#F6C75E 46%,#C98A16);color:#241706;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+.tx-btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.row[data-tx]{cursor:pointer;transition:background .16s ease}
+.row[data-tx]:hover{background:rgba(255,255,255,.05)}
+</style>
+
+<style id="bh-momo-net-css">
+.momo-net-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.momo-net{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 6px 9px;border-radius:14px;border:1.5px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);cursor:pointer;transition:border-color .16s ease,box-shadow .16s ease,background .16s ease,transform .16s ease}
+.momo-net input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.momo-logo{display:block;width:100%;max-width:58px;border-radius:9px;overflow:hidden;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.18)}
+.momo-logo svg{display:block;width:100%;height:auto}
+.momo-net b{font-size:10.5px;font-weight:800;color:var(--text);text-align:center;line-height:1.2;letter-spacing:.01em}
+.momo-net-check{position:absolute;top:5px;right:5px;width:15px;height:15px;border-radius:50%;display:none;place-items:center;background:linear-gradient(135deg,var(--lime),var(--green));color:#04120B;font-size:9px;font-weight:900;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.momo-net:has(input:checked){border-color:rgba(34,224,122,.75);background:rgba(34,224,122,.12);box-shadow:0 0 0 3px rgba(34,224,122,.18),0 10px 26px -12px rgba(34,224,122,.8)}
+.momo-net:has(input:checked) b{color:#C8FF9B}
+.momo-net:has(input:checked) .momo-logo{box-shadow:0 4px 14px rgba(0,0,0,.4),0 0 0 2px rgba(34,224,122,.55)}
+.momo-net:has(input:checked) .momo-net-check{display:grid}
+.momo-net:focus-within{outline:2px solid var(--green);outline-offset:2px}
+.momo-net:active{transform:scale(.97)}
+@media(max-width:380px){.momo-net-grid{gap:6px}.momo-net{padding:8px 4px 7px}.momo-net b{font-size:9.5px}.momo-logo{max-width:50px}}
+</style>
+<style id="bh-wallet-mobile-css">
+/* Phone stability: the wallet must never scroll sideways.
+   Every grid and flex child is allowed to shrink, long references wrap, and
+   the dialogs are capped to the visual viewport so iOS cannot push them
+   off-screen when the keyboard opens. */
+html{overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+.wrap,.panel,.row,.grid-2,.stats,.steps,.trust-grid,.wallet-filters,.wallet-quick-actions,.hero,.wallet-id,.renewal-banner,.wallet-promo,.site-footer{min-width:0;max-width:100%}
+.row-main,.filter-field,.field,.wallet-id-main,.renewal-copy,.hero-copy,.panel-head,.footer-inner{min-width:0}
+.stats>*,.grid-2>*,.steps>*,.trust-grid>*,.wallet-filters>*{min-width:0}
+.field input,.field select,.filter-field input,.filter-field select,.field textarea{min-width:0;max-width:100%}
+.row-title,.row-sub,.wallet-id-meta,.note,.renewal-copy p,.trust-card p,.step p{overflow-wrap:anywhere}
+img,svg,video,canvas{max-width:100%}
+dialog{max-width:calc(100vw - 20px);max-height:calc(100dvh - 24px);overflow-y:auto}
+.tx-modal-panel{max-width:min(460px,calc(100vw - 24px))}
+@media(max-width:430px){
+  .wrap{padding:12px 10px 44px}
+  .wallet-quick-actions{gap:6px}
+  .wallet-quick-actions .btn{flex:1 1 calc(50% - 3px);padding:11px 8px;font-size:12.5px}
+  .wallet-filters{grid-template-columns:1fr;gap:8px}
+  .filter-actions{grid-column:auto}
+  .filter-actions .btn{flex:1}
+  .row{gap:9px;padding:11px 0}
+  .row-orb{width:34px;height:34px;flex-basis:34px;font-size:15px}
+  .row-title{font-size:13px}
+  .row-sub{font-size:11px}
+  .row-amount{font-size:12.5px}
+  .row-party{margin-left:4px;padding:2px 6px;font-size:9.5px}
+  .panel{padding:14px;border-radius:16px}
+  .dlg{padding:18px 16px}
+  .dlg h3{font-size:16px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat{padding:15px 10px}
+  .balance-orb{width:min(78vw,240px)}
+  .wallet-id{padding:13px 14px}
+  .wallet-id-actions{width:100%}
+  .wallet-id-actions .btn{flex:1}
+  .momo-net-grid{gap:5px}
+  .momo-net{padding:7px 3px 6px}
+  .momo-net b{font-size:9px}
+  .momo-logo{max-width:48px}
+  .tx-modal{padding:10px}
+  .tx-modal-panel{padding:13px;border-radius:16px}
+  .tx-line{gap:8px;font-size:12px}
+}
+@media(max-width:340px){
+  .wallet-quick-actions .btn{flex:1 1 100%}
+  .row-amount{font-size:11.5px}
+}
+</style>
+<style id="bh-wallet-statement-css">
+/* Clickable totals + statement sheets */
+button.stat{font:inherit;color:inherit;text-align:center;cursor:pointer;width:100%;appearance:none;-webkit-appearance:none}
+button.stat:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.stat-cta{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#B6FF6A;opacity:.85}
+button.stat:hover .stat-cta{opacity:1}
+.stmt-modal{position:fixed;inset:0;z-index:100960;display:none;align-items:flex-end;justify-content:center;padding:0;background:rgba(2,6,23,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.stmt-modal.open{display:flex}
+.stmt-panel{width:100%;max-width:560px;max-height:90dvh;display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:22px 22px 0 0;border:1px solid rgba(255,255,255,.14);box-shadow:0 -20px 70px rgba(0,0,0,.6);padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+@media(min-width:640px){.stmt-modal{align-items:center;padding:20px}.stmt-panel{border-radius:22px}}
+.stmt-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.stmt-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+.stmt-head b{display:block;margin-top:2px;font-size:18px;font-weight:900}
+.stmt-head p{margin:3px 0 0;font-size:11.5px;color:rgba(244,242,255,.6);line-height:1.45}
+.stmt-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:15px;line-height:1;cursor:pointer;flex:none}
+.stmt-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;padding:12px 0}
+.stmt-summary div{padding:9px 10px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.stmt-summary span{display:block;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,242,255,.55)}
+.stmt-summary b{display:block;margin-top:3px;font-size:14px;font-weight:900;font-variant-numeric:tabular-nums}
+.stmt-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:4px}
+.stmt-row{display:flex;align-items:center;gap:11px;width:100%;padding:11px 0;border:0;border-bottom:1px solid rgba(255,255,255,.07);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.stmt-row:last-child{border-bottom:0}
+.stmt-row:hover{background:rgba(255,255,255,.05)}
+.stmt-orb{width:36px;height:36px;flex:0 0 36px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14)}
+.stmt-main{flex:1;min-width:0}
+.stmt-main strong{display:block;font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stmt-main span{display:block;font-size:10.5px;color:rgba(244,242,255,.55);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stmt-amt{flex:0 0 auto;font-size:12.5px;font-weight:900;font-variant-numeric:tabular-nums}
+.stmt-amt.in{color:#86EFAC}.stmt-amt.out{color:#FCA5A5}
+.stmt-empty{padding:30px 10px;text-align:center;color:rgba(244,242,255,.55);font-size:12.5px}
+.stmt-empty span{display:block;font-size:26px;margin-bottom:8px;opacity:.8}
+/* Send-money channel chooser */
+.send-switch{display:flex;gap:6px;padding:4px;background:rgba(255,255,255,.06);border:1px solid var(--brd);border-radius:14px;margin-bottom:14px}
+.send-tab{flex:1 1 0;min-width:0;border:0;background:transparent;padding:10px 8px;border-radius:10px;font:inherit;font-size:12px;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap;transition:background .18s ease,color .18s ease,box-shadow .18s ease}
+.send-tab.active{background:rgba(34,224,122,.16);color:#C8FF9B;box-shadow:inset 0 0 0 1px rgba(34,224,122,.4)}
+.send-panel[hidden]{display:none}
+/* Receipts: cap the list so a long inbox cannot push the page apart */
+.receipts{max-height:min(46vh,340px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin}
+.receipt{min-width:0;flex-wrap:wrap}
+.receipt-main{flex:1 1 150px}
+.receipt-amt{margin-left:auto}
+@media(max-width:430px){
+  .stmt-panel{padding:14px 13px calc(14px + env(safe-area-inset-bottom))}
+  .stmt-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .send-tab{font-size:11px;padding:9px 6px}
+}
+</style>
 </head>
 <body>
 {% macro wallet_action_label(category, signed) -%}
@@ -363,6 +600,7 @@
   {%- elif 'transfer' in c -%}{{ 'Transfer received' if signed >= 0 else 'Transfer sent' }}
   {%- elif 'marketplace' in c or 'order' in c -%}Order payment
   {%- elif 'subscription' in c -%}Subscription
+  {%- elif 'gift_wrap' in c or 'gift' in c -%}Gift wrap
   {%- elif 'platform_fee' in c or 'fee' in c -%}Platform fee
   {%- elif 'service' in c -%}Service fee
   {%- else -%}{{ (category or 'Wallet movement')|replace('_',' ')|title }}
@@ -389,6 +627,46 @@
     {{ raw or '—' }}
   {%- endif -%}
 {%- endmacro %}
+{% macro momo_network_picker(selected='mtn') -%}
+<div class="momo-net-grid" role="radiogroup" aria-label="Mobile money network">
+  <label class="momo-net">
+    <input type="radio" name="network" value="mtn"{% if selected == 'mtn' %} checked{% endif %}>
+    <span class="momo-net-check" aria-hidden="true">&#10003;</span>
+    <span class="momo-logo">
+      <svg viewBox="0 0 64 40" role="img" aria-label="MTN Mobile Money">
+        <rect width="64" height="40" fill="#FFFFFF"/>
+        <ellipse cx="32" cy="20" rx="27" ry="15" fill="#FFCC00"/>
+        <text x="32" y="25.4" text-anchor="middle" font-family="Arial Black,Arial,Helvetica,sans-serif" font-size="14" font-weight="900" fill="#000000" letter-spacing="0.3">MTN</text>
+      </svg>
+    </span>
+    <b>MTN MoMo</b>
+  </label>
+  <label class="momo-net">
+    <input type="radio" name="network" value="telecel"{% if selected == 'telecel' %} checked{% endif %}>
+    <span class="momo-net-check" aria-hidden="true">&#10003;</span>
+    <span class="momo-logo">
+      <svg viewBox="0 0 64 40" role="img" aria-label="Telecel Cash">
+        <rect width="64" height="40" fill="#E30613"/>
+        <text x="32" y="24.6" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="12.5" font-weight="700" fill="#FFFFFF" letter-spacing="-0.3">telecel</text>
+        <path d="M14 29.5c8 3.2 28 3.2 36 0" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+      </svg>
+    </span>
+    <b>Telecel Cash</b>
+  </label>
+  <label class="momo-net">
+    <input type="radio" name="network" value="airteltigo"{% if selected == 'airteltigo' %} checked{% endif %}>
+    <span class="momo-net-check" aria-hidden="true">&#10003;</span>
+    <span class="momo-logo">
+      <svg viewBox="0 0 64 40" role="img" aria-label="AirtelTigo Money">
+        <rect width="64" height="40" fill="#FFFFFF"/>
+        <text x="32" y="24.4" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="700" letter-spacing="-0.2"><tspan fill="#E40000">airtel</tspan><tspan fill="#0057B8">tigo</tspan></text>
+        <path d="M17 29.5c9 2.6 21 2.6 30 0" fill="none" stroke="#0057B8" stroke-width="1.4" stroke-linecap="round" opacity="0.55"/>
+      </svg>
+    </span>
+    <b>AirtelTigo Money</b>
+  </label>
+</div>
+{%- endmacro %}
 <div class="bg-glow"></div>
 <div class="wrap">
 
@@ -414,7 +692,11 @@
   <div class="flash error"><span>⚠️</span><span>{{ request.args.get('error') }}</span></div>
   {% endif %}
 
-  {% if request.args.get('pay_subscription') %}
+  {% if request.args.get('success') %}
+  <div class="flash success"><span>✅</span><span>{{ request.args.get('success') }}</span></div>
+  {% endif %}
+
+  {% if request.args.get('pay_subscription') and user.role in ['Vendor', 'Fast Food', 'Delivery Service'] %}
   {% set renewal_plan = (request.args.get('plan') or 'premium')|lower %}
   {% set renewal_cycle = (request.args.get('cycle') or 'monthly')|lower %}
   {% set renewal_due = (request.args.get('due') or 0)|float %}
@@ -425,7 +707,7 @@
     <div class="renewal-copy">
       <strong>{{ 'Top up to renew your' if renewal_short else 'Renew your' }} {{ renewal_plan|capitalize }} plan from your wallet</strong>
       {% if renewal_short %}
-      <p>Your balance is <b>GH₵{{ '%.2f'|format(balance) }}</b> and the {{ renewal_cycle }} plan costs <b>GH₵{{ '%.2f'|format(renewal_due) }}</b>. Top up at least <b>GH₵{{ '%.2f'|format(renewal_shortfall) }}</b> — the renewal is charged automatically the moment your wallet is funded, so you do not have to come back and pay again.</p>
+      <p>Your balance is <b>GH₵{{ '%.2f'|format(balance|default(0)) }}</b> and the {{ renewal_cycle }} plan costs <b>GH₵{{ '%.2f'|format(renewal_due) }}</b>. Top up at least <b>GH₵{{ '%.2f'|format(renewal_shortfall) }}</b> — the renewal is charged automatically the moment your wallet is funded, so you do not have to come back and pay again.</p>
       {% else %}
       <p>Your balance covers the {{ renewal_cycle }} plan. Confirm below and the plan activates immediately, with no Paystack fee.</p>
       {% endif %}
@@ -443,10 +725,15 @@
   </div>
   {% endif %}
 
+  <nav class="wallet-quick-actions" aria-label="Wallet actions">
+    <button class="btn" type="button" onclick="openDialog('topup')">Top up</button>
+    <a class="btn ghost" href="#walletSendMoney">Send money</a>
+    <button class="btn ghost" type="button" onclick="openDialog('withdraw')">Withdraw</button>
+  </nav>
   <section class="hero">
     <div class="balance-orb">
       <span class="orb-label">Available balance</span>
-      <strong class="orb-amount">GH₵{{ '%.2f'|format(balance) }}</strong>
+      <strong class="orb-amount">GH₵{{ '%.2f'|format(balance|default(0)) }}</strong>
       {% set badge = balance_badge|default({}) %}
       <span class="orb-status is-{{ badge.tone|default('success') }}">
         <span class="dot"></span>{{ badge.icon|default('🟢') }} {{ badge.label|default('Healthy') }}
@@ -466,10 +753,6 @@
         <a href="#walletSubscription">Renew now</a>
       </div>
       {% endif %}
-      <div class="hero-actions">
-        <button class="btn" type="button" onclick="openDialog('topup')">Top up</button>
-        <button class="btn ghost" type="button" onclick="openDialog('withdraw')">Withdraw</button>
-      </div>
     </div>
   </section>
 
@@ -479,17 +762,36 @@
       <div>
         {% set role_label = 'Vendor' if user.role in ['Vendor', 'Fast Food'] else (user.role or 'Customer') %}
         <div class="wallet-id-name">Hello, {{ role_label }} @{{ user.username }} 👋</div>
-        <div class="wallet-id-meta">{{ location }} · Member since {{ member_since or 'today' }} · {{ wallet_id }}</div>
+        <div class="wallet-id-meta">{{ location|default('') }} · Member since {{ member_since|default('') or 'today' }} · <span id="walletIdValue">{{ wallet_id|default('') }}</span></div>
       </div>
     </div>
-    <span class="wallet-id-badge">● Active</span>
+    <div class="wallet-id-actions">
+      {% if earnings and earnings.role in ['Vendor', 'Fast Food', 'Delivery Service'] %}
+      <button class="btn ghost" type="button" onclick="openEarnings()">📈 Earnings</button>
+      {% endif %}
+      <button class="btn ghost" type="button" data-push-enable="1">🔔 Phone alerts</button>
+      <button class="btn ghost" type="button" onclick="copyWalletId()">Copy ID</button>
+      <button class="btn ghost" type="button" onclick="shareWalletId()">Share ID</button>
+      <span class="wallet-id-badge">● Active</span>
+      <span class="wallet-id-feedback" id="walletIdFeedback" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="panel" id="walletSecurity">
+    <div class="panel-head">
+      <h2>Wallet PIN security 🔐</h2>
+      <span class="hint">{{ 'PIN protected' if wallet_pin_set|default(false) else 'Setup required' }}</span>
+    </div>
+    <p class="note">Use a private 4-digit PIN for transfers, withdrawals and wallet payments. Top-ups never require your PIN.</p>
+    <button type="button" class="btn ws-open" onclick="openWalletSettings()">⚙️ Wallet settings</button>
+    <p class="note" style="margin-top:10px">Change your PIN, manage auto-renew and review billing in one place.</p>
   </section>
 
   {% if receipts %}
   <section class="panel" id="receipts">
     <div class="panel-head">
       <h2>Receipts 🧾</h2>
-      <span class="hint">Sent to your phone and in-app</span>
+      <span class="hint">{{ receipts|default([])|length }} saved · scroll for more</span>
     </div>
     <div class="receipts">
       {% for r in receipts %}
@@ -506,37 +808,41 @@
   </section>
   {% endif %}
 
-  <section class="stats">
-    <div class="stat">
+  <section class="stats" aria-label="Wallet totals — tap any card for the movements behind it">
+    <button type="button" class="stat" data-statement="live" onclick="openStatement('live')" aria-label="View the movements behind your live balance">
       <div class="stat-orb">💎</div>
-      <div class="stat-value">GH₵{{ '%.2f'|format(balance) }}</div>
+      <div class="stat-value">GH₵{{ '%.2f'|format(balance|default(0)) }}</div>
       <div class="stat-label">Available</div><span class="stat-badge badge-live">Live</span>
-    </div>
-    <div class="stat">
+      <span class="stat-cta">View details →</span>
+    </button>
+    <button type="button" class="stat" data-statement="in" onclick="openStatement('in')" aria-label="View every credit to your wallet">
       <div class="stat-orb">📥</div>
-      <div class="stat-value">GH₵{{ '%.2f'|format(money_in) }}</div>
+      <div class="stat-value">GH₵{{ '%.2f'|format(money_in|default(0)) }}</div>
       <div class="stat-label">Money in</div><span class="stat-badge badge-in">In</span>
-    </div>
-    <div class="stat">
+      <span class="stat-cta">View details →</span>
+    </button>
+    <button type="button" class="stat" data-statement="out" onclick="openStatement('out')" aria-label="View every debit from your wallet">
       <div class="stat-orb">📤</div>
-      <div class="stat-value">GH₵{{ '%.2f'|format(money_out) }}</div>
+      <div class="stat-value">GH₵{{ '%.2f'|format(money_out|default(0)) }}</div>
       <div class="stat-label">Money out</div><span class="stat-badge badge-out">Out</span>
-    </div>
-    <div class="stat">
+      <span class="stat-cta">View details →</span>
+    </button>
+    <button type="button" class="stat" data-statement="hold" onclick="openStatement('hold')" aria-label="View withdrawals currently on hold">
       <div class="stat-orb">⏳</div>
-      <div class="stat-value">GH₵{{ '%.2f'|format(pending_withdrawals) }}</div>
+      <div class="stat-value">GH₵{{ '%.2f'|format(pending_withdrawals|default(0)) }}</div>
       <div class="stat-label">Pending withdrawals</div><span class="stat-badge badge-wait">Hold</span>
-    </div>
+      <span class="stat-cta">View details →</span>
+    </button>
   </section>
 
   <section class="panel">
     <div class="panel-head">
       <h2>Safe, secure, and yours forever 🛡️</h2>
-      <span class="hint">Powered by Paystack</span>
+      <span class="hint">Paid through your bank or wallet</span>
     </div>
     <div class="trust-grid">
       <div class="trust-card"><div class="trust-orb">🔒</div><div><h3>Bank-grade security</h3><p>Every cedi is recorded in a double-entry ledger. Your balance is checked against the books in real time.</p></div></div>
-      <div class="trust-card"><div class="trust-orb">⚡</div><div><h3>Powered by Paystack</h3><p>Top-ups and payouts run through Paystack, one of Africa's most trusted payment processors.</p></div></div>
+      <div class="trust-card"><div class="trust-orb">⚡</div><div><h3>Top up any way, cash out to MoMo</h3><p>Top-ups settle through your bank, card or mobile wallet. Payouts go straight to MTN MoMo, Telecel Cash or AirtelTigo Money.</p></div></div>
       <div class="trust-card"><div class="trust-orb">♾️</div><div><h3>Yours forever</h3><p>No monthly fee, no expiry. Your wallet belongs to you — withdraw to MoMo anytime.</p></div></div>
       <div class="trust-card"><div class="trust-orb">🛍️</div><div><h3>Shop in one tap</h3><p>Pay for any BizHub order instantly. 98% goes to the vendor, 2% keeps BizHub running.</p></div></div>
     </div>
@@ -548,7 +854,7 @@
       <span class="hint">Three simple steps</span>
     </div>
     <div class="steps">
-      <div class="step"><div class="step-num">1</div><h3>Top up</h3><p>Add money with MTN MoMo, Telecel Cash, AirtelTigo Money, or a card through Paystack.</p></div>
+      <div class="step"><div class="step-num">1</div><h3>Top up</h3><p>Add money with MTN MoMo, Telecel Cash, AirtelTigo Money, or a card through your bank or wallet.</p></div>
       <div class="step"><div class="step-num">2</div><h3>Shop &amp; pay</h3><p>Choose “Pay via BizHub Wallet” at checkout. No MoMo prompt, no card details — just one tap.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Withdraw anytime</h3><p>Cash out to your mobile money wallet whenever you like. Your money stays yours.</p></div>
     </div>
@@ -562,23 +868,11 @@
     <a class="btn" href="/">Start shopping →</a>
   </section>
 
-  {% if sync_status %}
-  <section class="panel" style="margin-bottom:16px">
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
-      <span style="display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:800;{{ 'background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);color:#047857' if sync_status.up_to_date else 'background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.5);color:#B45309' }}">
-        {{ '✅ In sync with the Tozots Wallet' if sync_status.up_to_date else '⚠️ Needs reconciliation' }}
-      </span>
-      <span style="font-size:12px;color:#64748B">Your wallet: <b>GH₵{{ '%.2f'|format(balance) }}</b> · Tozots platform: <b>GH₵{{ '%.2f'|format(sync_status.platform_total) }}</b></span>
-      <span style="font-size:11.5px;color:#94A3B8;margin-left:auto">{{ ('Last checked ' ~ sync_status.last_run) if sync_status.last_run else 'Not reconciled yet' }}</span>
-    </div>
-  </section>
-  {% endif %}
-
   <div class="grid-2">
     <section class="panel">
       <div class="panel-head">
         <h2>Top up 💰</h2>
-        <span class="hint">{{ 'Paystack ready' if paystack_enabled else 'Demo mode' }}</span>
+        <span class="hint">{{ 'Bank &amp; wallet ready' if paystack_enabled else 'Demo mode' }}</span>
       </div>
       <p class="note">Add money with MTN MoMo, Telecel Cash, AT&amp;Tigo AirtelTigo Money or a bank card. Your balance updates the moment the payment is confirmed.</p>
       <div class="quick">
@@ -588,6 +882,7 @@
         <button type="button" onclick="setAmount('topup-amount', 200)">GH₵200</button>
       </div>
       <form method="post" action="/wallet/topup">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="field">
           <label for="topup-amount">Amount (GH₵)</label>
           <input id="topup-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
@@ -600,6 +895,7 @@
             <option value="momo">Mobile money</option>
           </select>
         </div>
+    <p class="sub" style="margin:0 0 12px">You will be prompted for your MoMo or card details straight away — no dashboard detour. The money lands in your wallet the moment the payment clears.</p>
         <button class="btn" type="submit">Continue to payment</button>
       </form>
     </section>
@@ -609,73 +905,114 @@
         <h2>Withdraw 📤</h2>
         <span class="hint">Mobile money payout</span>
       </div>
-      <p class="note">Cash out to your mobile money wallet. A small service fee is shown before you confirm, and the payout is sent to Paystack immediately.</p>
+      <p class="note">Cash out to Ghana mobile money. A GH₵1 fee applies; provider approval and settlement may take time, and the status updates after Paystack confirms the payout.</p>
       <form method="post" action="/wallet/withdraw">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <div class="field">
           <label for="withdraw-amount">Amount (GH₵)</label>
           <input id="withdraw-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
         </div>
-        <div class="field">
-          <label for="withdraw-method">Withdraw to</label>
-          <select id="withdraw-method" name="method" onchange="bhWithdrawMethod(this.value, 'w')">
-            <option value="momo">Mobile money</option>
-            <option value="bank">Bank account</option>
-            <option value="card">Bank card</option>
-          </select>
-        </div>
+        <input type="hidden" name="method" value="momo">
         <div class="field">
           <label for="withdraw-destination" id="withdraw-destination-label">Mobile money number</label>
           <input id="withdraw-destination" name="destination" type="tel" placeholder="024 000 0000" required>
         </div>
-        <div class="field" id="withdraw-bank-field" hidden>
-          <label for="withdraw-bank">Bank name</label>
-          <input id="withdraw-bank" name="bank_name" type="text" placeholder="e.g. GCB Bank">
-        </div>
         <div class="field" id="withdraw-network-field">
-          <label for="withdraw-network">Network</label>
-          <select id="withdraw-network" name="network">
-            <option value="mtn">MTN MoMo</option>
-            <option value="telecel">Telecel Cash</option>
-            <option value="airteltigo">AirtelTigo Money</option>
-          </select>
+          <label>Network</label>
+          {{ momo_network_picker('mtn') }}
         </div>
         <div class="field">
-          <label for="withdraw-reference">Reference <span class="hint">(required)</span></label>
-          <input id="withdraw-reference" name="reference" type="text" maxlength="60" required placeholder="e.g. Rent withdrawal — Nov">
+          <label for="withdraw-wallet-pin">Wallet PIN</label>
+          <input id="withdraw-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
         </div>
+    <p class="sub" style="margin:0 0 12px">The amount is held from your balance immediately. An admin releases the payout from the Tozots wallet, and you are notified the moment it is paid or returned.</p>
         <button class="btn" type="submit">Request withdrawal</button>
       </form>
     </section>
   </div>
 
-  <section class="panel">
+  <section class="panel" id="walletSendMoney">
     <div class="panel-head">
       <h2>Send money 🔁</h2>
-      <span class="hint">Instant wallet-to-wallet transfer</span>
+      <span class="hint">BizHub wallet or MoMo</span>
     </div>
-    <p class="note">Send funds with the recipient's <b>wallet ID</b> — it carries their name, user type and store or kitchen, so you always know who you are paying. Transfers settle instantly and both sides see the movement in their activity feed.</p>
-    <form method="post" action="/wallet/transfer">
-      <div class="grid-2">
-        <div class="field">
-          <label for="transfer-recipient">Recipient wallet ID</label>
-          <input id="transfer-recipient" name="recipient_wallet_id" type="text" placeholder="BH-STR-000042" required autocomplete="off" spellcheck="false">
-          <span class="hint" id="transferRecipientHint">Format: BH-STR-000042 · store, kitchen, delivery or customer</span>
+    <p class="note">Choose where the money should land. A <b>BizHub wallet</b> transfer settles instantly and both sides see it in their activity feed. A <b>MoMo wallet</b> transfer goes out through Paystack to any MTN, Telecel or AirtelTigo number — the recipient does not need a BizHub account.</p>
+    <div class="send-switch" role="tablist" aria-label="Where to send">
+      <button type="button" class="send-tab active" role="tab" aria-selected="true" data-send="bizhub" onclick="switchSendChannel('bizhub')">👛 BizHub Wallet</button>
+      <button type="button" class="send-tab" role="tab" aria-selected="false" data-send="momo" onclick="switchSendChannel('momo')">📱 MoMo Wallet</button>
+    </div>
+
+    <div class="transfer-fee-note" id="transferFeeNote" data-threshold="{{ '%.2f'|format(transfer_fee_threshold|default(12)) }}" data-fee="{{ '%.2f'|format(transfer_fee|default(1)) }}">
+      <span aria-hidden="true">💡</span>
+      <span>A flat <b>GH₵{{ '%.2f'|format(transfer_fee|default(1)) }}</b> fee applies to every transfer of
+      <b>GH₵{{ '%.2f'|format(transfer_fee_threshold|default(12)) }}</b> or more. Transfers below that are free.</span>
+    </div>
+
+    <div class="send-panel" id="sendPanel-bizhub" role="tabpanel">
+      <form method="post" action="/wallet/transfer">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="grid-2">
+          <div class="field">
+            <label for="transfer-recipient">Recipient wallet ID</label>
+            <input id="transfer-recipient" name="recipient_wallet_id" type="text" placeholder="BH-STR-000042" required autocomplete="off" spellcheck="false">
+            <div id="transferRecipientHint" class="recipient-preview" aria-live="polite">
+              <span class="rp-empty">Enter the recipient's wallet ID — their name and user type appear here.</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="transfer-amount">Amount (GH₵)</label>
+            <input id="transfer-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+          </div>
         </div>
         <div class="field">
-          <label for="transfer-amount">Amount (GH₵)</label>
-          <input id="transfer-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+          <label for="transfer-reference">Reference <span class="hint">(required)</span></label>
+          <input id="transfer-reference" name="reference" type="text" maxlength="60" required placeholder="e.g. Payment for order #1042">
         </div>
-      </div>
-      <div class="field">
-        <label for="transfer-reference">Reference <span class="hint">(required)</span></label>
-        <input id="transfer-reference" name="reference" type="text" maxlength="60" required placeholder="e.g. Payment for order #1042">
-      </div>
-      <div class="field">
-        <label for="transfer-note">Note (optional)</label>
-        <input id="transfer-note" name="note" type="text" maxlength="120" placeholder="What is this for?">
-      </div>
-      <button class="btn" type="submit">Send money</button>
-    </form>
+        <div class="field">
+          <label for="transfer-note">Note (optional)</label>
+          <input id="transfer-note" name="note" type="text" maxlength="120" placeholder="What is this for?">
+        </div>
+        <div class="field">
+          <label for="transfer-wallet-pin">Wallet PIN</label>
+          <input id="transfer-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
+        </div>
+        <button class="btn" type="submit">Send to BizHub wallet</button>
+      </form>
+    </div>
+
+    <div class="send-panel" id="sendPanel-momo" role="tabpanel" hidden>
+      <form method="post" action="/wallet/send-momo">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="grid-2">
+          <div class="field">
+            <label for="momo-recipient">Recipient MoMo number</label>
+            <input id="momo-recipient" name="destination" type="tel" placeholder="024 000 0000" required autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="momo-amount">Amount (GH₵)</label>
+            <input id="momo-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Network</label>
+          {{ momo_network_picker('mtn') }}
+        </div>
+        <div class="field">
+          <label for="momo-reference">Reference <span class="hint">(required)</span></label>
+          <input id="momo-reference" name="reference" type="text" maxlength="60" required placeholder="e.g. School fees">
+        </div>
+        <div class="field">
+          <label for="momo-note">Note (optional)</label>
+          <input id="momo-note" name="note" type="text" maxlength="120" placeholder="What is this for?">
+        </div>
+        <div class="field">
+          <label for="momo-wallet-pin">Wallet PIN</label>
+          <input id="momo-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
+        </div>
+        <p class="note">MoMo transfers are paid out through Paystack. The amount leaves your wallet immediately and the recipient is credited once Paystack confirms the transfer.</p>
+        <button class="btn" type="submit">Send to MoMo wallet</button>
+      </form>
+    </div>
   </section>
 
   {% if user.role in ['Vendor', 'Fast Food', 'Delivery Service'] %}
@@ -716,14 +1053,23 @@
         <label for="sub-reference">Reference <span class="hint">(optional — we generate one)</span></label>
         <input id="sub-reference" name="reference" type="text" maxlength="60" placeholder="Auto-generated if left blank">
       </div>
+      <div class="field">
+        <label for="sub-wallet-pin">Wallet PIN</label>
+        <input id="sub-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
+      </div>
       <button class="btn" type="submit">Pay via wallet (Fast and fee free)</button>
     </form>
-    <p class="note" style="margin-top:10px">Wallet balance: <b>GH₵{{ '%.2f'|format(balance) }}</b>. If your balance is short, top up first — the renewal is charged automatically the moment your wallet is funded. Every movement is written with a reference, so it can always be reconciled.</p>
-    <form method="post" action="/wallet/subscription/auto-renew" style="margin-top:8px">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <input type="hidden" name="enabled" value="{{ 0 if subscription.auto_renew else 1 }}">
-      <button class="btn ghost" type="submit">{{ 'Turn off auto-renew' if subscription.auto_renew else 'Use wallet as my billing option (auto-renew)' }}</button>
-    </form>
+    <p class="note" style="margin-top:10px">Wallet balance: <b>GH₵{{ '%.2f'|format(balance|default(0)) }}</b>. If your balance is short, top up first — the renewal is charged automatically the moment your wallet is funded. Every movement is written with a reference, so it can always be reconciled.</p>
+    {% set auto_renew_on = wallet_auto_renew if wallet_auto_renew is defined else subscription.auto_renew|default(false) %}
+    <div class="ws-switch-row" style="margin-top:10px">
+      <div class="ws-switch-copy">
+        <strong>Auto-renew from wallet</strong>
+        <span>{% if auto_renew_on %}On — your wallet is charged before the plan lapses.{% else %}Off — the plan runs to the end of the paid period, then lapses.{% endif %}</span>
+      </div>
+      <button type="button" class="ws-switch {{ 'on' if auto_renew_on else '' }}" id="autoRenewSwitch" role="switch" aria-checked="{{ 'true' if auto_renew_on else 'false' }}" aria-label="Toggle auto-renew" onclick="openWalletSettings('renew')">
+        <span class="ws-knob"></span>
+      </button>
+    </div>
   </section>
   {% endif %}
 
@@ -732,14 +1078,19 @@
       <h2>Activity</h2>
       <span class="hint">Latest wallet movements</span>
     </div>
+    <div class="wallet-tabs" role="tablist" aria-label="Wallet activity views">
+      <button type="button" class="wallet-tab active" role="tab" aria-selected="true" data-wtab="all" onclick="switchWalletTab('all')">All activity</button>
+      <button type="button" class="wallet-tab" role="tab" aria-selected="false" data-wtab="renewals" onclick="switchWalletTab('renewals')">Subscription renewals</button>
+    </div>
+    <div class="wallet-tab-panel" id="wtab-all" role="tabpanel">
     <form method="get" action="/wallet" class="wallet-filters">
       <div class="filter-field">
         <label for="filter-from">From date</label>
-        <input id="filter-from" type="date" name="from" value="{{ date_from or '' }}">
+        <input id="filter-from" type="date" name="from" value="{{ date_from|default('') or '' }}">
       </div>
       <div class="filter-field">
         <label for="filter-to">To date</label>
-        <input id="filter-to" type="date" name="to" value="{{ date_to or '' }}">
+        <input id="filter-to" type="date" name="to" value="{{ date_to|default('') or '' }}">
       </div>
       <div class="filter-field">
         <label for="filter-type">Type</label>
@@ -756,16 +1107,16 @@
     </form>
     {% if date_from or date_to or entry_type != 'all' %}
     <div class="filter-chips">
-      {% if date_from %}<span class="chip">📅 From {{ date_from }}</span>{% endif %}
-      {% if date_to %}<span class="chip">📅 To {{ date_to }}</span>{% endif %}
-      {% if entry_type != 'all' %}<span class="chip">{{ '📥 Money in' if entry_type == 'credit' else '📤 Money out' }}</span>{% endif %}
+      {% if date_from %}<span class="chip">📅 From {{ date_from|default('') }}</span>{% endif %}
+      {% if date_to %}<span class="chip">📅 To {{ date_to|default('') }}</span>{% endif %}
+      {% if entry_type != 'all' %}<span class="chip">{{ '📥 Money in' if entry_type|default('all') == 'credit' else '📤 Money out' }}</span>{% endif %}
     </div>
     {% endif %}
     {% if entries %}
-      {% set icons = {'wallet_funding':'💰','wallet_transfer':'🔁','marketplace':'🛍️','subscription':'🔁','platform_fee':'⚡','service':'🚗','withdrawal':'📤','payout':'🏦'} %}
+      {% set icons = {'wallet_funding':'💰','wallet_transfer':'🔁','marketplace':'🛍️','subscription':'🔁','platform_fee':'⚡','service':'🚗','withdrawal':'📤','payout':'🏦','gift_wrap':'🎁'} %}
       {% for e in entries %}
         {% set party = (e.counterparty if e.counterparty is defined and e.counterparty else wallet_counterparty(e.description))|trim %}
-        <div class="row">
+        <div class="row" data-tx="{{ e.reference }}" role="button" tabindex="0">
           <div class="row-orb">{{ icons.get(e.category, '💠') }}</div>
           <div class="row-main">
             <div class="row-title">{{ wallet_action_label(e.category, e.signed_minor) }}{% if party %}<span class="row-party">{{ party }}</span>{% endif %}</div>
@@ -779,6 +1130,27 @@
     {% else %}
       <div class="empty"><span>🧾</span>{% if date_from or date_to or entry_type != 'all' %}No transactions match these filters. Try a wider date range or clear the filters.{% else %}No wallet activity yet. Top up to get started.{% endif %}</div>
     {% endif %}
+    </div>
+    <div class="wallet-tab-panel" id="wtab-renewals" role="tabpanel" hidden>
+      {% set renewals = renewal_history if renewal_history is defined and renewal_history else [] %}
+      {% if renewals %}
+        {% for r in renewals %}
+          {% set st = (r.status or 'pending')|lower %}
+          <div class="renewal-row">
+            <div class="renewal-orb">{{ '✅' if st == 'paid' else ('⏳' if st in ('pending','processing') else '⚠️') }}</div>
+            <div class="renewal-main">
+              <strong>{{ (r.plan_type or 'premium')|capitalize }} · {{ (r.billing_cycle or 'monthly')|capitalize }}
+                <span class="renewal-pill {{ 'paid' if st == 'paid' else ('pending' if st in ('pending','processing') else 'failed') }}">{{ st }}</span>
+              </strong>
+              <span>{{ (r.attempted_at or '')[:16]|replace('T', ' ') }}{% if r.reference %} · {{ r.reference }}{% endif %}{% if r.failure_reason %} · {{ r.failure_reason }}{% endif %}</span>
+            </div>
+            <div class="renewal-amt">GH₵{{ '%.2f'|format((r.amount_minor or 0) / 100) }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="empty"><span>🔁</span>No subscription renewals yet. When a plan renews from your wallet, every attempt lands here with its reference and outcome.</div>
+      {% endif %}
+    </div>
   </section>
 
   <div class="grid-2">
@@ -789,7 +1161,7 @@
       </div>
       {% if intents %}
         {% for i in intents %}
-          <div class="row">
+          <div class="row" data-tx="{{ i.reference }}" role="button" tabindex="0">
             <div class="row-orb">{{ '✅' if i.status == 'captured' else ('⚠️' if i.status == 'failed' else '⏳') }}</div>
             <div class="row-main">
               <div class="row-title">Top up <span class="row-party">from {{ i.provider or 'Paystack' }}</span></div>
@@ -806,15 +1178,18 @@
     <section class="panel">
       <div class="panel-head">
         <h2>Withdrawals</h2>
-        <span class="hint">Payout history</span>
+        <div class="wallet-export">
+          <input type="month" id="walletExportMonth" class="wallet-export-month" aria-label="Month to export">
+          <a class="wallet-export-btn" id="walletExportBtn" href="/wallet/history.csv" download>⬇ Download</a>
+        </div>
       </div>
       {% if withdrawals %}
         {% for w in withdrawals %}
-          <div class="row">
+          <div class="row" data-tx="{{ w.reference }}" role="button" tabindex="0">
             <div class="row-orb">{{ '✅' if w.status == 'paid' else ('🚀' if w.status == 'processing' else '⏳') }}</div>
             <div class="row-main">
               <div class="row-title">Withdrawal <span class="row-party">to {{ w.destination or 'mobile money' }}</span></div>
-              <div class="row-sub">{{ w.network or 'MoMo' }} · {{ w.status|title }} · {{ wallet_stamp(w.created_at) }}</div>
+              <div class="row-sub">{{ w.network or 'MoMo' }}<span class="payout-badge {{ (w.status or 'pending')|lower }}">{{ (w.status or 'pending')|title }}</span> · {{ wallet_stamp(w.created_at) }}</div>
             </div>
             <div class="row-amount out">−GH₵{{ '%.2f'|format(w.amount_minor / 100) }}</div>
           </div>
@@ -840,7 +1215,7 @@
         <a href="/help">Support</a>
         <a href="/privacy">Privacy</a>
       </nav>
-      <div class="footer-legal">© {{ current_year }} Tozots Enterprise. All rights reserved.</div>
+      <div class="footer-legal">© {{ current_year|default(2026) }} Tozots Enterprise. All rights reserved.</div>
     </div>
   </footer>
 
@@ -848,11 +1223,20 @@
 
 <dialog id="topup">
   <form class="dlg" method="post" action="/wallet/topup">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <h3>Top up your wallet 💰</h3>
-    <p class="sub">Available: GH₵{{ '%.2f'|format(balance) }}</p>
+    <p class="sub">Available: GH₵{{ '%.2f'|format(balance|default(0)) }}</p>
     <div class="field">
       <label for="dlg-topup-amount">Amount (GH₵)</label>
       <input id="dlg-topup-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
+    </div>
+    <div class="field">
+      <label for="dlg-topup-method">Pay with</label>
+      <select id="dlg-topup-method" name="method">
+        <option value="momo">Mobile money</option>
+        <option value="card">Bank card</option>
+        <option value="bank">Bank transfer</option>
+      </select>
     </div>
     <button class="btn" type="submit">Continue to payment</button>
     <button class="btn ghost" type="button" onclick="closeDialog('topup')">Cancel</button>
@@ -861,35 +1245,25 @@
 
 <dialog id="withdraw">
   <form class="dlg" method="post" action="/wallet/withdraw">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <h3>Withdraw to mobile money 📤</h3>
-    <p class="sub">Available: GH₵{{ '%.2f'|format(balance) }}</p>
+    <p class="sub">Available: GH₵{{ '%.2f'|format(balance|default(0)) }}</p>
     <div class="field">
       <label for="dlg-withdraw-amount">Amount (GH₵)</label>
       <input id="dlg-withdraw-amount" name="amount" type="number" min="1" step="0.01" placeholder="0.00" required>
     </div>
-    <div class="field">
-      <label for="dlg-withdraw-method">Withdraw to</label>
-      <select id="dlg-withdraw-method" name="method" onchange="bhWithdrawMethod(this.value, 'dlg')">
-        <option value="momo">Mobile money</option>
-        <option value="bank">Bank account</option>
-        <option value="card">Bank card</option>
-      </select>
-    </div>
+    <input type="hidden" name="method" value="momo">
     <div class="field">
       <label for="dlg-withdraw-destination" id="dlg-withdraw-destination-label">Mobile money number</label>
       <input id="dlg-withdraw-destination" name="destination" type="tel" placeholder="024 000 0000" required>
     </div>
-    <div class="field" id="dlg-withdraw-bank-field" hidden>
-      <label for="dlg-withdraw-bank">Bank name</label>
-      <input id="dlg-withdraw-bank" name="bank_name" type="text" placeholder="e.g. GCB Bank">
-    </div>
     <div class="field" id="dlg-withdraw-network-field">
-      <label for="dlg-withdraw-network">Network</label>
-      <select id="dlg-withdraw-network" name="network">
-        <option value="mtn">MTN MoMo</option>
-        <option value="telecel">Telecel Cash</option>
-        <option value="airteltigo">AirtelTigo Money</option>
-      </select>
+      <label>Network</label>
+      {{ momo_network_picker('mtn') }}
+    </div>
+    <div class="field">
+      <label for="dlg-withdraw-wallet-pin">Wallet PIN</label>
+      <input id="dlg-withdraw-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" required>
     </div>
     <button class="btn" type="submit">Request withdrawal</button>
     <button class="btn ghost" type="button" onclick="closeDialog('withdraw')">Cancel</button>
@@ -899,32 +1273,52 @@
 <script>
   function openDialog(id){ var d=document.getElementById(id); if(d&&d.showModal) d.showModal(); }
   function closeDialog(id){ var d=document.getElementById(id); if(d&&d.close) d.close(); }
+  function switchSendChannel(channel){
+    var panels = { bizhub: document.getElementById('sendPanel-bizhub'), momo: document.getElementById('sendPanel-momo') };
+    document.querySelectorAll('.send-tab').forEach(function(tab){
+      var on = tab.getAttribute('data-send') === channel;
+      tab.classList.toggle('active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(panels).forEach(function(key){
+      if (panels[key]) panels[key].hidden = (key !== channel);
+    });
+  }
   function setAmount(id, value){ var el=document.getElementById(id); if(el){ el.value=value; el.focus(); } }
+  function walletId(){var el=document.getElementById('walletIdValue');return el?el.textContent.trim():'';}
+  function walletIdFeedback(message){var el=document.getElementById('walletIdFeedback');if(el)el.textContent=message;}
+  async function copyWalletId(){
+    var id=walletId();
+    try{
+      if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(id);
+      else{
+        var field=document.createElement('textarea');
+        field.value=id;field.setAttribute('readonly','');field.style.position='fixed';field.style.opacity='0';
+        document.body.appendChild(field);field.select();
+        var copied=document.execCommand('copy');document.body.removeChild(field);
+        if(!copied) throw new Error('Clipboard access is unavailable on this device.');
+      }
+      walletIdFeedback('Wallet ID copied. Share it so others can send you money.');
+    }catch(error){walletIdFeedback(error.message||'Could not copy the wallet ID.');}
+  }
+  async function shareWalletId(){
+    var id=walletId();
+    if(navigator.share){
+      try{await navigator.share({title:'My BizHub Wallet ID',text:'Send me money on BizHub Wallet. My wallet ID is '+id+'.'});walletIdFeedback('Wallet ID shared.');return;}
+      catch(error){if(error&&error.name==='AbortError')return;}
+    }
+    await copyWalletId();
+  }
+  // Payouts are mobile money only — bank and card rails are not offered.
   function bhWithdrawMethod(method, prefix){
     var dest = document.getElementById(prefix + '-withdraw-destination');
     var destLabel = document.getElementById(prefix + '-withdraw-destination-label');
-    var bankField = document.getElementById(prefix + '-withdraw-bank-field');
     var netField = document.getElementById(prefix + '-withdraw-network-field');
     if(!dest || !destLabel) return;
-    if(method === 'bank'){
-      destLabel.textContent = 'Account number';
-      dest.type = 'text';
-      dest.placeholder = '0123456789012';
-      if(bankField) bankField.hidden = false;
-      if(netField) netField.hidden = true;
-    } else if(method === 'card'){
-      destLabel.textContent = 'Card number';
-      dest.type = 'text';
-      dest.placeholder = '1234 5678 9012 3456';
-      if(bankField) bankField.hidden = true;
-      if(netField) netField.hidden = true;
-    } else {
-      destLabel.textContent = 'Mobile money number';
-      dest.type = 'tel';
-      dest.placeholder = '024 000 0000';
-      if(bankField) bankField.hidden = true;
-      if(netField) netField.hidden = false;
-    }
+    destLabel.textContent = 'Mobile money number';
+    dest.type = 'tel';
+    dest.placeholder = '024 000 0000';
+    if(netField) netField.hidden = false;
   }
   document.querySelectorAll('dialog').forEach(function(d){
     d.addEventListener('click', function(e){ if(e.target===d) d.close(); });
@@ -973,6 +1367,659 @@
     if (el) { el.value = '{{ request.args.get("amount") }}'; el.focus(); }
   });
   {% endif %}
+</script>
+<script id="bh-recipient-preview-js">
+(function(){
+  var input = document.getElementById('transfer-recipient');
+  var box = document.getElementById('transferRecipientHint');
+  if(!input || !box) return;
+  var TYPES = {STR:'Store', KIT:'Kitchen', DLV:'Delivery', CUS:'Customer', VND:'Vendor', ADM:'Admin'};
+  var timer = null, seq = 0;
+  function typeFromId(id){
+    var m = /^BH-([A-Z]{3})-/i.exec(id || '');
+    return m ? (TYPES[m[1].toUpperCase()] || '') : '';
+  }
+  function render(name, type, bad, verified){
+    box.classList.toggle('is-bad', !!bad);
+    if(bad){ box.innerHTML = '<span class="rp-empty">' + bad + '</span>'; return; }
+    box.innerHTML = '<span class="rp-name">' + (name || 'Wallet found') + '</span>' +
+      (type ? '<span class="rp-type">' + type + '</span>' : '') +
+      (verified ? '<span class="rp-verified" title="Verified BizHub account">✔ Verified BizHub</span>' : '');
+  }
+  function lookup(){
+    var id = (input.value || '').trim().toUpperCase();
+    if(!id){ box.classList.remove('is-bad'); box.innerHTML = '<span class="rp-empty">Enter the recipient\'s wallet ID — their name and user type appear here.</span>'; return; }
+    var guess = typeFromId(id);
+    if(guess) render('Checking…', guess, null);
+    var mine = ++seq;
+    fetch('/api/wallet/resolve?wallet_id=' + encodeURIComponent(id), {credentials:'same-origin', headers:{'Accept':'application/json'}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d){
+        if(mine !== seq) return;
+        if(d && (d.name || d.username)){ render(d.name || d.username, d.user_type || d.role || guess, null, !!d.verified); }
+        else if(guess){ render('Wallet ID recognised', guess, null); }
+        else { render('', '', 'No wallet matches that ID yet.'); }
+      })
+      .catch(function(){ if(mine === seq && guess) render('Wallet ID recognised', guess, null); });
+  }
+  input.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(lookup, 350); });
+  input.addEventListener('blur', lookup);
+})();
+</script>
+
+{% if earnings is defined and earnings and earnings.role in ['Vendor', 'Fast Food', 'Delivery Service'] %}
+<div class="ws-modal" id="earningsModal" role="dialog" aria-modal="true" aria-labelledby="earningsTitle" onclick="if(event.target===this)closeEarnings()">
+  <div class="ws-panel" style="width:min(100%,720px)">
+    <div class="ws-head">
+      <div>
+        <h3 id="earningsTitle">Earnings</h3>
+        <p>All items paid by customers on BizHub Market — with the buyer, the payment route, the coupon used and the 2% BizHub fee.</p>
+      </div>
+      <button type="button" class="ws-close" onclick="closeEarnings()" aria-label="Close">✕</button>
+    </div>
+    <div class="earn-stats">
+      <div class="earn-stat"><span>Gross</span><b>GH₵{{ '%.2f'|format(earnings.gross) }}</b></div>
+      <div class="earn-stat"><span>BizHub 2% fee</span><b>−GH₵{{ '%.2f'|format(earnings.fees) }}</b></div>
+      <div class="earn-stat is-net"><span>Net earned</span><b>GH₵{{ '%.2f'|format(earnings.net) }}</b></div>
+    </div>
+    {% if earnings.rows %}
+    <div class="earn-list">
+      {% for row in earnings.rows %}
+      <article class="earn-row">
+        <div class="earn-row-top">
+          <b>GH₵{{ '%.2f'|format(row.net) }}</b>
+          <span class="earn-route {{ row.route_key }}">{{ row.route }}</span>
+        </div>
+        <p class="earn-items">{{ row.items }}</p>
+        <dl class="earn-meta">
+          <div><dt>Buyer</dt><dd>@{{ row.buyer }}</dd></div>
+          <div><dt>Paid</dt><dd>{{ row.stamp or '—' }}</dd></div>
+          {% if row.order_id %}<div><dt>Order</dt><dd>#{{ row.order_id }}</dd></div>{% endif %}
+          {% if row.dropoff %}<div><dt>Drop-off</dt><dd>{{ row.dropoff }}</dd></div>{% endif %}
+          <div><dt>Gross</dt><dd>GH₵{{ '%.2f'|format(row.gross) }}</dd></div>
+          {% if row.coupon_code %}<div><dt>Coupon</dt><dd>{{ row.coupon_code }}{% if row.coupon_pct %} · {{ '%.0f'|format(row.coupon_pct) }}% off{% endif %}</dd></div>{% endif %}
+          {% if row.discount %}<div><dt>Coupon discount</dt><dd>−GH₵{{ '%.2f'|format(row.discount) }}</dd></div>{% endif %}
+          <div><dt>BizHub 2% fee</dt><dd>−GH₵{{ '%.2f'|format(row.fee) }}</dd></div>
+        </dl>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="note">No paid items yet. Every paid order will appear here with its buyer, payment route, coupon and the 2% BizHub fee.</p>
+    {% endif %}
+  </div>
+</div>
+<script>
+function openEarnings(){
+  var modal = document.getElementById('earningsModal');
+  if(!modal) return;
+  modal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeEarnings(){
+  var modal = document.getElementById('earningsModal');
+  if(!modal) return;
+  modal.classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', function(event){
+  if(event.key === 'Escape') closeEarnings();
+});
+</script>
+{% endif %}
+
+<div class="tx-modal" id="txModal" role="dialog" aria-modal="true" aria-label="Transaction details">
+  <div class="tx-modal-panel">
+    <div class="tx-modal-head">
+      <div><span class="tx-modal-kicker">Transaction</span><b id="txModalTitle">Details</b></div>
+      <button type="button" class="tx-modal-close" id="txModalClose" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="tx-modal-body" id="txModalBody">Loading&hellip;</div>
+    <div class="tx-modal-actions" id="txModalActions"></div>
+  </div>
+</div>
+
+<div class="stmt-modal" id="stmtModal" role="dialog" aria-modal="true" aria-labelledby="stmtTitle">
+  <div class="stmt-panel">
+    <div class="stmt-head">
+      <div>
+        <span class="stmt-kicker" id="stmtKicker">Wallet statement</span>
+        <b id="stmtTitle">Details</b>
+        <p id="stmtSubtitle"></p>
+      </div>
+      <button type="button" class="stmt-close" id="stmtClose" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="stmt-summary" id="stmtSummary"></div>
+    <div class="stmt-body" id="stmtBody">Loading&hellip;</div>
+  </div>
+</div>
+<script>
+(function(){
+  var modal = document.getElementById("txModal");
+  if (!modal) return;
+  var body = document.getElementById("txModalBody");
+  var title = document.getElementById("txModalTitle");
+  var actions = document.getElementById("txModalActions");
+  var IS_ADMIN = {{ 'true' if session.get('is_admin') else 'false' }};
+  var CSRF = {{ (csrf_token or '')|tojson }};
+  function close(){ modal.classList.remove("open"); }
+  function money(v){ return "GH\u20b5" + Number(v || 0).toFixed(2); }
+  function line(label, value){
+    if (value === undefined || value === null || value === "") return "";
+    return '<div class="tx-line"><span>' + label + '</span><b>' + String(value) + '</b></div>';
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  // Renders the receipt at 2x so the PNG stays sharp on any phone or printer.
+  function downloadReceipt(t){
+    var W = 1080, pad = 72;
+    var rows = [
+      ["Reference", t.reference],
+      ["Date", t.created_label],
+      ["Type", t.kind === "withdrawal" ? "Withdrawal" : (t.kind === "topup" ? "Wallet top-up" : "Wallet movement")],
+      ["Status", String(t.status || "").toUpperCase()],
+      ["From", t.payer],
+      ["To", t.payee],
+      ["Channel", t.channel],
+      ["Category", t.category],
+      ["Fee", t.fee ? money(t.fee) : ""],
+      ["Processed", t.processed_label],
+      ["Processed by", t.processed_by],
+      ["Note", t.note],
+      ["Description", t.description]
+    ].filter(function(r){ return r[1] !== undefined && r[1] !== null && r[1] !== ""; });
+
+    var H = 470 + rows.length * 62 + 150;
+    var scale = 2;
+    var canvas = document.createElement("canvas");
+    canvas.width = W * scale;
+    canvas.height = H * scale;
+    var ctx = canvas.getContext("2d");
+    ctx.scale(scale, scale);
+
+    ctx.fillStyle = "#F1F5F9";
+    ctx.fillRect(0, 0, W, H);
+
+    var grad = ctx.createLinearGradient(0, 0, W, 300);
+    grad.addColorStop(0, "#0B192C");
+    grad.addColorStop(1, "#132B4A");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 300);
+
+    ctx.fillStyle = "#F6C75E";
+    ctx.font = "900 34px Arial, Helvetica, sans-serif";
+    ctx.fillText("BIZHUB MARKET", pad, 96);
+    ctx.fillStyle = "rgba(255,255,255,.72)";
+    ctx.font = "700 22px Arial, Helvetica, sans-serif";
+    ctx.fillText("Transaction receipt", pad, 132);
+
+    var credit = t.direction === "credit";
+    ctx.fillStyle = "#FFFFFF";
+    ctx.font = "900 76px Arial, Helvetica, sans-serif";
+    ctx.fillText((credit ? "+" : "\u2212") + money(t.amount), pad, 236);
+
+    var label = String(t.status || "").toUpperCase();
+    ctx.font = "800 22px Arial, Helvetica, sans-serif";
+    var pw = ctx.measureText(label).width + 44;
+    ctx.fillStyle = credit ? "rgba(34,197,94,.22)" : "rgba(246,199,94,.22)";
+    roundRect(ctx, W - pad - pw, 190, pw, 46, 23);
+    ctx.fill();
+    ctx.fillStyle = credit ? "#86EFAC" : "#F6C75E";
+    ctx.fillText(label, W - pad - pw + 22, 220);
+
+    ctx.fillStyle = "#FFFFFF";
+    roundRect(ctx, pad - 24, 340, W - (pad - 24) * 2, H - 340 - 120, 28);
+    ctx.fill();
+
+    var y = 410;
+    rows.forEach(function(r){
+      ctx.fillStyle = "#64748B";
+      ctx.font = "700 22px Arial, Helvetica, sans-serif";
+      ctx.fillText(r[0], pad, y);
+      ctx.fillStyle = "#0F172A";
+      ctx.font = "800 24px Arial, Helvetica, sans-serif";
+      var value = String(r[1]);
+      var maxW = W - pad * 2 - 220;
+      while (ctx.measureText(value).width > maxW && value.length > 4) {
+        value = value.slice(0, -2);
+      }
+      if (value !== String(r[1])) value = value.slice(0, -1) + "\u2026";
+      ctx.textAlign = "right";
+      ctx.fillText(value, W - pad, y);
+      ctx.textAlign = "left";
+      ctx.strokeStyle = "#E2E8F0";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad, y + 22);
+      ctx.lineTo(W - pad, y + 22);
+      ctx.stroke();
+      y += 62;
+    });
+
+    ctx.fillStyle = "#94A3B8";
+    ctx.font = "700 20px Arial, Helvetica, sans-serif";
+    ctx.fillText("Generated " + new Date().toLocaleString(), pad, H - 74);
+    ctx.fillText("BizHub Market \u00b7 bizhubmarket.shop", pad, H - 42);
+
+    canvas.toBlob(function(blob){
+      if (!blob) return;
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "bizhub-receipt-" + String(t.reference || "transaction").replace(/[^A-Za-z0-9_-]/g, "") + ".png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+    }, "image/png");
+  }
+  async function open(reference){
+    modal.classList.add("open");
+    body.textContent = "Loading\u2026";
+    actions.replaceChildren();
+    try {
+      // The plural path is the one older builds called; the singular alias is
+      // served by core.py and cannot be shadowed by the wallet blueprint.
+      var data = null, lastError = "";
+      var paths = ["/api/wallet/transaction/", "/api/wallet/transactions/"];
+      for (var i = 0; i < paths.length; i++) {
+        var res = await fetch(paths[i] + encodeURIComponent(reference), {headers:{"Accept":"application/json"}});
+        var payload = await res.json().catch(function(){ return {}; });
+        if (res.ok && payload.success) { data = payload; break; }
+        lastError = payload.error || lastError;
+      }
+      if (!data) throw new Error(lastError || "Could not load this transaction.");
+      var t = data.transaction;
+      title.textContent = t.kind === "withdrawal" ? "Withdrawal" : (t.kind === "topup" ? "Wallet top-up" : "Wallet movement");
+      body.innerHTML =
+        '<div class="tx-amount ' + (t.direction === "credit" ? "in" : "out") + '">' +
+          (t.direction === "credit" ? "+" : "\u2212") + money(t.amount) + '</div>' +
+        line("Status", String(t.status || "").toUpperCase()) +
+        line("From", t.payer) +
+        line("To", t.payee) +
+        line("Channel", t.channel) +
+        line("Category", t.category) +
+        line("Fee", t.fee ? money(t.fee) : "") +
+        line("Reference", t.reference) +
+        line("Date", t.created_label) +
+        line("Processed", t.processed_label) +
+        line("Processed by", t.processed_by) +
+        line("Note", t.note) +
+        line("Description", t.description) +
+        (t.order ? (
+          '<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)">' +
+            '<span style="display:block;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#f6c75e;margin-bottom:7px">Paid for order #' + t.order.id + '</span>' +
+            (t.order.items || []).map(function(it){
+              return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0">' +
+                '<span>' + it.quantity + ' \u00d7 ' + it.title + '</span></div>';
+            }).join('') +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0 0;font-weight:800">' +
+              '<span>Order total</span><b>' + money(t.order.total) + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;opacity:.82">' +
+              '<span>Paid with</span><b>' + (t.order.payment_method === 'wallet' ? 'BizHub Wallet' : 'Paystack') + '</b></div>' +
+            '<div style="display:flex;justify-content:space-between;gap:10px;padding:2px 0;opacity:.82">' +
+              '<span>Seller</span><b>@' + (t.order.vendor || '\u2014') + '</b></div>' +
+          '</div>'
+        ) : '');
+      var receiptBtn = document.createElement("button");
+      receiptBtn.type = "button";
+      receiptBtn.className = "btn";
+      receiptBtn.style.marginTop = "12px";
+      receiptBtn.textContent = "Download receipt";
+      receiptBtn.addEventListener("click", function(){ downloadReceipt(t); });
+      actions.appendChild(receiptBtn);
+      if (IS_ADMIN && t.kind === "withdrawal" && ["pending","processing"].indexOf(String(t.status||"").toLowerCase()) !== -1) {
+        var release = document.createElement("button");
+        release.className = "tx-btn";
+        release.textContent = "Release payout";
+        release.onclick = function(){ act(t.reference, "release"); };
+        var reject = document.createElement("button");
+        reject.className = "tx-btn ghost";
+        reject.textContent = "Reject & refund";
+        reject.onclick = function(){ act(t.reference, "reject"); };
+        actions.append(release, reject);
+      }
+    } catch (err) {
+      body.textContent = err.message;
+    }
+  }
+  // The statement sheets open the same detail view for a single movement.
+  window.openWalletTransaction = open;
+  async function act(reference, action){
+    body.textContent = "Working\u2026";
+    try {
+      var res = await fetch("/admin/tozots-wallet/withdrawals/" + encodeURIComponent(reference) + "/" + action, {
+        method: "POST",
+        headers: {"Accept":"application/json","Content-Type":"application/json","X-CSRF-Token": CSRF},
+        body: "{}"
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || !data.success) throw new Error(data.error || data.message || "Could not update this withdrawal.");
+      body.textContent = data.message || "Done.";
+      setTimeout(function(){ location.reload(); }, 900);
+    } catch (err) {
+      body.textContent = err.message;
+    }
+  }
+  document.addEventListener("click", function(event){
+    var trigger = event.target.closest("[data-tx]");
+    if (trigger) { event.preventDefault(); open(trigger.dataset.tx); return; }
+    if (event.target === modal || event.target.closest("#txModalClose")) close();
+  });
+  document.addEventListener("keydown", function(event){ if (event.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function(){
+  var modal = document.getElementById("stmtModal");
+  if (!modal) return;
+  var titleEl = document.getElementById("stmtTitle");
+  var kickerEl = document.getElementById("stmtKicker");
+  var subEl = document.getElementById("stmtSubtitle");
+  var summaryEl = document.getElementById("stmtSummary");
+  var bodyEl = document.getElementById("stmtBody");
+  var ICONS = {topup:"💰",transfer:"🔁",subscription:"🔁",payment:"🛍️",fee:"⚡",withdrawal:"📤",movement:"💠",gift_wrap:"🎁"};
+  function money(v){
+    return "GH\u20b5" + Number(v || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  }
+  function esc(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function close(){ modal.classList.remove("open"); document.body.style.overflow = ""; }
+  function renderSummary(items){
+    summaryEl.innerHTML = (items || []).map(function(item){
+      var value = typeof item.value === "number" ? money(item.value) : esc(item.value);
+      return '<div><span>' + esc(item.label) + '</span><b>' + value + '</b></div>';
+    }).join("");
+  }
+  function renderRows(rows){
+    if (!rows || !rows.length){
+      bodyEl.innerHTML = '<div class="stmt-empty"><span>🧾</span>Nothing here yet. Movements appear the moment money moves.</div>';
+      return;
+    }
+    bodyEl.innerHTML = rows.map(function(row){
+      var credit = row.direction === "credit";
+      var icon = ICONS[row.kind] || ICONS[row.category] || (credit ? "📥" : "📤");
+      var who = row.counterparty ? (credit ? "from " : "to ") + row.counterparty : "";
+      var status = row.status && row.status !== "completed" ? String(row.status).toUpperCase() : "";
+      var sub = [who, row.stamp, status].filter(Boolean).join(" \u00b7 ");
+      return '<button type="button" class="stmt-row" data-ref="' + esc(row.reference) + '">' +
+        '<span class="stmt-orb">' + icon + '</span>' +
+        '<span class="stmt-main"><strong>' + esc(row.label || row.category || "Movement") + '</strong>' +
+        '<span>' + esc(sub) + '</span></span>' +
+        '<span class="stmt-amt ' + (credit ? "in" : "out") + '">' + (credit ? "+" : "\u2212") + money(row.amount) + '</span>' +
+      '</button>';
+    }).join("");
+  }
+  window.openStatement = async function(bucket){
+    modal.classList.add("open");
+    document.body.style.overflow = "hidden";
+    kickerEl.textContent = "Wallet statement";
+    titleEl.textContent = "Loading\u2026";
+    subEl.textContent = "";
+    summaryEl.innerHTML = "";
+    bodyEl.innerHTML = '<div class="stmt-empty">Loading\u2026</div>';
+    try {
+      var res = await fetch("/api/wallet/statement/" + encodeURIComponent(bucket), {
+        headers: {"Accept": "application/json"},
+        credentials: "same-origin"
+      });
+      var data = await res.json().catch(function(){ return {}; });
+      if (!res.ok || !data.success) throw new Error(data.error || "Could not load this statement.");
+      titleEl.textContent = data.title || "Statement";
+      subEl.textContent = data.subtitle || "";
+      renderSummary(data.summary);
+      renderRows(data.rows);
+    } catch (err) {
+      titleEl.textContent = "Statement";
+      bodyEl.innerHTML = '<div class="stmt-empty"><span>⚠️</span>' + esc(err.message) + '</div>';
+    }
+  };
+  modal.addEventListener("click", function(event){
+    if (event.target === modal || event.target.closest("#stmtClose")) { close(); return; }
+    var row = event.target.closest(".stmt-row");
+    if (row && row.dataset.ref) {
+      close();
+      if (window.openWalletTransaction) window.openWalletTransaction(row.dataset.ref);
+    }
+  });
+  document.addEventListener("keydown", function(event){ if (event.key === "Escape") close(); });
+})();
+</script>
+<script>
+(function(){
+  var m=document.getElementById("walletExportMonth");
+  var b=document.getElementById("walletExportBtn");
+  if(!m||!b) return;
+  var now=new Date();
+  var cur=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+  m.value=cur;
+  function sync(){ b.href="/wallet/history.csv?month="+encodeURIComponent(m.value||cur); }
+  m.addEventListener("change",sync); sync();
+})();
+</script>
+{% set auto_renew_on = wallet_auto_renew if wallet_auto_renew is defined else (subscription.auto_renew|default(false) if subscription is defined else false) %}
+<div class="ws-modal" id="walletSettingsModal" role="dialog" aria-modal="true" aria-labelledby="wsTitle" onclick="if(event.target===this)closeWalletSettings()">
+  <div class="ws-panel">
+    <div class="ws-head">
+      <div>
+        <h3 id="wsTitle">⚙️ Wallet settings</h3>
+        <p>Security and billing for your BizHub wallet.</p>
+      </div>
+      <button type="button" class="ws-close" aria-label="Close settings" onclick="closeWalletSettings()">✕</button>
+    </div>
+
+    <div class="ws-block">
+      <div class="ws-block-title">Auto-renew</div>
+      <form method="post" action="/wallet/subscription/auto-renew-toggle" id="autoRenewForm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="enabled" id="autoRenewEnabled" value="{{ 0 if auto_renew_on else 1 }}">
+        <div class="ws-switch-row">
+          <div class="ws-switch-copy">
+            <strong>Auto-renew from wallet</strong>
+            <span id="autoRenewHint">{% if auto_renew_on %}On — your wallet is charged before the plan lapses.{% else %}Off — the plan runs to the end of the paid period, then lapses.{% endif %}</span>
+          </div>
+          <button type="button" class="ws-switch {{ 'on' if auto_renew_on else '' }}" id="autoRenewSwitchModal" role="switch" aria-checked="{{ 'true' if auto_renew_on else 'false' }}" aria-label="Toggle auto-renew" onclick="toggleAutoRenew()">
+            <span class="ws-knob"></span>
+          </button>
+        </div>
+        <div class="ws-pin-reveal" id="autoRenewPinWrap" hidden>
+          <label for="auto-renew-wallet-pin">Wallet PIN to enable auto-renew</label>
+          <input id="auto-renew-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="••••">
+          <button class="btn" type="submit">Confirm auto-renew</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="ws-block">
+      <div class="ws-block-title">Wallet PIN</div>
+      <form method="post" action="/wallet/pin">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if wallet_pin_set %}
+        <div class="field">
+          <label for="wallet-current-pin">Current PIN</label>
+          <input id="wallet-current-pin" name="current_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit current PIN" required>
+        </div>
+        {% endif %}
+        <div class="grid-2">
+          <div class="field">
+            <label for="wallet-new-pin">{{ 'New 4-digit PIN' if wallet_pin_set|default(false) else 'Choose a 4-digit PIN' }}</label>
+            <input id="wallet-new-pin" name="new_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="••••" required>
+          </div>
+          <div class="field">
+            <label for="wallet-confirm-pin">Confirm PIN</label>
+            <input id="wallet-confirm-pin" name="confirm_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password" placeholder="Enter it again" required>
+          </div>
+        </div>
+        <button class="btn" type="submit">{{ 'Update wallet PIN' if wallet_pin_set|default(false) else 'Set wallet PIN' }}</button>
+      </form>
+    </div>
+
+    <div class="ws-block">
+      <div class="ws-block-title">Billing</div>
+      <p class="note" style="margin:0">Wallet balance <b>GH₵{{ '%.2f'|format(balance|default(0)) }}</b>. Renewals are charged from this balance and appear under <b>Subscription renewals</b> in Activity.</p>
+    </div>
+
+    <div class="ws-flash" id="wsFlash" role="status" aria-live="polite"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var modal = document.getElementById('walletSettingsModal');
+  var sw = document.getElementById('autoRenewSwitchModal');
+  var pinWrap = document.getElementById('autoRenewPinWrap');
+  var enabled = document.getElementById('autoRenewEnabled');
+  var hint = document.getElementById('autoRenewHint');
+  var flash = document.getElementById('wsFlash');
+  var isOn = sw ? sw.classList.contains('on') : false;
+
+  window.openWalletSettings = function(focus){
+    if (!modal) return;
+    modal.classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (focus === 'renew' && pinWrap) {
+      pinWrap.hidden = false;
+      var i = document.getElementById('auto-renew-wallet-pin');
+      if (i) setTimeout(function(){ i.focus(); }, 220);
+    }
+  };
+  window.closeWalletSettings = function(){
+    if (!modal) return;
+    modal.classList.remove('open');
+    document.body.style.overflow = '';
+  };
+  window.toggleAutoRenew = function(){
+    if (!sw) return;
+    if (isOn) {
+      // turning off needs no PIN
+      sw.classList.add('busy');
+      enabled.value = '0';
+      hint.textContent = 'Turning off…';
+      setTimeout(function(){ document.getElementById('autoRenewForm').submit(); }, 260);
+      return;
+    }
+    sw.classList.add('on');
+    sw.setAttribute('aria-checked', 'true');
+    enabled.value = '1';
+    hint.textContent = 'Enter your wallet PIN to confirm.';
+    if (pinWrap) {
+      pinWrap.hidden = false;
+      var i = document.getElementById('auto-renew-wallet-pin');
+      if (i) setTimeout(function(){ i.focus(); }, 120);
+    }
+  };
+  window.switchWalletTab = function(name){
+    var panels = { all: document.getElementById('wtab-all'), renewals: document.getElementById('wtab-renewals') };
+    document.querySelectorAll('.wallet-tab').forEach(function(b){
+      var on = b.getAttribute('data-wtab') === name;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    Object.keys(panels).forEach(function(k){
+      if (panels[k]) panels[k].hidden = (k !== name);
+    });
+  };
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') window.closeWalletSettings();
+  });
+  var q = new URLSearchParams(location.search);
+  if (q.get('settings') === '1') window.openWalletSettings();
+  if (q.get('tab') === 'renewals') window.switchWalletTab('renewals');
+})();
+
+/* ── Live transfer-fee notice ──────────────────────────────────────────
+   The fee is charged server-side; this only makes it visible before the
+   member taps Send, so nobody is surprised by the deduction. */
+(function(){
+  var note = document.getElementById('transferFeeNote');
+  if(!note) return;
+  var threshold = parseFloat(note.getAttribute('data-threshold')) || 12;
+  var fee = parseFloat(note.getAttribute('data-fee')) || 1;
+  var base = note.innerHTML;
+  function watch(inputId){
+    var input = document.getElementById(inputId);
+    if(!input) return;
+    input.addEventListener('input', function(){
+      var amount = parseFloat(input.value) || 0;
+      if(amount >= threshold){
+        note.classList.add('is-charged');
+        note.innerHTML = '<span aria-hidden="true">💡</span><span>This transfer is <b>GH₵' + amount.toFixed(2) +
+          '</b>, so a <b>GH₵' + fee.toFixed(2) + '</b> fee applies. Total debited: <b>GH₵' +
+          (amount + fee).toFixed(2) + '</b>.</span>';
+      } else {
+        note.classList.remove('is-charged');
+        note.innerHTML = base;
+      }
+    });
+  }
+  watch('transfer-amount');
+  watch('momo-amount');
+})();
+
+/* ── Phone push: register the service worker and subscribe ─────────────
+   Without a subscription the server had nobody to push to, so every
+   "phone push" alert was dropped. This creates and stores one. */
+(function(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  function keyToBytes(base64){
+    var pad = '='.repeat((4 - base64.length % 4) % 4);
+    var raw = atob((base64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for(var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function subscribe(){
+    var reg = await navigator.serviceWorker.register('/sw.js');
+    var keyRes = await fetch('/api/push/vapid-public-key', {credentials: 'same-origin'});
+    var keyData = await keyRes.json();
+    if(!keyData || !keyData.public_key) return false;
+    var sub = await reg.pushManager.getSubscription();
+    if(!sub){
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: keyToBytes(keyData.public_key)
+      });
+    }
+    var res = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRF-Token': '{{ csrf_token }}'},
+      body: JSON.stringify({subscription: sub.toJSON()})
+    });
+    return res.ok;
+  }
+  async function enable(button){
+    if(!('Notification' in window)) return;
+    var permission = Notification.permission;
+    if(permission === 'default') permission = await Notification.requestPermission();
+    if(permission !== 'granted'){
+      if(button) button.textContent = '🔕 Alerts blocked';
+      return;
+    }
+    try{
+      var ok = await subscribe();
+      if(button) button.textContent = ok ? '🔔 Alerts on' : '🔔 Alerts unavailable';
+    }catch(error){
+      if(button) button.textContent = '🔔 Alerts unavailable';
+    }
+  }
+  document.querySelectorAll('[data-push-enable]').forEach(function(btn){
+    btn.addEventListener('click', function(){ enable(btn); });
+  });
+  if('Notification' in window && Notification.permission === 'granted'){
+    subscribe().catch(function(){});
+  }
+})();
 </script>
 </body>
 </html>

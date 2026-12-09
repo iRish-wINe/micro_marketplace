@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Subscription receipt {{ receipt.receipt_number|e }} | BizHub Market</title>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px;background:#f1f5f9;color:#0f172a;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .receipt{max-width:680px;margin:32px auto;background:#fff;border:1px solid #e2e8f0;border-radius:20px;overflow:hidden;box-shadow:0 18px 50px rgba(15,23,42,.1)}
+    .head{padding:24px 28px;background:#0b192c;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px}
+    .brand{font-size:20px;font-weight:900;letter-spacing:-.04em}.brand span{color:#f7ca00}
+    .head small{color:#cbd5e1;font-size:11px;font-weight:700}
+    .body{padding:28px}
+    h1{margin:0;font-size:23px;letter-spacing:-.04em}
+    .intro{margin:7px 0 24px;color:#64748b;font-size:13px;line-height:1.5}
+    .amount{padding:18px;border:1px solid #fde68a;border-radius:14px;background:#fffbeb}
+    .amount small{display:block;color:#92400e;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .amount strong{display:block;margin-top:5px;font-size:28px;font-weight:900}
+    dl{display:grid;grid-template-columns:1fr 1.4fr;gap:0;margin:20px 0 0}
+    dt,dd{margin:0;padding:12px 0;border-bottom:1px solid #f1f5f9;font-size:12px;line-height:1.45}
+    dt{color:#64748b;font-weight:700}dd{font-weight:800;word-break:break-word}
+    .actions{display:flex;gap:10px;margin-top:24px}
+    .actions a,.actions button{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 14px;border:0;border-radius:11px;text-decoration:none;font-size:12px;font-weight:900;cursor:pointer}
+    .primary{background:#f7ca00;color:#111}.secondary{background:#f1f5f9;color:#334155}.actions button:disabled{opacity:.65;cursor:wait}
+    .download-status{min-height:16px;margin:10px 0 0;color:#64748b;font-size:11px;text-align:center}
+    .foot{margin-top:22px;color:#94a3b8;text-align:center;font-size:10px;line-height:1.5}
+    @media(max-width:520px){body{padding:12px}.receipt{margin:12px auto}.head,.body{padding:20px}.actions{flex-direction:column}dl{grid-template-columns:1fr;gap:0}dt{padding-bottom:3px;border:0}dd{padding-top:0}}
+    @media print{body{padding:0;background:#fff}.receipt{max-width:none;margin:0;border:0;border-radius:0;box-shadow:none}.actions{display:none}.head{print-color-adjust:exact;-webkit-print-color-adjust:exact}.amount{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+  </style>
+</head>
+<body>
+  <main class="receipt">
+    <header class="head">
+      <div class="brand">Biz<span>Hub</span> Market</div>
+      <small>OFFICIAL PAYMENT RECEIPT</small>
+    </header>
+    <section class="body">
+      <h1>Subscription payment received</h1>
+      <p class="intro">Keep this receipt for your records. Your subscription payment has been recorded by BizHub Market.</p>
+      <div class="amount">
+        <small>Amount paid</small>
+        <strong>GH₵ {{ "%.2f"|format(receipt.amount|float) }}</strong>
+      </div>
+      <dl>
+        <dt>Receipt number</dt><dd>{{ receipt.receipt_number|e }}</dd>
+        <dt>Account</dt><dd>@{{ receipt.username|e }}</dd>
+        <dt>Subscription</dt><dd>{{ receipt.plan_name|e }}</dd>
+        <dt>Payment reference</dt><dd>{{ receipt.payment_reference or "—"|e }}</dd>
+        <dt>Issued</dt><dd>{{ (receipt.issued_at or "")|replace("T", " ")|truncate(19, True, "")|e }}</dd>
+      </dl>
+      <div class="actions">
+        <a class="primary" href="{{ url_for('home') }}">Return to BizHub</a>
+        <button class="secondary" type="button" id="downloadReceiptButton" onclick="downloadReceiptImage()">Download PNG</button>
+        <button class="secondary" type="button" onclick="window.print()">Print receipt</button>
+      </div>
+      <p class="download-status" id="downloadReceiptStatus" role="status" aria-live="polite"></p>
+      <p class="foot">BizHub Market · Tozots Enterprise · For support, contact support@bizhubmarket.shop</p>
+    </section>
+  </main>
+  <script>
+    const receiptImageData = {
+      number: {{ receipt.receipt_number|tojson }},
+      username: {{ receipt.username|tojson }},
+      plan: {{ receipt.plan_name|tojson }},
+      amount: {{ receipt.amount|float|tojson }},
+      reference: {{ (receipt.payment_reference or "")|tojson }},
+      issued: {{ (receipt.issued_at or "")|replace("T", " ")|truncate(19, True, "")|tojson }}
+    };
+
+    function downloadReceiptImage() {
+      const button = document.getElementById('downloadReceiptButton');
+      const status = document.getElementById('downloadReceiptStatus');
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 1440;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        status.textContent = 'Image export is not available in this browser. You can still print the receipt.';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Preparing image…';
+      status.textContent = '';
+
+      function roundedBox(x, y, width, height, radius, color) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + width, y, x + width, y + height, radius);
+        ctx.arcTo(x + width, y + height, x, y + height, radius);
+        ctx.arcTo(x, y + height, x, y, radius);
+        ctx.arcTo(x, y, x + width, y, radius);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }
+
+      function text(value, x, y, size, color, weight, maxWidth) {
+        ctx.font = (weight || '600') + ' ' + size + 'px Arial, sans-serif';
+        ctx.fillStyle = color;
+        ctx.fillText(String(value || ''), x, y, maxWidth || 900);
+      }
+
+      try {
+        ctx.fillStyle = '#f1f5f9';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        roundedBox(60, 60, 1080, 1320, 24, '#ffffff');
+        roundedBox(60, 60, 1080, 190, 24, '#0b192c');
+        ctx.fillStyle = '#0b192c';
+        ctx.fillRect(60, 220, 1080, 30);
+        text('Biz', 108, 132, 38, '#ffffff', '900');
+        text('Hub', 174, 132, 38, '#f7ca00', '900');
+        text('Market', 260, 132, 38, '#ffffff', '900');
+        text('OFFICIAL PAYMENT RECEIPT', 108, 192, 16, '#cbd5e1', '700');
+        text('Subscription payment received', 108, 326, 32, '#0f172a', '800');
+        text('Keep this receipt for your records.', 108, 370, 18, '#64748b', '500');
+
+        roundedBox(108, 420, 984, 160, 18, '#fffbeb');
+        ctx.strokeStyle = '#fde68a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        text('AMOUNT PAID', 140, 470, 15, '#92400e', '800');
+        text('GH₵ ' + Number(receiptImageData.amount || 0).toFixed(2), 140, 535, 42, '#0f172a', '900');
+
+        const rows = [
+          ['Receipt number', receiptImageData.number],
+          ['Account', '@' + receiptImageData.username],
+          ['Subscription', receiptImageData.plan],
+          ['Payment reference', receiptImageData.reference || '—'],
+          ['Issued', receiptImageData.issued]
+        ];
+        let y = 665;
+        rows.forEach(function(row) {
+          text(row[0], 108, y, 16, '#64748b', '600');
+          text(row[1], 470, y, 17, '#0f172a', '800', 610);
+          ctx.beginPath();
+          ctx.moveTo(108, y + 24);
+          ctx.lineTo(1092, y + 24);
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          y += 92;
+        });
+        text('BizHub Market · Tozots Enterprise', 600, 1240, 15, '#64748b', '700', 900);
+        text('Keep this image for your payment records.', 600, 1275, 13, '#94a3b8', '500', 900);
+
+        canvas.toBlob(function(blob) {
+          button.disabled = false;
+          button.textContent = 'Download PNG';
+          if (!blob) {
+            status.textContent = 'Could not create the image. Please use Print receipt instead.';
+            return;
+          }
+          const link = document.createElement('a');
+          const imageUrl = URL.createObjectURL(blob);
+          link.href = imageUrl;
+          link.download = 'BizHub-receipt-' + String(receiptImageData.number).replace(/[^a-zA-Z0-9_-]/g, '-') + '.png';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(function() { URL.revokeObjectURL(imageUrl); }, 1000);
+          status.textContent = 'Receipt image downloaded.';
+        }, 'image/png');
+      } catch (error) {
+        button.disabled = false;
+        button.textContent = 'Download PNG';
+        status.textContent = 'Could not create the image. Please use Print receipt instead.';
+        console.error('Receipt image export failed:', error);
+      }
+    }
+  </script>
+</body>
+</html>

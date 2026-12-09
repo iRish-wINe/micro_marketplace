@@ -1,0 +1,23 @@
+{
+  // ── Jinja2 templates stored as .html ───────────────────────────────────
+  // VS Code's built-in HTML language service parses these files as plain
+  // HTML. Every {{ ... }} / {% ... %} inside a <script> block is reported
+  // as a JavaScript syntax error, and one bad token cascades into dozens
+  // more. That is where the "1k+" problems come from.
+  // Disabling embedded script/style validation removes the bulk of them.
+  "html.validate.scripts": false,
+  "html.validate.styles": false,
+
+  // ── Optional: full Jinja syntax highlighting ───────────────────────────
+  // Requires the "Better Jinja" extension (samuelcolvin.jinjahtml).
+  // Install it FIRST, then uncomment the block below.
+  // If you uncomment before installing, VS Code treats these files as plain
+  // text and you lose HTML highlighting and Emmet.
+  //
+  // "files.associations": {
+  //   "**/templates/*.html": "jinja-html"
+  // },
+  // "emmet.includeLanguages": {
+  //   "jinja-html": "html"
+  // }
+}

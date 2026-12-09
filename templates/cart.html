@@ -212,6 +212,19 @@
 .night-theme .delivery-fee-note{background:rgba(120,53,15,.28);border-color:rgba(245,158,11,.45);color:#FDE68A}
 .night-theme .delivery-fee-note b{color:#FEF3C7}
 </style>
+<style id="bh-checkout-mobile-css">
+@media(max-width:640px){
+  .order-request-form{padding:12px !important;border-radius:14px !important}
+  .order-request-form input,.order-request-form select,.order-request-form textarea{font-size:16px !important;padding:12px !important;border-radius:10px !important;min-height:46px}
+  .order-request-form label{font-size:12px !important;margin-bottom:6px !important}
+  .continue-to-order-btn{min-height:50px !important;font-size:14px !important;padding:14px 16px !important;border-radius:14px !important}
+  .glass-btn{min-height:46px !important;font-size:13px !important;padding:12px 14px !important}
+  .seller-order-card{padding:13px !important;border-radius:14px !important}
+  .delivery-map{height:180px !important}
+  .delivery-map-tools{gap:6px !important;flex-wrap:wrap}
+  .map-style-btn{min-height:38px !important;padding:8px 12px !important;font-size:12px !important}
+}
+</style>
 </head>
 <body>
 <div class="bh-global-header">
@@ -245,7 +258,7 @@
 <a href="{{ url_for('cart_page') }}" style="background:#fff;color:#0F1111 !important;border-radius:10px"><span class="emoji-glass xs cart">🛒</span> Your Cart {% if cart_count %}<span style="background:#EF4444;color:#fff;font-size:10px;font-weight:900;padding:1px 6px;border-radius:10px">{{ cart_count }}</span>{% endif %}</a>
 <a href="{{ url_for('favorites') }}">Favorites</a>
 <a href="{{ url_for('features') }}"><span class="emoji-glass xs">🎯</span> Features</a>
-<a href="{{ url_for('order_history') }}">Orders</a>
+<a href="{{ url_for('order_history') }}" style="display:inline-flex;align-items:center;gap:6px">Orders{% if orders_nav_count %}<span class="cart-nav-count">{{ orders_nav_count }}</span>{% endif %}</a>
 <a href="{{ url_for('settings') }}">Your Account</a>
 <a href="/notifications" style="display:inline-flex;align-items:center;gap:6px"><span class="bell-glass" style="width:28px;height:28px"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>{% if unread_notifications_count %}<span class="bell-dot"></span>{% endif %}</span> Biz Alerts {% if unread_notifications_count %}<span style="background:#F59E0B;color:#000;font-size:9px;font-weight:900;padding:1px 5px;border-radius:8px">{{ unread_notifications_count }}</span>{% endif %}</a>
 {% if session.get('role') in ['Vendor','Fast Food'] %}
@@ -420,7 +433,7 @@
 {% if session.get('role') == 'Delivery Service' %}
 <div style="margin-top:8px;background:rgba(240,253,244,0.8);backdrop-filter:blur(10px);border:1px solid #BBF7D0;border-radius:10px;padding:8px 10px;font-size:11px;color:#065F46;display:flex;gap:6px"><span class="emoji-glass xs">🚚</span> <div><b>Dispatching from:</b> {{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else 'Ghana') }}<br><span style="color:#6B7280">Service: {{ service.service_name if service is defined and service else 'Your Fleet' }}</span></div></div>
 {% elif session.get('role') in ['Vendor', 'Fast Food'] %}
-<div style="margin-top:8px;background:rgba(236,253,245,0.8);backdrop-filter:blur(10px);border:1px solid #A7F3D0;border-radius:10px;padding:8px 10px;font-size:11px;color:#065F46;display:flex;gap:6px"><span class="emoji-glass xs">📦</span> <div><b>Delivering from:</b> {{ user.business_location or 'Ghana' }}<br><span style="color:#6B7280">Your store ships from here</span></div></div>
+<div style="margin-top:8px;background:rgba(236,253,245,0.8);backdrop-filter:blur(10px);border:1px solid #A7F3D0;border-radius:10px;padding:8px 10px;font-size:11px;color:#065F46;display:flex;gap:6px"><span class="emoji-glass xs">📦</span> <div><b>Delivering from:</b> {{ user.business_location or 'Ghana' }}<br><span style="color:#6B7280">Your store sends from here</span></div></div>
 {% else %}
 <div style="margin-top:8px;background:rgba(255,251,235,0.8);backdrop-filter:blur(10px);border:1px solid #FDE68A;border-radius:10px;padding:8px 10px;font-size:11px;color:#92400E;display:flex;gap:6px"><span class="emoji-glass xs pin">📍</span> <div><b>Ordering from:</b> {{ (user.business_location if user is defined and user and user.business_location else 'Ghana') }}<br><span style="color:#6B7280">Deliver to your location</span></div></div>
 {% endif %}
@@ -460,36 +473,59 @@
     <span class="dfn-ico" aria-hidden="true">⚠️</span>
     <span><b>Delivery is not included.</b> The amount you pay the vendor covers goods only. Delivery is priced by the distance between you and the vendor, so the vendor and the delivery service decide the fee you pay on delivery.</span>
   </div>
-  <form id="pay-{{ loop.index }}" method="POST" action="{{ url_for('place_order') }}" class="order-request-form" style="display:block;margin-top:10px;background:rgba(247,250,252,0.9);border-radius:12px;padding:12px;border:1px dashed #cbd5e1">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <input type="hidden" name="seller" value="{{ order.seller }}">
-    {% if is_guest %}
-    <div style="background:rgba(255,251,235,0.9);border:1px solid #fde68a;padding:10px;border-radius:8px;margin-bottom:10px">
-      <b style="font-size:11px;display:flex;align-items:center;gap:5px"><span class="emoji-glass xs">🚀</span> Checkout as Guest</b>
-      <input name="guest_name" placeholder="Your Name" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
-      <input name="guest_whatsapp" placeholder="WhatsApp 024..." required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
-      <input name="guest_email" type="email" placeholder="Email for your receipt" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
-      <p style="font-size:10px;color:#92400e;margin:6px 0 0">We'll send the order to the vendor on WhatsApp. Register later with this phone or email and your history follows you.</p>
-    </div>
-    {% endif %}
-    <input type="hidden" name="delivery_latitude" class="delivery-latitude">
-    <input type="hidden" name="delivery_longitude" class="delivery-longitude">
-    <label for="delivery-address-{{ loop.index }}" style="display:block;font-size:11px;font-weight:800;margin:0 0 6px">Delivery address</label>
-    <input id="delivery-address-{{ loop.index }}" class="delivery-address-input" name="delivery_address" autocomplete="street-address" placeholder="Enter and select your delivery address" required value="{{ buyer_address|e }}" data-saved-lat="{{ buyer_lat if buyer_lat is not none else '' }}" data-saved-lng="{{ buyer_lng if buyer_lng is not none else '' }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:12px">
-    <div class="delivery-map-tools">
-      <button type="button" class="map-style-btn is-active" data-style="streets">🗺️ Streets</button>
-      <button type="button" class="map-style-btn" data-style="satellite">🛰️ Satellite</button>
-      <span class="delivery-map-status">Tap the map or pick a suggestion to drop your pin</span>
-    </div>
-    <div class="delivery-map" aria-label="Delivery location map" style="height:210px;margin-top:8px;border-radius:10px;overflow:hidden;background:#e5e7eb"></div>
-    {% if not google_places_api_key or not mapbox_access_token %}<div style="font-size:10px;color:#667085;margin-top:6px">Address suggestions and map pin need Google Places and Mapbox keys configured by BizHub.</div>{% endif %}
-    <input type="hidden" name="defer_payment" value="1">
-    <button type="submit" name="payment_method" value="order_request" class="continue-to-order-btn" data-total="{{ order.total }}" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#0B192C,#1E3A8A);color:#fff;border:none;padding:13px 14px;border-radius:12px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(30,58,138,.9)">Continue to order · GH₵{{ "%.2f"|format(order.total) }}</button>
-    <p class="continue-order-note" role="note" style="margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:10.5px;line-height:1.55;color:#92400E;font-weight:700">Once you click <b>Continue to order</b>, an order request is sent to the seller for approval to finish with payment.</p>
-  </form>
+  <div class="seller-included-note" role="note" style="margin-top:10px;display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:11px;font-weight:700;color:#1E40AF">
+    <span aria-hidden="true">🧾</span>
+    <span>These items join your one checkout below — you enter the delivery address once for every seller.</span>
+  </div>
 </div>
 {% endfor %}
 </div>
+
+{% if seller_orders %}
+<form id="unifiedCheckoutForm" method="POST" action="{{ url_for('place_order') }}" class="order-request-form unified-checkout" style="margin-top:18px;background:rgba(247,250,252,0.95);border-radius:16px;padding:16px;border:1px solid #CBD5E1;box-shadow:0 10px 30px -22px rgba(15,23,42,.6)">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <div>
+      <div style="font-size:13px;font-weight:900;color:#0F172A;display:flex;align-items:center;gap:7px"><span class="emoji-glass xs">🛒</span> One checkout · {{ seller_orders|length }} seller{{ '' if seller_orders|length == 1 else 's' }}</div>
+      <div style="font-size:11px;color:#667085;margin-top:3px">Enter your delivery address once. We split the basket into one order per seller so each one approves their own items.</div>
+    </div>
+    <div class="unified-checkout-total" style="font-size:18px;font-weight:900;color:#0F172A">GH₵{{ "%.2f"|format(cart_total) }}</div>
+  </div>
+
+  <div id="unifiedSellerRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
+    {% for order in seller_orders %}
+    <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #E5E7EB">
+      <span style="font-weight:800;color:#334155">🏪 @{{ order.seller }} <span style="font-weight:600;color:#94A3B8">· {{ order['items']|length }} item{{ '' if order['items']|length == 1 else 's' }}</span></span>
+      <span style="font-weight:900;color:#0F172A">GH₵{{ "%.2f"|format(order.total) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if is_guest %}
+  <div style="background:rgba(255,251,235,0.9);border:1px solid #fde68a;padding:10px;border-radius:8px;margin-bottom:10px">
+    <b style="font-size:11px;display:flex;align-items:center;gap:5px"><span class="emoji-glass xs">🚀</span> Checkout as Guest</b>
+    <input name="guest_name" placeholder="Your Name" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+    <input name="guest_whatsapp" placeholder="WhatsApp 024..." required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+    <input name="guest_email" type="email" placeholder="Email for your receipt" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+    <p style="font-size:10px;color:#92400e;margin:6px 0 0">We'll send each order to its seller on WhatsApp. Register later with this phone or email and your history follows you.</p>
+  </div>
+  {% endif %}
+  <input type="hidden" name="delivery_latitude" class="delivery-latitude">
+  <input type="hidden" name="delivery_longitude" class="delivery-longitude">
+  <label for="delivery-address-unified" style="display:block;font-size:11px;font-weight:800;margin:0 0 6px">Delivery address <span style="color:#667085;font-weight:600">(used for every seller)</span></label>
+  <input id="delivery-address-unified" class="delivery-address-input" name="delivery_address" autocomplete="street-address" placeholder="Enter and select your delivery address" required value="{{ buyer_address|e }}" data-saved-lat="{{ buyer_lat if buyer_lat is not none else '' }}" data-saved-lng="{{ buyer_lng if buyer_lng is not none else '' }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:12px">
+  <div class="delivery-map-tools">
+    <button type="button" class="map-style-btn is-active" data-style="streets">🗺️ Streets</button>
+    <button type="button" class="map-style-btn" data-style="satellite">🛰️ Satellite</button>
+    <span class="delivery-map-status">Tap the map or pick a suggestion to drop your pin</span>
+  </div>
+  <div class="delivery-map" aria-label="Delivery location map" style="height:210px;margin-top:8px;border-radius:10px;overflow:hidden;background:#e5e7eb"></div>
+  {% if not google_places_api_key or not mapbox_access_token %}<div style="font-size:10px;color:#667085;margin-top:6px">Address suggestions and map pin need Google Places and Mapbox keys configured by BizHub.</div>{% endif %}
+  <input type="hidden" name="defer_payment" value="1">
+  <button type="submit" name="payment_method" value="order_request" class="continue-to-order-btn" data-total="{{ cart_total }}" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#0B192C,#1E3A8A);color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(30,58,138,.9)">Place order with {{ seller_orders|length }} seller{{ '' if seller_orders|length == 1 else 's' }} · GH₵{{ "%.2f"|format(cart_total) }}</button>
+  <p class="continue-order-note" role="note" style="margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:10.5px;line-height:1.55;color:#92400E;font-weight:700">One tap sends an order request to every seller in your basket. Each seller approves their own items, then you pay each order from the Orders page.</p>
+</form>
+{% endif %}
 
 <div id="cartSummaryActions" style="margin-top:16px;display:flex;flex-direction:column;gap:8px;{% if not cart_items %}display:none;{% endif %}">
   <a href="{{ url_for('clear_cart') }}" style="display:flex;align-items:center;justify-content:center;gap:6px;text-align:center;background:rgba(254,242,242,0.9);border:1px solid #FECACA;color:#991B1B;padding:10px;border-radius:10px;font-weight:800;font-size:12px;text-decoration:none"><span class="emoji-glass xs trash" style="background:transparent;border:none;box-shadow:none">🗑</span> Empty Basket</a>
@@ -565,6 +601,33 @@ function syncSellerCards(sellerOrders){
     var walletBtn = card.querySelector('button[name="payment_method"][value="wallet"]');
     if(walletBtn) walletBtn.textContent = '👛 Pay via BizHub Wallet · GH₵' + cartDisplayNumber(data.total);
   });
+  syncUnifiedCheckout(sellerOrders);
+}
+
+/* The one checkout panel quotes the whole basket, so its seller rows, total
+   and button must follow every quantity change instead of going stale. */
+function syncUnifiedCheckout(sellerOrders){
+  var form = document.getElementById('unifiedCheckoutForm');
+  if(!form) return;
+  var total = 0;
+  sellerOrders.forEach(function(order){ total += Number(order.total || 0); });
+  var count = sellerOrders.length;
+  var totalEl = form.querySelector('.unified-checkout-total');
+  if(totalEl) totalEl.textContent = 'GH₵' + cartDisplayNumber(total);
+  var btn = form.querySelector('.continue-to-order-btn');
+  if(btn){
+    btn.textContent = 'Place order with ' + count + ' seller' + (count === 1 ? '' : 's') + ' · GH₵' + cartDisplayNumber(total);
+    btn.setAttribute('data-total', cartDisplayNumber(total));
+  }
+  var rows = document.getElementById('unifiedSellerRows');
+  if(rows){
+    rows.innerHTML = sellerOrders.map(function(order){
+      var items = (order.items || []).length;
+      return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #E5E7EB">' +
+        '<span style="font-weight:800;color:#334155">🏪 @' + order.seller + ' <span style="font-weight:600;color:#94A3B8">· ' + items + ' item' + (items === 1 ? '' : 's') + '</span></span>' +
+        '<span style="font-weight:900;color:#0F172A">GH₵' + cartDisplayNumber(order.total) + '</span></div>';
+    }).join('');
+  }
 }
 
 /* Wallet balance, the "top up X to pay" button and the top-up modal all quote

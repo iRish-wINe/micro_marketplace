@@ -410,6 +410,20 @@ def delivery_dashboard():
         "SELECT * FROM notifications WHERE recipient_id = ? ORDER BY id DESC LIMIT 20",
         (user["id"],),
     ) or []
+    notifications = [dict(notification) for notification in notifications]
+    for notification in notifications:
+        created_at = notification.get("created_at")
+        try:
+            created_dt = datetime.fromisoformat(
+                str(created_at).replace("Z", "+00:00")
+            )
+            if created_dt.tzinfo:
+                created_dt = created_dt.astimezone(timezone.utc)
+            notification["created_label"] = created_dt.strftime("%d %b %Y, %I:%M %p")
+        except (TypeError, ValueError):
+            notification["created_label"] = (
+                str(created_at or "").replace("T", " ")[:16]
+            )
     # 🛰️ Live dispatch board: four columns, next stop hero, 7-day earnings strip.
     board = delivery_board_snapshot(service)
     verification_request = query_db(
@@ -544,7 +558,7 @@ def add_delivery_earning():
     return redirect(url_for("delivery_dashboard", earnings_saved="1"))
 
 
-@app.route("/delivery/manage-accounts""")
+@app.route("/delivery/manage-accounts")
 def delivery_manage_accounts():
     if "username" not in session or session.get("role") != "Delivery Service":
         return redirect(url_for("login"))
@@ -682,9 +696,12 @@ def delivery_subscription():
         # 🚀 BULLETPROOF PROTOCOL CONNECTOR FIXED: Restores slashes and query base question marks cleanly
     whatsapp_upgrade_url = f"https://wa.me/{payment_number}?text={quote(raw_message)}"
     user_subscription = subscription_status(user)
+    from subscriptions import wallet_balance_for
+    subscription_wallet_balance = wallet_balance_for(user)
     return render_template(
         "delivery_subscription.html", user=user, service=service,
         subscription=user_subscription, receipts=receipts,
+        subscription_wallet_balance=subscription_wallet_balance,
         payment_number=payment_number, whatsapp_upgrade_url=whatsapp_upgrade_url,
         delivery_request_usage=delivery_request_usage(user),
         requested=request.args.get("requested") == "1",

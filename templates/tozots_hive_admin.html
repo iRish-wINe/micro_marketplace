@@ -283,7 +283,7 @@ td{padding:10px 8px;border-bottom:1px solid #F3F4F6;vertical-align:top;word-brea
   <div style="margin-top:12px;padding:10px;background:#000;color:#fff;border-radius:10px;font-size:10px;line-height:1.6">
     <b style="color:#FFD814">Location in tozots_hive.html (same file for admin + users):</b><br>
     • Line ~109-134: <code>payment-link-card</code> → share_link_username + share_link_code + Copy buttons<br>
-    • QR box: <code>qrImg src=/tozots/hive/qr/{{ payment_link.link_code }}</code> + Download/Share/Toggle buttons<br>
+    • QR box: <code>qrImg src=/tozots/hive/qr/{link_code}</code> + Download/Share/Toggle buttons<br>
     • Pre-filled: <code>qrAmount + qrReason inputs + Generate QR with Amount</code> → encodes <code>/pay/username?amount=100&reason=Shoes</code><br>
     • Yes — users have same generated link + printable QR as admin — admin's link is just for admin Hive (receives subs + 1% fees), user's link receives their own customer payments
   </div>

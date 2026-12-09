@@ -29,26 +29,26 @@
 }
 </script>
 
-<meta name="theme-color" content="#050506">
+<meta name="theme-color" content="#4F46E5">
 <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
 <style>
 /* ============================================================
-   BIZHUB COURIER — NIGHT DISPATCH TERMINAL
-   Black canvas · red glassmorphic orbs · emoji-led wayfinding
+   BIZHUB COURIER — DAY DISPATCH TERMINAL
+   Plain indigo and blush dispatch dashboard
    ============================================================ */
 :root{
-  --void:#050506;
-  --ink:#0A0A0C;
-  --ink-2:#101014;
-  --accent:#A855F7;
-  --accent-soft:#EDE9FE;
-  --accent-deep:#5B21B6;
-  --glass:rgba(255,255,255,.045);
-  --glass-strong:rgba(255,255,255,.08);
-  --stroke:rgba(255,255,255,.09);
-  --stroke-accent:rgba(168,85,247,.32);
-  --text:#F4F4F6;
-  --muted:#8B8B95;
+  --void:#F7F7FC;
+  --ink:#292744;
+  --ink-2:#FFFFFF;
+  --accent:#4F46E5;
+  --accent-soft:#FCE7F3;
+  --accent-deep:#3730A3;
+  --glass:#FFFFFF;
+  --glass-strong:#FFFFFF;
+  --stroke:#E4E4EF;
+  --stroke-accent:#FBCFE8;
+  --text:#292744;
+  --muted:#77758A;
   --green:#22C55E;
   --amber:#F59E0B;
   --radius:20px;
@@ -59,13 +59,9 @@ html{margin:0;padding:0;min-height:100%}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
   margin:0 !important;padding:0 !important;min-height:100vh;overflow-x:hidden;
-  color:var(--text);
-  background:
-    radial-gradient(1100px 620px at 12% -12%, rgba(168,85,247,.20), transparent 62%),
-    radial-gradient(900px 520px at 102% 4%, rgba(168,85,247,.12), transparent 58%),
-    radial-gradient(700px 700px at 50% 120%, rgba(168,85,247,.08), transparent 60%),
-    var(--void);
-  background-attachment:fixed;
+  color:#292744;
+  background:#F7F7FC;
+  background-attachment:scroll;
   -webkit-font-smoothing:antialiased;
 }
 
@@ -601,6 +597,50 @@ footer{margin-top:26px;padding:18px 0 26px;border-top:1px solid rgba(255,255,255
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
+/* Day palette: keep the dashboard plain and high-contrast on every screen. */
+.orb-field{display:none}
+.bh-global-header{background:#fff;border-bottom:1px solid #E5E7EB;box-shadow:0 4px 16px rgba(49,46,129,.08);backdrop-filter:none;-webkit-backdrop-filter:none}
+.bh-brand{color:#312E81}
+.bh-nav a{color:#5B5A70}
+.bh-nav a:hover{background:#FCE7F3;color:#312E81;border-color:#FBCFE8}
+.bh-nav a.active{background:#4F46E5;color:#fff;border-color:#4F46E5;box-shadow:none}
+.glass,.hero,.board-col,.run-card{background:#fff;border:1px solid #E4E4EF;box-shadow:0 5px 18px rgba(49,46,129,.07);backdrop-filter:none;-webkit-backdrop-filter:none;color:#292744}
+.glass-title,.driver-name,.board-head h2,.hero-name,.board-col-head .bc-label{color:#292744}
+.driver-meta,.hero-sub,.hero-foot,.run-line,.step-body p,.step-body strong{color:#4B4963}
+.driver-meta .k,.board-updated,.board-col-hint{color:#77758A}
+.hero{background:#fff}
+.hero::after{display:none}
+.hero-eyebrow,.hero-stage,.stat-chip.hot,.board-col-head .bc-count{background:#FCE7F3;border-color:#FDA4AF;color:#9D174D}
+.stat-chip{background:#F8F8FD;border-color:#E4E4EF;color:#4B4963}
+.stat-chip b,.stat-chip.hot b{color:#312E81}
+.board-col-head{border-color:#E9E8F1}
+.run-card:hover,.run-card.is-live{border-color:#C7D2FE;box-shadow:0 8px 20px rgba(79,70,229,.11)}
+.run-line .is-missing{color:#858398}
+.chip-urgent{background:#FCE7F3;color:#9D174D;border-color:#FBCFE8}
+.chip-hour{background:#FEF3C7;color:#92400E;border-color:#FDE68A}
+.chip-later{background:#E0E7FF;color:#3730A3;border-color:#C7D2FE}
+.fee-chip{background:#EEF2FF;border-color:#C7D2FE;color:#3730A3}
+.fee-chip.none{background:#F8F8FD;border-color:#E4E4EF;color:#77758A}
+.board-col-head .bc-count.zero{background:#F3F4F6;border-color:#E5E7EB;color:#77758A}
+.empty-cta,.btn-solid,.btn-go-online,.btn-navigate,.btn-hero-ghost,.guide-title .gmark,.step-num{background:#4F46E5;color:#fff;box-shadow:0 5px 14px rgba(79,70,229,.2)}
+.btn-go-offline,.btn-ghost,.guide-show-btn,.zone-filter,.field,.proof-upload{background:#fff;border-color:#E4E4EF;color:#37354F}
+.zone-filter option{background:#fff;color:#292744}
+.field::placeholder{color:#858398}
+.flash{color:#166534}
+.flash.red{background:#FCE7F3;border-color:#FBCFE8;color:#9D174D}
+.verify-status{background:#FCE7F3;border-color:#FDA4AF;color:#9D174D}
+.verify-note,.notif-item{background:#FFF7FB;border-color:#FBCFE8;color:#37354F}
+.notif-item strong{color:#312E81}
+.notif-item p{color:#4B4963}
+.notif-item time{color:#6E6E78}
+.empty h3,.board-updated,.board-col-hint{color:#312E81}
+.empty p,.col-empty{color:#5B5A70}
+.run-vendor,.mini-btn,.act-dark{color:#37354F}
+.run-vendor .pulse-dot{color:inherit}
+.mini-btn{background:#FCE7F3;border-color:#FBCFE8}
+.act-dark{background:#FCE7F3;border-color:#FBCFE8}
+.guide-show-btn:hover{border-color:#BE185D;color:#9D174D;background:#FCE7F3}
+footer{border-color:#E4E4EF;color:#77758A}
 </style>
 {% include "_glass_emoji_assets.html" %}
 </head>

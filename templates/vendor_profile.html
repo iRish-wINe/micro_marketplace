@@ -50,6 +50,20 @@
 .card{background:var(--card);border-radius:var(--radius);border:1px solid var(--border);box-shadow:0 4px 24px rgba(0,0,0,0.04);overflow:hidden;padding:16px}
 
 /* === iOS CONTACT STYLE COCKPIT === */
+.bh-wallet-card{position:relative;display:flex;align-items:center;gap:14px;margin-top:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,rgba(37,99,235,.30),rgba(14,165,233,.18) 55%,rgba(59,130,246,.26));border:1px solid rgba(147,197,253,.55);box-shadow:0 18px 44px rgba(29,78,216,.22),inset 0 1px 0 rgba(255,255,255,.55);backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);overflow:hidden;isolation:isolate}
+.bh-wallet-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 18% 12%,rgba(255,255,255,.42),transparent 46%);pointer-events:none;z-index:0}
+.bh-wallet-link{position:absolute;inset:0;z-index:1;border-radius:20px}
+.bh-wallet-orb{position:relative;z-index:2;flex:0 0 auto;width:52px;height:52px;display:grid;place-items:center;font-size:26px;border-radius:16px;background:rgba(255,255,255,.30);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.bh-wallet-body{position:relative;z-index:2;flex:1 1 auto;min-width:0}
+.bh-wallet-title{display:block;font-size:14px;font-weight:900;letter-spacing:.02em;color:#0B2A5B}
+.bh-wallet-tag{display:block;font-size:11.5px;font-weight:700;color:#1E3A8A;opacity:.85;margin-top:2px}
+.bh-wallet-figures{display:flex;gap:18px;margin-top:9px;flex-wrap:wrap}
+.bh-wallet-fig b{display:block;font-size:15px;font-weight:900;color:#0B2A5B;line-height:1.1}
+.bh-wallet-fig i{display:block;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#1E40AF;opacity:.75;font-style:normal;margin-top:2px}
+.bh-wallet-cta{position:relative;z-index:2;flex:0 0 auto;padding:10px 16px;border-radius:12px;background:rgba(255,255,255,.92);color:#1D4ED8;font-size:12.5px;font-weight:900;text-decoration:none;box-shadow:0 6px 16px rgba(29,78,216,.22);white-space:nowrap}
+.bh-wallet-cta:hover{background:#fff}
+.vendor-fav-line{margin:4px 0 0}
+@media(max-width:520px){.bh-wallet-card{flex-wrap:wrap}.bh-wallet-cta{width:100%;text-align:center}}
 .cockpit-wrapper{position:relative; z-index:0; isolation:isolate}
 .cockpit-wrapper::before{content:"";position:absolute;inset:-40px -18px;background:radial-gradient(circle at 12% 18%,rgba(124,58,237,.30),transparent 46%),radial-gradient(circle at 88% 12%,rgba(14,165,233,.24),transparent 46%),radial-gradient(circle at 72% 88%,rgba(245,158,11,.24),transparent 46%),radial-gradient(circle at 22% 86%,rgba(236,72,153,.20),transparent 46%);filter:blur(34px);z-index:-1;pointer-events:none}
 .cockpit-expanded{position:relative;background:linear-gradient(135deg,rgba(255,255,255,.74),rgba(255,255,255,.42));border-radius:28px;border:1px solid rgba(255,255,255,.72);box-shadow:0 24px 70px rgba(15,23,42,.16),inset 0 1px 0 rgba(255,255,255,.9);overflow:hidden;transition:all 0.5s cubic-bezier(0.2,0.8,0.2,1);transform-origin:top center;backdrop-filter:blur(24px) saturate(160%);-webkit-backdrop-filter:blur(24px) saturate(160%)}
@@ -178,6 +192,23 @@
 .section-title{font-size:16px;font-weight:900;margin:0 0 12px 0;display:flex;align-items:center;gap:8px}
 .product-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;grid-auto-rows:1fr;align-items:stretch}
 @media(min-width:600px){.product-grid{grid-template-columns:repeat(3,1fr)}} @media(min-width:1024px){.product-grid{grid-template-columns:repeat(4,1fr);gap:14px}} @media(min-width:1360px){.product-grid{grid-template-columns:repeat(5,1fr)}}
+.vendor-fav-count{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;margin-left:8px;padding:4px 10px;border-radius:999px;background:#FFF7E6;border:1px solid #FDE68A;color:#92400E;font-size:12px;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.p-card.p-card-promo{border:2px solid #DC2626 !important;box-shadow:0 8px 24px rgba(220,38,38,.14) !important}
+.p-card.p-card-featured{border:2px solid #F59E0B !important;box-shadow:0 8px 24px rgba(245,158,11,.16) !important}
+.p-card-promo .p-promo-flag{position:absolute;top:8px;right:8px;z-index:3;background:#DC2626;color:#fff;padding:4px 9px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+.p-coupon-flag{position:absolute;top:8px;right:8px;z-index:3;background:linear-gradient(135deg,#7C3AED,#6D28D9);color:#fff;padding:4px 9px;border-radius:999px;font-size:9.5px;font-weight:900;letter-spacing:.03em;box-shadow:0 4px 12px -4px rgba(109,40,217,.7);animation:vpCouponPulse 2.6s ease-in-out infinite}
+@keyframes vpCouponPulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.p-coupon-line{display:inline-flex;align-items:center;gap:4px;width:fit-content;padding:3px 8px;border-radius:999px;background:#F5F3FF;border:1px solid #DDD6FE;color:#5B21B6;font-size:9.5px;font-weight:800;letter-spacing:.02em}
+.p-coupon-line b{font-weight:900;letter-spacing:.05em}
+.vp-coupon-strip{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;padding:9px 11px;border-radius:12px;background:linear-gradient(135deg,#F5F3FF,#EDE9FE);border:1px solid #DDD6FE}
+.vp-coupon-strip-label{font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#6D28D9}
+.vp-coupon-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#fff;border:1px solid #C4B5FD;font-size:10px;font-weight:700;color:#4C1D95}
+.vp-coupon-pill b{font-weight:900;letter-spacing:.05em}
+.vp-coupon-pill i{font-style:normal;font-size:9px;color:#7C3AED;opacity:.85}
+.vp-coupon-pill.is-fav{background:#FDF2F8;border-color:#F9A8D4;color:#9D174D}
+.vp-coupon-pill.is-fav i{color:#BE185D}
+@media(prefers-reduced-motion:reduce){.p-coupon-flag{animation:none}}
+.p-promo-ad-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-top:2px;padding:7px 10px;border-radius:999px;border:1.5px solid #DC2626;background:#FFF5F5;color:#B91C1C;font-size:10.5px;font-weight:900;text-decoration:none;cursor:pointer}
 .p-card{background:#fff;border-radius:16px;border:1px solid #EAEDED;overflow:hidden;display:flex;flex-direction:column;transition:0.25s;height:100%} .p-card:hover{transform:translateY(-3px);box-shadow:0 12px 32px rgba(0,0,0,0.08)}
 .p-media{position:relative;aspect-ratio:1/1 !important;background:#f8f8f8;overflow:hidden;display:grid;place-items:center;cursor:zoom-in} .p-media img,.p-media video{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
 .p-badge{position:absolute;top:8px;left:8px;z-index:2;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:900;background:rgba(0,0,0,0.75);backdrop-filter:blur(12px);color:#fff;border:1px solid rgba(255,255,255,0.2)}
@@ -437,6 +468,24 @@
 .vl-pill.is-low{background:#FEF3C7;color:#92400E}
 .vl-pill.is-ok{background:#ECFDF5;color:#065F46}
 .vl-empty{padding:16px;border-radius:12px;background:#F8FAFC;border:1px dashed #E2E8F0;text-align:center;font-size:11.5px;color:#64748B;line-height:1.55}
+.vl-chart{background:linear-gradient(180deg,#F8FAFC,#fff);border:1px solid #E2E8F0;border-radius:14px;padding:12px 12px 8px;margin-bottom:12px}
+.vl-chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.vl-chart-total{font-size:19px;font-weight:900;color:#0F172A;line-height:1.15;margin-top:2px}
+.vl-chart-delta{display:inline-block;font-size:10px;font-weight:900;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.vl-chart-delta.is-up{background:#ECFDF5;color:#047857}
+.vl-chart-delta.is-down{background:#FEF2F2;color:#B91C1C}
+.vl-chart-delta.is-flat{background:#F1F5F9;color:#64748B}
+.vl-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;height:132px;align-items:stretch}
+.vl-bar-col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-width:0;height:100%}
+.vl-bar-track{flex:1 1 auto;width:100%;display:flex;align-items:flex-end;justify-content:center;min-height:0}
+.vl-bar{width:100%;max-width:34px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#34D399,#059669);min-height:3px;transition:height .35s ease}
+.vl-bar.is-today{background:linear-gradient(180deg,#FBBF24,#F59E0B)}
+.vl-bar.is-zero{background:#E2E8F0}
+.vl-bar-label{font-size:9px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:.02em}
+.vl-bar-value{font-size:8.5px;font-weight:800;color:#0F172A;white-space:nowrap;min-height:11px}
+.vl-live{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:900;color:#047857;background:#ECFDF5;border:1px solid #A7F3D0;border-radius:999px;padding:3px 8px}
+.vl-live-dot{width:6px;height:6px;border-radius:50%;background:#10B981;animation:vlPulse 1.6s ease-in-out infinite}
+@keyframes vlPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
 .vl-tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
 .vl-tab{padding:7px 13px;border-radius:999px;border:1px solid #E2E8F0;background:#fff;font-size:11.5px;font-weight:800;color:#475467;cursor:pointer}
 .vl-tab.is-active{background:#0F172A;border-color:#0F172A;color:#fff}
@@ -445,6 +494,14 @@
 @keyframes vlSpin{to{transform:rotate(360deg)}}
 @media (max-width:420px){.vl-grid{grid-template-columns:1fr}}
 
+.vl-row-promo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 9px;border-radius:10px;background:#FFF5F5;border:1px solid #FECACA;font-size:10.5px;font-weight:800;color:#7F1D1D}
+.vl-promo-flag{display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:#DC2626;color:#fff;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+@media (max-width:767px){
+  .bh-header,.cockpit-compact,.cockpit-expanded,.vendor-profile-modal-panel,.vendor-profile-modal-head{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .motto-orb{animation:none !important;display:none !important}
+  .p-card{content-visibility:auto;contain-intrinsic-size:320px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
 </style>
 
 <style id="phone-fit-fix">
@@ -503,6 +560,9 @@ html, body{width:100%; max-width:100vw; overflow-x:hidden}
 /* ===== COCKPIT COMPOSITION FIX ===== */
 .vendor-profile-modal,.vendor-profile-modal *{box-sizing:border-box}
 .vendor-profile-modal-panel{max-width:100%}
+    #vendorPublishModal .vendor-profile-modal-panel{display:flex;flex-direction:column;overflow:hidden}
+    #vendorPublishModal .vendor-profile-modal-form{overflow-y:auto;min-height:0;padding-right:4px;overscroll-behavior:contain;scrollbar-gutter:stable}
+    @media(max-width:560px){ #vendorPublishModal .vendor-profile-modal-panel{max-height:calc(100dvh - 20px)}}
 .cockpit-expanded{max-width:100%;overflow:hidden}
 .exp-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:22px 16px;min-width:0;max-width:100%}
 .exp-meta{display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;min-width:0;max-width:100%}
@@ -599,9 +659,35 @@ video.bh-skel{background-color:#E8EDF3}
 /* Listing media starts at the very top edge of the card: no padding gap,
    no badge covering the photo, and the top of the image is never cropped. */
 .p-card{padding:0 !important}
-.p-card>.p-media:first-child{margin:0 !important;border-radius:0 !important;display:grid !important;place-items:center;aspect-ratio:4/3 !important}
-.p-card>.p-media:first-child img,.p-card>.p-media:first-child video{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
+.p-card>.p-media:first-child{margin:0 !important;padding:0 !important;border-radius:0 !important;display:block !important;place-items:stretch !important;aspect-ratio:4/3 !important;overflow:hidden}
+.p-card>.p-media:first-child img,.p-card>.p-media:first-child video{display:block;width:100%;height:100%;object-fit:contain !important;object-position:center top !important;background:#F7F7F7;margin:0 !important;border-radius:0 !important}
+.p-card>.p-media:first-child>*{margin-top:0 !important}
 .bio-photo-preview{cursor:zoom-in}
+</style>
+<style id="bh-verify-badge-css">
+.bh-verify-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:900;vertical-align:middle;line-height:1.5;white-space:nowrap}
+.bh-verify-super{background:#DCFCE7;color:#15803D;border:1px solid #86EFAC}
+.bh-verify-premium{background:#F1F5F9;color:#64748B;border:1px solid #CBD5E1}
+.bh-verify-emoji{font-size:11px;line-height:1}
+#vendorLedgerModal .vendor-profile-modal-head{display:none !important}
+#vendorLedgerModal .vendor-profile-modal-panel{padding-top:24px}
+.p-card>.p-media:first-child{margin-top:0 !important;border-top-left-radius:0 !important;border-top-right-radius:0 !important}
+</style>
+<style id="bh-cockpit-actions-css">
+.vendor-cockpit-actions .vca-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vendor-cockpit-actions .vca-grid .btn{width:100%;margin:0;justify-content:center;text-align:center;display:inline-flex;align-items:center;gap:6px}
+@media(max-width:640px){
+  .ios-actions{display:grid !important;grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:8px}
+  .ios-actions .ios-btn{width:100%;justify-content:center}
+}
+</style>
+<style id="bh-owner-media-css">
+.p-media-kind{position:absolute;left:8px;bottom:8px;z-index:3;padding:3px 8px;border-radius:999px;background:rgba(15,23,42,.78);color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.04em}
+.p-media-kind.is-image{background:rgba(124,58,237,.85)}
+@media(max-width:640px){
+  .product-detail-media,.p-detail-media{position:sticky;top:calc(var(--header-h, 96px) + 6px);z-index:5;transition:max-height .28s ease,transform .28s ease;max-height:46dvh;overflow:hidden}
+  .product-detail-media.is-shrunk,.p-detail-media.is-shrunk{max-height:26dvh;transform:scale(.94);border-radius:14px}
+}
 </style>
 </head>
 <body>
@@ -639,7 +725,7 @@ video.bh-skel{background-color:#E8EDF3}
       {% if vendor.company_logo %}<img src="{{ media_url(vendor.company_logo) }}" alt="{{ vendor.company_name|e }}">{% else %}{% if vendor.role == 'Fast Food' %}🍔{% else %}🏪{% endif %}{% endif %}
     </div>
     <div class="compact-info">
-      <b>{{ vendor.company_name or vendor.username|e }}</b>
+      <b>{{ vendor.company_name or vendor.username|e }}</b>{% if vendor.is_super %}<span class="bh-verify-badge bh-verify-super" title="Super subscriber">✅<span class="bh-verify-emoji" aria-hidden="true">🦸</span></span>{% elif vendor.plan == 'premium' %}<span class="bh-verify-badge bh-verify-premium" title="Premium subscriber">✅</span>{% endif %}
       <small>📍 {{ vendor.business_location or 'Ghana'|e }} • {% if review_summary.review_count %}⭐ {{ '%.1f'|format(review_summary.average_rating or 0) }} ({{ review_summary.review_count }}){% else %}⭐ New{% endif %} • {{ vendor_schedule.status|e }}</small>
     </div>
     <div class="compact-actions">
@@ -695,7 +781,7 @@ video.bh-skel{background-color:#E8EDF3}
         {% endif %}
       </div>
       <div class="exp-hero">
-        <div class="exp-logo">
+        <div class="exp-logo"{% if vendor.company_logo %} role="button" tabindex="0" title="View store photo" style="cursor:zoom-in" onclick="openStoreLogoLightbox(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openStoreLogoLightbox(this)}"{% endif %}>
           {% if vendor.role == 'Fast Food' %}
             {% if vendor.company_logo %}<img src="{{ media_url(vendor.company_logo) }}" alt="{{ vendor.company_name|e }}" loading="lazy" width="130" height="130" decoding="async">{% else %}🍔{% endif %}
           {% else %}
@@ -704,9 +790,10 @@ video.bh-skel{background-color:#E8EDF3}
         </div>
         <div class="exp-meta">
           {% if vendor.role == 'Fast Food' %}
-            <h1>{{ vendor.company_name or vendor.username|e }} {% if is_verified_brand %}✅{% endif %}</h1>
+            <h1>{{ vendor.company_name or vendor.username|e }} {% if is_verified_brand %}✅{% endif %}{% if vendor.is_super %}<span class="bh-verify-badge bh-verify-super" title="Super subscriber">✅<span class="bh-verify-emoji" aria-hidden="true">🦸</span></span>{% elif vendor.plan == 'premium' %}<span class="bh-verify-badge bh-verify-premium" title="Premium subscriber">✅</span>{% endif %}</h1>
             <p class="store-motto" id="storeMottoDisplay"{% if not vendor.store_motto %} style="display:none"{% endif %}>{{ vendor.store_motto|e }}</p>
-            {% if what_we_sell_items %}<div class="what-we-sell" id="whatWeSell"><span class="wws-label">🛍️ What we sell</span><div class="wws-track">{% for item in what_we_sell_items %}<button type="button" class="wws-chip" data-wws="{{ item|e }}" onclick="filterByWhatWeSell(this)">{{ item|e }}</button>{% endfor %}</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button>{% if is_owner %}<button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button>{% endif %}</div>{% elif is_owner %}<button type="button" class="wws-add" onclick="openWhatWeSellModal()">➕ Add what we sell</button>{% endif %}
+            {% if favorite_count %}<p class="vendor-fav-line"><span class="vendor-fav-count" title="People who saved this kitchen">💛 {{ favorite_count }} Favorite{{ '' if favorite_count == 1 else 's' }}</span></p>{% endif %}
+            {% if what_we_sell_items %}<div class="what-we-sell" id="whatWeSell"><span class="wws-label">🛍️ What we sell</span><div class="wws-track">{% for item in what_we_sell_items %}<button type="button" class="wws-chip" data-wws="{{ item|e }}" onclick="filterByWhatWeSell(this)">{{ item|e }}</button>{% endfor %}</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button>{% if is_owner %}<button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button><button type="button" class="wws-collapse" onclick="collapseWhatWeSell()" aria-label="Hide what we sell" title="Hide">✕</button>{% endif %}</div>{% elif is_owner %}<button type="button" class="wws-add" onclick="openWhatWeSellModal()">➕ Add what we sell</button>{% endif %}
             {% set avg_rating = (review_summary.average_rating or 0)|float %}
             {% set review_count = review_summary.review_count or 0 %}
             <div class="vendor-rating" title="{{ '%.1f'|format(avg_rating) }} out of 5 from {{ review_count }} review{{ '' if review_count == 1 else 's' }}">
@@ -714,12 +801,13 @@ video.bh-skel{background-color:#E8EDF3}
               <b>{% if review_count %}{{ '%.1f'|format(avg_rating) }}{% else %}New{% endif %}</b>
               <span>{% if review_count %}({{ review_count }} review{{ '' if review_count == 1 else 's' }}){% else %}(no reviews yet){% endif %}</span>
             </div>
-            <p class="sub">🍔 Kitchen{% if is_verified_brand %} · ✅ Verified{% endif %}{% if subscription %} · {{ subscription.name|e }}{% if subscription.expires %} (exp {{ subscription.expires|e }}){% endif %}{% endif %}</p>
+            <p class="sub">🍔 Kitchen{% if is_verified_brand %} · ✅ Verified{% endif %}{% if subscription %} · {{ subscription.name|e }}{% if is_owner and subscription.expiry_note_due and subscription.expires %} (exp {{ subscription.expires|e }}){% endif %}{% endif %}</p>
             <p class="sub">📍 {{ vendor.business_location or 'Ghana'|e }} · ⏱ 20–30 min · 🍽️ {{ product_count }} meal{{ '' if product_count == 1 else 's' }}</p>
           {% else %}
             <h1>{{ vendor.company_name or vendor.username|e }} {% if is_verified_brand %}• Verified BizHub Store{% endif %}</h1>
             <p class="store-motto" id="storeMottoDisplay"{% if not vendor.store_motto %} style="display:none"{% endif %}>{{ vendor.store_motto|e }}</p>
-            {% if what_we_sell_items %}<div class="what-we-sell" id="whatWeSell"><span class="wws-label">🛍️ What we sell</span><div class="wws-track">{% for item in what_we_sell_items %}<button type="button" class="wws-chip" data-wws="{{ item|e }}" onclick="filterByWhatWeSell(this)">{{ item|e }}</button>{% endfor %}</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button>{% if is_owner %}<button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button>{% endif %}</div>{% elif is_owner %}<button type="button" class="wws-add" onclick="openWhatWeSellModal()">➕ Add what we sell</button>{% endif %}
+            {% if favorite_count %}<p class="vendor-fav-line"><span class="vendor-fav-count" title="People who saved this store">💛 {{ favorite_count }} Favorite{{ '' if favorite_count == 1 else 's' }}</span></p>{% endif %}
+            {% if what_we_sell_items %}<div class="what-we-sell" id="whatWeSell"><span class="wws-label">🛍️ What we sell</span><div class="wws-track">{% for item in what_we_sell_items %}<button type="button" class="wws-chip" data-wws="{{ item|e }}" onclick="filterByWhatWeSell(this)">{{ item|e }}</button>{% endfor %}</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button>{% if is_owner %}<button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button><button type="button" class="wws-collapse" onclick="collapseWhatWeSell()" aria-label="Hide what we sell" title="Hide">✕</button>{% endif %}</div>{% elif is_owner %}<button type="button" class="wws-add" onclick="openWhatWeSellModal()">➕ Add what we sell</button>{% endif %}
             {% set avg_rating = (review_summary.average_rating or 0)|float %}
             {% set review_count = review_summary.review_count or 0 %}
             <div class="vendor-rating" title="{{ '%.1f'|format(avg_rating) }} out of 5 from {{ review_count }} review{{ '' if review_count == 1 else 's' }}">
@@ -727,7 +815,7 @@ video.bh-skel{background-color:#E8EDF3}
               <b>{% if review_count %}{{ '%.1f'|format(avg_rating) }}{% else %}New{% endif %}</b>
               <span>{% if review_count %}({{ review_count }} review{{ '' if review_count == 1 else 's' }}){% else %}(no reviews yet){% endif %}</span>
             </div>
-            <p class="sub">🏪 Store{% if is_verified_brand %} · ✅ Verified{% endif %}{% if subscription %} · {{ subscription.name|e }}{% if subscription.expires %} (exp {{ subscription.expires|e }}){% endif %}{% endif %}</p>
+            <p class="sub">🏪 Store{% if is_verified_brand %} · ✅ Verified{% endif %}{% if subscription %} · {{ subscription.name|e }}{% if is_owner and subscription.expiry_note_due and subscription.expires %} (exp {{ subscription.expires|e }}){% endif %}{% endif %}</p>
             <p class="sub">📍 {{ vendor.business_location or 'Ghana'|e }} · 📦 {{ product_count }} product{{ '' if product_count == 1 else 's' }}</p>
           {% endif %}
           <!-- REPLACE WITH THIS -->
@@ -761,6 +849,38 @@ video.bh-skel{background-color:#E8EDF3}
             {% endif %}
           </div>
 
+          {% if is_owner %}
+          <div class="bh-wallet-card" id="bhWalletCard">
+            <a class="bh-wallet-link" href="{{ wallet_nav_url() }}" aria-label="Open your BizHub wallet"></a>
+            <span class="bh-wallet-orb" aria-hidden="true">💳</span>
+            <div class="bh-wallet-body">
+              <span class="bh-wallet-title">BizHub Wallet</span>
+              <span class="bh-wallet-tag">safe, fast and free wallet for all transactions</span>
+              <div class="bh-wallet-figures">
+                <span class="bh-wallet-fig"><b id="bhWalletBalance">GH₵0.00</b><i>Available</i></span>
+                <span class="bh-wallet-fig"><b id="bhWalletPending">GH₵0.00</b><i>Pending payout</i></span>
+              </div>
+            </div>
+            <a class="bh-wallet-cta" href="{{ wallet_nav_url() }}#withdraw">Withdraw</a>
+          </div>
+          <script>
+          (function(){
+            var card = document.getElementById('bhWalletCard');
+            if (!card) return;
+            fetch('/api/wallet/summary', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
+              .then(function(r){ return r.ok ? r.json() : null; })
+              .then(function(d){
+                if (!d || !d.success) return;
+                var bal = document.getElementById('bhWalletBalance');
+                var pen = document.getElementById('bhWalletPending');
+                if (bal) bal.textContent = 'GH\u20b5' + Number(d.balance || 0).toFixed(2);
+                if (pen) pen.textContent = 'GH\u20b5' + Number(d.pending || 0).toFixed(2);
+              })
+              .catch(function(){});
+          })();
+          </script>
+          {% endif %}
+
           {% if listing_error %}<div style="margin-top:12px;padding:10px;background:#FFF5F5;border:1px solid #FECACA;border-radius:10px;color:#B91C1C;font-weight:700;font-size:13px">{{ listing_error|e }}</div>{% endif %}
           {% if request.args.get('published') %}<div class="bh-publish-success" data-autohide="6000" style="margin-top:12px;padding:10px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;color:#065F46;font-weight:800;font-size:13px">✅ Product published successfully!</div>{% endif %}
         </div>
@@ -786,6 +906,9 @@ video.bh-skel{background-color:#E8EDF3}
 .wws-chip:nth-child(3n){animation-delay:1.2s}
 .wws-edit,.wws-add{flex:0 0 auto;border:1px solid rgba(124,58,237,.25);background:rgba(255,255,255,.7);color:#4C1D95;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:900;cursor:pointer;white-space:nowrap}
 .wws-add{margin-top:8px}
+.wws-collapse{flex:0 0 auto;width:24px;height:24px;border-radius:50%;border:1px solid rgba(124,58,237,.25);background:rgba(255,255,255,.7);color:#4C1D95;font-size:11px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+.wws-reopen{display:inline-flex;align-items:center;gap:6px;margin:8px 0 0;padding:6px 11px;border-radius:999px;border:1px solid rgba(124,58,237,.25);background:rgba(255,255,255,.72);color:#4C1D95;font-size:10.5px;font-weight:900;cursor:pointer}
+.what-we-sell.is-collapsed{display:none !important}
 @keyframes wwsGlow{0%,100%{filter:drop-shadow(0 0 0 rgba(124,58,237,0))}50%{filter:drop-shadow(0 0 8px rgba(124,58,237,.35))}}
 @keyframes wwsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 @media(max-width:560px){.what-we-sell{align-items:flex-start;flex-wrap:wrap}.wws-track{order:3;flex-basis:100%}}
@@ -861,10 +984,20 @@ video.bh-skel{background-color:#E8EDF3}
     .bio-social-links{display:flex;flex-wrap:wrap;gap:8px}
     .bio-social-links a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;background:#fff;border:1px solid #E5E7EB;font-size:12px;font-weight:800;color:#172033;text-decoration:none;min-height:40px}
     .bio-social-links a:active{background:#F3F4F6}
-    @media(max-width:560px){.vendor-profile-modal{padding:max(10px,env(safe-area-inset-top)) 10px 10px}.vendor-profile-modal-panel{padding:15px;max-height:none}.vendor-profile-modal-head{margin:-15px -15px 14px;padding:14px 15px}.vendor-profile-modal-form,.vendor-guide-grid{grid-template-columns:1fr}.vendor-profile-modal-full{grid-column:auto}.vendor-media-grid,.bio-social-grid{grid-template-columns:1fr}.sold-days-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    @media(max-width:560px){.vendor-profile-modal{padding:max(10px,env(safe-area-inset-top)) 10px 10px}.vendor-profile-modal-panel{padding:15px;max-height:calc(100dvh - 20px)}.vendor-profile-modal-head{margin:-15px -15px 14px;padding:14px 15px}.vendor-profile-modal-form,.vendor-guide-grid{grid-template-columns:1fr}.vendor-profile-modal-full{grid-column:auto}.vendor-media-grid,.bio-social-grid{grid-template-columns:1fr}.sold-days-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .vendor-sponsor-box{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #FDE68A;border-radius:12px;background:linear-gradient(135deg,#FFFBEB,#FEF3C7)}
     .vendor-sponsor-btn{width:100%;padding:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#F59E0B,#FBBF24);color:#111;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 6px 16px rgba(245,158,11,.25)}
     .vendor-sponsor-note{font-size:11px;line-height:1.45;color:#92400E}
+    .p-sponsor-btn{width:100%;margin-top:8px;padding:10px 12px;border:0;border-radius:999px;background:linear-gradient(135deg,#FFB300,#FF8F00);color:#3E2723;font-weight:900;font-size:12px;cursor:pointer;box-shadow:0 6px 16px rgba(255,143,0,.28);display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .18s ease,box-shadow .18s ease}
+    .p-sponsor-btn:hover{transform:translateY(-1px);box-shadow:0 10px 22px rgba(255,143,0,.34)}
+    .p-sponsor-btn:disabled{opacity:.7;cursor:wait;transform:none}
+    .media-tool{display:none}
+    .media-tool.show{display:inline-flex;align-items:center;gap:6px}
+    .bh-video-trim{margin-top:8px;padding:10px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC}
+    .bh-video-trim[hidden]{display:none}
+    .bh-video-trim-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;color:#334155;margin-bottom:6px}
+    .bh-video-trim label{display:block;font-size:11px;font-weight:700;color:#475569;margin-top:6px}
+    .bh-video-trim input[type=range]{width:100%}
     @media(max-width:560px){
       .vendor-profile-modal{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
       .vendor-profile-modal-panel{padding:18px;border-radius:16px;max-height:calc(100dvh - 24px)}
@@ -931,7 +1064,14 @@ video.bh-skel{background-color:#E8EDF3}
     @media(max-width:560px){.qr-size-row{grid-template-columns:1fr}.qr-print-panel{padding:16px}}
   </style>
   {% if is_owner %}
-  <div class="card"><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn" onclick="openVendorProfileModal('guide')">📖 {% if vendor.role == 'Fast Food' %}Guide for Kitchen{% else %}Guide for Store{% endif %}</button><button type="button" class="btn" onclick="openWhatWeSellModal()">🛍️ {% if what_we_sell_items %}Edit{% else %}Add{% endif %} what we sell</button><button type="button" class="btn" onclick="openVendorLedger()">📋 History Log ({{ product_count }})</button><button type="button" class="btn btn-primary" onclick="openVendorProfileModal('publish')">➕ Publish New {% if vendor.role == 'Fast Food' %}Meal{% else %}Product{% endif %}</button><a class="btn btn-yellow" href="{{ url_for('promotions') }}">📣 Launch Promotion</a><a class="btn" href="{{ url_for('vendor_profile', username=vendor.username) }}">Preview Store</a><a class="btn btn-yellow" href="{{ url_for('live_studio') }}">🔴 Go Live / ✨ Sparks</a></div></div>
+  <div class="card vendor-cockpit-actions"><div class="vca-grid">
+    <button type="button" class="btn btn-primary" onclick="openVendorProfileModal('publish')">➕ Publish New {% if vendor.role == 'Fast Food' %}Meal{% else %}Product{% endif %}</button>
+    <button type="button" class="btn" onclick="openVendorProfileModal('guide')">📖 {% if vendor.role == 'Fast Food' %}Guide for Kitchen{% else %}Guide for Store{% endif %}</button>
+    <button type="button" class="btn" onclick="openWhatWeSellModal()">🛍️ {% if what_we_sell_items %}Edit{% else %}Add{% endif %} what we sell</button>
+    <button type="button" class="btn" onclick="openVendorLedger()">📋 History Log ({{ product_count }})</button>
+    <a class="btn btn-yellow" href="{{ url_for('promotions') }}">📣 Launch Promotion</a>
+    <a class="btn btn-yellow" href="{{ url_for('live_studio') }}">🔴 Go Live / ✨ Sparks</a>
+  </div></div>
 {% if is_owner %}
   <div class="card" style="margin-top:12px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
@@ -1003,10 +1143,7 @@ video.bh-skel{background-color:#E8EDF3}
     </section>
   </div>
 
-  <div id="bioPhotoLightbox" onclick="closeBioLightbox()" style="display:none;position:fixed;inset:0;z-index:100600;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:16px">
-    <button type="button" aria-label="Close photo" onclick="event.stopPropagation();closeBioLightbox()" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#000000aa;color:#fff;font-size:24px;line-height:1;cursor:pointer;">&times;</button>
-    <img id="bioPhotoLightboxImg" alt="Profile photo" onclick="event.stopPropagation()" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px">
-  </div>
+  <!-- profile photo lightbox is mounted at the end of <body> so it always paints above the bio modal -->
 
   <div class="vendor-profile-modal" id="bioCropModal" aria-hidden="true" onclick="if(event.target===this)closeBioCrop()">
     <section class="vendor-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="bioCropTitle">
@@ -1057,11 +1194,17 @@ video.bh-skel{background-color:#E8EDF3}
         {% endif %}
         <label>Location<input name="location" value="{{ vendor.business_location or '' }}" maxlength="160" placeholder="Accra, Ghana"></label>
         <div class="vendor-profile-modal-full vendor-media-grid">
-          <label>Product image<input id="inlineProductImage" name="product_image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button type="button" class="btn" onclick="clearInlineMedia('inlineProductImage')">Cancel image</button></label>
+          <label>Product image<input id="inlineProductImage" name="product_image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"><button type="button" class="btn media-tool" data-media-for="inlineProductImage" onclick="openProductCrop()">✂️ Crop / zoom</button><button type="button" class="btn media-tool" data-media-for="inlineProductImage" onclick="clearInlineMedia('inlineProductImage')">Cancel image</button></label>
           {% if subscription.is_premium %}
           <label>Showcase video
             <input id="inlineProductVideo" name="product_video" type="file" accept="video/mp4,video/webm,video/quicktime" data-bh-trim="video" data-bh-trim-max="15" data-bh-trim-status="inlineVideoStatus" data-bh-trim-audio="keep">
-            <button type="button" class="btn" onclick="clearInlineMedia('inlineProductVideo')">Cancel video</button>
+            <button type="button" class="btn media-tool" data-media-for="inlineProductVideo" onclick="clearInlineMedia('inlineProductVideo')">Cancel video</button>
+            <div class="bh-video-trim" id="inlineVideoTrim" hidden>
+              <div class="bh-video-trim-head"><span>Trim to 15 seconds</span><strong id="inlineVideoTrimLabel">0.0s – 15.0s</strong></div>
+              <label>Start <input type="range" id="inlineVideoStart" min="0" max="15" step="0.1" value="0"></label>
+              <label>End <input type="range" id="inlineVideoEnd" min="0" max="15" step="0.1" value="15"></label>
+              <video id="inlineVideoPreview" muted playsinline preload="metadata" style="width:100%;border-radius:10px;max-height:180px;background:#000"></video>
+            </div>
             <span class="bh-video-hint">Best results: 720p · H.264 · ~1.5 Mbps · 6–15 second loop · max 12 MB · large clips are compressed on your device</span>
             <span id="inlineVideoStatus" class="bh-video-status" role="status" aria-live="polite"></span>
             <input type="hidden" name="video_duration" id="inlineVideoDuration" value="">
@@ -1079,7 +1222,7 @@ video.bh-skel{background-color:#E8EDF3}
         </div>
         <div id="vendorPublishStatus" class="vendor-profile-modal-full" role="status" aria-live="polite" style="font-size:12px"></div>
         <div class="vendor-sponsor-box">
-          <button type="button" class="vendor-sponsor-btn" onclick="openSponsorModal()">⭐ Sponsor this product — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
+          <button type="button" class="vendor-sponsor-btn" onclick="openSponsorModal()">⭐ Sponsor this product — GH₵{{ "%.0f"|format(sponsor_price|default(30)) }}</button>
           <span class="vendor-sponsor-note">Promote this item/dish in Featured BizHub Brands to boost its reach. We publish it first, then open Paystack for MoMo or card.</span>
         </div>
         <div class="vendor-profile-modal-full" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn" onclick="closeVendorProfileModal()">Cancel</button><button type="submit" class="btn btn-primary" {% if not subscription.is_premium and product_count >= 3 %}disabled{% endif %}>Publish {% if vendor.role == 'Fast Food' %}meal{% else %}product{% endif %}</button></div>
@@ -1090,10 +1233,11 @@ video.bh-skel{background-color:#E8EDF3}
     <section class="vendor-sponsor-panel" role="dialog" aria-modal="true" aria-labelledby="vendorSponsorTitle">
       <h3 id="vendorSponsorTitle">⭐ Sponsor this product</h3>
       <p>Promote this item/dish in <b>Featured BizHub Brands</b> to boost its reach. Your listing is published first, then featured on the homepage, in the marketplace feed and on the Featured Products page.</p>
-      <div class="vendor-sponsor-price"><span style="font-size:12px;font-weight:800;color:#92400E">Featured for {{ sponsor_days|default(7) }} days</span><strong>GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }}</strong></div>
+      <div class="vendor-sponsor-price"><span style="font-size:12px;font-weight:800;color:#92400E">Featured for {{ sponsor_days|default(7) }} days</span><strong>GH₵ {{ "%.0f"|format(sponsor_price|default(30)) }}</strong></div>
       <div class="vendor-sponsor-actions">
         <button type="button" onclick="closeSponsorModal()">Not now</button>
-        <button type="button" class="go" id="vendorSponsorContinue" onclick="continueWithSponsor()">Continue with Sponsor (GH₵{{ "%.0f"|format(sponsor_price|default(40)) }})</button>
+        <button type="button" class="go" id="vendorSponsorWallet" onclick="continueWithSponsor('wallet')">Pay with Wallet</button>
+        <button type="button" class="go" id="vendorSponsorContinue" onclick="continueWithSponsor('paystack')">Pay with MoMo / Card</button>
       </div>
       <div class="vendor-sponsor-status" id="vendorSponsorStatus" role="status" aria-live="polite"></div>
     </section>
@@ -1103,9 +1247,33 @@ video.bh-skel{background-color:#E8EDF3}
       var modal = document.getElementById('vendorSponsorModal');
       var status = document.getElementById('vendorSponsorStatus');
       var csrf = {{ csrf_token|tojson }};
+      var pendingSponsorProductId = null;
+      var pendingSponsorTitle = '';
+      function setSponsorBusy(busy){
+        ['vendorSponsorWallet','vendorSponsorContinue'].forEach(function(id){
+          var el = document.getElementById(id);
+          if(el) el.disabled = !!busy;
+        });
+      }
       window.openSponsorModal = function(){
         var form = document.getElementById('vendorInlinePublishForm');
         if(form && !form.reportValidity()) return;
+        pendingSponsorProductId = null;
+        pendingSponsorTitle = '';
+        var heading = document.getElementById('vendorSponsorTitle');
+        if(heading) heading.textContent = '⭐ Sponsor this product';
+        status.textContent = '';
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden','false');
+      };
+      // The per-listing button on the storefront used to call a function that
+      // was never defined, so it did nothing. It now opens this same modal in
+      // "existing listing" mode: no publish step, straight to payment.
+      window.sponsorVendorProduct = function(productId, title, button){
+        pendingSponsorProductId = productId;
+        pendingSponsorTitle = title || 'this item';
+        var heading = document.getElementById('vendorSponsorTitle');
+        if(heading) heading.textContent = '⭐ Sponsor ' + pendingSponsorTitle;
         status.textContent = '';
         modal.classList.add('open');
         modal.setAttribute('aria-hidden','false');
@@ -1114,24 +1282,48 @@ video.bh-skel{background-color:#E8EDF3}
         modal.classList.remove('open');
         modal.setAttribute('aria-hidden','true');
       };
-      window.continueWithSponsor = async function(){
-        var form = document.getElementById('vendorInlinePublishForm');
-        var button = document.getElementById('vendorSponsorContinue');
-        if(!form) return;
-        if(!form.reportValidity()) return;
-        var imageInput = form.querySelector('input[name="product_image"]');
-        var videoInput = form.querySelector('input[name="product_video"]');
-        var hasImage = !!(imageInput && imageInput.files && imageInput.files.length);
-        var hasVideo = !!(videoInput && videoInput.files && videoInput.files.length);
-        {% if vendor.role != 'Fast Food' %}
-        if(hasImage === hasVideo){
-          status.textContent = 'Choose exactly one product image or showcase video.';
+      async function startSponsor(productId, method){
+        status.textContent = method === 'wallet'
+          ? 'Paying from your wallet…'
+          : 'Opening secure Paystack checkout…';
+        var sponsorResponse = await fetch('/sponsor/initialize', {
+          method: 'POST',
+          headers: {'Content-Type':'application/json','X-CSRF-Token':csrf,'Accept':'application/json'},
+          body: JSON.stringify({product_id: productId, method: method})
+        });
+        var sponsorData = await sponsorResponse.json().catch(function(){ return {}; });
+        if(!sponsorResponse.ok || sponsorData.success === false){
+          throw new Error(sponsorData.error || 'Could not start the sponsorship payment.');
+        }
+        if(sponsorData.paid){
+          window.location.href = sponsorData.redirect || window.location.href;
           return;
         }
-        {% endif %}
-        button.disabled = true;
-        status.textContent = 'Publishing your listing…';
+        window.location.href = sponsorData.authorization_url;
+      }
+      window.continueWithSponsor = async function(method){
+        method = method || 'paystack';
+        var form = document.getElementById('vendorInlinePublishForm');
+        setSponsorBusy(true);
         try{
+          if(pendingSponsorProductId){
+            await startSponsor(pendingSponsorProductId, method);
+            return;
+          }
+          if(!form) return;
+          if(!form.reportValidity()){ setSponsorBusy(false); return; }
+          var imageInput = form.querySelector('input[name="product_image"]');
+          var videoInput = form.querySelector('input[name="product_video"]');
+          var hasImage = !!(imageInput && imageInput.files && imageInput.files.length);
+          var hasVideo = !!(videoInput && videoInput.files && videoInput.files.length);
+          {% if vendor.role != 'Fast Food' %}
+          if(hasImage === hasVideo){
+            status.textContent = 'Choose exactly one product image or showcase video.';
+            setSponsorBusy(false);
+            return;
+          }
+          {% endif %}
+          status.textContent = 'Publishing your listing…';
           var response = await fetch(form.action, {
             method: 'POST',
             body: new FormData(form),
@@ -1144,20 +1336,10 @@ video.bh-skel{background-color:#E8EDF3}
           if(!data.product_id){
             throw new Error('The listing was published but could not be sponsored. Open it from your store and try again.');
           }
-          status.textContent = 'Opening secure Paystack checkout…';
-          var sponsorResponse = await fetch('/sponsor/initialize', {
-            method: 'POST',
-            headers: {'Content-Type':'application/json','X-CSRF-Token':csrf,'Accept':'application/json'},
-            body: JSON.stringify({product_id: data.product_id})
-          });
-          var sponsorData = await sponsorResponse.json().catch(function(){ return {}; });
-          if(!sponsorResponse.ok || sponsorData.success === false){
-            throw new Error(sponsorData.error || 'Could not start the sponsorship payment.');
-          }
-          window.location.href = sponsorData.authorization_url;
+          await startSponsor(data.product_id, method);
         }catch(error){
           status.textContent = '⚠ ' + (error.message || 'Something went wrong. Please try again.');
-          button.disabled = false;
+          setSponsorBusy(false);
         }
       };
     })();
@@ -1173,13 +1355,20 @@ video.bh-skel{background-color:#E8EDF3}
         <section class="vendor-guide-step"><h3>Promote your business</h3><p>Use Launch Promotions for a scheduled discount campaign. Use Go Live / Sparks for live sessions and short-lived photo or video updates (spark stories) when your plan allows it.</p></section>
         <section class="vendor-guide-step"><h3>Track a delivery</h3><p>Use Find Delivery and send a request by the urgency of customer to invite a courier or service, and share the buyer's phone so the courier can call on arrival. Open Features, then track delivery to know the progress of your delivery service. The delivery panel shows the courier, the current stage (Accepted, Picked up, On the way, Delivered) and the time of each update.</p></section>
         <section class="vendor-guide-step"><h3>Accept and approve an order</h3><p>When a new order arrives it appears in Orders with a Pending badge. Open it, confirm the items and stock, then tap Accept order. Once the buyer's payment is confirmed, tap Approve / Mark ready so the courier can collect. If you cannot fulfil it, tap Decline and the buyer is notified immediately.</p></section>
-        <section class="vendor-guide-step"><h3>Review before publishing</h3><p>Use clear media and accurate descriptions. Check each listing as a customer with Preview Store, and remove anything no longer available.</p></section>
+        <section class="vendor-guide-step"><h3>Review before publishing</h3><p>Use clear media and accurate descriptions. Check each listing as a customer by opening your store link, and remove anything no longer available.</p></section>
         <section class="vendor-guide-step"><h3>Create coupons and restrict them or free them for your customers(only if you wish) </h3><p>Go to features to create a coupon(s) for your past and present customers by restricting them for purchasing a particular item or generally for all items sold by you. Other users can also send in a request to have a coupon to shop from you if you created one</p></section>
       </div>
       <div style="display:flex;justify-content:flex-end;margin-top:16px">
         <button type="button" class="vendor-ai-help" onclick="openVendorAiChat()"><span class="vai-spark">✨</span><span class="vai-text"><b>Ask BizHub AI for help</b><small>Instant answers about your store, orders, payouts and delivery</small></span><span class="vai-arrow">→</span></button>
         <button type="button" class="btn btn-primary" onclick="closeVendorProfileModal()">Close guide</button>
       </div>
+    </section>
+  </div>
+
+  <div class="vendor-profile-modal" id="vendorListingsModal" aria-hidden="true" onclick="if(event.target===this)closeVendorListingsModal()">
+    <section class="vendor-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="vendorListingsTitle">
+      <header class="vendor-profile-modal-head"><h2 id="vendorListingsTitle">All your listings</h2><button class="vendor-profile-modal-close" type="button" aria-label="Close" onclick="closeVendorListingsModal()">×</button></header>
+      <div id="vendorListingsBody"></div>
     </section>
   </div>
 
@@ -1191,12 +1380,38 @@ video.bh-skel{background-color:#E8EDF3}
       </header>
       <div id="vendorLedgerBody"><p style="font-size:12px;color:#475467">Loading your sales…</p></div>
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px">
-        <button type="button" class="btn" id="vendorListingHistoryBtn" onclick="loadVendorListingHistory()">📦 View listing history</button>
+        <span style="font-size:11px;color:#667085">Switch to the Listings tab to see every item you have published.</span>
         <button type="button" class="btn" onclick="closeVendorProfileModal()">Close</button>
       </div>
     </section>
   </div>
 
+  <div class="vendor-profile-modal" id="vendorEditModal" aria-hidden="true" onclick="if(event.target===this)closeVendorEditModal()">
+    <section class="vendor-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="vendorEditTitle">
+      <header class="vendor-profile-modal-head"><h2 id="vendorEditTitle">Edit listing</h2><button class="vendor-profile-modal-close" type="button" aria-label="Close" onclick="closeVendorEditModal()">×</button></header>
+      <form id="vendorEditForm" class="vendor-profile-modal-form" method="post" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label class="vendor-profile-modal-full">{% if vendor.role == 'Fast Food' %}Meal name{% else %}Product title{% endif %}<input name="title" id="editTitle" maxlength="160" required></label>
+        <label>Price (GH₵)<input name="price" id="editPrice" type="number" min="0.01" step="0.01" required></label>
+        {% if vendor.role == 'Fast Food' %}
+        <label>Menu section<select name="menu_type" id="editMenuType"><option>Main Dishes</option><option>Sides</option><option>Drinks</option><option>Desserts</option></select></label>
+        <label class="vendor-profile-modal-full">Sides or accompaniments<input name="served_with" id="editServedWith" maxlength="500"></label>
+        <label class="vendor-profile-modal-full">Meal description<textarea name="description" id="editDescription" maxlength="2000"></textarea></label>
+        <input type="hidden" name="sold_days" id="editSoldDays" value="Everyday">
+        {% else %}
+        <label>Category<select name="category" id="editCategory">{% for category in product_categories if category != 'Fast Food' %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></label>
+        <label>Available stock<input name="stock_quantity" id="editStock" type="number" min="0" step="1"></label>
+        <label class="vendor-profile-modal-full">Product description<textarea name="description" id="editDescription" maxlength="2000"></textarea></label>
+        {% endif %}
+        <label>Location<input name="location" id="editLocation" maxlength="160"></label>
+        <label>Replace image (optional)<input name="product_image" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+        <label>Replace video (optional)<input name="product_video" type="file" accept="video/mp4,video/webm,video/quicktime"></label>
+        <label class="vendor-profile-modal-full" style="display:flex;align-items:center;gap:8px;font-size:12px;color:#475569"><input type="checkbox" name="remove_media" value="1" style="width:auto"> Remove the current photo/video</label>
+        <div id="vendorEditStatus" class="vendor-profile-modal-full" role="status" aria-live="polite" style="font-size:12px"></div>
+        <div class="vendor-profile-modal-full" style="display:flex;justify-content:flex-end;gap:8px"><button type="button" class="btn" onclick="closeVendorEditModal()">Cancel</button><button type="submit" class="btn btn-primary">Save changes</button></div>
+      </form>
+    </section>
+  </div>
   <div class="vendor-profile-modal" id="whatWeSellModal" aria-hidden="true" onclick="if(event.target===this)closeWhatWeSellModal()">
     <section class="vendor-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="whatWeSellTitle">
       <header class="vendor-profile-modal-head"><h2 id="whatWeSellTitle">What we sell</h2><button class="vendor-profile-modal-close" type="button" aria-label="Close" onclick="closeWhatWeSellModal()">×</button></header>
@@ -1320,7 +1535,19 @@ video.bh-skel{background-color:#E8EDF3}
   {% endif %}
 
   <div class="card" id="product-listings">
-    <div class="section-title">{% if vendor.role == 'Fast Food' %}🍔 Available Menu Items (Uber Eats) — Buyer Enters Qty{% else %}📦 Available Listings (Amazon) — Vendor Entered Qty{% endif %} ({{ product_count }})</div>
+    <div class="section-title">{% if vendor.role == 'Fast Food' %}🍔 Available Menu Items from {{ vendor.business_name }}{% else %}📦 Available Listings by {{ vendor.business_name }}{% endif %} ({{ product_count }})</div>
+    {% if vendor_coupons %}
+    <div class="vp-coupon-strip" aria-label="Live coupons from this store">
+      <span class="vp-coupon-strip-label">🎟️ Live coupons</span>
+      {% for c in vendor_coupons[:4] %}
+      <span class="vp-coupon-pill{% if (c.audience or 'public') == 'favorites' %} is-fav{% endif %}">
+        <b>{{ c.code }}</b> · -{{ '%.0f'|format(c.discount or 0) }}%
+        {% if (c.scope or 'any') != 'any' %}<i>selected items</i>{% endif %}
+        {% if (c.audience or 'public') == 'favorites' %}<i>💜 favourites</i>{% endif %}
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
     {% if listing_error %}<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;border:1px solid #FECACA;background:#FFF5F5;color:#B91C1C">{{ listing_error|e }}</div>{% endif %}
     {% if request.args.get('published') %}<div class="bh-publish-success" data-autohide="6000" style="margin-bottom:12px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;border:1px solid #BBF7D0;background:#F0FDF4;color:#065F46">✅ Product published successfully!</div>{% endif %}
     <div id="wwsNoResults" class="wws-no-results" hidden>
@@ -1346,14 +1573,31 @@ video.bh-skel{background-color:#E8EDF3}
     </div>
     <div class="product-grid">
       {% for product in products %}
-      <div class="p-card" data-title="{{ product.title|e }}" data-category="{{ product.category|e }}" data-menu="{{ product.menu_type|e }}" style="background:#fff;border-radius:16px;border:1px solid #EAEDED;overflow:hidden;display:flex;flex-direction:column;transition:0.25s;position:relative;height:100%">
+      {% set promo_match = [] %}
+      {% for ap in active_promos or [] %}
+        {% if ap.product_id and product.id and (ap.product_id|string) == (product.id|string) %}{% set _ = promo_match.append(ap) %}{% endif %}
+      {% endfor %}
+      {% set is_promo_item = promo_match|length > 0 %}
+      {% set product_sale_price = promo_match[0].promo_effective_price if is_promo_item and promo_match[0].promo_effective_price is not none else product.price %}
+      {% set product_original_price = promo_match[0].promo_original_price if is_promo_item and promo_match[0].promo_original_price is not none else product.price %}
+      {% set product_discount_percent = ((1 - product_sale_price / product_original_price) * 100)|round|int if is_promo_item and product_original_price > product_sale_price and product_original_price > 0 else 0 %}
+      <div class="p-card{% if is_promo_item %} p-card-promo{% endif %}{% if product.is_featured %} p-card-featured{% endif %}" data-title="{{ product.title|e }}" data-category="{{ product.category|e }}" data-menu="{{ product.menu_type|e }}" style="background:#fff;border-radius:16px;border:1px solid #EAEDED;overflow:hidden;display:flex;flex-direction:column;transition:0.25s;position:relative;height:100%">
         <div class="p-media" role="button" tabindex="0" aria-label="Open {{ product.title|e }} media" style="position:relative;aspect-ratio:4/3;background:#f8f8f8;overflow:hidden;display:grid;place-items:center;cursor:pointer" onclick="openFullscreenMediaFromProduct('{{ loop.index0 }}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFullscreenMediaFromProduct('{{ loop.index0 }}')}">
           {% if product.video_file %}
+            {% if is_owner %}
+            <video id="productVideo-{{ loop.index0 }}" data-bh-full-video="1" data-product-autoplay data-bh-4s="1" src="{{ product.video_file|product_video_url }}" muted playsinline preload="metadata" poster="{{ (product.image_file|product_image_url(600)) or (product.video_file|video_poster_url(600)) }}" style="width:100%;height:100%;object-fit:cover;background:transparent"></video>
+            <span class="p-media-kind" aria-hidden="true">▶ Video</span>
+            {% else %}
             <video id="productVideo-{{ loop.index0 }}" data-product-autoplay data-bh-4s="1" src="{{ product.video_file|product_video_url }}" muted playsinline preload="metadata" poster="{{ (product.image_file|product_image_url(600)) or (product.video_file|video_poster_url(600)) }}" style="width:100%;height:100%;object-fit:cover;background:transparent"></video>
+            {% endif %}
           {% elif product.image_file and product.image_file != 'fast-food-placeholder.svg' and product.image_file %}
             <img id="productImg-{{ loop.index0 }}" src="{{ product.image_file|product_image_url(600) }}" alt="{{ product.title|e }}" loading="lazy" width="300" height="300" decoding="async" fetchpriority="low" style="width:100%;height:100%;object-fit:cover">
           {% else %}
             <span style="font-size:42px">{% if vendor.role == 'Fast Food' %}🍔{% else %}🛍{% endif %}</span>
+          {% endif %}
+          {% if is_promo_item %}<span class="p-promo-flag">Promotion item</span>{% endif %}
+          {% if product.coupon and not (product.status == 'Sold' or (product.stock_quantity|int <=0 and product.category != 'Fast Food')) %}
+          <span class="p-coupon-flag" title="Coupon {{ product.coupon.code }}">🎟️ -{{ '%.0f'|format(product.coupon_pct) }}%</span>
           {% endif %}
           {% if product.status == 'Sold' or (product.stock_quantity|int <=0 and product.category != 'Fast Food') %}
             <div class="p-badge" style="position:absolute;top:8px;left:8px;background:#DC2626;z-index:2;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:900;color:#fff">⛔ SOLD OUT</div>
@@ -1364,7 +1608,16 @@ video.bh-skel{background-color:#E8EDF3}
           {% if product.status == 'Sold' or (product.stock_quantity|int <=0 and product.category != 'Fast Food') %}
             <div style="display:inline-flex;width:fit-content;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:900;background:#DC2626;color:#fff">⛔ SOLD OUT</div>
           {% endif %}
-          <div style="font-size:16px;font-weight:900">GH₵ {{ "%.2f"|format(product.price) }}</div>
+          <div style="display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;font-size:16px;font-weight:900">
+            {% if product_discount_percent %}<span style="font-size:11px;color:#6B7280;text-decoration:line-through">GH₵ {{ "%.2f"|format(product_original_price) }}</span><span style="color:#B12704">GH₵ {{ "%.2f"|format(product_sale_price) }}</span><span style="background:#CC0C39;color:#fff;padding:3px 7px;border-radius:6px;font-size:10px;font-weight:900">-{{ product_discount_percent }}%</span>
+            {% else %}GH₵ {{ "%.2f"|format(product_sale_price) }}{% endif %}
+          </div>
+          {% if product.coupon %}
+          <div class="p-coupon-line">🎟️ <b>{{ product.coupon.code }}</b> · {{ '%.0f'|format(product.coupon_pct) }}% OFF{% if (product.coupon.audience or 'public') == 'favorites' %} · 💜 favourites only{% endif %}</div>
+          {% endif %}
+          {% if is_promo_item and (promo_match[0].video_file or promo_match[0].image_file) %}
+          <a class="p-promo-ad-btn" href="{{ (promo_match[0].video_file|product_video_url) if promo_match[0].video_file else (promo_match[0].image_file|product_image_url(900)) }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ View promo ad</a>
+          {% endif %}
           {% if product.is_featured %}<div style="font-size:10px;font-weight:900;color:#B45309">⭐ {% if is_owner %}Your featured product{% elif vendor.role == 'Fast Food' %}Featured Dish{% else %}Featured Item{% endif %}</div>{% endif %}
           {% if product.category == 'Fast Food' %}
             <div style="font-size:10px;color:#888">♾ Static Menu • Buyer Qty</div>
@@ -1383,22 +1636,28 @@ video.bh-skel{background-color:#E8EDF3}
             {% if not is_owner %}
               {% if product.category == 'Fast Food' %}
                 <div class="qty-row" style="margin-top:auto;padding-top:8px">
-                  <div class="qty-stepper" data-product-id="{{ product.id|e }}" data-price="{{ product.price }}">
+                  <div class="qty-stepper" data-product-id="{{ product.id|e }}" data-price="{{ product_sale_price }}">
                     <button type="button" class="qty-minus" onclick="changeQty('{{ product.id|e }}', -1)">−</button>
                     <input type="number" class="qty-input" id="qty-{{ product.id|e }}" value="1" min="1" max="99" inputmode="numeric" pattern="[0-9]*" oninput="validateQty('{{ product.id|e }}')">
                     <button type="button" class="qty-plus" onclick="changeQty('{{ product.id|e }}', 1)">+</button>
                   </div>
-                  <button type="button" class="btn btn-primary live-price-btn" id="addBtn-{{ product.id|e }}" data-price="{{ product.price }}" style="flex:1;height:38px;font-size:12px;background:#131921;color:#fff;border-radius:999px;border:1px solid #131921;font-weight:800;display:flex;flex-direction:column;line-height:1.1;padding:4px 10px" onclick='openServeModal({{ product.id|tojson }}, {{ product.title|tojson }}, {{ product.price }}, {{ (product.menu_type or "Main Dishes")|tojson }}, {{ (product.served_with or product.accompaniments or "")|tojson }})'>
+                  <button type="button" class="btn btn-primary live-price-btn" id="addBtn-{{ product.id|e }}" data-price="{{ product_sale_price }}" style="flex:1;height:38px;font-size:12px;background:#131921;color:#fff;border-radius:999px;border:1px solid #131921;font-weight:800;display:flex;flex-direction:column;line-height:1.1;padding:4px 10px" onclick='openServeModal({{ product.id|tojson }}, {{ product.title|tojson }}, {{ product_sale_price }}, {{ (product.menu_type or "Main Dishes")|tojson }}, {{ (product.served_with or product.accompaniments or "")|tojson }})'>
                     <span style="font-size:12px">🛒 Add</span>
-                    <span class="live-total" id="total-{{ product.id|e }}" style="font-size:10px;opacity:0.9">GH₵ {{ "%.0f"|format(product.price) }} x 1 = GH₵ {{ "%.0f"|format(product.price) }}</span>
+                    <span class="live-total" id="total-{{ product.id|e }}" style="font-size:10px;opacity:0.9">GH₵ {{ "%.0f"|format(product_sale_price) }} x 1 = GH₵ {{ "%.0f"|format(product_sale_price) }}</span>
                   </button>
                 </div>
                 <div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.3">Buyer can enter any qty (e.g. 2,5,10) — menu static, no stock limit, stepper works here + on cart</div>
               {% else %}
-                <div style="margin-top:auto;padding-top:8px;display:flex;gap:8px"><button type="button" class="btn btn-primary" id="addBtn-{{ product.id|e }}" onclick='addToCartWithQty({{ product.id|tojson }}, {{ product.title|tojson }}, {{ product.price }})' style="flex:1;height:38px;font-size:12px;background:#131921;color:#fff;border-radius:999px;border:1px solid #131921;font-weight:800">🛒 Add to Cart</button></div>
+                <div style="margin-top:auto;padding-top:8px;display:flex;gap:8px"><button type="button" class="btn btn-primary" id="addBtn-{{ product.id|e }}" onclick='addToCartWithQty({{ product.id|tojson }}, {{ product.title|tojson }}, {{ product_sale_price }})' style="flex:1;height:38px;font-size:12px;background:#131921;color:#fff;border-radius:999px;border:1px solid #131921;font-weight:800">🛒 Add to Cart</button></div>
               {% endif %}
             {% else %}
-              <div style="margin-top:auto;padding-top:8px;display:flex;gap:8px"><button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#FFF5F5;border-color:#FECACA;color:#DC2626" onclick="deleteVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)">🗑 Delete</button></div>
+              <div style="margin-top:auto;padding-top:8px;display:flex;gap:8px">
+                <button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8" onclick='openVendorEditModal({{ {"id": product.id, "title": product.title, "price": product.price, "description": product.description, "category": product.category, "menu_type": product.menu_type, "stock_quantity": product.stock_quantity, "location": product.location, "served_with": product.served_with or product.accompaniments or "", "sold_days": product.sold_days or "Everyday", "image_file": product.image_file or "", "video_file": product.video_file or ""}|tojson }})'>✏️ Edit</button>
+                <button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#FFF5F5;border-color:#FECACA;color:#DC2626" onclick="deleteVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)">🗑 Delete</button>
+              </div>
+              {% if not product.is_featured %}
+              <button type="button" class="p-sponsor-btn" onclick="sponsorVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)">Sponsor item — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
+              {% endif %}
               <div style="font-size:10px;color:var(--muted)">Owner preview • Customer sees {% if vendor.role == 'Fast Food' %}Uber{% else %}Amazon{% endif %} Add</div>
             {% endif %}
           {% endif %}
@@ -1436,8 +1695,10 @@ video.bh-skel{background-color:#E8EDF3}
     .promo-cute-card:hover{transform:translateY(-4px) scale(1.02); box-shadow:0 16px 40px rgba(0,0,0,0.12)}
     .promo-cute-media{position:relative; aspect-ratio:4/3; background:#f8f8f8; overflow:hidden; display:grid; place-items:center}
     .promo-cute-media img,.promo-cute-media video{width:100%;height:100%;object-fit:cover}
-    .promo-cute-price{position:absolute; bottom:8px; left:8px; background:rgba(19,25,33,0.92); backdrop-filter:blur(12px); color:#fff; padding:6px 10px; border-radius:999px; font-size:13px; font-weight:900; display:flex; align-items:center; gap:6px; border:1px solid rgba(255,255,255,0.18); box-shadow:0 4px 12px rgba(0,0,0,0.2)}
-    .promo-cute-price .discount{ background:#DC2626; color:#fff; padding:2px 6px; border-radius:999px; font-size:10px}
+    .promo-cute-price{position:absolute; bottom:8px; left:8px; max-width:calc(100% - 16px); background:rgba(19,25,33,0.92); backdrop-filter:blur(12px); color:#fff; padding:6px 10px; border-radius:12px; font-size:12px; font-weight:900; display:flex; align-items:center; gap:6px; flex-wrap:wrap; border:1px solid rgba(255,255,255,0.18); box-shadow:0 4px 12px rgba(0,0,0,0.2)}
+    .promo-cute-price .promo-was{font-size:10px;color:#CBD5E1;text-decoration:line-through}
+    .promo-cute-price .promo-now{color:#FDE68A}
+    .promo-cute-price .discount{background:#DC2626;color:#fff;padding:2px 6px;border-radius:999px;font-size:10px}
     .promo-drawer{display:none; background:#fff; border-top:1px solid #FDE68A; padding:14px; animation:drawerDown 0.4s cubic-bezier(0.2,0.8,0.2,1)}
     .promo-drawer.open{display:block}
     @keyframes drawerDown{from{opacity:0; transform:translateY(-12px)}to{opacity:1; transform:translateY(0)}}
@@ -1453,6 +1714,9 @@ video.bh-skel{background-color:#E8EDF3}
 
     <div class="promo-swipe-wrap" id="promoSwipeWrap">
       {% for promo in active_promos %}
+      {% set promo_sale_price = promo.promo_effective_price if promo.promo_effective_price is not none else (promo.promo_price if promo.promo_price is not none else 0) %}
+      {% set promo_original_price = promo.promo_original_price if promo.promo_original_price is not none else (promo.product.price if promo.product else 0) %}
+      {% set promo_discount_percent = ((1 - promo_sale_price / promo_original_price) * 100)|round|int if promo_original_price > promo_sale_price and promo_original_price > 0 else 0 %}
       <div class="promo-cute-card" data-promo-id="{{ loop.index0 }}" onclick="togglePromoDrawer({{ loop.index0 }})">
         <!-- RESTORED: Keep all original promo fields, but card shows only media + promo price -->
         <div class="promo-cute-media">
@@ -1468,17 +1732,18 @@ video.bh-skel{background-color:#E8EDF3}
             <span style="font-size:36px">⚡</span>
           {% endif %}
           <div class="promo-cute-price">
-            GH₵ {{ "%.2f"|format(promo.effective_price or promo.promo_price or 0) }}
-            {% if promo.discount %}<span class="discount">-{{ promo.discount|int }}%</span>{% endif %}
+            {% if promo_discount_percent %}<span class="promo-was">GH₵ {{ "%.2f"|format(promo_original_price) }}</span>{% endif %}
+            <span class="promo-now">GH₵ {{ "%.2f"|format(promo_sale_price) }}</span>
+            {% if promo_discount_percent %}<span class="discount">-{{ promo_discount_percent }}%</span>{% endif %}
           </div>
           <div style="position:absolute; top:8px; right:8px; background:linear-gradient(135deg,#febd69,#f59e0b); color:#000; padding:4px 8px; border-radius:999px; font-size:9px; font-weight:900; animation:flashPulse 1.8s infinite">⚡ PROMO</div>
         </div>
         <!-- Hidden data for drawer - RESTORED ORIGINAL FIELDS -->
         <div class="promo-hidden-data" style="display:none"
           data-title="{{ promo.title or 'Promo'|e }}"
-          data-price="{{ "%.2f"|format(promo.effective_price or promo.promo_price or 0) }}"
-          data-original="{{ "%.2f"|format(promo.original_price or promo.product.price if promo.product else 0) }}"
-          data-discount="{{ promo.discount|int if promo.discount else 0 }}"
+          data-price="{{ "%.2f"|format(promo_sale_price) }}"
+          data-original="{{ "%.2f"|format(promo_original_price) }}"
+          data-discount="{{ promo_discount_percent }}"
           data-desc="{{ promo.description or ''|e }}"
           data-product-title="{{ promo.product.title if promo.product else promo.title or 'Promo'|e }}"
           data-product-id="{{ promo.product.id if promo.product else '' }}"
@@ -1490,6 +1755,9 @@ video.bh-skel{background-color:#E8EDF3}
     <!-- Drawer container that shows full details on click -->
     <div id="promoDrawerContainer" style="padding:0 16px">
       {% for promo in active_promos %}
+      {% set promo_sale_price = promo.promo_effective_price if promo.promo_effective_price is not none else (promo.promo_price if promo.promo_price is not none else 0) %}
+      {% set promo_original_price = promo.promo_original_price if promo.promo_original_price is not none else (promo.product.price if promo.product else 0) %}
+      {% set promo_discount_percent = ((1 - promo_sale_price / promo_original_price) * 100)|round|int if promo_original_price > promo_sale_price and promo_original_price > 0 else 0 %}
       <div class="promo-drawer" id="promoDrawer-{{ loop.index0 }}">
         <!-- Promo ad video auto plays muted, tap for fullscreen with sound -->
         <div class="promo-drawer-video" onclick="openFullscreenMedia('{{ loop.index0 }}', 'promo')">
@@ -1515,11 +1783,8 @@ video.bh-skel{background-color:#E8EDF3}
           <div style="font-size:15px;font-weight:900;line-height:1.2;word-break:break-word">⚡ {{ promo.title or 'Promo'|e }}</div>
 
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:18px;font-weight:900">GH₵ {{ "%.2f"|format(promo.effective_price or promo.promo_price or 0) }}</span>
-            {% if promo.original_price or (promo.product and promo.product.price) %}
-              <span style="font-size:13px;color:#888;text-decoration:line-through">GH₵ {{ "%.2f"|format(promo.original_price or promo.product.price) }}</span>
-            {% endif %}
-            {% if promo.discount %}<span style="background:#DC2626;color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:900">-{{ promo.discount|int }}% OFF</span>{% endif %}
+            <span style="font-size:18px;font-weight:900">GH₵ {{ "%.2f"|format(promo_sale_price) }}</span>
+            {% if promo_discount_percent %}<span style="font-size:13px;color:#888;text-decoration:line-through">GH₵ {{ "%.2f"|format(promo_original_price) }}</span><span style="background:#DC2626;color:#fff;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:900">-{{ promo_discount_percent }}% OFF</span>{% endif %}
           </div>
 
           {% if promo.product %}
@@ -1552,8 +1817,8 @@ video.bh-skel{background-color:#E8EDF3}
 
           <div style="display:flex;gap:8px;margin-top:8px">
             {% if not is_owner %}
-              <button class="btn btn-primary" style="flex:1;height:44px">🛒 Add to Cart — GH₵ {{ "%.2f"|format(promo.effective_price or promo.promo_price or 0) }}</button>
-              <a href="https://wa.me/{{ vendor.whatsapp_number|e }}?text=Hi%20I%20want%20promo%20{{ promo.title or 'Promo'|e|urlencode }}%20GH₵{{ "%.2f"|format(promo.effective_price or promo.promo_price or 0) }}" target="_blank" rel="noopener" class="btn btn-yellow" style="height:44px">💬 Chat</a>
+              {% if promo.product %}<button type="button" class="btn btn-primary" style="flex:1;height:44px" onclick="addPromoToCart(this, {{ promo.product.id|tojson }}, {{ (promo.product.title or promo.title)|tojson }}, {{ promo_sale_price }})">🛒 Add to Cart — GH₵ {{ "%.2f"|format(promo_sale_price) }}</button>{% endif %}
+              <a href="https://wa.me/{{ vendor.whatsapp_number|e }}?text=Hi%20I%20want%20promo%20{{ promo.title or 'Promo'|e|urlencode }}%20GH₵{{ "%.2f"|format(promo_sale_price) }}" target="_blank" rel="noopener" class="btn btn-yellow" style="height:44px">💬 Chat</a>
             {% else %}
               <button class="btn" style="flex:1;height:44px">✏️ Edit Promo</button>
               <button class="btn" style="flex:1;height:44px;background:#FFF5F5;border-color:#FECACA;color:#DC2626">🗑 Delete</button>
@@ -2055,6 +2320,40 @@ function ajaxAddToCart(productId, qty, callback, servingNote){
   } else {
     xhrFallback(productId, qty, callback, servingNote);
   }
+}
+
+function addPromoToCart(button, productId, title, promoPrice){
+  if(!button || button.disabled) return;
+  var originalText = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Adding...';
+  ajaxAddToCart(productId, 1, function(data){
+    if(!data || !data.success){
+      button.disabled = false;
+      button.textContent = originalText;
+      showCartError((data && (data.error || data.message)) || 'This promotion could not be added. Please try again.');
+      return;
+    }
+    var actualPrice = Number(data.unit_price);
+    if(!Number.isFinite(actualPrice) || actualPrice < 0) actualPrice = Number(promoPrice) || 0;
+    try{
+      var cart = JSON.parse(localStorage.getItem('bizhub_cart') || '{}');
+      var existing = cart[productId] || {};
+      cart[productId] = {
+        id: productId,
+        title: title,
+        price: actualPrice,
+        qty: (parseInt(existing.qty, 10) || 0) + 1
+      };
+      localStorage.setItem('bizhub_cart', JSON.stringify(cart));
+    }catch(e){}
+    button.textContent = 'Added to Cart';
+    showCartPopup(title, 1, actualPrice.toFixed(2), '');
+    setTimeout(function(){
+      button.disabled = false;
+      button.textContent = originalText;
+    }, 2200);
+  });
 }
 
 function xhrFallback(productId, qty, callback, servingNote){
@@ -2682,6 +2981,8 @@ function closeVendorProfileModal(){
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden','true');
   });
+  clearInterval(vendorLedgerTimer);
+  vendorLedgerTimer = null;
   document.body.style.overflow='';
 }
 function vendorLedgerEsc(v){
@@ -2731,7 +3032,7 @@ function renderWhatWeSell(items){
   const chips=list.map(function(item){
     return '<button type="button" class="wws-chip" data-wws="'+vendorLedgerEsc(item)+'" onclick="filterByWhatWeSell(this)">'+vendorLedgerEsc(item)+'</button>';
   }).join('');
-  const html='<span class="wws-label">🛍️ What we sell</span><div class="wws-track">'+chips+'</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button><button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button>';
+  const html='<span class="wws-label">🛍️ What we sell</span><div class="wws-track">'+chips+'</div><button type="button" class="wws-clear" id="wwsClearChip" onclick="clearWhatWeSellFilter()" hidden aria-label="Clear filter">✕</button><button type="button" class="wws-edit" onclick="openWhatWeSellModal()">✏️ Edit</button><button type="button" class="wws-collapse" onclick="collapseWhatWeSell()" aria-label="Hide what we sell" title="Hide">✕</button>';
   if(blocks.length){
     blocks.forEach(function(el){el.innerHTML=html;});
     clearWhatWeSellFilter();
@@ -2746,6 +3047,65 @@ function renderWhatWeSell(items){
   });
   clearWhatWeSellFilter();
 }
+function collapseWhatWeSell(){
+  document.querySelectorAll('.what-we-sell').forEach(function(el){ el.classList.add('is-collapsed'); });
+  try{ localStorage.setItem('bh_wws_collapsed','1'); }catch(e){}
+  document.querySelectorAll('.wws-reopen').forEach(function(el){ el.remove(); });
+  document.querySelectorAll('#storeMottoDisplay').forEach(function(motto){
+    const btn=document.createElement('button');
+    btn.type='button'; btn.className='wws-reopen'; btn.textContent='🛍️ What we sell';
+    btn.setAttribute('onclick','expandWhatWeSell()');
+    motto.insertAdjacentElement('afterend', btn);
+  });
+}
+function expandWhatWeSell(){
+  document.querySelectorAll('.what-we-sell').forEach(function(el){ el.classList.remove('is-collapsed'); });
+  try{ localStorage.removeItem('bh_wws_collapsed'); }catch(e){}
+  document.querySelectorAll('.wws-reopen').forEach(function(el){ el.remove(); });
+}
+document.addEventListener('DOMContentLoaded', function(){
+  try{ if(localStorage.getItem('bh_wws_collapsed')==='1') collapseWhatWeSell(); }catch(e){}
+});
+function openVendorEditModal(data){
+  const modal=document.getElementById('vendorEditModal');
+  const form=document.getElementById('vendorEditForm');
+  if(!modal||!form||!data) return;
+  form.action='/vendor/edit-product/'+encodeURIComponent(data.id);
+  const set=function(id,val){ const el=document.getElementById(id); if(el) el.value=(val===null||val===undefined)?'':val; };
+  set('editTitle',data.title); set('editPrice',data.price); set('editDescription',data.description);
+  set('editLocation',data.location); set('editStock',data.stock_quantity); set('editServedWith',data.served_with); set('editSoldDays',data.sold_days||'Everyday');
+  const cat=document.getElementById('editCategory'); if(cat&&data.category) cat.value=data.category;
+  const menu=document.getElementById('editMenuType'); if(menu&&data.menu_type) menu.value=data.menu_type;
+  const stock=document.getElementById('editStock'); if(stock) stock.required=(data.category!=='Fast Food');
+  const status=document.getElementById('vendorEditStatus'); if(status) status.textContent='';
+  modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
+}
+function closeVendorEditModal(){
+  const modal=document.getElementById('vendorEditModal');
+  if(!modal) return;
+  modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow='';
+}
+document.addEventListener('DOMContentLoaded', function(){
+  const form=document.getElementById('vendorEditForm');
+  if(!form) return;
+  form.addEventListener('submit', async function(event){
+    event.preventDefault();
+    const status=document.getElementById('vendorEditStatus');
+    const btn=form.querySelector('button[type=submit]');
+    if(btn) btn.disabled=true;
+    if(status) status.textContent='Saving changes…';
+    try{
+      const response=await fetch(form.action,{method:'POST',body:new FormData(form),headers:{'X-Requested-With':'XMLHttpRequest','Accept':'application/json'}});
+      const data=await response.json().catch(function(){ return {}; });
+      if(!response.ok||data.success===false) throw new Error(data.error||'Could not save this listing.');
+      if(status) status.textContent='Saved. Refreshing…';
+      location.reload();
+    }catch(error){
+      if(status) status.textContent='⚠ '+(error.message||'Could not save this listing.');
+      if(btn) btn.disabled=false;
+    }
+  });
+});
 function openWhatWeSellModal(){
   const modal=document.getElementById('whatWeSellModal');
   if(!modal) return;
@@ -2934,6 +3294,7 @@ document.getElementById('serveNote')?.addEventListener('input', syncServeTags);
 ------------------------------------------------------------------ */
 let vendorLedgerCache = null;
 let vendorLedgerTab = 'earnings';
+let vendorLedgerTimer = null;
 
 function vendorLedgerStat(label, value, note, money){
   return '<div class="vl-stat">'
@@ -2957,6 +3318,10 @@ function vendorLedgerTabs(){
 function switchVendorLedgerTab(tab){
   vendorLedgerTab = tab;
   renderVendorLedger();
+  if(tab === 'listings'){
+    const extras = (vendorLedgerCache && vendorLedgerCache.extras) || {};
+    if(!extras.listings) loadVendorListingHistory();
+  }
 }
 
 function renderVendorLedger(){
@@ -2981,8 +3346,35 @@ function renderVendorEarnings(data){
   const orders = Number(t.orders || 0);
   const units = Number(t.units || 0);
   const average = orders > 0 ? revenue / orders : 0;
-  let html = '<div class="vl-section" style="margin-top:0">'
-    + '<div class="vl-section-head"><h3>Earnings from BizHub sales</h3><span>All time</span></div>'
+  const weekly = data.weekly || [];
+  const weekTotal = Number(data.weekly_total || 0);
+  const prevTotal = Number(data.weekly_previous_total || 0);
+  const weekOrders = Number(data.weekly_orders || 0);
+  const weekUnits = Number(data.weekly_units || 0);
+  const delta = prevTotal > 0 ? ((weekTotal - prevTotal) / prevTotal) * 100 : (weekTotal > 0 ? 100 : 0);
+  const deltaClass = delta > 0.5 ? 'is-up' : (delta < -0.5 ? 'is-down' : 'is-flat');
+  const deltaLabel = (delta > 0 ? '▲ +' : (delta < 0 ? '▼ ' : '• ')) + Math.abs(delta).toFixed(0) + '%';
+  const maxDay = Math.max.apply(null, weekly.map(function(d){ return Number(d.revenue || 0); }).concat([1]));
+  const todayKey = new Date().toISOString().slice(0,10);
+  let chart = '<div class="vl-chart">'
+    + '<div class="vl-chart-head"><div>'
+    + '<div class="vl-stat-label">This week</div>'
+    + '<div class="vl-chart-total">GH₵ ' + weekTotal.toFixed(2) + '</div>'
+    + '<div class="vl-row-sub">' + weekOrders + ' order' + (weekOrders===1?'':'s') + ' · ' + weekUnits + ' item' + (weekUnits===1?'':'s') + '</div>'
+    + '<div class="vl-row-sub" id="vlUpdatedAt" style="margin-top:2px">Updated just now</div>'
+    + '</div><div style="text-align:right"><span class="vl-chart-delta ' + deltaClass + '">' + deltaLabel + '</span><div class="vl-row-sub" style="margin-top:4px">vs last week</div></div></div>'
+    + '<div class="vl-bars">'
+    + weekly.map(function(d){
+        const value = Number(d.revenue || 0);
+        const height = value > 0 ? Math.max(6, Math.round((value / maxDay) * 100)) : 3;
+        return '<div class="vl-bar-col" title="' + vendorLedgerEsc(d.short) + ': GH₵ ' + value.toFixed(2) + ' · ' + Number(d.orders||0) + ' orders">'
+          + '<span class="vl-bar-value">' + (value > 0 ? '₵' + Math.round(value) : '') + '</span>'
+          + '<div class="vl-bar-track"><div class="vl-bar' + (d.date === todayKey ? ' is-today' : '') + (value <= 0 ? ' is-zero' : '') + '" style="height:' + height + '%"></div></div>'
+          + '<span class="vl-bar-label">' + vendorLedgerEsc(d.label) + '</span></div>';
+      }).join('')
+    + '</div></div>';
+  let html = chart + '<div class="vl-section" style="margin-top:0">'
+    + '<div class="vl-section-head"><h3>Earnings from BizHub sales</h3><span class="vl-live"><span class="vl-live-dot"></span>Live</span></div>'
     + '<div class="vl-grid">'
     + vendorLedgerStat('Total earnings', 'GH₵ ' + revenue.toFixed(2), 'Paid into your wallet', true)
     + vendorLedgerStat('This quarter', 'GH₵ ' + quarter.toFixed(2), 'Rolling 90 days', true)
@@ -3060,8 +3452,9 @@ function renderVendorListings(data){
   const extras = data.extras || {};
   const summary = extras.summary || {};
   const listings = extras.listings || [];
+  const total = Number(summary.total || listings.length || 0);
   let html = '<div class="vl-section" style="margin-top:0">'
-    + '<div class="vl-section-head"><h3>Listing history</h3><span>'+Number(summary.total||listings.length)+' total</span></div>'
+    + '<div class="vl-section-head"><h3>Listing history</h3><span>'+total+' total</span></div>'
     + '<div class="vl-grid">'
     + vendorLedgerStat('Available', Number(summary.available||0), 'Live on your store')
     + vendorLedgerStat('Out of stock', Number(summary.out_of_stock||0), 'Needs restocking')
@@ -3070,22 +3463,71 @@ function renderVendorListings(data){
     + '</div></div>';
 
   if(listings.length){
-    html += '<div class="vl-section"><div class="vl-section-head"><h3>Every listing</h3><span>Newest first</span></div>';
-    html += listings.map(function(item){
+    html += '<div class="vl-section"><div class="vl-section-head"><h3>Recently published</h3><span>Latest 5</span></div>';
+    html += listings.slice(0, 5).map(function(item){
       const pill = item.is_out_of_stock
         ? '<span class="vl-pill is-out">Out of stock</span>'
         : '<span class="vl-pill is-ok">'+Number(item.stock_quantity||0)+' in stock</span>';
       return '<div class="vl-row"><div class="vl-row-main">'
         + '<div class="vl-row-title">'+vendorLedgerEsc(item.title)+'</div>'
-        + '<div class="vl-row-sub">Published '+vendorLedgerEsc(item.created_label||'—')+'</div>'
+        + '<div class="vl-row-sub">📅 Published '+vendorLedgerEsc(item.created_label||'—')+'</div>'
         + '<div class="vl-row-sub">GH₵ '+Number(item.price||0).toFixed(2)+' · '+Number(item.sold_quantity||0)+' sold · '+Number(item.views||0)+' views</div>'
+        + ((item.is_promo || item.promo_id) ? '<div class="vl-row-promo"><span class="vl-promo-flag">Promotion item</span><span>👆 '+Number(item.clicks||0)+' clicks</span><span>👁 '+Number(item.views||0)+' views</span><span>🛒 '+Number(item.conversions||0)+' conversions</span></div>' : '')
         + '</div>'+pill+'</div>';
     }).join('');
     html += '</div>';
+    html += '<button type="button" class="btn btn-primary" style="width:100%;margin-top:12px" onclick="openVendorListingsModal()">🗂️ View all '+total+' listings</button>';
+  } else if(!Array.isArray(extras.listings)){
+    // The listing feed has not answered yet. Saying "no listings" here was the
+    // false empty state vendors kept reporting.
+    html += '<div class="vl-loading" style="margin-top:14px"><span class="vl-spinner"></span>Loading your listings…</div>';
   } else {
     html += '<div class="vl-empty" style="margin-top:14px">You have not published a listing yet.</div>';
   }
   return html;
+}
+
+function renderVendorListingsModal(listings, summary){
+  if(!listings.length) return '<div class="vl-empty">No listings yet.</div>';
+  let html = '<div class="vl-grid">'
+    + vendorLedgerStat('Listings', Number(summary.total||listings.length), 'Published in total')
+    + vendorLedgerStat('Available', Number(summary.available||0), 'Live right now')
+    + vendorLedgerStat('Units sold', Number(summary.sold_units||0), 'Across all listings')
+    + vendorLedgerStat('Stock value', 'GH₵ ' + Number(summary.stock_value||0).toFixed(2), 'At current prices', true)
+    + '</div>';
+  html += '<div class="vl-section" style="margin-top:14px"><div class="vl-section-head"><h3>Every listing</h3><span>Newest first</span></div>';
+  html += listings.map(function(item){
+    const pill = item.is_out_of_stock
+      ? '<span class="vl-pill is-out">Out of stock</span>'
+      : '<span class="vl-pill is-ok">'+Number(item.stock_quantity||0)+' in stock</span>';
+    return '<div class="vl-row"><div class="vl-row-main">'
+      + '<div class="vl-row-title">'+vendorLedgerEsc(item.title)+'</div>'
+      + '<div class="vl-row-sub">📅 '+vendorLedgerEsc(item.created_label||'—')+'</div>'
+      + '<div class="vl-row-sub">GH₵ '+Number(item.price||0).toFixed(2)+' · '+Number(item.sold_quantity||0)+' sold · '+Number(item.views||0)+' views · '+vendorLedgerEsc(item.category||'Uncategorised')+'</div>'
+        + ((item.is_promo || item.promo_id) ? '<div class="vl-row-promo"><span class="vl-promo-flag">Promotion item</span><span>👆 '+Number(item.clicks||0)+' clicks</span><span>👁 '+Number(item.views||0)+' views</span><span>🛒 '+Number(item.conversions||0)+' conversions</span></div>' : '')
+      + '</div>'+pill+'</div>';
+  }).join('');
+  html += '</div>';
+  return html;
+}
+
+function openVendorListingsModal(){
+  const modal = document.getElementById('vendorListingsModal');
+  const body = document.getElementById('vendorListingsBody');
+  if(!modal || !body) return;
+  const extras = (vendorLedgerCache && vendorLedgerCache.extras) || {};
+  body.innerHTML = renderVendorListingsModal(extras.listings || [], extras.summary || {});
+  modal.classList.add('open');
+  modal.setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeVendorListingsModal(){
+  const modal = document.getElementById('vendorListingsModal');
+  if(!modal) return;
+  modal.classList.remove('open');
+  modal.setAttribute('aria-hidden','true');
+  document.body.style.overflow = '';
 }
 
 function openVendorLedger(){
@@ -3099,9 +3541,18 @@ function openVendorLedger(){
   vendorLedgerCache = null;
   renderVendorLedger();
   loadVendorLedgerData();
+  // Keep the weekly chart live while the History Log is open. A sale made on
+  // another device appears here within 25 seconds without a page reload.
+  clearInterval(vendorLedgerTimer);
+  vendorLedgerTimer = setInterval(function(){
+    if(document.hidden) return;
+    const modal = document.getElementById('vendorLedgerModal');
+    if(!modal || !modal.classList.contains('open')) return;
+    loadVendorLedgerData(true);
+  }, 25000);
 }
 
-function loadVendorLedgerData(){
+function loadVendorLedgerData(silent){
   const body=document.getElementById('vendorLedgerBody');
   Promise.all([
     fetch('/vendor/sales-ledger',{headers:{'Accept':'application/json'}}).then(r=>r.json()).catch(()=>({success:false})),
@@ -3110,20 +3561,29 @@ function loadVendorLedgerData(){
     const sales = results[0] || {};
     const extras = results[1] || {};
     if(!sales.success){
-      if(body) body.innerHTML='<p style="font-size:12px;color:#b91c1c">'+vendorLedgerEsc(sales.error||'Could not load sales.')+'</p>';
+      if(!silent && body) body.innerHTML='<p style="font-size:12px;color:#b91c1c">'+vendorLedgerEsc(sales.error||'Could not load sales.')+'</p>';
       return;
     }
+    const previousExtras = (vendorLedgerCache && vendorLedgerCache.extras) || {};
     vendorLedgerCache = {
       totals: sales.totals || {},
       products: sales.products || [],
       rows: sales.rows || [],
-      extras: extras.success ? extras : {}
+      extras: Object.assign({}, extras.success ? extras : {}, previousExtras.listings ? {listings: previousExtras.listings, summary: previousExtras.summary} : {})
     };
     renderVendorLedger();
+    const stamp = document.getElementById('vlUpdatedAt');
+    if(stamp) stamp.textContent = 'Updated ' + new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
   }).catch(function(){
-    if(body) body.innerHTML='<p style="font-size:12px;color:#b91c1c">Could not load your history. Please try again.</p>';
+    if(!silent && body) body.innerHTML='<p style="font-size:12px;color:#b91c1c">Could not load your history. Please try again.</p>';
   });
 }
+
+document.addEventListener('visibilitychange', function(){
+  if(document.hidden) return;
+  const modal = document.getElementById('vendorLedgerModal');
+  if(modal && modal.classList.contains('open')) loadVendorLedgerData(true);
+});
 
 /* Listing history is fetched in place — no new tab, no page reload. */
 function loadVendorListingHistory(){
@@ -3166,7 +3626,10 @@ function clearInlineMedia(inputId){
     if(trimEnd)trimEnd.value='';
     const status=document.getElementById('inlineVideoStatus');
     if(status){status.textContent='';status.className='bh-video-status';}
+    const trimPanel=document.getElementById('inlineVideoTrim');
+    if(trimPanel)trimPanel.hidden=true;
   }
+  if(window.syncInlineMediaTools)window.syncInlineMediaTools();
 }
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeVendorProfileModal();});
 const inlinePublishForm=document.getElementById('vendorInlinePublishForm');
@@ -3385,8 +3848,12 @@ if(inlinePublishForm){
     if(!cropState.img) return;
     const stage = cropStageSize();
     const scale = cropState.baseScale * cropState.zoom;
-    const maxX = Math.max(0, (cropState.img.naturalWidth * scale - stage.width) / 2);
-    const maxY = Math.max(0, (cropState.img.naturalHeight * scale - stage.height) / 2);
+    // Clamp against the visible circle, not the full stage. The circle is 78%
+    // of the stage, so clamping to the stage pinned the image in place and the
+    // user could not reposition their face inside the ring.
+    const ring = stage.width * 0.78;
+    const maxX = Math.max(0, (cropState.img.naturalWidth * scale - ring) / 2);
+    const maxY = Math.max(0, (cropState.img.naturalHeight * scale - ring) / 2);
     cropState.x = Math.min(maxX, Math.max(-maxX, cropState.x));
     cropState.y = Math.min(maxY, Math.max(-maxY, cropState.y));
   }
@@ -3492,8 +3959,19 @@ if(inlinePublishForm){
       status.textContent = 'Saving\u2026'; status.style.color = '#667085';
       btn.disabled = true;
       try{
+        const payload = new FormData(form);
+        const photoField = form.querySelector('input[name="bio_photo"]');
+        const photoFile = photoField && photoField.files && photoField.files[0];
+        if(photoFile && /^image\//.test(photoFile.type)){
+          status.textContent = 'Optimising photo…';
+          try{
+            const small = await shrinkImageFile(photoFile, 1200, 0.85);
+            payload.set('bio_photo', small, 'bio.jpg');
+          }catch(e){}
+        }
+        status.textContent = 'Saving…';
         const res = await fetch("{{ url_for('save_vendor_bio') }}", {
-          method:'POST', credentials:'same-origin', body:new FormData(form)
+          method:'POST', credentials:'same-origin', body:payload
         });
         const data = await res.json().catch(function(){ return {}; });
         if(!res.ok || !data.ok) throw new Error(data.error || 'Could not save your bio.');
@@ -3663,6 +4141,22 @@ if(inlinePublishForm){
     document.body.style.overflow = '';
   };
 
+  window.openStoreLogoLightbox = function(el){
+    const img = el && el.querySelector ? el.querySelector('img') : null;
+    const box = document.getElementById('storeLogoLightbox');
+    const target = document.getElementById('storeLogoLightboxImg');
+    if(!img || !img.src || !box || !target) return;
+    target.src = img.src;
+    box.dataset.bhPrevOverflow = document.body.style.overflow || '';
+    box.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  };
+  window.closeStoreLogoLightbox = function(){
+    const box = document.getElementById('storeLogoLightbox');
+    if(!box) return;
+    box.style.display = 'none';
+    document.body.style.overflow = box.dataset.bhPrevOverflow || '';
+  };
   window.openBioPreviewLightbox = function(){
     const preview = document.getElementById('bioPhotoPreview');
     const img = preview ? preview.querySelector('img') : null;
@@ -3902,7 +4396,7 @@ if(inlinePublishForm){
                   <script>
                   document.addEventListener('DOMContentLoaded', function(){
                     try{
-                      mapboxgl.accessToken = {{ mapbox_access_token|tojson }};
+                      mapboxgl.accessToken = 'pk.eyJ1IjoiZGVsdGEtc3RhcHBzIiwiYSI6ImNtdmt4MHdmOTAwdHIyd3NhajRydmhkMXcifQ.wQMJYKmPTtd5hOA9dq_2yg';
                       var map = new mapboxgl.Map({
                         container: 'vendorProfileMap',
                         style: 'mapbox://styles/mapbox/streets-v11',
@@ -4300,6 +4794,232 @@ if(inlinePublishForm){
       else window.alert(err.message || 'Could not delete this item.');
     });
   };
+})();
+</script>
+<script id="bh-vendor-sponsor-js">
+(function(){
+  if(window.sponsorVendorProduct) return;
+  var SPONSOR_PRICE = {{ sponsor_price|default(40)|tojson }};
+  var SPONSOR_DAYS = {{ sponsor_days|default(7)|tojson }};
+  var WALLET_URL = {{ wallet_nav_url()|tojson }};
+  window.sponsorVendorProduct = function(id, title, btn){
+    if(!id) return;
+    var price = Number(SPONSOR_PRICE || 0);
+    var days = Number(SPONSOR_DAYS || 0);
+    if(!window.confirm('Sponsor "' + (title || 'this item') + '" for GH₵' + price.toFixed(0) + ' (' + days + ' days)?\n\nThe fee is paid from your BizHub wallet.')) return;
+    var tokenInput = document.querySelector('input[name="csrf_token"]');
+    var token = tokenInput ? tokenInput.value : '';
+    var original = btn ? btn.innerHTML : '';
+    if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Sponsoring…'; }
+    fetch('/vendor/sponsor-product/' + encodeURIComponent(id), {
+      method:'POST', credentials:'same-origin',
+      headers:{'Content-Type':'application/json','X-CSRF-Token':token,'Accept':'application/json'},
+      body: JSON.stringify({csrf_token: token})
+    }).then(function(r){
+      return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok, status:r.status, data:d}; });
+    }).then(function(res){
+      if(res.status === 402 && res.data.needs_topup){
+        if(window.confirm((res.data.error || 'Top up your wallet to sponsor this item.') + '\n\nOpen your wallet now?')){
+          window.location.href = WALLET_URL;
+        }
+        if(btn){ btn.disabled = false; btn.innerHTML = original; }
+        return;
+      }
+      if(!res.ok || res.data.success === false) throw new Error(res.data.error || 'Could not sponsor this item.');
+      if(btn){ btn.innerHTML = '✅ Sponsored'; }
+      if(window.showVendorToast) window.showVendorToast('🥭 Item sponsored — it is now featured');
+      setTimeout(function(){ window.location.reload(); }, 700);
+    }).catch(function(err){
+      if(btn){ btn.disabled = false; btn.innerHTML = original; }
+      if(window.showVendorToast) window.showVendorToast(err.message || 'Could not sponsor this item.');
+      else window.alert(err.message || 'Could not sponsor this item.');
+    });
+  };
+})();
+</script>
+<div id="bhCropModal" style="position:fixed;inset:0;z-index:2147483600;display:none;place-items:center;padding:16px;background:rgba(15,23,42,.72);backdrop-filter:blur(8px)">
+  <div style="width:100%;max-width:520px;background:#fff;border-radius:20px;padding:16px;box-shadow:0 30px 80px -30px rgba(15,23,42,.8)">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px">
+      <b style="font-size:14px;font-weight:900">Crop your product photo</b>
+      <button type="button" onclick="closeProductCrop()" style="border:none;background:#F1F5F9;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer">×</button>
+    </div>
+    <canvas id="bhCropCanvas" style="width:100%;border-radius:14px;background:#0F172A;display:block"></canvas>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+      <label style="font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px">Zoom <input id="bhCropZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+      <button type="button" class="btn" onclick="rotateProductCrop()">↻ Rotate</button>
+      <span style="font-size:10px;color:#64748B">4:3 · top of the photo is kept</span>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px">
+      <button type="button" class="btn" onclick="closeProductCrop()">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="applyProductCrop()">Use this crop</button>
+    </div>
+  </div>
+</div>
+<script id="bh-media-tools-js">
+(function(){
+  if(window.shrinkImageFile) return;
+  window.shrinkImageFile = function(file, maxSide, quality){
+    return new Promise(function(resolve, reject){
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function(){
+        var scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        var w = Math.max(1, Math.round(img.width * scale));
+        var h = Math.max(1, Math.round(img.height * scale));
+        var canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        canvas.toBlob(function(blob){
+          if(!blob) return reject(new Error('Could not compress the photo.'));
+          resolve(new File([blob], 'photo.jpg', {type:'image/jpeg'}));
+        }, 'image/jpeg', quality || 0.85);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error('Could not read that photo.')); };
+      img.src = url;
+    });
+  };
+
+  var cropImage = null, cropZoom = 1, cropRotation = 0, cropUrl = null;
+  var modal = document.getElementById('bhCropModal');
+  var canvas = document.getElementById('bhCropCanvas');
+  var zoomInput = document.getElementById('bhCropZoom');
+
+  function drawCrop(){
+    if(!cropImage || !canvas) return;
+    var outW = 1200, outH = 900;
+    canvas.width = outW; canvas.height = outH;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#0F172A'; ctx.fillRect(0, 0, outW, outH);
+    ctx.save();
+    ctx.translate(outW / 2, outH / 2);
+    ctx.rotate(cropRotation * Math.PI / 180);
+    var rotated = cropRotation % 180 !== 0;
+    var tw = rotated ? outH : outW;
+    var th = rotated ? outW : outH;
+    var cover = Math.max(tw / cropImage.width, th / cropImage.height) * cropZoom;
+    var dw = cropImage.width * cover, dh = cropImage.height * cover;
+    ctx.drawImage(cropImage, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  window.openProductCrop = function(){
+    var input = document.getElementById('inlineProductImage');
+    var file = input && input.files && input.files[0];
+    if(!file){ window.alert('Choose a product photo first, then crop it.'); return; }
+    if(cropUrl) URL.revokeObjectURL(cropUrl);
+    cropUrl = URL.createObjectURL(file);
+    cropImage = new Image();
+    cropImage.onload = function(){
+      cropZoom = 1; cropRotation = 0;
+      if(zoomInput) zoomInput.value = 1;
+      modal.style.display = 'grid';
+      drawCrop();
+    };
+    cropImage.src = cropUrl;
+  };
+  window.closeProductCrop = function(){ if(modal) modal.style.display = 'none'; };
+  window.rotateProductCrop = function(){ cropRotation = (cropRotation + 90) % 360; drawCrop(); };
+  window.applyProductCrop = function(){
+    if(!canvas) return;
+    canvas.toBlob(function(blob){
+      if(!blob) return;
+      var input = document.getElementById('inlineProductImage');
+      var file = new File([blob], 'product-cropped.jpg', {type:'image/jpeg'});
+      try{
+        var dt = new DataTransfer();
+        dt.items.add(file);
+        input.files = dt.files;
+      }catch(e){}
+      window.closeProductCrop();
+      if(window.showVendorToast) window.showVendorToast('Crop applied — publish to save');
+    }, 'image/jpeg', 0.9);
+  };
+  if(zoomInput) zoomInput.addEventListener('input', function(){ cropZoom = parseFloat(this.value) || 1; drawCrop(); });
+})();
+(function(){
+  var MAX = 15;
+  var imageInput = document.getElementById('inlineProductImage');
+  var videoInput = document.getElementById('inlineProductVideo');
+  var panel = document.getElementById('inlineVideoTrim');
+  var startEl = document.getElementById('inlineVideoStart');
+  var endEl = document.getElementById('inlineVideoEnd');
+  var label = document.getElementById('inlineVideoTrimLabel');
+  var preview = document.getElementById('inlineVideoPreview');
+  var durationEl = document.getElementById('inlineVideoDuration');
+  var trimStartEl = document.getElementById('inlineVideoTrimStart');
+  var trimEndEl = document.getElementById('inlineVideoTrimEnd');
+  var duration = 0;
+  var objectUrl = null;
+
+  function toolsFor(id){ return document.querySelectorAll('[data-media-for="' + id + '"]'); }
+  function syncTools(id){
+    var input = document.getElementById(id);
+    var has = !!(input && input.files && input.files.length);
+    toolsFor(id).forEach(function(el){ el.classList.toggle('show', has); });
+  }
+  window.syncInlineMediaTools = function(){
+    syncTools('inlineProductImage');
+    syncTools('inlineProductVideo');
+  };
+  function fmt(value){ return (Math.round(value * 10) / 10).toFixed(1) + 's'; }
+  function syncTrim(){
+    if(!startEl || !endEl) return;
+    var start = parseFloat(startEl.value) || 0;
+    var end = parseFloat(endEl.value) || 0;
+    if(end - start > MAX){ end = start + MAX; endEl.value = end; }
+    if(end <= start){ end = Math.min(duration || MAX, start + MAX); endEl.value = end; }
+    if(label) label.textContent = fmt(start) + ' – ' + fmt(end) + ' (' + fmt(end - start) + ')';
+    if(trimStartEl) trimStartEl.value = start.toFixed(2);
+    if(trimEndEl) trimEndEl.value = end.toFixed(2);
+    if(durationEl) durationEl.value = duration.toFixed(2);
+    if(preview && preview.readyState >= 1){ try{ preview.currentTime = start; }catch(e){} }
+  }
+  function setupTrim(){
+    var file = videoInput && videoInput.files && videoInput.files[0];
+    if(!file){ if(panel) panel.hidden = true; return; }
+    if(objectUrl) URL.revokeObjectURL(objectUrl);
+    objectUrl = URL.createObjectURL(file);
+    if(preview) preview.src = objectUrl;
+    var probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = function(){
+      duration = isFinite(probe.duration) ? probe.duration : 0;
+      if(!duration){ if(panel) panel.hidden = true; return; }
+      if(startEl){ startEl.max = duration; startEl.value = 0; }
+      if(endEl){ endEl.max = duration; endEl.value = Math.min(duration, MAX); }
+      if(panel) panel.hidden = false;
+      syncTrim();
+    };
+    probe.src = objectUrl;
+  }
+  if(imageInput) imageInput.addEventListener('change', function(){ syncTools('inlineProductImage'); });
+  if(videoInput) videoInput.addEventListener('change', function(){ syncTools('inlineProductVideo'); setupTrim(); });
+  if(startEl) startEl.addEventListener('input', syncTrim);
+  if(endEl) endEl.addEventListener('input', syncTrim);
+  window.syncInlineMediaTools();
+})();
+</script>
+<div id="storeLogoLightbox" onclick="closeStoreLogoLightbox()" style="display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:16px">
+  <button type="button" aria-label="Close logo" onclick="event.stopPropagation();closeStoreLogoLightbox()" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#000000aa;color:#fff;font-size:24px;line-height:1;cursor:pointer;">&times;</button>
+  <img id="storeLogoLightboxImg" alt="Store logo" onclick="event.stopPropagation()" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:16px">
+</div>
+<div id="bioPhotoLightbox" onclick="closeBioLightbox()" style="display:none;position:fixed;inset:0;z-index:2147483647;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:16px">
+  <button type="button" aria-label="Close photo" onclick="event.stopPropagation();closeBioLightbox()" style="position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff44;background:#000000aa;color:#fff;font-size:24px;line-height:1;cursor:pointer;">&times;</button>
+  <img id="bioPhotoLightboxImg" alt="Profile photo" onclick="event.stopPropagation()" style="max-width:100%;max-height:100%;object-fit:contain;border-radius:12px">
+</div>
+<script>
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(entry){
+      var v = entry.target;
+      if(!entry.isIntersecting){ try{ v.pause(); }catch(e){} }
+    });
+  }, { rootMargin: '200px' });
+  function watch(){ document.querySelectorAll('.p-media video').forEach(function(v){ io.observe(v); }); }
+  if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', watch); } else { watch(); }
+  setTimeout(watch, 1500);
 })();
 </script>
 </body>

@@ -21,6 +21,7 @@ from core import (  # noqa: F401
     _purge_expired_live_replays,
     _purge_expired_sparks,
     _resolve_paystack_bank_code,
+    _spark_relative_time,
     _unique_coupon_code,
     _validate_product_video,
 )
@@ -719,8 +720,10 @@ def home():
         (feed_now,),
     ) or []
     sparks_feed = query_db(
-        """SELECT s.id, s.media_url, s.media_type, s.caption, s.created_at, s.expires_at,
-        u.username, u.company_name, u.company_logo
+        """SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background, s.text_color,
+        s.text_font, s.trim_start, s.trim_end, s.created_at, s.expires_at,
+        COALESCE(s.is_official, 0) AS is_official,
+        u.username, u.company_name, u.company_logo, u.role AS vendor_role
         FROM sparks s JOIN users u ON u.id=s.vendor_id
         WHERE s.expires_at>? AND COALESCE(u.account_status,'Active') NOT IN ('Suspended','Terminated')
         ORDER BY s.created_at DESC LIMIT 40""",
@@ -745,10 +748,25 @@ def home():
     sparks_feed.sort(key=lambda spark: not spark["is_favorite"])
     spark_groups_by_vendor = {}
     for spark in sparks_feed:
+        spark["is_official"] = (
+            bool(int(spark.get("is_official") or 0))
+            or str(spark.get("vendor_role") or "").lower() in ("admin", "super admin")
+            or str(spark.get("username") or "").lower() == "bizhub_official"
+        )
+        spark["caption"] = normalize_spark_caption(spark.get("caption"), spark)
+        if spark["is_official"]:
+            spark["company_name"] = "BizHub Official"
+            spark["company_logo"] = "/static/uploads/bizhub-app-icon.png"
         group = spark_groups_by_vendor.setdefault(spark["username"], {
             "username": spark["username"],
             "company_name": spark["company_name"],
             "company_logo": spark["company_logo"],
+            "company_logo_url": (
+                product_image_url(spark["company_logo"], 96, watermark=False)
+                if spark.get("company_logo") else ""
+            ),
+            "vendor_role": spark.get("vendor_role") or "",
+            "is_official": bool(spark["is_official"]),
             "is_favorite": spark["is_favorite"],
             "sparks": [],
         })
@@ -759,7 +777,15 @@ def home():
             "media_url": spark["media_url"],
             "media_type": spark["media_type"],
             "caption": spark["caption"],
-            "thumb_url": spark_thumb_url(spark["media_url"], spark["media_type"], 400),
+            "text_background": spark.get("text_background") or "#111827",
+            "text_color": spark.get("text_color") or "#FFFFFF",
+            "text_font": spark.get("text_font") or "bold",
+            "trim_start": spark.get("trim_start") or 0,
+            "trim_end": spark.get("trim_end"),
+            "recently": _spark_relative_time(spark.get("created_at")),
+            "media_url": spark["media_url"],
+            "thumb_url": spark_thumb_url(spark["media_url"], spark["media_type"], 400)
+                if spark["media_type"] != "text" else "",
             "poster_url": video_poster_url(spark["media_url"], 720) if spark["media_type"] == "video" else "",
         })
     spark_groups = list(spark_groups_by_vendor.values())
@@ -783,45 +809,13 @@ def home():
             -item["tier_score"],
             -int(item["id"]),
         ))
-    # Sponsored cards are injected into the feed, but a paid listing may only
-    # appear once there. Before this, the same product rendered in its normal
-    # feed position AND again as an injected sponsored card every 12 listings,
-    # on top of the featured strip above — up to three copies of one item.
-    marketplace_feed = []
     featured_ids = {int(item["id"]) for item in featured_products}
-    # The viewer's own sponsored listings are dropped here: own products are
-    # already filtered out of processed_items, and this pool was the one
-    # remaining path that could surface them again.
-    feed_featured_pool = [item for item in featured_products if not item.get("is_own")]
-    injected_featured_ids = set()
-    feed_products = [
+    # Featured products have their own homepage shelf. Keep them out of the
+    # marketplace feed so a paid listing is rendered only once on the homepage.
+    marketplace_feed = [
         item for item in processed_items
         if not item.get("is_kitchen") and int(item["id"]) not in featured_ids
     ]
-    for position, product in enumerate(feed_products, start=1):
-        product["feed_featured"] = False
-        marketplace_feed.append(product)
-        if position % 12 == 0 and feed_featured_pool:
-            featured_copy = dict(feed_featured_pool[len(injected_featured_ids) % len(feed_featured_pool)])
-            featured_id = int(featured_copy["id"])
-            if featured_id in injected_featured_ids:
-                continue
-            injected_featured_ids.add(featured_id)
-            featured_copy["feed_featured"] = True
-            featured_copy["display_badge"] = featured_copy.get("featured_badge") or "Featured"
-            marketplace_feed.append(featured_copy)
-    # A short feed never reaches the 12th slot, so paid reach would vanish.
-    # Append the remaining sponsored cards once, still without duplicates.
-    for item in feed_featured_pool:
-        if len(marketplace_feed) >= 12:
-            break
-        if int(item["id"]) in injected_featured_ids:
-            continue
-        featured_copy = dict(item)
-        featured_copy["feed_featured"] = True
-        featured_copy["display_badge"] = featured_copy.get("featured_badge") or "Featured"
-        marketplace_feed.append(featured_copy)
-        injected_featured_ids.add(int(featured_copy["id"]))
     # ==========================================================================
     # 🎨 5. RENDER THE SECURED PORTAL CONSOLE
     # ==========================================================================
@@ -861,14 +855,11 @@ def home():
 
 @app.route("/product/<int:product_id>")
 def product_details(product_id):
-    product = query_db(
-        "SELECT p.*, u.company_name, u.username AS vendor_username FROM products p JOIN users u ON u.username = p.seller WHERE p.id = ?",
-        (product_id,), one=True
-    )
-    if not product:
-        return redirect(url_for("home"))
-    query_db("UPDATE products SET views = COALESCE(views, 0) + 1 WHERE id = ?", (product_id,))
-    return render_template("product_details.html", product=product)
+    details_view = app.view_functions.get("bh_product_details_page")
+    if details_view:
+        return details_view(product_id)
+    logger.error("Product details handler is not registered for product %s", product_id)
+    return "Product details are temporarily unavailable.", 503
 
 
 @app.route("/fast-food")
@@ -1127,8 +1118,13 @@ def features():
             ORDER BY CASE WHEN cr.status = 'Pending' THEN 0 ELSE 1 END, cr.id DESC
             LIMIT 40
         """, (user["id"],)) or []
+        # `category` is required: features.html groups these rows with
+        # `|groupby('category')` and also reads p.category in the coupon
+        # wizard. Selecting only id/title/price/image_file raised
+        # UndefinedError and took the whole /features page down with a 500.
         vendor_products = query_db(
-            "SELECT id, title, price, image_file FROM products WHERE seller = ? ORDER BY title LIMIT 200",
+            "SELECT id, title, price, image_file, category FROM products "
+            "WHERE seller = ? ORDER BY title LIMIT 200",
             (user["username"],),
         ) or []
     else:
@@ -1378,6 +1374,133 @@ def send_subscription_reminders():
                 )
             create_notification(user["id"], "announcement", title, message, url_for(target))
             sent += 1
+    compliance_notices = 0
+    compliance_suspensions = 0
+    compliance_reactivations = 0
+    minimum_items = 2
+    warning_grace = timedelta(days=7)
+    compliance_reason = "Listing compliance: fewer than two published listings after the 7-day grace period."
+    merchants = query_db(
+        """SELECT id, username, role, company_name, registered_at, account_status,
+                  enforcement_reason
+           FROM users
+           WHERE role IN ('Vendor', 'Fast Food') AND registered_at IS NOT NULL"""
+    ) or []
+    for merchant in merchants:
+        registered_raw = (merchant.get("registered_at") or "").strip()
+        try:
+            registered_at = datetime.fromisoformat(registered_raw.replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            logger.warning(
+                "Skipping listing-compliance check for user %s: invalid registered_at value",
+                merchant.get("id"),
+            )
+            continue
+        if registered_at.tzinfo is None:
+            registered_at = registered_at.replace(tzinfo=timezone.utc)
+        if now < registered_at + timedelta(hours=24):
+            continue
+
+        published = query_db(
+            "SELECT COUNT(*) AS count FROM products WHERE seller=? AND status='Available'",
+            (merchant["username"],), one=True,
+        )
+        item_count = int((published or {}).get("count") or 0)
+        state = query_db(
+            "SELECT warned_at, suspended_at, resolved_at FROM listing_compliance WHERE user_id=?",
+            (merchant["id"],), one=True,
+        )
+
+        if item_count >= minimum_items:
+            if state and state.get("warned_at") and not state.get("resolved_at"):
+                query_db(
+                    "UPDATE listing_compliance SET resolved_at=? WHERE user_id=?",
+                    (now.isoformat(), merchant["id"]),
+                )
+            if (
+                merchant.get("account_status") == "Suspended"
+                and (merchant.get("enforcement_reason") or "").startswith("Listing compliance:")
+            ):
+                query_db(
+                    "UPDATE users SET account_status='Active', enforcement_reason=NULL, suspended_until=NULL "
+                    "WHERE id=? AND account_status='Suspended' AND enforcement_reason LIKE 'Listing compliance:%'",
+                    (merchant["id"],),
+                )
+                create_notification(
+                    merchant["id"], "announcement", "Your BizHub account is active again",
+                    "Thank you for publishing at least two items. Your store or kitchen is back on BizHub.",
+                    url_for("vendor_profile", username=merchant["username"]),
+                    channels=("inapp", "email", "push"),
+                )
+                compliance_reactivations += 1
+            continue
+
+        if not state:
+            query_db(
+                "INSERT INTO listing_compliance (user_id) VALUES (?) ON CONFLICT(user_id) DO NOTHING",
+                (merchant["id"],),
+            )
+            state = query_db(
+                "SELECT warned_at, suspended_at, resolved_at FROM listing_compliance WHERE user_id=?",
+                (merchant["id"],), one=True,
+            )
+        if state and not state.get("warned_at") and not state.get("resolved_at"):
+            enforcement_at = now + warning_grace
+            create_notification(
+                merchant["id"], "announcement", "Action needed: publish two items to keep your store active",
+                f"Your {('kitchen' if merchant['role'] == 'Fast Food' else 'store')} has fewer than two published items. "
+                f"Please publish at least two items by {enforcement_at.strftime('%d %b %Y')} to keep your BizHub account active. "
+                "If you need help, contact BizHub support.",
+                url_for("vendor_profile", username=merchant["username"]),
+                channels=("inapp", "email", "push"),
+            )
+            query_db(
+                "UPDATE listing_compliance SET warned_at=? WHERE user_id=? AND warned_at IS NULL",
+                (now.isoformat(), merchant["id"]),
+            )
+            compliance_notices += 1
+            state["warned_at"] = now.isoformat()
+
+        if not state or not state.get("warned_at") or state.get("resolved_at"):
+            continue
+        try:
+            warned_at = datetime.fromisoformat(state["warned_at"].replace("Z", "+00:00"))
+        except (TypeError, ValueError):
+            logger.warning("Skipping listing-compliance enforcement for user %s: invalid warned_at value", merchant["id"])
+            continue
+        if warned_at.tzinfo is None:
+            warned_at = warned_at.replace(tzinfo=timezone.utc)
+        if now < warned_at + warning_grace:
+            continue
+
+        status = merchant.get("account_status") or "Active"
+        reason = merchant.get("enforcement_reason") or ""
+        if status == "Active":
+            query_db(
+                "UPDATE users SET account_status='Suspended', enforcement_reason=?, suspended_until=NULL WHERE id=? AND account_status='Active'",
+                (compliance_reason, merchant["id"]),
+            )
+            merchant["account_status"] = "Suspended"
+            merchant["enforcement_reason"] = compliance_reason
+            compliance_suspensions += 1
+            reason = compliance_reason
+        if (
+            merchant.get("account_status") == "Suspended"
+            and reason.startswith("Listing compliance:")
+            and not state.get("suspended_at")
+        ):
+            create_notification(
+                merchant["id"], "announcement", "Your BizHub store has been temporarily suspended",
+                "Your account was temporarily suspended because it still has fewer than two published items after the seven-day grace period. "
+                "Publish two items with BizHub support or contact support to restore your store.",
+                url_for("vendor_profile", username=merchant["username"]),
+                channels=("inapp", "email", "push"),
+            )
+            query_db(
+                "UPDATE listing_compliance SET suspended_at=? WHERE user_id=? AND suspended_at IS NULL",
+                (now.isoformat(), merchant["id"]),
+            )
+
     active_winner = query_db("SELECT spark_id FROM spark_of_week ORDER BY id DESC LIMIT 1", one=True)
     winner_spark_id = int(active_winner["spark_id"]) if active_winner else -1
     expired_sparks = query_db(
@@ -1391,7 +1514,12 @@ def send_subscription_reminders():
             _delete_cloudinary_image_url(spark["media_url"])
         _delete_local_spark_url(spark["media_url"])
     query_db("DELETE FROM sparks WHERE expires_at<=? AND id<>?", (now.isoformat(), winner_spark_id))
-    return {"sent": sent}
+    return {
+        "sent": sent,
+        "listing_compliance_notices": compliance_notices,
+        "listing_compliance_suspensions": compliance_suspensions,
+        "listing_compliance_reactivations": compliance_reactivations,
+    }
 
 
 @app.route("/settings/theme", methods=["POST"])
@@ -2238,3 +2366,339 @@ def media_thumb(filename):
     except Exception:
         logger.exception("Thumbnail generation failed for %s", filename)
         return send_from_directory(uploads, filename)
+
+
+# ==========================================================================
+# Video streaming with correct HTTP Range handling
+# ==========================================================================
+# The old handler answered 416 Range Not Satisfiable whenever the browser's
+# byte range did not line up with the file on disk (a trimmed or re-encoded
+# upload, a stale Content-Length, a suffix range such as "bytes=-500" or an
+# open-ended "bytes=0-"). Chrome then aborts playback, so the video looked
+# broken. This handler understands every range form, clamps the end offset,
+# and — when a range truly cannot be satisfied — falls back to the full file
+# with 200 instead of 416, which every browser plays.
+
+import mimetypes
+import urllib.parse
+
+from werkzeug.http import http_date, parse_range_header
+
+_VIDEO_MIME_TYPES = {
+    ".mp4": "video/mp4",
+    ".m4v": "video/mp4",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".ogv": "video/ogg",
+    ".ogg": "video/ogg",
+    ".avi": "video/x-msvideo",
+    ".mkv": "video/x-matroska",
+    ".m3u8": "application/vnd.apple.mpegurl",
+    ".ts": "video/mp2t",
+}
+
+
+def _bh_media_roots():
+    """Directories a streamed video may live in, most specific first."""
+    static_folder = app.static_folder or os.path.join(app.root_path, "static")
+    roots = [os.path.join(static_folder, "uploads"), static_folder]
+    extra = (os.environ.get("BIZHUB_MEDIA_ROOT") or "").strip()
+    if extra:
+        roots.insert(0, extra)
+    return [os.path.abspath(root) for root in roots if root]
+
+
+def _bh_resolve_media_path(filename):
+    """Map a URL filename to a real file, refusing anything outside the roots."""
+    raw = urllib.parse.unquote(str(filename or "")).replace("\\", "/").strip().lstrip("/")
+    if not raw or ".." in raw.split("/"):
+        return None
+    for root in _bh_media_roots():
+        candidate = os.path.abspath(os.path.join(root, raw))
+        if candidate != root and not candidate.startswith(root + os.sep):
+            continue
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def _bh_video_mimetype(path):
+    ext = os.path.splitext(path)[1].lower()
+    return _VIDEO_MIME_TYPES.get(ext) or mimetypes.guess_type(path)[0] or "application/octet-stream"
+
+
+def _bh_iter_file(path, start, length, chunk_size=64 * 1024):
+    """Yield exactly ``length`` bytes from ``start`` without loading the file."""
+    with open(path, "rb") as handle:
+        handle.seek(start)
+        remaining = length
+        while remaining > 0:
+            chunk = handle.read(min(chunk_size, remaining))
+            if not chunk:
+                break
+            remaining -= len(chunk)
+            yield chunk
+
+
+def _bh_stream_video(filename=None, **kwargs):
+    """Serve a local video with full byte-range support.
+
+    ``werkzeug.parse_range_header`` understands ``bytes=0-``, ``bytes=0-499``
+    and ``bytes=-500``; ``range_for_length`` returns an exclusive stop offset.
+    Anything it cannot satisfy is served as a normal 200 response instead of a
+    416, because a 416 makes the browser give up on the video entirely.
+    """
+    if not filename:
+        for key in ("filename", "filepath", "path", "name", "video", "media"):
+            if kwargs.get(key):
+                filename = kwargs[key]
+                break
+
+    path = _bh_resolve_media_path(filename)
+    if not path:
+        return Response("Video not found", status=404, mimetype="text/plain")
+
+    try:
+        stat = os.stat(path)
+    except OSError:
+        return Response("Video not found", status=404, mimetype="text/plain")
+
+    size = int(stat.st_size)
+    mtime = stat.st_mtime
+    etag = '"%x-%x"' % (int(mtime), size)
+    last_modified = http_date(mtime)
+
+    range_header = (request.headers.get("Range") or "").strip()
+    if_range = (request.headers.get("If-Range") or "").strip()
+    if range_header and if_range and if_range not in (etag, last_modified):
+        # The client is asking for a range of a version we no longer serve.
+        range_header = ""
+
+    start, stop = 0, size  # stop is exclusive
+    status = 200
+    if range_header and size > 0:
+        parsed = parse_range_header(range_header)
+        span = parsed.range_for_length(size) if parsed is not None else None
+        if span is not None:
+            start, stop = int(span[0]), int(span[1])
+            status = 206
+        # An unsatisfiable range is ignored on purpose: answering 416 makes
+        # Chrome/Firefox abort the video, while a 200 full body always plays.
+
+    length = max(0, stop - start)
+    headers = {
+        "Accept-Ranges": "bytes",
+        "Cache-Control": "public, max-age=86400",
+        "Content-Disposition": 'inline; filename="%s"' % os.path.basename(path).replace('"', ""),
+        "ETag": etag,
+        "Last-Modified": last_modified,
+        "X-Content-Type-Options": "nosniff",
+    }
+    if status == 206:
+        headers["Content-Range"] = "bytes %d-%d/%d" % (start, stop - 1, size)
+
+    if request.method == "HEAD" or length == 0:
+        response = Response(b"", status=status, mimetype=_bh_video_mimetype(path))
+        response.headers.extend(headers)
+        response.headers["Content-Length"] = str(length)
+        return response
+
+    response = Response(
+        _bh_iter_file(path, start, length),
+        status=status,
+        mimetype=_bh_video_mimetype(path),
+        direct_passthrough=True,
+    )
+    response.headers.extend(headers)
+    response.headers["Content-Length"] = str(length)
+    return response
+
+
+def _bh_install_stream_video():
+    """Point the ``stream_video`` endpoint at the Range-safe handler.
+
+    Route modules are imported in an order this file does not control, so the
+    swap happens on the first request: by then every module has registered its
+    rules and the endpoint name is guaranteed to resolve.
+    """
+    if getattr(app, "_bh_stream_video_ready", False):
+        return
+    app._bh_stream_video_ready = True
+    if "stream_video" in app.view_functions:
+        app.view_functions["stream_video"] = _bh_stream_video
+        logger.info("stream_video upgraded to the Range-safe handler")
+    else:
+        app.add_url_rule(
+            "/media/video/<path:filename>",
+            "stream_video",
+            _bh_stream_video,
+            methods=["GET", "HEAD"],
+        )
+        logger.info("stream_video registered at /media/video/<path:filename>")
+
+
+@app.before_request
+def _bh_ensure_stream_video_handler():
+    _bh_install_stream_video()
+
+
+# ==========================================================================
+# Notification centre: open the tapped message and give every alert a button
+# ==========================================================================
+# notifications.html ships outside this bundle, so the behaviour is layered on
+# top of the rendered page: the drawer links to /notifications?open=<id>, and
+# this hook scrolls that message into view, marks it read and appends the
+# action button that belongs to each alert.
+
+_BH_NOTIF_ACTION_CSS = (
+    "<style id=\"bhNotifActionsCss\">"
+    ".bh-notif-action-btn{display:inline-flex;align-items:center;gap:6px;margin-top:9px;"
+    "padding:8px 14px;border-radius:999px;background:linear-gradient(135deg,#4C1D95,#6D28D9);"
+    "color:#fff!important;font-size:12px;font-weight:800;text-decoration:none!important;"
+    "box-shadow:0 8px 20px -8px rgba(76,29,149,.7);border:1px solid rgba(255,255,255,.22);"
+    "line-height:1.2;white-space:nowrap}"
+    ".bh-notif-action-btn:hover{filter:brightness(1.08)}"
+    ".bh-notif-opened{outline:2px solid #8B5CF6!important;outline-offset:2px;border-radius:14px;"
+    "background:#F5F3FF!important;animation:bhNotifPulse 1.6s ease-out 1}"
+    "@keyframes bhNotifPulse{0%{box-shadow:0 0 0 0 rgba(139,92,246,.55)}"
+    "100%{box-shadow:0 0 0 18px rgba(139,92,246,0)}}"
+    "</style>"
+)
+
+_BH_NOTIF_ACTION_JS = """
+<script id="bhNotifActions">
+(function(){
+  var OPEN_ID = "__OPEN_ID__";
+  function cardId(el){
+    return el.getAttribute('data-notification-id')
+      || el.getAttribute('data-id')
+      || String(el.id || '').replace(/^notification-/, '');
+  }
+  function looksLikeCard(el){
+    var cls = String(el.className || '') + ' ' + String((el.parentElement && el.parentElement.className) || '');
+    return /notif|alert/i.test(cls);
+  }
+  function cards(){
+    var nodes = document.querySelectorAll('[data-notification-id],[data-id],[id^="notification-"]');
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (looksLikeCard(nodes[i])) out.push(nodes[i]);
+    }
+    return out;
+  }
+  function addButton(card, item){
+    if (!item || !item.action_label || !item.action_url) return;
+    if (card.querySelector('.bh-notif-action-btn')) return;
+    var a = document.createElement('a');
+    a.className = 'bh-notif-action-btn';
+    a.href = item.action_url;
+    a.textContent = item.action_label + ' \\u2192';
+    card.appendChild(a);
+  }
+  function decorate(items){
+    var byId = {};
+    (items || []).forEach(function(item){ byId[String(item.id)] = item; });
+    var found = cards();
+    found.forEach(function(card){ addButton(card, byId[cardId(card)]); });
+    if (found.length) return;
+    // Fallback for templates without data attributes: match the stored link.
+    (items || []).forEach(function(item){
+      if (!item.action_label || !item.action_url) return;
+      var anchors = document.querySelectorAll('a[href="' + String(item.link || '').replace(/"/g, '\\\\"') + '"]');
+      for (var i = 0; i < anchors.length; i++) {
+        var host = anchors[i].closest('article,li,div');
+        if (host) addButton(host, item);
+      }
+    });
+  }
+  function openTarget(){
+    if (!OPEN_ID) return;
+    var target = document.querySelector(
+      '[data-notification-id="' + OPEN_ID + '"], [data-id="' + OPEN_ID + '"], #notification-' + OPEN_ID
+    );
+    if (!target) return;
+    target.classList.add('bh-notif-opened');
+    var details = target.querySelector('details');
+    if (details) details.open = true;
+    try { target.scrollIntoView({behavior: 'smooth', block: 'center'}); }
+    catch (e) { target.scrollIntoView(); }
+  }
+  function boot(){
+    openTarget();
+    fetch('/notifications/feed', {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(data){ if (data && data.items) decorate(data.items); })
+      .catch(function(){});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+</script>
+"""
+
+
+def _bh_notifications_path():
+    try:
+        return url_for("notifications")
+    except Exception:
+        return "/notifications"
+
+
+def _bh_notification_page_script(opened_id):
+    return _BH_NOTIF_ACTION_CSS + _BH_NOTIF_ACTION_JS.replace("__OPEN_ID__", str(opened_id or ""))
+
+
+@app.before_request
+def _bh_mark_opened_notification_read():
+    """Opening a message from the drawer marks it read before the page renders."""
+    if request.method != "GET":
+        return None
+    if request.path.rstrip("/") != _bh_notifications_path().rstrip("/"):
+        return None
+    raw = request.args.get("open") or request.args.get("notification") or ""
+    try:
+        notification_id = int(raw)
+    except (TypeError, ValueError):
+        return None
+    username = (session.get("username") or "").strip()
+    if not username or notification_id <= 0:
+        return None
+    try:
+        user = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+        if not user:
+            return None
+        query_db(
+            "UPDATE notifications SET is_read = 1 WHERE id = ? AND recipient_id = ?",
+            (notification_id, user["id"]),
+        )
+    except Exception:
+        logger.warning("Could not mark notification %s read", notification_id, exc_info=True)
+    return None
+
+
+@app.after_request
+def _bh_inject_notification_actions(response):
+    try:
+        if request.method != "GET":
+            return response
+        if request.path.rstrip("/") != _bh_notifications_path().rstrip("/"):
+            return response
+        if response.status_code != 200 or response.direct_passthrough or response.is_streamed:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        if "text/html" not in (response.content_type or "").lower():
+            return response
+        body = response.get_data(as_text=True)
+        if "bhNotifActions" in body or "</body>" not in body:
+            return response
+        try:
+            opened_id = int(request.args.get("open") or 0)
+        except (TypeError, ValueError):
+            opened_id = 0
+        response.set_data(
+            body.replace("</body>", _bh_notification_page_script(opened_id) + "</body>", 1)
+        )
+    except Exception:
+        logger.warning("Notification actions skipped", exc_info=True)
+    return response

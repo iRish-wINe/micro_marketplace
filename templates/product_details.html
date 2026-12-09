@@ -383,6 +383,31 @@ html.night-theme .bh-cd-line-price{color:var(--gold-2)}
 .bh-cd-foot-ghost:hover{background:var(--soft)}
 @media(max-width:420px){.bh-cd-panel{width:100%}}
 </style>
+<style id="bh-pd-shrink-css">
+@media(max-width:780px){
+  .bhpd-media-card{position:sticky !important;top:calc(env(safe-area-inset-top, 0px) + 8px) !important;z-index:20;max-height:52dvh;overflow:hidden;transition:max-height .3s ease,padding .3s ease,transform .3s ease,border-radius .3s ease;will-change:max-height}
+  .bhpd-media-card.is-shrunk{max-height:24dvh;padding:6px;border-radius:12px;transform:scale(.97)}
+  .bhpd-media-card.is-shrunk .bhpd-media-foot{display:none}
+}
+</style>
+<script id="bh-pd-shrink-js">
+(function(){
+  var card = document.querySelector('.bhpd-media-card');
+  if(!card) return;
+  var last = 0, ticking = false;
+  function apply(){
+    var y = window.scrollY || window.pageYOffset || 0;
+    if(y > 90 && y > last){ card.classList.add('is-shrunk'); }
+    else if(y < 60 || y < last - 40){ card.classList.remove('is-shrunk'); }
+    last = y; ticking = false;
+  }
+  window.addEventListener('scroll', function(){
+    if(ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(apply);
+  }, {passive:true});
+})();
+</script>
 </head>
 <body>
 
@@ -484,7 +509,7 @@ html.night-theme .bh-cd-line-price{color:var(--gold-2)}
   <button type="button" id="bhpdMobileAdd">Add to cart</button>
   <div class="bhpd-mobile-meta">
     <span class="bhpd-lowstock" id="bhpdMobileLowStock" hidden></span>
-    <span class="bhpd-eta" id="bhpdMobileEta">🚚 Delivery is instant</span>
+    <span class="bhpd-eta" id="bhpdMobileEta">🚚 Delivery is safe and reliable</span>
   </div>
 </div>
 
@@ -538,12 +563,30 @@ html.night-theme .bh-cd-line-price{color:var(--gold-2)}
   </aside>
 </div>
 
+<script type="application/json" id="bhpdBootstrap">{{ (bootstrap or {})|tojson }}</script>
 <script>
 var PRODUCT_ID = {{ product['id']|tojson }};
 var CSRF = {{ csrf_token|tojson }};
 var state = {product:null, related:[], mediaIndex:0, qty:1};
 
 function money(value){ return 'GH₵ ' + (Number(value) || 0).toFixed(2); }
+function priceOf(item){
+  if(!item) return 0;
+  if(item.display_price != null) return item.display_price;
+  if(item.price != null) return item.price;
+  return 0;
+}
+function productMedia(p){
+  if(p && Array.isArray(p.media) && p.media.length) return p.media;
+  // Older payloads expose a single image/video instead of a media array.
+  var out = [];
+  var video = p && (p.video || p.video_url);
+  var image = p && (p.image || p.image_url);
+  var poster = p && (p.video_poster || p.poster_url);
+  if(video) out.push({type: 'video', url: video, thumb: poster || image || ''});
+  if(image) out.push({type: 'image', url: image, thumb: image});
+  return out;
+}
 function esc(value){
   return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
@@ -573,7 +616,7 @@ function toast(message, isError){
 /* ── Media gallery ─────────────────────────────────────────── */
 function renderMedia(){
   var p = state.product;
-  var media = (p && p.media) || [];
+  var media = productMedia(p);
   var stage = document.getElementById('bhpdStage');
   var thumbs = document.getElementById('bhpdThumbs');
   var count = document.getElementById('bhpdMediaCount');
@@ -639,7 +682,7 @@ function closeLightbox(){
 function renderProduct(){
   var p = state.product;
   if(!p) return;
-  document.title = p.title + ' | Biz Hub';
+  document.title = p.title + ' | BizHub Market';
 
   var crumbCat = document.getElementById('bhpdCrumbCategory');
   if(crumbCat){
@@ -666,7 +709,7 @@ function renderProduct(){
     + '</div>';
 
   var priceHtml = '<div class="bhpd-price-row">'
-    + '<span class="bhpd-price-now">' + money(p.display_price) + '</span>'
+    + '<span class="bhpd-price-now">' + money(priceOf(p)) + '</span>'
     + (p.original_price ? '<span class="bhpd-price-was">' + money(p.original_price) + '</span>' : '')
     + (p.discount_percent ? '<span class="bhpd-price-off">-' + Math.round(p.discount_percent) + '%</span>' : '')
     + '<span class="bhpd-price-note">' + (p.is_food ? 'Made to order' : 'Price includes vendor listing') + '</span>'
@@ -730,7 +773,9 @@ function renderProduct(){
     + vendorHtml
     + perks;
 
-  document.getElementById('bhpdInfo').innerHTML =
+  var infoPanel = document.getElementById('bhpdInfo');
+  if(!infoPanel) return;
+  infoPanel.innerHTML =
       '<div class="bhpd-tabs" role="tablist">'
     +   '<button type="button" class="bhpd-tab is-active" data-bh-tab="details" role="tab">Item details</button>'
     +   '<button type="button" class="bhpd-tab" data-bh-tab="reviews" role="tab">Customer reviews'
@@ -748,9 +793,11 @@ function renderProduct(){
       ? 'Made to order'
       : (p.stock_quantity <= 5 ? 'Only ' + p.stock_quantity + ' left in stock' : 'In stock');
 
-  document.getElementById('bhpdBuy').innerHTML =
+  var buyPanel = document.getElementById('bhpdBuy');
+  if(!buyPanel) return;
+  buyPanel.innerHTML =
       '<div class="bhpd-buy-card">'
-    +   '<div class="bhpd-buy-price"><strong>' + money(p.display_price) + '</strong>'
+    +   '<div class="bhpd-buy-price"><strong>' + money(priceOf(p)) + '</strong>'
     +     (p.original_price ? '<s>' + money(p.original_price) + '</s>' : '')
     +     (p.discount_percent ? '<em>-' + Math.round(p.discount_percent) + '%</em>' : '')
     +   '</div>'
@@ -784,7 +831,7 @@ function renderProduct(){
   var mobilePrice = document.getElementById('bhpdMobilePrice');
   var mobileTitle = document.getElementById('bhpdMobileTitle');
   var mobileAdd = document.getElementById('bhpdMobileAdd');
-  if(mobilePrice) mobilePrice.textContent = money(p.display_price);
+  if(mobilePrice) mobilePrice.textContent = money(priceOf(p));
   if(mobileTitle) mobileTitle.textContent = p.title;
   if(mobileAdd){
     mobileAdd.disabled = !p.available;
@@ -910,7 +957,7 @@ function submitReview(event){
   .then(function(response){ return response.json().catch(function(){ return {}; }); })
   .then(function(payload){
     if(!payload || !payload.ok){ throw new Error((payload && payload.error) || 'Could not post your review.'); }
-    state.product.reviews = payload.summary;
+    if(state.product){ state.product.reviews = payload.summary; }
     var countEl = document.getElementById('bhpdReviewCount');
     if(countEl) countEl.textContent = payload.summary.count;
     renderReviews();
@@ -955,34 +1002,40 @@ function toggleWishlist(){
 /* ── Related items ─────────────────────────────────────────── */
 function renderRelated(){
   var grid = document.getElementById('bhpdRelated');
+  if(!grid) return;
   var items = state.related || [];
   if(!items.length){
     grid.innerHTML = '<p class="bhpd-related-empty">No related items yet — check back soon.</p>';
     return;
   }
   grid.innerHTML = items.map(function(item){
+    var itemUrl = item.url || ('/product/' + encodeURIComponent(item.id));
+    var storeName = item.store_name || item.seller || item.business_label || 'BizHub vendor';
+    var videoUrl = item.video || item.video_url || '';
+    var imageUrl = item.image || item.image_url || item.poster_url || '';
+    var mediaType = item.media_type || (videoUrl ? 'video' : (imageUrl ? 'image' : ''));
     var media;
-    if(item.media_type === 'video' && item.video){
-      media = '<video src="' + esc(item.video) + '" muted loop playsinline autoplay preload="metadata"'
-        + (item.image ? ' poster="' + esc(item.image) + '"' : '') + '></video>'
+    if(mediaType === 'video' && videoUrl){
+      media = '<video src="' + esc(videoUrl) + '" muted loop playsinline autoplay preload="metadata"'
+        + (imageUrl ? ' poster="' + esc(imageUrl) + '"' : '') + '></video>'
         + '<span class="bhpd-play" aria-hidden="true">▶</span>';
-    } else if(item.image){
-      media = '<img src="' + esc(item.image) + '" alt="' + esc(item.title) + '" loading="lazy" decoding="async">';
+    } else if(imageUrl){
+      media = '<img src="' + esc(imageUrl) + '" alt="' + esc(item.title) + '" loading="lazy" decoding="async">';
     } else {
       media = '<span class="bhpd-no-media">🛍</span>';
     }
     var badgeClass = item.is_sponsored ? ' is-sponsored' : (item.is_super ? ' is-super' : '');
     var badge = item.badge ? '<span class="bhpd-badge' + badgeClass + '">' + esc(item.badge) + '</span>' : '';
-    var price = '<span class="bhpd-rel-price">' + money(item.display_price) + '</span>'
+    var price = '<span class="bhpd-rel-price">' + money(priceOf(item)) + '</span>'
       + (item.original_price ? '<s>' + money(item.original_price) + '</s>' : '');
     return '<article class="bhpd-rel-card">'
-      + '<a class="bhpd-rel-media" href="' + esc(item.url) + '" aria-label="' + esc(item.title) + '">' + media + badge + '</a>'
+      + '<a class="bhpd-rel-media" href="' + esc(itemUrl) + '" aria-label="' + esc(item.title) + '">' + media + badge + '</a>'
       + '<div class="bhpd-rel-body">'
-      +   '<a class="bhpd-rel-title" href="' + esc(item.url) + '">' + esc(item.title) + '</a>'
-      +   '<div class="bhpd-rel-store">🏪 ' + esc(item.store_name) + '</div>'
+      +   '<a class="bhpd-rel-title" href="' + esc(itemUrl) + '">' + esc(item.title) + '</a>'
+      +   '<div class="bhpd-rel-store">🏪 ' + esc(storeName) + '</div>'
       +   '<div class="bhpd-rel-price-row">' + price + '</div>'
       +   '<div class="bhpd-rel-actions">'
-      +     '<a class="bhpd-rel-details" href="' + esc(item.url) + '">See details</a>'
+      +     '<a class="bhpd-rel-details" href="' + esc(itemUrl) + '">See details</a>'
       +     '<button type="button" class="bhpd-rel-add" data-add-id="' + item.id + '" data-add-title="' + esc(item.title) + '">Add to cart</button>'
       +   '</div>'
       + '</div>'
@@ -1226,20 +1279,27 @@ document.addEventListener('click', function(event){
   }
 });
 
-document.getElementById('bhpdMobileAdd').addEventListener('click', function(){
-  if(!state.product) return;
-  addMany(state.product.id, state.product.title, this, state.qty);
-});
-document.getElementById('bhpdLightboxClose').addEventListener('click', closeLightbox);
-document.getElementById('bhpdLightbox').addEventListener('click', function(event){
-  if(event.target === this) closeLightbox();
-});
+var mobileAddBtn = document.getElementById('bhpdMobileAdd');
+if(mobileAddBtn){
+  mobileAddBtn.addEventListener('click', function(){
+    if(!state.product) return;
+    addMany(state.product.id, state.product.title, this, state.qty);
+  });
+}
+var lightboxClose = document.getElementById('bhpdLightboxClose');
+if(lightboxClose){ lightboxClose.addEventListener('click', closeLightbox); }
+var lightboxRoot = document.getElementById('bhpdLightbox');
+if(lightboxRoot){
+  lightboxRoot.addEventListener('click', function(event){
+    if(event.target === this) closeLightbox();
+  });
+}
 
 /* ── Sticky bar meta: low stock + delivery estimate ────────── */
 function updateMobileMeta(p){
   var badge = document.getElementById('bhpdMobileLowStock');
   var eta = document.getElementById('bhpdMobileEta');
-  var stock = Number(p.stock || 0);
+  var stock = Number(p.stock_quantity != null ? p.stock_quantity : (p.stock || 0));
   if(badge){
     if(p.available && stock > 0 && stock <= 5){
       badge.hidden = false;
@@ -1388,13 +1448,12 @@ function moveAllWishToCart(){
 })();
 
 (function loadProduct(){
-  fetch('/api/bh/product/' + encodeURIComponent(PRODUCT_ID), {
-    headers: {'Accept': 'application/json'},
-    credentials: 'same-origin'
-  })
-  .then(function(response){ return response.json(); })
-  .then(function(data){
-    if(!data || !data.ok){ throw new Error((data && data.error) || 'This item could not be loaded.'); }
+  var bootstrap = null;
+  try {
+    var node = document.getElementById('bhpdBootstrap');
+    if(node) bootstrap = JSON.parse(node.textContent);
+  } catch (error) { bootstrap = null; }
+  function hydrate(data){
     state.product = data.product;
     state.related = data.related || [];
     state.mediaIndex = 0;
@@ -1403,8 +1462,24 @@ function moveAllWishToCart(){
     renderProduct();
     renderRelated();
     if(data.cart && window.bhCartDrawer){ window.bhCartDrawer.render(data.cart); }
+  }
+  fetch('/api/bh/product/' + encodeURIComponent(PRODUCT_ID), {
+    headers: {'Accept': 'application/json'},
+    credentials: 'same-origin'
+  })
+  .then(function(response){ return response.json(); })
+  .then(function(data){
+    if(!data || !data.ok){ throw new Error((data && data.error) || 'This item could not be loaded.'); }
+    hydrate(data);
   })
   .catch(function(error){
+    // The server already rendered this product into the page. If the JSON
+    // feed is unavailable (route shadowing, proxy hiccup, cold start), use
+    // that copy instead of telling the buyer the item is gone.
+    if(bootstrap && bootstrap.ok && bootstrap.product){
+      hydrate(bootstrap);
+      return;
+    }
     document.getElementById('bhpdInfo').innerHTML =
       '<h1 class="bhpd-title">Item unavailable</h1>'
       + '<p class="bhpd-desc">' + esc(error.message || 'This item could not be loaded.') + '</p>'

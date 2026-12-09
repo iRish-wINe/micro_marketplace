@@ -95,6 +95,21 @@
         .portal-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 30px; }
         @media(min-width: 992px) { .portal-grid { grid-template-columns: 1fr 380px; } }
 
+        .wallet-balance-status{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:0 24px 14px;border:1px solid;border-radius:14px;animation:walletStatusIn .24s ease-out}
+        .wallet-balance-status[hidden]{display:none}
+        .wallet-balance-status.is-low{background:#fffbeb;border-color:#f6d365;color:#854d0e}
+        .wallet-balance-status.is-sufficient{background:#ecfdf3;border-color:#86efac;color:#166534}
+        .wallet-balance-copy{display:flex;align-items:flex-start;gap:11px;min-width:0}
+        .wallet-balance-icon{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:50%;background:rgba(255,255,255,.72);font-weight:900}
+        .wallet-balance-copy strong{display:block;font-size:13px}
+        .wallet-balance-copy p{margin:3px 0 0;font-size:12px;line-height:1.45}
+        .wallet-balance-action{flex:0 0 auto;border:0;border-radius:9px;padding:10px 13px;background:#166534;color:#fff;font:inherit;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none}
+        .is-low .wallet-balance-action{background:#a16207}
+        .wallet-balance-action:hover{filter:brightness(.94)}
+        .delivery-checkout-button[hidden]{display:none!important}
+        @keyframes walletStatusIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+        @media(max-width:520px){.wallet-balance-status{align-items:flex-start;flex-direction:column}.wallet-balance-action{width:100%;text-align:center}}
+
         .uber-card { background: white; border-radius: var(--radius); border: 1px solid var(--uber-gray-border); padding: 28px; box-sizing: border-box; box-shadow: 0 4px 12px rgba(0,0,0,0.03); height: fit-content; margin-bottom: 24px; }
         .uber-card:last-child { margin-bottom: 0; }
         .uber-title { font-size: 22px; font-weight: 800; margin-top: 0; margin-bottom: 10px; letter-spacing: -0.5px; color: var(--uber-black); }
@@ -205,6 +220,14 @@
 
     <main class="container">
         {% if request.args.get('error') %}<div class="alert-banner alert-error" role="alert">{{ request.args.get('error') }}</div>{% endif %}
+        {% if request.args.get('payment_success') and subscription.is_premium %}
+            <div class="alert-banner alert-success" role="status">
+                🎉 Thank you! Your {{ subscription.name }} subscription is active.
+                Paid access began {{ subscription.start_date or 'today' }}{% if subscription.start_time %} at {{ subscription.start_time }}{% endif %}
+                and ends {{ subscription.expires or 'the current access period' }}{% if subscription.expires_time %} at {{ subscription.expires_time }}{% endif %}.
+                We’ve sent your subscription details by in-app notification, phone push, and email when those channels are configured.
+            </div>
+        {% endif %}
         {% if requested %}
             <div class="alert-banner alert-success">
                 ✅ <b>Paystack checkout started.</b><br>
@@ -284,7 +307,7 @@
                         {% endif %}
                     </div>
 
-                    <form id="deliverySubscriptionForm" method="POST" action="/tozots/hive/subscribe">
+                    <form id="deliverySubscriptionForm" method="POST" action="/tozots/hive/subscribe" data-wallet-balance="{{ subscription_wallet_balance if subscription_wallet_balance is not none else '' }}">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
                         <input type="hidden" name="subscriber_type" value="delivery">
                         <input type="hidden" id="deliverySelectedPlanInput" name="plan_type" value="{{ 'super' if subscription.code == 'super' else 'premium' }}">
@@ -306,20 +329,91 @@
                                 <span><b>Card — save and renew automatically</b><br><span style="color:#64748b">Paystack saves the card and charges it each billing period until you turn renewal off in settings.</span></span>
                             </label>
                             <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
-                                <input type="radio" name="payment_mode" value="wallet" style="margin-top:3px">
-                                <span><b>BizHub Wallet — fast and fee free</b><br><span style="color:#64748b">Charged instantly from your wallet balance. If you are short, we tell you exactly how much to top up and the renewal completes the moment you do.</span></span>
+                                <input type="radio" name="payment_mode" value="wallet" style="margin-top:3px" {{ 'disabled' if not wallet_pin_set|default(false) else '' }}>
+                                <span><b>BizHub Wallet — fast and fee free</b><br><span style="color:#64748b">Charged instantly from your wallet balance. If you are short, we tell you exactly how much to top up and the renewal completes the moment you do.</span>{% if not wallet_pin_set|default(false) %}<br><a href="/wallet#walletSecurity" style="color:#166534;font-weight:700">Set a wallet PIN to use this option.</a>{% endif %}</span>
                             </label>
                             <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
                                 <input type="radio" name="payment_mode" value="manual" style="margin-top:3px">
                                 <span><b>Mobile Money — one-time</b><br><span style="color:#64748b">Pay once with MTN, Vodafone, AirtelTigo or a bank card. You renew manually.</span></span>
                             </label>
                         </fieldset>
+                        {% if wallet_pin_set|default(false) %}
+                        <div class="field" data-wallet-pin-wrap hidden style="margin:0 24px 12px">
+                            <label for="delivery-subscription-wallet-pin">Wallet PIN</label>
+                            <input id="delivery-subscription-wallet-pin" name="wallet_pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="Enter your 4-digit wallet PIN">
+                        </div>
+                        {% endif %}
+                        <div class="wallet-balance-status is-low" data-wallet-balance-status role="status" aria-live="polite" hidden>
+                            <div class="wallet-balance-copy">
+                                <span class="wallet-balance-icon" data-wallet-status-icon aria-hidden="true">!</span>
+                                <div><strong data-wallet-status-title>Checking wallet balance</strong><p data-wallet-status-message></p></div>
+                            </div>
+                            <a class="wallet-balance-action" data-wallet-topup href="/wallet?topup=1">Top up wallet</a>
+                            <button class="wallet-balance-action" data-wallet-continue type="submit" hidden>Continue to payment</button>
+                        </div>
                         <div class="delivery-checkout-sticky">
                             <div class="delivery-checkout-total"><strong id="deliveryCheckoutAmount">GH₵25</strong><span id="deliveryCheckoutPeriod">Premium · billed monthly</span></div>
                             <button class="delivery-checkout-button" type="submit"><span class="emoji-glass xs">🔒</span> Continue to Paystack</button>
                         </div>
                         <p class="delivery-checkout-note">Paystack confirms payments securely. Cards renew automatically until you turn it off in settings; Mobile Money is a one-time payment.</p>
                     </form>
+                    <script>
+                    (function(){
+                      var form=document.getElementById('deliverySubscriptionForm');
+                      if(!form)return;
+                      var option=form.querySelector('input[name="payment_mode"][value="wallet"]');
+                      var wrap=form.querySelector('[data-wallet-pin-wrap]');
+                      var pin=form.querySelector('[name="wallet_pin"]');
+                      var status=form.querySelector('[data-wallet-balance-status]');
+                      var title=form.querySelector('[data-wallet-status-title]');
+                      var message=form.querySelector('[data-wallet-status-message]');
+                      var icon=form.querySelector('[data-wallet-status-icon]');
+                      var topup=form.querySelector('[data-wallet-topup]');
+                      var walletContinue=form.querySelector('[data-wallet-continue]');
+                      var normalContinue=form.querySelector('.delivery-checkout-button');
+                      var walletSubmitApproved=false;
+                      function update(){
+                        var required=!!(option&&option.checked);
+                        if(wrap)wrap.hidden=!required;
+                        if(pin){pin.required=required;if(!required)pin.value='';}
+                        if(!status||!normalContinue)return;
+                        status.hidden=!required;
+                        normalContinue.hidden=required;
+                        if(!required)return;
+                        var balanceValue=form.dataset.walletBalance;
+                        var balance=balanceValue===''?null:Number(balanceValue);
+                        var amount=Number(form.dataset.walletAmount);
+                        var sufficient=balance!==null&&Number.isFinite(balance)&&Number.isFinite(amount)&&balance>=amount;
+                        status.classList.toggle('is-sufficient',sufficient);
+                        status.classList.toggle('is-low',!sufficient);
+                        if(sufficient){
+                          icon.textContent='✓';
+                          title.textContent='Sufficient wallet balance';
+                          message.textContent='GH₵'+balance.toFixed(2)+' is available. Continue securely when you are ready.';
+                          topup.hidden=true;
+                          walletContinue.hidden=false;
+                        }else{
+                          icon.textContent='!';
+                          title.textContent=balance===null||!Number.isFinite(balance)?'Wallet balance unavailable':'Wallet low on balance';
+                          message.textContent=balance===null||!Number.isFinite(balance)
+                            ?'We could not confirm your balance. Top up or refresh before continuing.'
+                            :'Top up GH₵'+Math.max(0,amount-balance).toFixed(2)+' to continue with payment.';
+                          topup.hidden=false;
+                          walletContinue.hidden=true;
+                        }
+                      }
+                      form.querySelectorAll('input[name="payment_mode"]').forEach(function(input){input.addEventListener('change',update);});
+                      form.addEventListener('walletpricechange',update);
+                      walletContinue.addEventListener('click',function(){walletSubmitApproved=true;});
+                      form.addEventListener('invalid',function(){walletSubmitApproved=false;},true);
+                      form.addEventListener('submit',function(event){
+                        var approved=walletSubmitApproved;
+                        walletSubmitApproved=false;
+                        if(option&&option.checked&&!approved){event.preventDefault();update();}
+                      });
+                      update();
+                    })();
+                    </script>
                 </div>
             </div>
 
@@ -427,6 +521,7 @@
               ]
             }
           };
+          const form = document.getElementById("deliverySubscriptionForm");
           const card = document.querySelector(".delivery-membership");
           const planInput = document.getElementById("deliverySelectedPlanInput");
           const cycleInput = document.getElementById("deliverySelectedCycleInput");
@@ -440,11 +535,13 @@
             const plan = plans[selectedPlan];
             const amount = selectedCycle === "yearly" ? plan.yearly : plan.monthly;
             cycleInput.value = selectedCycle;
+            form.dataset.walletAmount = String(amount);
             document.getElementById("deliveryCheckoutAmount").textContent = `GH₵${amount}`;
             document.getElementById("deliveryCheckoutPeriod").textContent = `${plan.name} · billed ${selectedCycle}`;
             document.querySelectorAll(".delivery-billing-option").forEach((button) => {
               button.setAttribute("aria-pressed", String(button.dataset.cycle === selectedCycle));
             });
+            form.dispatchEvent(new Event("walletpricechange"));
           }
 
           function updatePlan() {
@@ -609,8 +706,15 @@
     </ul>
     <form method="post" action="{{ url_for('subscription_auto_renew_choice') }}" class="ar-actions">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" name="auto_renew" value="yes" class="ar-btn ar-yes">Yes, renew automatically</button>
-      <button type="submit" name="auto_renew" value="no" class="ar-btn ar-no">No, I will renew myself</button>
+      {% if wallet_subscription_method|default('')|lower == 'wallet' and wallet_pin_set|default(false) %}
+      <label style="flex:1 0 100%;text-align:left;font-size:12px;font-weight:800;color:#475569">Wallet PIN to authorize future wallet renewals
+        <input type="password" name="wallet_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #CBD5E1;border-radius:9px">
+      </label>
+      {% elif wallet_subscription_method|default('')|lower == 'wallet' %}
+      <p style="flex:1 0 100%;margin:0;color:#475569;font-size:12px">Set a wallet PIN before enabling automatic wallet renewals. <a href="/wallet#walletSecurity" style="color:#166534;font-weight:800">Set PIN</a></p>
+      {% endif %}
+      <button type="submit" name="auto_renew" value="yes" class="ar-btn ar-yes" onclick="var p=this.form.querySelector('[name=wallet_pin]');if(p)p.required=true" {{ 'disabled' if wallet_subscription_method|default('')|lower == 'wallet' and not wallet_pin_set|default(false) else '' }}>Yes, renew automatically</button>
+      <button type="submit" name="auto_renew" value="no" class="ar-btn ar-no" onclick="var p=this.form.querySelector('[name=wallet_pin]');if(p)p.required=false">No, I will renew myself</button>
     </form>
     <p class="ar-fine">You will only be asked once. Change your mind later from your plan page.</p>
   </div>

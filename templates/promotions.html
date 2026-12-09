@@ -159,6 +159,8 @@ h2,h3{margin-top:0;font-weight:900;letter-spacing:-0.02em;color:var(--nav);displ
 .night-theme .bh-orb{opacity:.35;border-color:rgba(255,255,255,.18)}
 body > .card,body > footer{position:relative;z-index:1}
 @media(max-width:480px){.bh-orb-a{width:200px;height:200px;top:90px;right:-80px}.bh-orb-b{width:150px;height:150px;bottom:50px;left:-60px}}
+.promo-item-flag{display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:3px 9px;border-radius:999px;background:#DC2626;color:#fff;font-size:9px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+.promo-ad-link{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:6px 11px;border-radius:999px;border:1.5px solid #DC2626;background:#FFF5F5;color:#B91C1C;font-size:11px;font-weight:900;text-decoration:none}
 </style>
 {% include "_glass_emoji_assets.html" %}
 </head>
@@ -197,7 +199,12 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 {% endif %}
 
 <div id="promotionStatus" role="status" aria-live="polite" style="display:none;padding:12px;border-radius:10px;margin-bottom:12px;font-weight:700;font-size:13px"></div>
-<form id="promotionForm" method="POST" action="/promotions" enctype="multipart/form-data">
+{% if not can_manage_promotions %}
+<div style="padding:12px 14px;margin-bottom:14px;border:1px solid #BFDBFE;border-radius:12px;background:#EFF6FF;color:#1E3A8A;font-size:12px;line-height:1.55">
+  Your admin-published promotions are shown below. Premium or Super access is required to launch or sponsor campaigns yourself.
+</div>
+{% endif %}
+<form id="promotionForm" method="POST" action="/promotions" enctype="multipart/form-data" {% if not can_manage_promotions %}style="display:none"{% endif %}>
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
 <div class="form-group">
@@ -343,8 +350,8 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 </div>
 
 <button type="submit" class="submit-btn" id="launchPromoBtn"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🚀</span> Launch Dynamic Promotion Campaign</button>
-<button type="button" class="sponsor-btn" id="sponsorPromoBtn" onclick="openSponsorModal()">⭐ Sponsor this product — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
-<p class="sponsor-hint">Promote this item/dish in Featured BizHub Brands to boost its reach. Pay GH₵{{ "%.0f"|format(sponsor_price|default(40)) }} by MoMo or card for {{ sponsor_days|default(30) }} days of priority placement.</p>
+<button type="button" class="sponsor-btn" id="sponsorPromoBtn" onclick="openSponsorModal()">⭐ Sponsor this product — GH₵{{ "%.0f"|format(sponsor_price|default(30)) }}</button>
+<p class="sponsor-hint">Promote this item/dish in Featured BizHub Brands to boost its reach. Pay GH₵{{ "%.0f"|format(sponsor_price|default(30)) }} by MoMo or card for {{ sponsor_days|default(30) }} days of priority placement.</p>
 </form>
 </div>
 
@@ -363,6 +370,7 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 <span class="badge badge-expired">○ Offline / Inactive</span>
 {% endif %}
 <b style="display:block;font-size:15px;color:var(--nav);margin-top:2px">{{ promo.title }}</b>
+{% if promo.is_live %}<span class="promo-item-flag">🔥 Promotion item</span>{% endif %}
 </div>
 <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
 <span style="font-size:16px;font-weight:900;color:#CC0C39;background:rgba(254,242,242,0.9);padding:4px 8px;border-radius:8px">-{{ promo.discount }}% OFF</span>
@@ -373,18 +381,20 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 <div style="font-size:13px;margin-top:10px;color:var(--text);line-height:1.6">
 {% if promo.product_title %}
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="emoji-glass xs">📦</span> <b>Linked Item:</b> {{ promo.product_title }}</div>
+{% if promo.video_file %}<a class="promo-ad-link" href="{{ promo.video_file|product_video_url }}" target="_blank" rel="noopener">▶ View promo ad</a>{% endif %}
 {% endif %}
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="emoji-glass xs">💰</span> <b>Pricing:</b> GH₵ {{ "%.2f"|format(promo.promo_price) }} <span style="font-size:11px;color:var(--muted);text-decoration:line-through">(Retail: GH₵ {{ "%.2f"|format(promo.main_price) }})</span></div>
 <div style="display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">⏱</span> <b>Schedule:</b> <span style="font-size:11px;color:#475569">{{ promo.starts_at }} to {{ promo.ends_at }}</span></div>
 </div>
 
 {% if promo.active == 1 %}
+{% if can_manage_promotions %}
 <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;gap:15px;align-items:center">
 <form method="POST" action="/promotions/{{ promo.id }}/deactivate" style="margin:0">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <button type="submit" style="background:none;border:none;color:#C2410C;font-size:12px;font-weight:700;cursor:pointer;padding:0;text-decoration:underline;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🛑</span> Deactivate Campaign</button>
 </form>
-{% if not promo.is_featured %}
+{% if can_manage_promotions and not promo.is_featured %}
 <button type="button" onclick="sponsorExistingPromotion({{ promo.id }})" style="background:none;border:none;color:#B45309;font-size:12px;font-weight:900;cursor:pointer;padding:0;text-decoration:underline;display:flex;align-items:center;gap:4px">⭐ Sponsor this promotion</button>
 {% endif %}
 <form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0">
@@ -392,13 +402,16 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 <button type="submit" class="btn-delete-history"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🗑</span> Erase Log Records</button>
 </form>
 </div>
+{% endif %}
 {% else %}
+{% if can_manage_promotions %}
 <div style="margin-top:10px;padding-top:10px;border-top:1px dashed var(--border)">
 <form method="POST" action="/promotions/{{ promo.id }}/delete-history" style="margin:0">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <button type="submit" class="btn-delete-history"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🗑</span> Clear Stale History Log</button>
 </form>
 </div>
+{% endif %}
 {% endif %}
 </div>
 {% else %}
@@ -413,10 +426,10 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
   <section class="sponsor-panel" role="dialog" aria-modal="true" aria-labelledby="sponsorTitle">
     <h3 id="sponsorTitle">⭐ Sponsor this product</h3>
     <p>Promote this item/dish in <b>Featured BizHub Brands</b> to boost its reach. Your campaign is published first, then it is featured on the homepage, in the marketplace feed and on the Featured Products page.</p>
-    <div class="sponsor-price"><span style="font-size:12px;font-weight:800;color:#92400E">Featured for {{ sponsor_days|default(30) }} days</span><strong>GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }}</strong></div>
+    <div class="sponsor-price"><span style="font-size:12px;font-weight:800;color:#92400E">Featured for {{ sponsor_days|default(30) }} days</span><strong>GH₵ {{ "%.0f"|format(sponsor_price|default(30)) }}</strong></div>
     <div class="sponsor-actions">
       <button type="button" onclick="closeSponsorModal()">Not now</button>
-      <button type="button" class="go" id="sponsorContinueBtn" onclick="continueWithSponsor()">Continue with Sponsor (GH₵{{ "%.0f"|format(sponsor_price|default(40)) }})</button>
+      <button type="button" class="go" id="sponsorContinueBtn" onclick="continueWithSponsor()">Continue with Sponsor (GH₵{{ "%.0f"|format(sponsor_price|default(30)) }})</button>
     </div>
     <div class="sponsor-status" id="sponsorStatus" role="status" aria-live="polite"></div>
   </section>

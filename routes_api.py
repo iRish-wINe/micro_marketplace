@@ -4,47 +4,94 @@ Handlers register on the shared `app` object from core, so endpoint
 names are identical to the original single-file app.py.
 """
 from core import *  # noqa: F401,F403
-from core import (  # noqa: F401
-    _admin_desk_admin_online,
-    _admin_desk_cleanup,
-    _admin_desk_ensure_tables,
-    _admin_desk_identity,
-    _admin_desk_identity_payload,
-    _admin_desk_payload,
-    _admin_desk_rate_limited,
-    _admin_desk_visibility,
-    _agora_token,
-    _ai_assistant_chat,
-    _ai_listing_review,
-    _ai_review_moderation,
-    _assistant_rate_limited,
-    _bizhub_ai_live_snapshot,
-    _business_hours_status,
-    _business_hours_summary,
-    _business_hours_to_text,
-    _cloudinary_config,
-    _cloudinary_upload_file,
-    _cloudinary_video_duration,
-    _current_vendor_for_ai,
-    _delete_cloudinary_image_url,
-    _delete_cloudinary_video_url,
-    _delete_local_spark_url,
-    _groq_chat,
-    _is_vendor_cloudinary_live_replay_url,
-    _is_vendor_cloudinary_spark_url,
-    _is_vendor_local_spark_url,
-    _listing_image_payload,
-    _live_session_duration,
-    _normalize_business_hours,
-    _parse_business_hours_text,
-    _paystack_api,
-    _settle_live_gift_from_wallet,
-    _spark_of_week_cache,
-    _vendor_listing_history,
-    _vendor_listing_summary,
-    _youtube_live_status,
-)
+import core as _core
 
+# Tolerant binding: a core.py from a different build may not expose every
+# helper. A hard "from core import (...)" raised ImportError and stopped the
+# whole app from booting, so each name is bound individually instead.
+_MISSING_CORE_NAMES = []
+for _name in (
+    "_admin_desk_admin_online",
+    "_admin_desk_cleanup",
+    "_admin_desk_ensure_tables",
+    "_admin_desk_identity",
+    "_admin_desk_identity_payload",
+    "_admin_desk_payload",
+    "_admin_desk_rate_limited",
+    "_admin_desk_visibility",
+    "_agora_token",
+    "_ai_assistant_chat",
+    "_ai_listing_review",
+    "_ai_review_moderation",
+    "_assistant_rate_limited",
+    "_bizhub_ai_live_snapshot",
+    "_business_hours_status",
+    "_business_hours_summary",
+    "_business_hours_to_text",
+    "_cloudinary_config",
+    "_cloudinary_upload_file",
+    "_cloudinary_video_duration",
+    "_current_vendor_for_ai",
+    "_delete_cloudinary_image_url",
+    "_delete_cloudinary_video_url",
+    "_delete_local_spark_url",
+    "_groq_chat",
+    "_is_vendor_cloudinary_live_replay_url",
+    "_is_vendor_cloudinary_spark_url",
+    "_is_vendor_local_spark_url",
+    "_listing_image_payload",
+    "_live_session_duration",
+    "_normalize_business_hours",
+    "_parse_business_hours_text",
+    "_paystack_api",
+    "_settle_live_gift_from_wallet",
+    "_spark_of_week_cache",
+    "_vendor_listing_history",
+    "_vendor_listing_summary",
+    "_youtube_live_status",
+):
+    try:
+        globals()[_name] = getattr(_core, _name)
+    except AttributeError:
+        _MISSING_CORE_NAMES.append(_name)
+        globals()[_name] = None
+
+if _MISSING_CORE_NAMES:
+    import logging as _logging
+    _logging.getLogger(__name__).warning(
+        "core.py is missing these helpers: %s", ", ".join(_MISSING_CORE_NAMES)
+    )
+
+if globals().get("_ensure_late_routes") is None:
+    def _ensure_late_routes(*args, **kwargs):
+        """No-op: this build registers its late routes directly."""
+        return None
+
+
+
+# --- Compatibility shim -----------------------------------------------------
+# Older core.py builds do not expose _coerce_ai_text. Importing it directly
+# raised "ImportError: cannot import name '_coerce_ai_text' from 'core'" and
+# stopped the whole app from booting, so the helper is defined locally when
+# the import is unavailable.
+try:  # pragma: no cover - depends on the deployed core.py
+    from core import _coerce_ai_text  # noqa: F401
+except ImportError:  # pragma: no cover
+    def _coerce_ai_text(value):
+        if value is None:
+            return ""
+        if isinstance(value, str):
+            return value
+        if isinstance(value, (bytes, bytearray)):
+            return value.decode("utf-8", "replace")
+        if isinstance(value, (list, tuple)):
+            return "".join(_coerce_ai_text(part) for part in value)
+        if hasattr(value, "__iter__"):
+            try:
+                return "".join(_coerce_ai_text(part) for part in value)
+            except Exception:
+                return str(value)
+        return str(value)
 
 @app.route("/api/vendor/working-hours", methods=["POST"])
 def update_vendor_working_hours():
@@ -259,16 +306,17 @@ def admin_desk_status():
     if identity["is_admin"]:
         unread_row = query_db(
             "SELECT COUNT(*) AS count FROM admin_desk_messages "
-            "WHERE author_key <> 'admin' AND is_deleted = 0 AND id > ?",
+            "WHERE author_key <> 'admin' AND is_deleted = 0 AND id > ? "
+            "AND (is_private = 0 OR reply_to_key = 'admin')",
             (last_read,),
             one=True,
         )
     else:
         unread_row = query_db(
-            "SELECT COUNT(*) AS count FROM admin_desk_messages "
-            "WHERE author_key = 'admin' AND is_deleted = 0 AND id > ? "
-            "AND (is_private = 0 OR reply_to_key = ?)",
-            (last_read, identity["key"]),
+            "SELECT COUNT(*) AS count FROM admin_desk_messages WHERE is_deleted = 0 "
+            "AND id > ? AND ((author_key = 'admin' AND is_private = 0) OR "
+            "(is_private = 1 AND reply_to_key = ? AND author_key <> ?))",
+            (last_read, identity["key"], identity["key"]),
             one=True,
         )
     unread = int(unread_row["count"]) if unread_row else 0
@@ -277,16 +325,19 @@ def admin_desk_status():
         if identity["is_admin"]:
             latest_row = query_db(
                 "SELECT * FROM admin_desk_messages WHERE author_key <> 'admin' "
-                "AND is_deleted = 0 AND id > ? ORDER BY id DESC LIMIT 1",
+                "AND is_deleted = 0 AND id > ? "
+                "AND (is_private = 0 OR reply_to_key = 'admin') "
+                "ORDER BY id DESC LIMIT 1",
                 (last_read,),
                 one=True,
             )
         else:
             latest_row = query_db(
-                "SELECT * FROM admin_desk_messages WHERE author_key = 'admin' "
-                "AND is_deleted = 0 AND id > ? AND (is_private = 0 OR reply_to_key = ?) "
+                "SELECT * FROM admin_desk_messages WHERE is_deleted = 0 AND id > ? "
+                "AND ((author_key = 'admin' AND is_private = 0) OR "
+                "(is_private = 1 AND reply_to_key = ? AND author_key <> ?)) "
                 "ORDER BY id DESC LIMIT 1",
-                (last_read, identity["key"]),
+                (last_read, identity["key"], identity["key"]),
                 one=True,
             )
         if latest_row:
@@ -303,6 +354,27 @@ def admin_desk_status():
     )
 
 
+@app.route("/api/admin-desk/people")
+def admin_desk_people():
+    identity = _admin_desk_identity()
+    if identity["is_admin"] or not session.get("username"):
+        return jsonify({"success": False, "error": "Sign in to start a private chat."}), 401
+    rows = query_db(
+        "SELECT username, role FROM users "
+        "WHERE lower(username) <> lower(?) "
+        "AND lower(COALESCE(role, '')) NOT IN ('admin', 'administrator') "
+        "ORDER BY lower(username) LIMIT 500",
+        (identity["username"],),
+    ) or []
+    return jsonify({
+        "success": True,
+        "people": [
+            {"username": row["username"], "role": _core._admin_desk_role_label(row.get("role"))}
+            for row in rows
+        ],
+    })
+
+
 @app.route("/api/admin-desk/messages")
 def admin_desk_messages():
     _admin_desk_ensure_tables()
@@ -311,7 +383,30 @@ def admin_desk_messages():
         after_id = int(request.args.get("after_id", 0))
     except (TypeError, ValueError):
         after_id = 0
-    clause, args = _admin_desk_visibility(identity)
+    target_username = (request.args.get("with_username") or "").strip()
+    if target_username and not identity["is_admin"]:
+        if not session.get("username"):
+            return jsonify({"success": False, "error": "Sign in to open a private chat."}), 401
+        if target_username == "__admin__":
+            target_key, target_name = "admin", "BizHub Admin"
+        else:
+            target = query_db(
+                "SELECT username, role FROM users WHERE lower(username) = lower(?) "
+                "AND lower(COALESCE(role, '')) NOT IN ('admin', 'administrator')",
+                (target_username,),
+                one=True,
+            )
+            if not target or target["username"].lower() == identity["username"].lower():
+                return jsonify({"success": False, "error": "That private chat is unavailable."}), 404
+            target_key, target_name = "user:" + target["username"], target["username"]
+        clause = (
+            "(is_private = 1 AND ((author_key = ? AND reply_to_key = ?) "
+            "OR (author_key = ? AND reply_to_key = ?)))"
+        )
+        args = (identity["key"], target_key, target_key, identity["key"])
+    else:
+        clause, args = _admin_desk_visibility(identity)
+        target_key, target_name = "", ""
     rows = query_db(
         f"SELECT * FROM admin_desk_messages WHERE {clause} AND id > ? "
         "ORDER BY id ASC LIMIT 200",
@@ -323,6 +418,7 @@ def admin_desk_messages():
             "messages": [_admin_desk_payload(row, identity) for row in rows],
             "admin_online": _admin_desk_admin_online(),
             "identity": _admin_desk_identity_payload(identity),
+            "with_username": target_name,
         }
     )
 
@@ -342,6 +438,31 @@ def admin_desk_send():
         identity["is_admin"]
         and request.form.get("is_private") in {"1", "true", "on"}
     ) else 0
+    target_user_id = None
+    if not identity["is_admin"]:
+        recipient = (request.form.get("recipient") or "").strip()
+        if recipient:
+            if not session.get("username"):
+                return jsonify({"success": False, "error": "Sign in to start a private chat."}), 401
+            is_private = 1
+            if recipient == "__admin__":
+                reply_to_key = "admin"
+                reply_to_username = "BizHub Admin"
+            else:
+                target = query_db(
+                    "SELECT id, username FROM users WHERE lower(username) = lower(?) "
+                    "AND lower(COALESCE(role, '')) NOT IN ('admin', 'administrator')",
+                    (recipient,),
+                    one=True,
+                )
+                if not target or target["username"].lower() == identity["username"].lower():
+                    return jsonify({"success": False, "error": "That private chat is unavailable."}), 404
+                target_user_id = target["id"]
+                reply_to_key = "user:" + target["username"]
+                reply_to_username = target["username"]
+        else:
+            reply_to_key = ""
+            reply_to_username = ""
     if is_private and not reply_to_key:
         return jsonify(
             {"success": False, "error": "Choose who this private reply is for."}
@@ -429,6 +550,16 @@ def admin_desk_send():
                 preview,
                 url_for("home") + "#admin-desk",
             )
+    elif target_user_id:
+        preview = body[:120] if body else "Sent an attachment"
+        create_notification(
+            target_user_id,
+            "announcement",
+            f"💬 New private message from @{identity['username']}",
+            preview,
+            url_for("home") + "#admin-desk",
+            channels=("inapp", "push"),
+        )
 
     _admin_desk_cleanup()
     return jsonify(
@@ -515,6 +646,154 @@ def admin_desk_mark_read():
             (identity["key"], last_id, now_iso),
         )
     return jsonify({"success": True})
+
+
+_ADMIN_DESK_QUICK_DEFAULTS = [
+    "Thanks for reaching out \u2014 I am checking this now.",
+    "Could you share your order reference?",
+    "Your payout has been released. Please check your wallet.",
+    "We have escalated this to the payments team.",
+    "This chat clears automatically after 24 hours.",
+]
+
+
+def _admin_desk_quick_table():
+    """Create the quick-reply table on whichever engine is in use."""
+    if _core._admin_desk_is_postgres():
+        ddl = (
+            "CREATE TABLE IF NOT EXISTS admin_desk_quick_replies ("
+            "id SERIAL PRIMARY KEY, body TEXT NOT NULL, "
+            "sort_order INTEGER NOT NULL DEFAULT 0, created_by TEXT, "
+            "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+    else:
+        ddl = (
+            "CREATE TABLE IF NOT EXISTS admin_desk_quick_replies ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, "
+            "sort_order INTEGER NOT NULL DEFAULT 0, created_by TEXT, "
+            "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)"
+        )
+    try:
+        query_db(ddl)
+    except Exception:
+        logger.debug("Quick-reply table unavailable", exc_info=True)
+
+
+def _admin_desk_quick_seed():
+    try:
+        row = query_db("SELECT COUNT(*) AS n FROM admin_desk_quick_replies", one=True) or {}
+        if int(row.get("n") or 0):
+            return
+        now = datetime.now(timezone.utc).isoformat()
+        for index, body in enumerate(_ADMIN_DESK_QUICK_DEFAULTS):
+            query_db(
+                "INSERT INTO admin_desk_quick_replies (body, sort_order, created_by, created_at, updated_at) "
+                "VALUES (?, ?, 'system', ?, ?)",
+                (body, index, now, now),
+            )
+    except Exception:
+        logger.debug("Quick-reply seed skipped", exc_info=True)
+
+
+def _admin_desk_quick_rows():
+    _admin_desk_quick_table()
+    _admin_desk_quick_seed()
+    rows = query_db(
+        "SELECT id, body, sort_order FROM admin_desk_quick_replies ORDER BY sort_order ASC, id ASC"
+    ) or []
+    return [
+        {"id": int(r["id"]), "body": r.get("body") or "", "sort_order": int(r.get("sort_order") or 0)}
+        for r in rows
+    ]
+
+
+@app.route("/api/admin-desk/quick-replies")
+def admin_desk_quick_list():
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    return jsonify({"success": True, "templates": _admin_desk_quick_rows()})
+
+
+@app.route("/api/admin-desk/quick-replies", methods=["POST"])
+def admin_desk_quick_create():
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    payload = request.get_json(silent=True) or request.form or {}
+    body = str(payload.get("body") or "").strip()
+    if not body:
+        return jsonify({"success": False, "error": "Write the reply first."}), 400
+    if len(body) > 500:
+        return jsonify({"success": False, "error": "Keep templates under 500 characters."}), 400
+    _admin_desk_quick_table()
+    now = datetime.now(timezone.utc).isoformat()
+    row = query_db("SELECT COALESCE(MAX(sort_order), -1) AS top FROM admin_desk_quick_replies", one=True) or {}
+    query_db(
+        "INSERT INTO admin_desk_quick_replies (body, sort_order, created_by, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (body, int(row.get("top") or -1) + 1, _admin_desk_identity()["username"], now, now),
+    )
+    return jsonify({"success": True, "templates": _admin_desk_quick_rows()})
+
+
+@app.route("/api/admin-desk/quick-replies/<int:template_id>", methods=["POST"])
+def admin_desk_quick_update(template_id):
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    payload = request.get_json(silent=True) or request.form or {}
+    body = str(payload.get("body") or "").strip()
+    if not body:
+        return jsonify({"success": False, "error": "Write the reply first."}), 400
+    if len(body) > 500:
+        return jsonify({"success": False, "error": "Keep templates under 500 characters."}), 400
+    _admin_desk_quick_table()
+    query_db(
+        "UPDATE admin_desk_quick_replies SET body = ?, updated_at = ? WHERE id = ?",
+        (body, datetime.now(timezone.utc).isoformat(), template_id),
+    )
+    return jsonify({"success": True, "templates": _admin_desk_quick_rows()})
+
+
+@app.route("/api/admin-desk/quick-replies/<int:template_id>/delete", methods=["POST"])
+def admin_desk_quick_delete(template_id):
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    _admin_desk_quick_table()
+    query_db("DELETE FROM admin_desk_quick_replies WHERE id = ?", (template_id,))
+    return jsonify({"success": True, "templates": _admin_desk_quick_rows()})
+
+
+@app.route("/api/admin-desk/receipts")
+def admin_desk_receipts():
+    """Read state for the admin's own messages.
+
+    admin_desk_reads stores one row per reader with the highest message id they
+    have seen, so a receipt is simply "last_read_id >= message.id". Private
+    chats read the counterpart's row; the public room takes the furthest reader.
+    """
+    _admin_desk_ensure_tables()
+    identity = _admin_desk_identity()
+    if not identity["is_admin"]:
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    target = (request.args.get("with_username") or "").strip()
+    if target and target != "__admin__":
+        row = query_db(
+            "SELECT last_read_id, updated_at FROM admin_desk_reads WHERE reader_key = ?",
+            ("user:" + target,), one=True,
+        ) or {}
+        return jsonify({
+            "success": True, "scope": "private", "reader": target,
+            "last_read_id": int(row.get("last_read_id") or 0),
+            "read_at": row.get("updated_at") or "",
+        })
+    row = query_db(
+        "SELECT MAX(last_read_id) AS last_read_id, COUNT(*) AS readers "
+        "FROM admin_desk_reads WHERE reader_key <> 'admin'", one=True,
+    ) or {}
+    return jsonify({
+        "success": True, "scope": "public",
+        "last_read_id": int(row.get("last_read_id") or 0),
+        "readers": int(row.get("readers") or 0), "read_at": "",
+    })
 
 
 @app.route("/api/admin-desk/messages/<int:message_id>/delete", methods=["POST"])
@@ -1106,7 +1385,7 @@ def delete_spark(spark_id):
     _delete_local_spark_url(spark.get("media_url"))
     if spark.get("media_type") == "video":
         _delete_cloudinary_video_url(spark.get("media_url"))
-    else:
+    elif spark.get("media_type") == "image":
         _delete_cloudinary_image_url(spark.get("media_url"))
     _spark_of_week_cache["expires"] = 0.0
     _spark_of_week_cache["winner"] = None
@@ -1124,7 +1403,11 @@ def spark_interactions(spark_id):
         CASE WHEN c.user_id=? THEN 1 ELSE 0 END AS is_me
         FROM spark_comments c WHERE c.spark_id=? ORDER BY c.id ASC LIMIT 60""",
         (viewer["id"] if viewer else -1,spark_id)) or []
-    return {"like_count": int(stats.get("count") or 0), "liked": bool(stats.get("liked")),
+    like_total = int(stats.get("count") or 0)
+    # Every alias a card or viewer might read, so a like never renders as
+    # "undefined" when the frontend expects a different key name.
+    return {"like_count": like_total, "likes": like_total, "count": like_total,
+            "total": like_total, "liked": bool(stats.get("liked")),
             "comments": comments, "is_owner": bool(viewer and int(viewer["id"]) == int(spark["vendor_id"]))}
 
 
@@ -1148,7 +1431,11 @@ def toggle_spark_like(spark_id):
         if int(viewer["id"]) != int(spark["vendor_id"]):
             create_notification(spark["vendor_id"], "live", "Someone liked your Spark", f"@{viewer['username']} liked your Spark.", url_for("home", _anchor="bizhubSparksSection"))
     count = query_db("SELECT COUNT(*) AS count FROM spark_likes WHERE spark_id=?", (spark_id,), one=True)
-    return {"liked": liked, "like_count": int(count["count"] or 0)}
+    like_total = int((count or {}).get("count") or 0)
+    # Return the real total under every key the UI may read. The old payload
+    # only had like_count, so a card reading data.count printed "undefined".
+    return {"success": True, "liked": liked, "like_count": like_total,
+            "likes": like_total, "count": like_total, "total": like_total}
 
 
 @app.route("/api/sparks/<int:spark_id>/comments", methods=["POST"])
@@ -1264,9 +1551,10 @@ def sparks_api():
     if request.method == "GET":
         now_iso = datetime.now(timezone.utc).isoformat()
         sparks = query_db(
-            """SELECT s.id, s.media_url, s.media_type, s.caption, s.created_at, s.expires_at,
+            """SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background,
+            s.text_color, s.created_at, s.expires_at,
             s.trim_start, s.trim_end,
-            u.username, u.company_name, u.company_logo
+            u.username, u.company_name, u.company_logo, u.role AS vendor_role
             FROM sparks s JOIN users u ON u.id=s.vendor_id
             WHERE s.expires_at>? AND COALESCE(u.account_status,'Active') NOT IN ('Suspended','Terminated')
             ORDER BY s.created_at DESC LIMIT 100""",
@@ -1287,6 +1575,16 @@ def sparks_api():
     is_local_media = _is_vendor_local_spark_url(media_url, vendor["id"], media_type)
     if media_type not in {"image", "video"} or not (is_cloudinary_media or is_local_media):
         return {"error": "Upload a valid Spark image or video through BizHub."}, 400
+    try:
+        trim_start = max(0.0, float(data.get("trim_start") or 0))
+    except (TypeError, ValueError):
+        trim_start = 0.0
+    try:
+        trim_end = float(data.get("trim_end")) if data.get("trim_end") is not None else None
+    except (TypeError, ValueError):
+        trim_end = None
+    if trim_end is not None and trim_end <= trim_start:
+        trim_end = None
     if media_type == "video" and is_cloudinary_media:
         duration_seconds = None
         try:
@@ -1300,7 +1598,34 @@ def sparks_api():
                 duration_seconds = float(reported) if reported is not None else None
             except (TypeError, ValueError):
                 duration_seconds = None
-        if duration_seconds is not None and duration_seconds > 40:
+        if (duration_seconds is not None and
+                (trim_start >= duration_seconds + 0.5 or
+                 (trim_end is not None and trim_end > duration_seconds + 0.5))):
+            return {"error": "The selected Spark trim range is outside the uploaded video."}, 400
+        selected_end = trim_end if trim_end is not None else duration_seconds
+        effective_duration = (
+            min(selected_end, duration_seconds) - trim_start
+            if selected_end is not None and duration_seconds is not None
+            else (selected_end - trim_start if selected_end is not None else None)
+        )
+        if effective_duration is not None and effective_duration > 40:
+            return {"error": "Spark videos must be 40 seconds or shorter."}, 400
+    elif media_type == "video":
+        try:
+            duration_seconds = float(data.get("duration"))
+        except (TypeError, ValueError):
+            duration_seconds = None
+        if (duration_seconds is not None and
+                (trim_start >= duration_seconds + 0.5 or
+                 (trim_end is not None and trim_end > duration_seconds + 0.5))):
+            return {"error": "The selected Spark trim range is outside the uploaded video."}, 400
+        selected_end = trim_end if trim_end is not None else duration_seconds
+        effective_duration = (
+            min(selected_end, duration_seconds) - trim_start
+            if selected_end is not None and duration_seconds is not None
+            else (selected_end - trim_start if selected_end is not None else None)
+        )
+        if effective_duration is not None and effective_duration > 40:
             return {"error": "Spark videos must be 40 seconds or shorter."}, 400
     if caption:
         try:
@@ -1310,17 +1635,7 @@ def sparks_api():
         if not moderation["approved"]:
             return {"error": moderation.get("reason") or "This Spark needs changes before publishing."}, 400
     created_at = datetime.now(timezone.utc)
-    expires_at = created_at + timedelta(hours=24)
-    try:
-        trim_start = max(0.0, float(data.get("trim_start") or 0))
-    except (TypeError, ValueError):
-        trim_start = 0.0
-    try:
-        trim_end = float(data.get("trim_end")) if data.get("trim_end") is not None else None
-    except (TypeError, ValueError):
-        trim_end = None
-    if trim_end is not None and trim_end <= trim_start:
-        trim_end = None
+    expires_at = created_at + timedelta(hours=SPARK_LIFETIME_HOURS)
     query_db(
         "INSERT INTO sparks(vendor_id,media_url,media_type,caption,created_at,expires_at,trim_start,trim_end) VALUES (?,?,?,?,?,?,?,?)",
         (vendor["id"], media_url, media_type, caption, created_at.isoformat(), expires_at.isoformat(), trim_start, trim_end),
@@ -1329,6 +1644,59 @@ def sparks_api():
         "SELECT id, expires_at FROM sparks WHERE vendor_id=? AND media_url=? AND created_at=? ORDER BY id DESC LIMIT 1",
         (vendor["id"], media_url, created_at.isoformat()), one=True,
     )
+    return {"created": True, "id": spark["id"], "expires_at": spark["expires_at"]}, 201
+
+
+@app.route("/api/sparks/text", methods=["POST"])
+def publish_text_spark():
+    username = session.get("username")
+    if not username:
+        return {"error": "Sign in to publish a text Spark."}, 401
+    publisher = query_db("SELECT * FROM users WHERE username=?", (username,), one=True)
+    if not publisher:
+        return {"error": "Your account could not be verified."}, 401
+    is_admin_publisher = bool(is_admin() and publisher.get("role") == "Admin")
+    if not is_admin_publisher and publisher.get("role") not in {"Vendor", "Fast Food"}:
+        return {"error": "Only vendors and BizHub admins can publish text Sparks."}, 403
+    if not is_admin_publisher and not subscription_status(publisher)["is_super"]:
+        return {"error": "Sparks are available to active Super vendors."}, 403
+
+    data = request.get_json(silent=True) or {}
+    text = data.get("text")
+    text = text.strip()[:180] if isinstance(text, str) else ""
+    backgrounds = {"#111827", "#1D4ED8", "#7C3AED", "#DB2777", "#059669"}
+    text_colors = {"#FFFFFF", "#38BDF8"}
+    background = data.get("text_background")
+    color = data.get("text_color")
+    if not text:
+        return {"error": "Write a message before publishing your text Spark."}, 400
+    if background not in backgrounds or color not in text_colors:
+        return {"error": "Choose one of the available background and text colours."}, 400
+    try:
+        moderation = _ai_review_moderation(text)
+    except RuntimeError as exc:
+        return {"error": str(exc)}, 503
+    if not moderation["approved"]:
+        return {"error": moderation.get("reason") or "This Spark needs changes before publishing."}, 400
+
+    created_at = datetime.now(timezone.utc)
+    expires_at = created_at + timedelta(hours=SPARK_LIFETIME_HOURS)
+    query_db(
+        """INSERT INTO sparks(vendor_id,media_url,media_type,caption,created_at,expires_at,
+        text_background,text_color,is_official) VALUES (?,?,'text',?,?,?,?,?,?)""",
+        (
+            publisher["id"], "", text, created_at.isoformat(), expires_at.isoformat(),
+            background, color, int(is_admin_publisher),
+        ),
+    )
+    spark = query_db(
+        "SELECT id, expires_at FROM sparks WHERE vendor_id=? AND media_type='text' "
+        "AND created_at=? ORDER BY id DESC LIMIT 1",
+        (publisher["id"], created_at.isoformat()),
+        one=True,
+    )
+    _spark_of_week_cache["expires"] = 0.0
+    _spark_of_week_cache["winner"] = None
     return {"created": True, "id": spark["id"], "expires_at": spark["expires_at"]}, 201
 
 
@@ -1481,7 +1849,7 @@ def bizhub_assistant_chat():
         )
     except RuntimeError as exc:
         return {"error": str(exc)}, 503
-    return {"answer": answer, "suggestions": assistant_suggestions_for(user["role"])}
+    return {"answer": _coerce_ai_text(answer), "suggestions": assistant_suggestions_for(user["role"])}
 
 
 @app.route("/api/vendor-guide/chat", methods=["POST"])
@@ -1530,12 +1898,14 @@ def vendor_guide_chat():
         answer = _groq_chat(messages, max_tokens=520, temperature=0.3)
     except RuntimeError as exc:
         return {"error": str(exc)}, 503
-    return {"answer": answer, "vendor_name": display_name}
+    return {"answer": _coerce_ai_text(answer), "vendor_name": display_name}
 
 def _groq_chat_stream(messages, model=None, json_mode=False, max_tokens=700, temperature=0.2, timeout=None):
     """Stream content chunks from the Groq chat-completions API."""
     import json
     import os
+    import time
+
     import requests
 
     api_key = GROQ_API_KEY
@@ -1558,15 +1928,52 @@ def _groq_chat_stream(messages, model=None, json_mode=False, max_tokens=700, tem
         "Content-Type": "application/json",
     }
 
-    request_timeout = timeout if timeout is not None else (10, 120)
-    with requests.post(
-        "https://api.groq.com/openai/v1/chat/completions",
-        headers=headers,
-        json=payload,
-        stream=True,
-        timeout=request_timeout,
-    ) as response:
-        response.raise_for_status()
+    # A 10-second connect budget was too tight for a mobile network: the TLS
+    # handshake to api.groq.com timed out and the whole answer died with a raw
+    # ReadTimeout. Give the handshake room, keep the read budget generous, and
+    # retry the connection (never the stream, which would duplicate text).
+    request_timeout = timeout if timeout is not None else (25, 120)
+    response = None
+    last_error = None
+    for attempt in range(3):
+        try:
+            response = requests.post(
+                "https://api.groq.com/openai/v1/chat/completions",
+                headers=headers,
+                json=payload,
+                stream=True,
+                timeout=request_timeout,
+            )
+            response.raise_for_status()
+            break
+        except requests.exceptions.HTTPError as exc:
+            status = getattr(exc.response, "status_code", 0)
+            if response is not None:
+                response.close()
+                response = None
+            if status == 429:
+                raise RuntimeError(
+                    "BizHub AI is handling a lot of requests right now. "
+                    "Please try again in a moment."
+                ) from exc
+            if status and status < 500:
+                raise RuntimeError(
+                    "BizHub AI could not answer that request. Please rephrase and try again."
+                ) from exc
+            last_error = exc
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as exc:
+            last_error = exc
+            if response is not None:
+                response.close()
+                response = None
+        if attempt < 2:
+            time.sleep(1.5 * (attempt + 1))
+    if response is None:
+        raise RuntimeError(
+            "BizHub AI could not reach the language service. "
+            "Check the server's internet connection and try again."
+        ) from last_error
+    try:
         for line in response.iter_lines(decode_unicode=True):
             if not line:
                 continue
@@ -1589,6 +1996,8 @@ def _groq_chat_stream(messages, model=None, json_mode=False, max_tokens=700, tem
             content = delta.get("content")
             if content:
                 yield content
+    finally:
+        response.close()
 
 @app.route("/api/assistant/chat/stream", methods=["POST"])
 def bizhub_assistant_chat_stream():
@@ -1668,7 +2077,9 @@ def bizhub_assistant_chat_stream():
     def generate():
         try:
             for piece in _groq_chat_stream(messages, model=None, json_mode=False, max_tokens=700, temperature=0.2, timeout=None):
-                yield "data: " + json.dumps({"delta": piece}) + "\n\n"
+                clean_piece = _coerce_ai_text(piece)
+                if clean_piece:
+                    yield "data: " + json.dumps({"delta": clean_piece}) + "\n\n"
         except RuntimeError as exc:
             yield "data: " + json.dumps({"error": str(exc)}) + "\n\n"
         except Exception:

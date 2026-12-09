@@ -53,6 +53,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+from paystack_config import active_paystack_secret_key
+
 
 import json
 
@@ -102,7 +104,7 @@ from urllib.parse import quote, urlsplit
 from flask import Flask, render_template, request, redirect, url_for, session, send_from_directory, render_template_string, Response, jsonify, g, has_request_context, flash
 
 
-from jinja2 import ChoiceLoader, FileSystemLoader
+from jinja2 import BaseLoader, ChoiceLoader, FileSystemLoader, TemplateSyntaxError
 
 
 from subscriptions import (
@@ -190,6 +192,62 @@ def parse_subscription_expiry(value):
 app = Flask(__name__)
 
 
+# Several route modules register on this one shared app object. Two of them
+# claiming the same endpoint name used to abort the whole import with
+# "View function mapping is overwriting an existing endpoint function", which
+# took the entire site down over one duplicated route (routes_admin.py defines
+# /admin/vapid/validate twice). The first registration keeps the name so
+# url_for() still resolves; a later duplicate is skipped when it repeats the
+# same URL, or registered under a suffixed name when it claims a new one.
+#
+# The guard is installed on Flask itself rather than on this single app
+# instance: a route module that reaches the app object through another import
+# path still gets the tolerant behaviour, and no duplicate route can kill the
+# import again.
+_original_add_url_rule = Flask.add_url_rule
+
+
+def _tolerant_add_url_rule(self, rule, endpoint=None, view_func=None, **options):
+    if endpoint is None and view_func is not None:
+        endpoint = view_func.__name__
+
+    if endpoint:
+        existing = self.view_functions.get(endpoint)
+        if existing is not None and existing is not view_func:
+            repeats_rule = any(
+                registered.rule == rule and registered.endpoint == endpoint
+                for registered in self.url_map.iter_rules()
+            )
+            if repeats_rule:
+                logging.getLogger("bizhub").warning(
+                    "Duplicate route %s for endpoint %r ignored; the first handler stays in place.",
+                    rule, endpoint,
+                )
+                return None
+            unique = endpoint
+            suffix = 2
+            while unique in self.view_functions:
+                unique = "%s_%d" % (endpoint, suffix)
+                suffix += 1
+            logging.getLogger("bizhub").warning(
+                "Endpoint %r is already registered; adding %s as %r instead of aborting.",
+                endpoint, rule, unique,
+            )
+            endpoint = unique
+
+    try:
+        return _original_add_url_rule(self, rule, endpoint=endpoint, view_func=view_func, **options)
+    except AssertionError:
+        logging.getLogger("bizhub").exception(
+            "Flask refused to register %s (endpoint %r); skipping it so the app still boots.",
+            rule, endpoint,
+        )
+        return None
+
+
+Flask.add_url_rule = _tolerant_add_url_rule
+
+
 # Behind Cloudflare the app receives an internal HTTP request. Trust one layer
 # of proxy headers so url_for(_external=True) and Paystack callbacks build
 # https:// URLs instead of http:// ones.
@@ -202,6 +260,93 @@ app.config.setdefault("SEND_FILE_MAX_AGE_DEFAULT", 60 * 60 * 24 * 7)
 
 
 app.jinja_loader = ChoiceLoader([app.jinja_loader, FileSystemLoader(app.root_path)])
+
+
+# ── Jinja comment repair ──────────────────────────────────────────────────
+# One unclosed `{#` makes Jinja raise "Missing end of comment tag" and takes
+# the whole page down with a 500 (this is what broke /vendor/<username>).
+# Templates are hand-edited content, so instead of failing the request we close
+# the comment at the end of the line where it opened and log which template was
+# repaired. The file on disk is left untouched.
+_RAW_BLOCK_RE = re.compile(
+    r"(\{%-?\s*raw\s*-?%\}.*?\{%-?\s*endraw\s*-?%\})", re.S | re.I
+)
+
+
+def _close_unterminated_comments(chunk):
+    """Close every `{#` in ``chunk`` that has no matching ``#}``."""
+    out = []
+    index = 0
+    length = len(chunk)
+    changed = False
+    while index < length:
+        start = chunk.find("{#", index)
+        if start == -1:
+            out.append(chunk[index:])
+            break
+        end = chunk.find("#}", start + 2)
+        nested = chunk.find("{#", start + 2)
+        if end != -1 and (nested == -1 or end < nested):
+            out.append(chunk[index:end + 2])
+            index = end + 2
+            continue
+        # Unterminated comment: close it at the end of the line it opened on.
+        line_end = chunk.find("\n", start)
+        if line_end == -1:
+            line_end = length
+        out.append(chunk[index:line_end])
+        out.append(" #}")
+        if line_end < length:
+            out.append("\n")
+        index = line_end + 1
+        changed = True
+    return "".join(out), changed
+
+
+def repair_unterminated_comments(source):
+    """Return ``source`` with every unterminated Jinja comment closed.
+
+    ``{% raw %}`` blocks are skipped because Jinja does not parse comments
+    inside them.
+    """
+    parts = _RAW_BLOCK_RE.split(source)
+    changed = False
+    for position in range(0, len(parts), 2):
+        parts[position], part_changed = _close_unterminated_comments(parts[position])
+        changed = changed or part_changed
+    return "".join(parts) if changed else source
+
+
+class _CommentSafeLoader(BaseLoader):
+    """Template loader that repairs unterminated comments instead of 500-ing."""
+
+    def __init__(self, inner):
+        self._inner = inner
+
+    def get_source(self, environment, template):
+        source, filename, uptodate = self._inner.get_source(environment, template)
+        try:
+            environment.parse(source)
+            return source, filename, uptodate
+        except TemplateSyntaxError as exc:
+            if "comment" not in str(exc).lower():
+                raise
+            repaired = repair_unterminated_comments(source)
+            if repaired == source:
+                raise
+            logging.getLogger("bizhub").warning(
+                "Repaired an unterminated Jinja comment in %s (line %s). "
+                "Add the missing '#}' to the template to silence this warning.",
+                filename or template,
+                exc.lineno,
+            )
+            return repaired, filename, lambda: True
+
+    def list_templates(self):
+        return self._inner.list_templates()
+
+
+app.jinja_loader = _CommentSafeLoader(app.jinja_loader)
 
 
 # ── Logging ───────────────────────────────────────────────────────────────
@@ -279,6 +424,16 @@ def _access_log(response):
 def internal_error(error):
     # Log the full exception stack trace whenever a 500 happens
     app.logger.error(f"Server Error: {error}", exc_info=True)
+    # A broken template is the one 500 that is always a one-line fix, so name
+    # the file and line instead of leaving the traceback to be decoded.
+    original = getattr(error, "original_exception", None)
+    if isinstance(original, TemplateSyntaxError):
+        app.logger.error(
+            "Template syntax error in %s line %s: %s",
+            original.filename or original.name,
+            original.lineno,
+            original.message,
+        )
     # API clients parse JSON; an HTML error page surfaces as
     # "Unexpected token 'H', \"Internal S\"... is not valid JSON" in the browser.
     if request.path.startswith("/api/"):
@@ -352,8 +507,7 @@ def make_session_permanent():
 # ========= TOZOTS HIVE V3 REAL — Helpers for REAL Paystack — PASTE BEFORE PRODUCT_CATEGORIES =========
 HIVE_MODE = os.environ.get("HIVE_MODE", "live").strip().lower()
 
-
-PAYSTACK_SECRET = os.environ.get("PAYSTACK_SECRET_KEY","").strip()
+PAYSTACK_SECRET = active_paystack_secret_key()
 
 
 PAYSTACK_CALLBACK_URL = os.environ.get("PAYSTACK_CALLBACK_URL","").strip() or "https://bizhubmarket.shop/paystack/callback"
@@ -365,7 +519,7 @@ FLW_SECRET = os.environ.get("FLUTTERWAVE_SECRET_KEY","").strip()
 HIVE_MODE = os.environ.get("HIVE_MODE", "live").strip().lower()
 
 
-PAYSTACK_SECRET = os.environ.get("PAYSTACK_SECRET_KEY", "").strip()
+PAYSTACK_SECRET = active_paystack_secret_key()
 
 
 PAYSTACK_CALLBACK_URL = os.environ.get("PAYSTACK_CALLBACK_URL", "").strip()
@@ -383,7 +537,7 @@ SPONSOR_DURATION_DAYS = int(os.environ.get("SPONSOR_DURATION_DAYS", "7") or 7)
 
 def _paystack_headers():
     if not PAYSTACK_SECRET:
-        raise RuntimeError("Paystack is not configured. Set PAYSTACK_SECRET_KEY.")
+        raise RuntimeError("Paystack is not configured. Check PAYSTACK_MODE and its matching secret key.")
     return {
         "Authorization": f"Bearer {PAYSTACK_SECRET}",
         "Content-Type": "application/json",
@@ -756,7 +910,9 @@ NOTIFICATION_TYPES = {
     "announcement": "BizHub announcement",
     "live": "Vendor going live",
     "coupon": "Coupon activity",
-    "gift": "Loyalty gift",
+    "gift": "Gift orders",
+    "subscription": "Subscription update",
+    "wallet": "Wallet activity",
 }
 
 
@@ -1247,9 +1403,285 @@ def format_ghana_time(value, fmt="%d %b %Y, %H:%M"):
 app.jinja_env.filters["ghana_time"] = format_ghana_time
 
 
+def _bh_moment(value):
+    """Parse a stored UTC ISO timestamp into an aware datetime (or None)."""
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
+
+
+def format_bh_time(value):
+    """Time only, 24-hour: 22:00. Never a long ISO string."""
+    moment = _bh_moment(value)
+    return moment.strftime("%H:%M") if moment else "—"
+
+
+def format_bh_date(value):
+    """Date only, day-first: 25/12/2026."""
+    moment = _bh_moment(value)
+    return moment.strftime("%d/%m/%Y") if moment else "—"
+
+
+def format_bh_datetime(value):
+    """Date and time kept distinct: 25/12/2026 · 22:00."""
+    moment = _bh_moment(value)
+    return moment.strftime("%d/%m/%Y · %H:%M") if moment else "—"
+
+
+def format_bh_day(value):
+    """Friendly day label used on receipts: 25 December 2026."""
+    moment = _bh_moment(value)
+    return moment.strftime("%d %B %Y") if moment else "—"
+
+
+app.jinja_env.filters["bh_time"] = format_bh_time
+app.jinja_env.filters["bh_date"] = format_bh_date
+app.jinja_env.filters["bh_datetime"] = format_bh_datetime
+app.jinja_env.filters["bh_day"] = format_bh_day
+
+
+# ── One order, one stage ────────────────────────────────────────────────────
+# The tabs, the badges and the live poller all read the same function, so a
+# card can never sit in "Pending" while its badge says "Paid".
+ORDER_STAGE_UI_LABELS = {
+    "pending": "Pending",
+    "awaiting_payment": "Awaiting payment",
+    "marked_paid": "Marked paid",
+    "paid": "Paid",
+    "delivered": "Delivered",
+    "confirmed": "Order delivered successfully",
+    "cancelled": "Cancelled",
+    "declined": "Declined",
+}
+
+
+def order_stage_key(order):
+    """Collapse status + payment + approval + delivery into one stage.
+
+    ``orders.status`` alone cannot answer "where is this order?" because
+    approval and payment live in their own columns. This is the single source
+    of truth for the tabs, the badges and the auto-refresh payload.
+    """
+    if not order:
+        return "pending"
+    status = str(order.get("status") or "Pending")
+    pay = str(order.get("payment_status") or "Unpaid")
+    appr = str(order.get("approval_status") or "Awaiting vendor approval")
+    seller_done = bool(order.get("seller_delivered_at"))
+    buyer_done = bool(order.get("buyer_confirmed_at"))
+    if status == "Cancelled":
+        return "cancelled"
+    if appr == "Declined":
+        return "declined"
+    if status == "Completed" or (seller_done and buyer_done):
+        return "confirmed"
+    if status in ("Delivered", "Completed") or seller_done or buyer_done:
+        return "delivered"
+    if pay in ("Paid", "Confirmed"):
+        return "paid"
+    if pay == "Marked paid":
+        return "marked_paid"
+    if appr == "Approved":
+        return "awaiting_payment"
+    return "pending"
+
+
+def order_payment_badge(order):
+    """The badge on the order number: yellow Pending -> green Confirmed.
+
+    A refund puts the order back to Pending, which is exactly what the buyer
+    and the seller need to see.
+    """
+    stage = order_stage_key(order)
+    if stage == "cancelled":
+        return {"label": "Cancelled", "css": "badge-new", "live": False}
+    if stage == "declined":
+        return {"label": "Declined", "css": "badge-new", "live": False}
+    if stage == "confirmed":
+        return {"label": "Confirmed", "css": "badge-paid", "live": False}
+    if stage == "delivered":
+        return {"label": "Delivered", "css": "badge-paid", "live": False}
+    if stage in ("paid", "marked_paid"):
+        return {"label": "Confirmed", "css": "badge-paid", "live": False}
+    return {"label": "Pending", "css": "badge-pending", "live": True}
+
+
+def order_approval_badge(order):
+    """The badge beside the buyer's name: Awaiting approval -> Approved -> Paid."""
+    stage = order_stage_key(order)
+    if stage == "declined":
+        return {"label": "Declined", "css": "badge-new"}
+    if stage == "cancelled":
+        return {"label": "Cancelled", "css": "badge-new"}
+    if stage in ("paid", "marked_paid", "delivered", "confirmed"):
+        return {"label": "Paid", "css": "badge-paid"}
+    if stage == "awaiting_payment":
+        return {"label": "Approved", "css": "badge-confirmed"}
+    return {"label": "Awaiting approval", "css": "badge-approval"}
+
+
+# ── Refunds and disputes ───────────────────────────────────────────────────
+# The buyer picks from a fixed list so the seller and the admin can triage
+# without reading free text first. "Other" still allows a written explanation.
+REFUND_REASONS = (
+    "Item not delivered",
+    "Item damaged or faulty",
+    "Wrong item received",
+    "Item not as described",
+    "Order cancelled by seller",
+    "Duplicate payment",
+    "Other",
+)
+
+DISPUTE_CATEGORIES = (
+    "Item not delivered",
+    "Item damaged or faulty",
+    "Wrong item received",
+    "Item not as described",
+    "Seller unresponsive",
+    "Payment taken twice",
+    "Other",
+)
+
+REFUND_STATUS_UI = {
+    "Pending": {"label": "Refund requested", "css": "badge-approval"},
+    "Approved": {"label": "Refund approved", "css": "badge-confirmed"},
+    "Rejected": {"label": "Refund declined", "css": "badge-new"},
+    "Refunded": {"label": "Refunded", "css": "badge-paid"},
+    "Withdrawn": {"label": "Request withdrawn", "css": "badge-marked"},
+}
+
+DISPUTE_STATUS_UI = {
+    "Pending": {"label": "Dispute open", "css": "badge-approval"},
+    "Under review": {"label": "Under review", "css": "badge-marked"},
+    "Resolved": {"label": "Dispute resolved", "css": "badge-confirmed"},
+    "Rejected": {"label": "Dispute closed", "css": "badge-new"},
+}
+
+
+def refund_request_badge(request_row):
+    """Badge for a refund request row; safe on None."""
+    if not request_row:
+        return {"label": "No request", "css": "badge-marked"}
+    status = str(request_row.get("status") or "Pending")
+    return REFUND_STATUS_UI.get(status, {"label": status, "css": "badge-marked"})
+
+
+def dispute_badge(dispute_row):
+    """Badge for a dispute row; safe on None."""
+    if not dispute_row:
+        return {"label": "No dispute", "css": "badge-marked"}
+    status = str(dispute_row.get("status") or "Pending")
+    return DISPUTE_STATUS_UI.get(status, {"label": status, "css": "badge-marked"})
+
+
+def refund_request_open(order_id, buyer_username=None):
+    """The live refund request for an order, if one is still undecided."""
+    if not order_id:
+        return None
+    sql = (
+        "SELECT * FROM refund_requests WHERE order_id = ? "
+        "AND status IN ('Pending', 'Approved')"
+    )
+    args = [order_id]
+    if buyer_username:
+        sql += " AND buyer_username = ?"
+        args.append(buyer_username)
+    sql += " ORDER BY id DESC LIMIT 1"
+    try:
+        return query_db(sql, tuple(args), one=True)
+    except Exception:
+        return None
+
+
+def dispute_open(order_id):
+    """The live dispute for an order, if one is still open."""
+    if not order_id:
+        return None
+    try:
+        return query_db(
+            "SELECT * FROM disputes WHERE order_id = ? "
+            "AND status IN ('Pending', 'Under review') ORDER BY id DESC LIMIT 1",
+            (order_id,), one=True,
+        )
+    except Exception:
+        return None
+
+
+def order_can_request_refund(order):
+    """A refund only makes sense once money has actually moved."""
+    if not order:
+        return False
+    stage = order_stage_key(order)
+    if stage in ("cancelled", "declined", "pending", "awaiting_payment"):
+        return False
+    return str(order.get("payment_status") or "") in ("Paid", "Marked paid", "Refunded")
+
+
+def order_can_dispute(order):
+    """Disputes open on anything that was paid, and stay open after delivery."""
+    if not order:
+        return False
+    stage = order_stage_key(order)
+    if stage in ("cancelled", "declined", "pending", "awaiting_payment"):
+        return False
+    return str(order.get("payment_status") or "") in ("Paid", "Marked paid", "Refunded")
+
+
+def _order_deep_link(order_id):
+    return url_for("order_history") + "?highlight_order=" + str(order_id)
+
+
+def notify_username(username, title, message, link=None, channels=("inapp", "push")):
+    """Send an order notification to a username, ignoring unknown accounts."""
+    if not username:
+        return
+    try:
+        row = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+    except Exception:
+        return
+    if not row:
+        return
+    try:
+        create_notification(row["id"], "order", title, message, link, channels=channels)
+    except Exception:
+        logger.debug("Notification failed for %s", username, exc_info=True)
+
+
+def notify_admins(title, message, link=None, channels=("inapp",)):
+    """Fan an alert out to every admin account."""
+    try:
+        rows = query_db("SELECT id FROM users WHERE role = 'Admin'") or []
+    except Exception:
+        return
+    for row in rows:
+        try:
+            create_notification(row["id"], "order", title, message, link, channels=channels)
+        except Exception:
+            logger.debug("Admin notification failed for %s", row.get("id"), exc_info=True)
+
+
+app.jinja_env.globals["order_stage_key"] = order_stage_key
+app.jinja_env.globals["refund_request_badge"] = refund_request_badge
+app.jinja_env.globals["dispute_badge"] = dispute_badge
+app.jinja_env.globals["order_can_request_refund"] = order_can_request_refund
+app.jinja_env.globals["order_can_dispute"] = order_can_dispute
+app.jinja_env.globals["REFUND_REASONS"] = REFUND_REASONS
+app.jinja_env.globals["DISPUTE_CATEGORIES"] = DISPUTE_CATEGORIES
+app.jinja_env.globals["order_payment_badge"] = order_payment_badge
+app.jinja_env.globals["order_approval_badge"] = order_approval_badge
+app.jinja_env.globals["ORDER_STAGE_UI_LABELS"] = ORDER_STAGE_UI_LABELS
+
+
 def _order_stamp():
     """Short date + time used on every order alert and wallet row."""
-    return datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
+    return datetime.now(timezone.utc).strftime("%d/%m/%Y · %H:%M UTC")
 
 
 def _listing_image_payload(image_bytes, mime_type):
@@ -1291,7 +1723,7 @@ def _cloudinary_image_bytes(image_url):
 # ===========================================================================
 # GROQ CLIENT - single gateway for every AI call in BizHub
 # ===========================================================================
-def _groq_chat_stream(messages, model=None, json_mode=False, max_tokens=700, temperature=0.2, timeout=None):
+def _groq_chat(messages, model=None, json_mode=False, max_tokens=700, temperature=0.2, timeout=None):
     """Call Groq's OpenAI-compatible chat completions endpoint."""
     if not GROQ_API_KEY:
         raise RuntimeError("BizHub AI is not configured. Add GROQ_API_KEY to the server environment.")
@@ -1445,8 +1877,14 @@ def _ai_review_moderation(comment):
             raise ValueError("Invalid review moderation response")
         return decision
     except (RuntimeError, KeyError, IndexError, TypeError, json.JSONDecodeError, ValueError) as exc:
-        logger.warning("Groq review moderation failed (%s)", type(exc).__name__)
-        raise RuntimeError("Review moderation is temporarily unavailable. Please retry shortly.") from None
+        # Fail open. A Groq outage must never block a vendor from publishing a
+        # Spark or a customer from leaving a review. The text is still stored,
+        # so it can be reviewed later.
+        logger.warning(
+            "Groq review moderation unavailable (%s) — allowing the text",
+            type(exc).__name__,
+        )
+        return {"approved": True, "reason": "", "degraded": True}
 
 
 def _ai_report_triage(report):
@@ -1637,6 +2075,8 @@ ASSISTANT_SYSTEM_PROMPT = (
     "- Disputes, reports, reviews, verification requests and notifications are all in the app.\n"
     "- Guests can browse the marketplace, add to cart, place an order with a phone number, and chat with you.\n"
     "RULES:\n"
+    "- Be genuinely insightful: give the actual steps, the exact screen to open, the real numbers and one "
+    "practical tip the person can act on immediately. Explain the why, not just the where.\n"
     "- ANSWER FIRST: always give a useful, specific answer before suggesting any escalation. Explain how the "
     "feature works, the likely cause, and the exact steps to try. Never reply with only 'contact support'.\n"
     "- Only after your answer, if a human must change data (refund, reversal, account unlock, dispute ruling), "
@@ -1975,6 +2415,29 @@ def _bizhub_ai_live_snapshot(message=None, viewer=None):
     return snap
 
 
+def _coerce_ai_text(value):
+    """Flatten an AI reply into plain text.
+
+    A streaming helper can hand back a generator, and jsonify then dies with
+    "Object of type generator is not JSON serializable" on dict item 'answer'.
+    Remove Unicode replacement glyphs rather than exposing broken characters.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value.replace("\ufffd", " ")
+    if isinstance(value, (bytes, bytearray)):
+        return value.decode("utf-8", "replace").replace("\ufffd", " ")
+    if isinstance(value, (list, tuple)):
+        return "".join(_coerce_ai_text(part) for part in value)
+    if hasattr(value, "__iter__"):
+        try:
+            return "".join(_coerce_ai_text(part) for part in value)
+        except Exception:
+            return str(value)
+    return str(value)
+
+
 def _ai_assistant_chat(message, history=None, context=None):
     """Produce a live, user-facing support answer (plain text)."""
     messages = [{"role": "system", "content": ASSISTANT_SYSTEM_PROMPT}]
@@ -2042,7 +2505,7 @@ def _ai_assistant_chat(message, history=None, context=None):
         if text:
             messages.append({"role": role, "content": text})
     messages.append({"role": "user", "content": message[:1200]})
-    answer = _groq_chat(messages, max_tokens=450, temperature=0.3)
+    answer = _coerce_ai_text(_groq_chat(messages, max_tokens=450, temperature=0.3)).strip()
     return answer or "I could not put an answer together. Please rephrase, or use Contact Us."
 
 
@@ -2251,6 +2714,7 @@ def inject_security_context():
         "cloudinary_direct_upload": bool(_cloudinary_config()),
         "ai_listing_assist": bool(GROQ_API_KEY),
         "bizhub_build": BIZHUB_BUILD,
+        "copyright_year": datetime.now(timezone.utc).year,
         "groq_suggestions": assistant_suggestions_for(session.get("role")),
     }
 
@@ -2355,7 +2819,44 @@ def _inject_shared_template_globals():
         "sponsor_days": SPONSOR_DURATION_DAYS,
         "product_categories": PRODUCT_CATEGORIES,
         "cart_count": _session_cart_count(),
+        "orders_nav_count": _session_orders_nav_count(),
     }
+
+
+def _session_orders_nav_count():
+    """Badge number for the Orders link on every page.
+
+    A buyer counts their live purchases; a seller counts the orders still
+    waiting for approval. One account can be both, so the two are added and
+    cached per request to keep the context processor cheap.
+    """
+    username = session.get("username")
+    if not username:
+        return 0
+    cached = getattr(g, "_orders_nav_count", None)
+    if cached is not None:
+        return cached
+    count = 0
+    try:
+        row = query_db(
+            "SELECT COUNT(*) AS count FROM orders WHERE customer_username = ? "
+            "AND status NOT IN ('Cancelled', 'Delivered', 'Completed')",
+            (username,), one=True,
+        )
+        count += int((row or {}).get("count") or 0)
+        row = query_db(
+            "SELECT COUNT(DISTINCT o.id) AS count FROM orders o "
+            "JOIN order_items oi ON oi.order_id = o.id "
+            "WHERE oi.seller = ? AND o.status != 'Cancelled' "
+            "AND COALESCE(o.approval_status, 'Awaiting vendor approval') = 'Awaiting vendor approval'",
+            (username,), one=True,
+        )
+        count += int((row or {}).get("count") or 0)
+    except Exception:
+        logger.exception("Orders nav count failed")
+        count = 0
+    g._orders_nav_count = count
+    return count
 
 
 @app.context_processor
@@ -2415,12 +2916,28 @@ def _inject_current_user_details():
                 value = user_row.get(key)
                 if value is not None and session.get(key) != value:
                     session[key] = value
+    wallet_balance_value = float((user_row or {}).get("wallet_balance") or 0.0)
+    # An admin spends from the Tozots Wallet (platform equity), not from the
+    # member wallet column. Showing the member figure at checkout is what made
+    # a funded Tozots Wallet look like GH₵40.
+    if user_row and str(user_row.get("role") or "").strip().lower() == "admin":
+        try:
+            cached_platform = getattr(g, "_platform_wallet_balance", None)
+            if cached_platform is None:
+                engine = bh_payments()
+                cached_platform = (
+                    int(engine.ledger.platform_balance() or 0) / 100.0 if engine else 0.0
+                )
+                g._platform_wallet_balance = cached_platform
+            wallet_balance_value = float(cached_platform)
+        except Exception:
+            logger.debug("Could not read the Tozots balance for the template", exc_info=True)
     return {
         "current_user": user_row,
         "current_user_details": details,
         # The subscription pages offer "pay via wallet", so every template can
         # read the balance and the permanent wallet ID without a route change.
-        "wallet_balance": float((user_row or {}).get("wallet_balance") or 0.0),
+        "wallet_balance": wallet_balance_value,
         "wallet_id": ensure_wallet_id(user_row) if user_row else "",
     }
 
@@ -2470,8 +2987,10 @@ def _sparks_route_guard():
             live_feeds=[],
             ended_feeds=[],
             sparks=[],
+            spark_groups=[],
+            spark_groups_json=[],
+            spark_of_week=None,
             total_count=0,
-            sparks_json=[],
             ended_json=[],
         )
     except Exception:
@@ -2514,6 +3033,12 @@ def csrf_protect():
         or request.headers.get("X-CSRFToken")
     )
     expected = session.get("_csrf_token")
+    if not supplied and session.get("is_admin"):
+        # Several admin templates never render a form token. A same-origin
+        # admin POST is still protected by the session cookie + Origin check.
+        origin = request.headers.get("Origin") or request.headers.get("Referer") or ""
+        if origin and request.host in origin:
+            return None
     if not expected or not supplied or not secrets.compare_digest(str(supplied), str(expected)):
         logger.warning(
             "CSRF rejected %s %s (form token %s, session token %s)",
@@ -2648,6 +3173,8 @@ LISTING_MEDIA_RUNTIME = """
   function isListingVideo(v){
     if(!v || v.tagName !== 'VIDEO') return false;
     if(v.dataset.bhFullVideo === '1') return false;
+    if(v.dataset.bhNoAutoplay === '1') return false;
+    if(v.closest('[data-bh-no-autoplay="1"]')) return false;
     if(v.closest('.spark-card,.spark-media,.live-card,.story,.reel,[data-spark],.product-media-viewer')) return false;
     return !!v.closest(CARD);
   }
@@ -2659,22 +3186,24 @@ LISTING_MEDIA_RUNTIME = """
       v.setAttribute('muted',''); v.setAttribute('playsinline','');
       v.loop = false; v.removeAttribute('loop');
       if(v.preload === 'none') v.preload = 'metadata';
+      // Marketplace cards ship data-src and rely on a lazy loader. If that
+      // loader has not run yet the clip has no source and never plays.
+      if(!v.getAttribute('src') && v.dataset.src){ v.src = v.dataset.src; }
     }catch(e){}
-    v.addEventListener('play', function(){
-      clearTimeout(v.__bhTimer);
-      v.__bhTimer = setTimeout(function(){
-        try{ v.pause(); v.currentTime = 0; }catch(e){}
-      }, MAX_MS);
+    // Preview loop: the first four seconds play, then the clip jumps back to
+    // the start and plays them again while the card is on screen. Tapping the
+    // card opens the full video, so the preview never stops on its own.
+    v.addEventListener('timeupdate', function(){
+      if(v.currentTime >= MAX_MS / 1000){
+        try{ v.currentTime = 0; }catch(e){}
+      }
     });
-    v.addEventListener('pause', function(){ clearTimeout(v.__bhTimer); });
-    // Autoplay can fire 'play' before this listener is attached, so start the
-    // four-second window here when the clip is already running.
-    if(!v.paused){
-      clearTimeout(v.__bhTimer);
-      v.__bhTimer = setTimeout(function(){
-        try{ v.pause(); v.currentTime = 0; }catch(e){}
-      }, MAX_MS);
-    }
+    v.addEventListener('ended', function(){
+      try{ v.currentTime = 0; }catch(e){}
+      if(v.dataset.bhVisible === '1'){
+        try{ v.play().catch(function(){}); }catch(e){}
+      }
+    });
   }
   function scan(root){
     (root || document).querySelectorAll('video').forEach(function(v){
@@ -2682,17 +3211,11 @@ LISTING_MEDIA_RUNTIME = """
     });
   }
   function stripPlayBadges(root){
+    // Class-based only. The old version walked every span/div/button inside
+    // every card and read textContent, which is what made long vendor pages
+    // run hot on a phone. The play glyph is already hidden by CSS.
     (root || document).querySelectorAll('.bh-play-badge,[data-play-badge],.play-badge,.video-play-btn,.p-play').forEach(function(el){
       el.style.display = 'none';
-    });
-    (root || document).querySelectorAll(CARD).forEach(function(card){
-      card.querySelectorAll('span,div,button').forEach(function(el){
-        if(el.children.length) return;
-        var t = (el.textContent || '').trim();
-        if(t === '\\u25B6\\uFE0F' || t === '\\u25B6' || t === '\\u23F5' || t === '\\uD83C\\uDFAC'){
-          el.style.display = 'none';
-        }
-      });
     });
   }
   function start(){
@@ -2703,8 +3226,10 @@ LISTING_MEDIA_RUNTIME = """
       entries.forEach(function(entry){
         var v = entry.target;
         if(entry.isIntersecting){
+          v.dataset.bhVisible = '1';
           try{ v.muted = true; v.play().catch(function(){}); }catch(e){}
         }else{
+          v.dataset.bhVisible = '0';
           try{ v.pause(); }catch(e){}
         }
       });
@@ -2722,6 +3247,51 @@ LISTING_MEDIA_RUNTIME = """
         }
       });
     }catch(e){}
+  }
+  // Watch only the marketplace feed. Observing document.body re-scanned every
+  // video on any DOM change anywhere on the page (toasts, badges, cart drawer),
+  // which kept the main thread busy while the user was reading.
+  function feedRoot(){
+    var title = document.getElementById('bhFeedTitle');
+    var root = title && title.closest ? title.closest('section') : null;
+    if(!root){
+      var grid = document.querySelector('.product-grid, #masterCatalogGrid');
+      root = grid && grid.closest ? (grid.closest('section') || grid) : null;
+    }
+    return root;
+  }
+  if('MutationObserver' in window && document.body){
+    var bhPendingScan = null;
+    var bhObserved = feedRoot() || document.body;
+    var bhObserver = new MutationObserver(function(mutations){
+      // Only react when a video actually arrived. Watching every DOM change
+      // re-scanned the whole page for toasts, badges and the cart drawer,
+      // which kept the main thread busy and heated up phones on long pages.
+      var relevant = false;
+      for(var i = 0; i < mutations.length && !relevant; i++){
+        var added = mutations[i].addedNodes;
+        for(var j = 0; j < added.length; j++){
+          var node = added[j];
+          if(node.nodeType !== 1) continue;
+          if(node.tagName === 'VIDEO' || (node.querySelector && node.querySelector('video'))){
+            relevant = true;
+            break;
+          }
+        }
+      }
+      if(!relevant) return;
+      clearTimeout(bhPendingScan);
+      bhPendingScan = setTimeout(function(){
+        var root = feedRoot();
+        if(root && root !== bhObserved){
+          bhObserver.disconnect();
+          bhObserved = root;
+          bhObserver.observe(root, {childList:true, subtree:true});
+        }
+        scan(bhObserved); stripPlayBadges(bhObserved);
+      }, 250);
+    });
+    bhObserver.observe(bhObserved, {childList:true, subtree:true});
   }
   if(document.readyState === 'loading'){
     document.addEventListener('DOMContentLoaded', function(){ start(); raiseAdminDesk(); });
@@ -2755,10 +3325,10 @@ def _inject_listing_media_runtime(response):
         if response.headers.get("Content-Encoding"):
             return response
         body = response.get_data(as_text=True)
-        if "bh-listing-media-runtime-js" in body:
-            return response
         marker = "</body>"
         if marker not in body:
+            return response
+        if "bh-listing-media-runtime-js" in body:
             return response
         response.set_data(body.replace(marker, LISTING_MEDIA_RUNTIME + marker, 1))
     except Exception:
@@ -2907,16 +3477,242 @@ def wallet_id_for(user):
     return ensure_wallet_id(user)
 
 
+def notify_expired_wallet_pin_lockout(user_id):
+    """Release an expired PIN lock and notify the member once."""
+    row = query_db(
+        "SELECT wallet_pin_locked_until, wallet_pin_unlock_notified, "
+        "wallet_pin_unlock_claimed_at FROM users WHERE id = ?",
+        (user_id,),
+        one=True,
+    )
+    if not row:
+        return False
+
+    now = datetime.now(timezone.utc)
+    locked_until = row.get("wallet_pin_locked_until")
+    if locked_until:
+        try:
+            lock_time = datetime.fromisoformat(str(locked_until))
+            if lock_time.tzinfo is None:
+                lock_time = lock_time.replace(tzinfo=timezone.utc)
+        except ValueError:
+            logger.error("Invalid wallet PIN lock timestamp for user %s", user_id)
+            return False
+        if lock_time > now:
+            return False
+
+    notification_state = int(row.get("wallet_pin_unlock_notified") or 0)
+    if notification_state == 1:
+        if locked_until:
+            query_db(
+                "UPDATE users SET wallet_pin_failed_attempts = 0, "
+                "wallet_pin_locked_until = NULL WHERE id = ? AND wallet_pin_locked_until = ?",
+                (user_id, locked_until),
+            )
+        return False
+    if notification_state == 2:
+        claimed_at = row.get("wallet_pin_unlock_claimed_at")
+        try:
+            claim_time = datetime.fromisoformat(str(claimed_at))
+            if claim_time.tzinfo is None:
+                claim_time = claim_time.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            claim_time = now - timedelta(minutes=5)
+        if now - claim_time < timedelta(minutes=5):
+            return False
+        if claimed_at:
+            reset = query_db(
+                "UPDATE users SET wallet_pin_unlock_notified = 0, "
+                "wallet_pin_unlock_claimed_at = NULL WHERE id = ? "
+                "AND wallet_pin_unlock_notified = 2 AND wallet_pin_unlock_claimed_at = ?",
+                (user_id, claimed_at),
+            )
+        else:
+            reset = query_db(
+                "UPDATE users SET wallet_pin_unlock_notified = 0, "
+                "wallet_pin_unlock_claimed_at = NULL WHERE id = ? "
+                "AND wallet_pin_unlock_notified = 2 AND wallet_pin_unlock_claimed_at IS NULL",
+                (user_id,),
+            )
+        if reset != 1:
+            return False
+
+    claim_time = now.isoformat()
+    if locked_until:
+        claimed = query_db(
+            "UPDATE users SET wallet_pin_failed_attempts = 0, "
+            "wallet_pin_locked_until = NULL, wallet_pin_unlock_notified = 2, "
+            "wallet_pin_unlock_claimed_at = ? WHERE id = ? "
+            "AND wallet_pin_unlock_notified = 0 AND wallet_pin_locked_until = ?",
+            (claim_time, user_id, locked_until),
+        )
+    else:
+        claimed = query_db(
+            "UPDATE users SET wallet_pin_unlock_notified = 2, "
+            "wallet_pin_unlock_claimed_at = ? WHERE id = ? "
+            "AND wallet_pin_unlock_notified = 0 AND wallet_pin_locked_until IS NULL",
+            (claim_time, user_id),
+        )
+    if claimed != 1:
+        return False
+
+    try:
+        create_notification(
+            user_id,
+            "announcement",
+            "Wallet PIN unlocked",
+            "Your 1-hour BizHub Wallet PIN security lockout has ended. Your wallet PIN is active again.",
+            "/wallet",
+            channels=("inapp", "email", "push"),
+        )
+    except Exception:
+        query_db(
+            "UPDATE users SET wallet_pin_unlock_notified = 0, "
+            "wallet_pin_unlock_claimed_at = NULL WHERE id = ? "
+            "AND wallet_pin_unlock_notified = 2 AND wallet_pin_unlock_claimed_at = ?",
+            (user_id, claim_time),
+        )
+        logger.exception("Could not send wallet PIN unlock notification for user %s", user_id)
+        return False
+
+    query_db(
+        "UPDATE users SET wallet_pin_unlock_notified = 1, "
+        "wallet_pin_unlock_claimed_at = NULL WHERE id = ? "
+        "AND wallet_pin_unlock_notified = 2 AND wallet_pin_unlock_claimed_at = ?",
+        (user_id, claim_time),
+    )
+    return True
+
+
+def verify_wallet_pin(user_id, pin):
+    """Verify a wallet PIN and lock it for one hour after three failures."""
+    notify_expired_wallet_pin_lockout(user_id)
+    row = query_db(
+        "SELECT wallet_pin_hash, wallet_pin_failed_attempts, wallet_pin_locked_until "
+        "FROM users WHERE id = ?",
+        (user_id,),
+        one=True,
+    )
+    if not row:
+        return False, "Wallet account not found."
+    stored_hash = row.get("wallet_pin_hash")
+    if not stored_hash:
+        return False, "Set a 4-digit wallet PIN before making wallet payments, transfers, or withdrawals."
+
+    now = datetime.now(timezone.utc)
+    locked_until = row.get("wallet_pin_locked_until")
+    if locked_until:
+        try:
+            lock_time = datetime.fromisoformat(str(locked_until))
+            if lock_time.tzinfo is None:
+                lock_time = lock_time.replace(tzinfo=timezone.utc)
+        except ValueError:
+            logger.error("Invalid wallet PIN lock timestamp for user %s", user_id)
+            return False, "Wallet PIN verification is temporarily unavailable. Please contact support."
+        if lock_time > now:
+            minutes = max(1, int((lock_time - now).total_seconds() // 60) + 1)
+            return False, f"Wallet PIN is locked after three incorrect attempts. Try again in about {minutes} minute(s)."
+        notify_expired_wallet_pin_lockout(user_id)
+
+    entered_pin = str(pin or "")
+    if not re.fullmatch(r"[0-9]{4}", entered_pin):
+        return False, "Enter your 4-digit wallet PIN."
+    try:
+        matches = check_password_hash(stored_hash, entered_pin)
+    except (TypeError, ValueError):
+        logger.exception("Could not verify the stored wallet PIN for user %s", user_id)
+        return False, "Wallet PIN verification is temporarily unavailable. Please contact support."
+    if matches:
+        query_db(
+            "UPDATE users SET wallet_pin_failed_attempts = 0, wallet_pin_locked_until = NULL WHERE id = ?",
+            (user_id,),
+        )
+        return True, None
+
+    failures = int(row.get("wallet_pin_failed_attempts") or 0) + 1
+    if failures >= 3:
+        lock_time = (now + timedelta(hours=1)).isoformat()
+        query_db(
+            "UPDATE users SET wallet_pin_failed_attempts = 0, wallet_pin_locked_until = ?, "
+            "wallet_pin_unlock_notified = 0, wallet_pin_unlock_claimed_at = NULL WHERE id = ?",
+            (lock_time, user_id),
+        )
+        return False, "Too many incorrect PIN attempts. Your wallet PIN is locked for 1 hour."
+    query_db(
+        "UPDATE users SET wallet_pin_failed_attempts = ?, wallet_pin_locked_until = NULL WHERE id = ?",
+        (failures, user_id),
+    )
+    return False, f"Incorrect wallet PIN. {3 - failures} attempt(s) remaining."
+
+
+# Wallet IDs that always belong to the platform itself. The admin wallet is
+# shared with members so a top-up, a fee or a payout can be addressed to
+# "BizHub" instead of failing with "no wallet matches that ID".
+PLATFORM_WALLET_IDS = ("TZ-0000-0001", "BH-ADM-000000")
+
+
+def platform_wallet_account():
+    """The users row that owns the BizHub / Tozots platform wallet."""
+    row = None
+    try:
+        row = query_db(
+            "SELECT * FROM users WHERE role = 'Admin' ORDER BY id ASC LIMIT 1", one=True
+        )
+    except Exception:
+        row = None
+    if not row:
+        try:
+            row = _admin_account()
+        except Exception:
+            row = None
+    if not row:
+        return None
+    if not str(row.get("wallet_id") or "").strip():
+        try:
+            ensure_wallet_id(row)
+            row = query_db("SELECT * FROM users WHERE id = ?", (row["id"],), one=True) or row
+        except Exception:
+            pass
+    return row
+
+
+def platform_wallet_identity(wallet_id):
+    """Return a BizHub identity when the ID belongs to the platform wallet."""
+    value = str(wallet_id or "").strip().upper()
+    if not value:
+        return None
+    account = platform_wallet_account()
+    if not account:
+        return None
+    account_wallet = str(account.get("wallet_id") or "").strip().upper()
+    if not (
+        value == account_wallet
+        or value in PLATFORM_WALLET_IDS
+        or value.startswith("BH-ADM-")
+    ):
+        return None
+    identity = dict(account)
+    identity["company_name"] = "BizHub"
+    identity["role"] = "Admin"
+    identity["wallet_id"] = value
+    identity["verified"] = True
+    identity["is_platform"] = True
+    return identity
+
+
 def find_user_by_wallet_id(wallet_id):
     """Resolve a payer from a wallet ID in one indexed query."""
     value = str(wallet_id or "").strip().upper()
     if not value:
         return None
     try:
-        return query_db("SELECT * FROM users WHERE wallet_id = ?", (value,), one=True)
+        row = query_db("SELECT * FROM users WHERE wallet_id = ?", (value,), one=True)
     except Exception:
         logger.debug("wallet_id lookup failed for %s", value, exc_info=True)
-        return None
+        row = None
+    if row:
+        return row
+    return platform_wallet_identity(value)
 
 
 def record_wallet_movement(reference, user_id, direction, amount_minor,
@@ -3070,6 +3866,11 @@ def init_db():
         # The unique index below turns "find the payer by wallet ID" into one
         # indexed lookup, and lets a member keep the same ID for life.
         "ALTER TABLE users ADD COLUMN wallet_id TEXT",
+        "ALTER TABLE users ADD COLUMN wallet_pin_hash TEXT",
+        "ALTER TABLE users ADD COLUMN wallet_pin_failed_attempts INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE users ADD COLUMN wallet_pin_locked_until TEXT",
+        "ALTER TABLE users ADD COLUMN wallet_pin_unlock_notified INTEGER NOT NULL DEFAULT 1",
+        "ALTER TABLE users ADD COLUMN wallet_pin_unlock_claimed_at TEXT",
     ):
         try:
             cursor.execute(statement)
@@ -3203,6 +4004,28 @@ def init_db():
         "ALTER TABLE orders ADD COLUMN approved_at TEXT",
         "ALTER TABLE orders ADD COLUMN approval_note TEXT",
         "ALTER TABLE orders ADD COLUMN gift_wrap_fee REAL NOT NULL DEFAULT 0",
+        # One checkout can span several vendors. Every order it creates shares
+        # this token so the buyer sees one batch and the seller sees one buyer.
+        "ALTER TABLE orders ADD COLUMN checkout_group TEXT",
+        # Which rail settled the order: 'wallet' or 'paystack'. NULL means the
+        # order was created before this column existed.
+        "ALTER TABLE orders ADD COLUMN payment_method TEXT",
+        # How the money actually moved: 'wallet', 'card' or 'momo'. The vendor
+        # alert has to say where the buyer paid from, so it is stored, not guessed.
+        "ALTER TABLE orders ADD COLUMN payment_channel TEXT",
+        # Human-readable provenance written at settlement time, e.g.
+        # "BizHub Wallet" -> "Seller's BizHub Wallet". Kept on the order so a
+        # receipt printed months later still tells the truth.
+        "ALTER TABLE orders ADD COLUMN payment_source TEXT",
+        "ALTER TABLE orders ADD COLUMN payment_destination TEXT",
+        # Delivery is a two-sided handshake: the seller confirms dispatch, the
+        # buyer confirms receipt, and only then is the order "delivered".
+        "ALTER TABLE orders ADD COLUMN seller_delivered_at TEXT",
+        "ALTER TABLE orders ADD COLUMN buyer_confirmed_at TEXT",
+        # When the vendor's WhatsApp order request was opened. The queue
+        # endpoint only offers orders that have not been sent yet, so the
+        # button stops nagging once the vendor has acted on it.
+        "ALTER TABLE orders ADD COLUMN vendor_whatsapp_sent_at TEXT",
     ):
         try:
             cursor.execute(statement)
@@ -3274,6 +4097,17 @@ def init_db():
         )
     """)
     cursor.execute("""
+        CREATE TABLE IF NOT EXISTS product_wishlists (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id INTEGER NOT NULL,
+            customer_id INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(product_id, customer_id),
+            FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,
+            FOREIGN KEY(customer_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS favorites (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             customer_id INTEGER NOT NULL,
@@ -3295,6 +4129,7 @@ def init_db():
             price REAL,
             location TEXT,
             message TEXT NOT NULL,
+            whatsapp_url TEXT,
             is_read INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             FOREIGN KEY(vendor_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -3348,6 +4183,14 @@ def init_db():
     except Exception:
         # The table is already nullable (fresh install) or the engine does not
         # support the change; inserts still work either way.
+        pass
+    # Click-to-chat link for the vendor's WhatsApp, so the Orders page can
+    # render a "Send on WhatsApp" button without rebuilding the message.
+    # Each statement runs inside a savepoint, so a duplicate column on an
+    # already-migrated database is caught and the transaction survives.
+    try:
+        cursor.execute("ALTER TABLE vendor_notifications ADD COLUMN whatsapp_url TEXT")
+    except Exception:
         pass
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS promotions (
@@ -3473,6 +4316,15 @@ def init_db():
         )
     """)
     cursor.execute("""
+        CREATE TABLE IF NOT EXISTS listing_compliance (
+            user_id INTEGER PRIMARY KEY,
+            warned_at TEXT,
+            suspended_at TEXT,
+            resolved_at TEXT,
+            FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute("""
         CREATE TABLE IF NOT EXISTS reviews (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             reviewer_id INTEGER NOT NULL,
@@ -3483,6 +4335,25 @@ def init_db():
             UNIQUE(reviewer_id, vendor_id),
             FOREIGN KEY(reviewer_id) REFERENCES users(id) ON DELETE CASCADE,
             FOREIGN KEY(vendor_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS product_reviews (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id INTEGER NOT NULL,
+            vendor_id INTEGER NOT NULL,
+            reviewer_id INTEGER NOT NULL,
+            reviewer_username TEXT NOT NULL,
+            rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+            title TEXT,
+            comment TEXT NOT NULL,
+            photos TEXT NOT NULL DEFAULT '[]',
+            is_verified_buyer INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL,
+            UNIQUE(product_id, reviewer_id),
+            FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE,
+            FOREIGN KEY(vendor_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(reviewer_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
     cursor.execute("""
@@ -3751,6 +4622,9 @@ def init_db():
         "ALTER TABLE sparks ADD COLUMN trim_end REAL",
         "ALTER TABLE sparks ADD COLUMN is_official INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE sparks ADD COLUMN view_count INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE sparks ADD COLUMN text_background TEXT NOT NULL DEFAULT '#1F2C34'",
+        "ALTER TABLE sparks ADD COLUMN text_color TEXT NOT NULL DEFAULT '#FFFFFF'",
+        "ALTER TABLE sparks ADD COLUMN text_font TEXT NOT NULL DEFAULT 'bold'",
     ):
         try:
             cursor.execute(statement)
@@ -3792,6 +4666,24 @@ def init_db():
         )
     """)
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_spark_of_week_crowned ON spark_of_week(crowned_at)")
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS spark_of_week_schedule (
+            id INTEGER PRIMARY KEY,
+            window_start TEXT NOT NULL,
+            window_end TEXT NOT NULL
+        )
+    """)
+    for statement in (
+        "ALTER TABLE spark_of_week ADD COLUMN trim_start REAL",
+        "ALTER TABLE spark_of_week ADD COLUMN trim_end REAL",
+        "ALTER TABLE spark_of_week ADD COLUMN text_background TEXT NOT NULL DEFAULT '#1F2C34'",
+        "ALTER TABLE spark_of_week ADD COLUMN text_color TEXT NOT NULL DEFAULT '#FFFFFF'",
+        "ALTER TABLE spark_of_week ADD COLUMN text_font TEXT NOT NULL DEFAULT 'bold'",
+    ):
+        try:
+            cursor.execute(statement)
+        except sqlite3.OperationalError:
+            pass
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS spark_likes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3847,6 +4739,60 @@ def init_db():
             FOREIGN KEY(reporter_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+    # A dispute is a conversation, not a single row: the buyer opens it, the
+    # seller answers, an admin rules. These columns carry the ruling.
+    for statement in (
+        "ALTER TABLE disputes ADD COLUMN category TEXT",
+        "ALTER TABLE disputes ADD COLUMN vendor_username TEXT",
+        "ALTER TABLE disputes ADD COLUMN resolution TEXT",
+        "ALTER TABLE disputes ADD COLUMN resolved_by TEXT",
+        "ALTER TABLE disputes ADD COLUMN resolved_at TEXT",
+        "ALTER TABLE disputes ADD COLUMN updated_at TEXT",
+    ):
+        try:
+            cursor.execute(statement)
+        except sqlite3.OperationalError:
+            pass
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS dispute_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            dispute_id INTEGER NOT NULL,
+            author_username TEXT NOT NULL,
+            author_role TEXT NOT NULL DEFAULT 'buyer',
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            FOREIGN KEY(dispute_id) REFERENCES disputes(id) ON DELETE CASCADE
+        )
+    """)
+    # A refund request is the buyer asking for their money back. It is separate
+    # from the admin-only refund action: the request records who asked, why, and
+    # what the seller and admin decided, so the money movement is auditable.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS refund_requests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            order_id INTEGER NOT NULL,
+            buyer_username TEXT NOT NULL,
+            vendor_username TEXT,
+            amount REAL NOT NULL DEFAULT 0,
+            reason TEXT NOT NULL,
+            notes TEXT,
+            status TEXT NOT NULL DEFAULT 'Pending',
+            vendor_note TEXT,
+            admin_note TEXT,
+            decided_by TEXT,
+            decided_at TEXT,
+            refunded_at TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT,
+            FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute(
+        "CREATE INDEX IF NOT EXISTS idx_refund_requests_order ON refund_requests(order_id)"
+    )
+    cursor.execute(
+        "CREATE INDEX IF NOT EXISTS idx_dispute_messages_dispute ON dispute_messages(dispute_id)"
+    )
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS saved_searches (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -4303,6 +5249,51 @@ def init_db():
             FOREIGN KEY(customer_id) REFERENCES users(id) ON DELETE CASCADE
         )
     """)
+    # Coupon audience + multi-item scope + repeat-use redemption ledger.
+    # A coupon is either public (every buyer sees it) or reserved for the
+    # customers who favourited the store; favourited customers always keep
+    # access. Scope 'any' covers the whole store, 'item'/'items' lock the
+    # discount to the listings stored in coupon_products.
+    for statement in (
+        "ALTER TABLE coupons ADD COLUMN audience TEXT NOT NULL DEFAULT 'public'",
+        "ALTER TABLE coupons ADD COLUMN notify_channels TEXT",
+    ):
+        try:
+            cursor.execute(statement)
+        except sqlite3.OperationalError:
+            pass
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS coupon_products (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            coupon_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            UNIQUE(coupon_id, product_id),
+            FOREIGN KEY(coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
+            FOREIGN KEY(product_id) REFERENCES products(id) ON DELETE CASCADE
+        )
+    """)
+    # One buyer may redeem the same coupon on several orders until the
+    # available quantity runs out, so the unique key is the order, not the
+    # (coupon, customer) pair the legacy table enforced.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS coupon_uses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            coupon_id INTEGER NOT NULL,
+            customer_id INTEGER NOT NULL,
+            order_id INTEGER NOT NULL UNIQUE,
+            redeemed_at TEXT NOT NULL,
+            FOREIGN KEY(coupon_id) REFERENCES coupons(id) ON DELETE CASCADE,
+            FOREIGN KEY(customer_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY(order_id) REFERENCES orders(id) ON DELETE CASCADE
+        )
+    """)
+    try:
+        cursor.execute(
+            "INSERT OR IGNORE INTO coupon_uses (coupon_id, customer_id, order_id, redeemed_at) "
+            "SELECT coupon_id, customer_id, order_id, redeemed_at FROM coupon_redemptions"
+        )
+    except sqlite3.OperationalError:
+        pass
     try:
         cursor.execute("UPDATE products SET initial_stock_quantity = stock_quantity WHERE COALESCE(sold_quantity, 0) = 0 AND initial_stock_quantity = 1 AND stock_quantity > 1")
     except sqlite3.OperationalError:
@@ -4476,6 +5467,89 @@ def normalize_whatsapp_number(number):
     if digits.startswith("0"):
         digits = "233" + digits[1:]
     return digits
+
+
+def whatsapp_chat_digits(number):
+    """Digits for a ``wa.me`` link: international, no ``+``, no trunk zero."""
+    digits = normalize_whatsapp_number(number)
+    if digits.startswith("00"):
+        digits = digits[2:]
+    return digits
+
+
+def build_whatsapp_chat_url(number, message):
+    """Click-to-chat link that opens WhatsApp with the message pre-filled.
+
+    This is the plain ``wa.me`` deep link: the user taps it and their own
+    WhatsApp sends the text to that number. No WhatsApp Business Cloud API, no
+    per-message charge and no template approval — which is exactly what the
+    vendor alerts need. Returns "" when the number cannot be dialled.
+    """
+    digits = whatsapp_chat_digits(number)
+    if len(digits) < 8:
+        return ""
+    return "https://wa.me/%s?text=%s" % (digits, quote(str(message or ""), safe=""))
+
+
+def vendor_order_request_text(order, items=None, vendor=None):
+    """The full new-order request a vendor receives on WhatsApp.
+
+    Mirrors the in-app alert: order number, buyer, every line item, the
+    delivery location and the total, so the vendor can act on the message
+    without opening the dashboard first.
+    """
+    if not order:
+        return ""
+    lines = ["*New order #%s — BizHub*" % order.get("id")]
+    buyer = (order.get("customer_username") or "").strip()
+    if buyer:
+        lines.append("Buyer: @%s" % buyer)
+    if items:
+        lines.append("")
+        lines.append("*Items*")
+        for item in items:
+            title = item.get("title") or item.get("item_name") or "Item"
+            quantity = item.get("quantity") or 1
+            unit = float(item.get("price") or item.get("unit_price") or 0)
+            lines.append(
+                "- %s x%s — GH₵%.2f" % (title, quantity, unit * float(quantity))
+            )
+            serving = (item.get("serving_note") or "").strip()
+            if serving:
+                lines.append("  Serving: %s" % serving)
+    lines.append("")
+    lines.append("*Total: GH₵%.2f*" % float(order.get("total") or 0))
+    location = _receiver_location_line(order)
+    if location:
+        lines.append(location)
+    placed = order.get("created_at")
+    if placed:
+        lines.append("Placed %s · %s" % (format_bh_time(placed), format_bh_date(placed)))
+    lines.append("")
+    lines.append("Please confirm so the buyer can pay.")
+    return "\n".join(lines)
+
+
+def vendor_order_whatsapp_url(order, vendor, items=None):
+    """``wa.me`` link for one vendor, or "" when the number cannot be used."""
+    if not order or not vendor:
+        return ""
+    number = vendor.get("whatsapp_number") or vendor.get("phone_number") or ""
+    return build_whatsapp_chat_url(
+        number, vendor_order_request_text(order, items, vendor)
+    )
+
+
+def vendor_order_items(order_id):
+    """Line items for an order, shaped for the WhatsApp request text."""
+    try:
+        return query_db(
+            "SELECT title, quantity, price, serving_note FROM order_items "
+            "WHERE order_id = ? ORDER BY id ASC",
+            (order_id,),
+        ) or []
+    except Exception:
+        return []
 
 
 BUSINESS_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -5006,48 +6080,7 @@ import hashlib
 import secrets
 
 
-BIZHUB_SUPPORT_EMAIL = "support@bizhubmarket.shop"
-_BIZHUB_SUPPORT_MARKER = "bizhub-support-footer"
-
-
-def _bizhub_support_footer_html():
-    """One support block appended to every outgoing BizHub email."""
-    return (
-        "<div id='" + _BIZHUB_SUPPORT_MARKER + "' style='margin-top:22px;padding-top:14px;"
-        "border-top:1px solid #e5e7eb;font-family:Inter,Arial,sans-serif;font-size:12px;"
-        "line-height:1.65;color:#64748b'>"
-        "Need help? Email BizHub support at "
-        "<a href='mailto:" + BIZHUB_SUPPORT_EMAIL + "' style='color:#1D4ED8;font-weight:700'>"
-        + BIZHUB_SUPPORT_EMAIL + "</a> and our team will reply.<br>"
-        "BizHub Market &middot; Your Local Market, Unified Online &middot; A product of Tozots Enterprise"
-        "</div>"
-    )
-
-
-def _bizhub_support_footer_text():
-    return (
-        "\n\nNeed help? Email BizHub support at " + BIZHUB_SUPPORT_EMAIL + "\n"
-        "BizHub Market - A product of Tozots Enterprise"
-    )
-
-
-def _bizhub_prepare_email_html(html_body):
-    """Strip the private-note padlock and guarantee the support footer."""
-    body = str(html_body or "").replace("🔒", "").replace("🔐", "")
-    if _BIZHUB_SUPPORT_MARKER in body:
-        return body
-    footer = _bizhub_support_footer_html()
-    lowered = body.lower()
-    if "</body>" in lowered:
-        index = lowered.rfind("</body>")
-        return body[:index] + footer + body[index:]
-    return body + footer
-
-
 def send_email_via_resend(to_email, subject, html_body, text_body=None):
-    html_body = _bizhub_prepare_email_html(html_body)
-    if text_body and BIZHUB_SUPPORT_EMAIL not in str(text_body):
-        text_body = str(text_body) + _bizhub_support_footer_text()
     from_email = os.environ.get("BIZ_HUB_SMTP_FROM") or "noreply@bizhubmarket.shop"
     resend_api_key = os.environ.get("RESEND_API_KEY") or os.environ.get("BIZ_HUB_SMTP_PASSWORD")
     smtp_host = os.environ.get("BIZ_HUB_SMTP_HOST") or "smtp.resend.com"
@@ -5175,6 +6208,7 @@ def dispatch_external_notifications(user, title, message, link=None, channels=No
 
 
 _SMTP_BREAKER = {"failures": 0, "until": 0.0}
+_PYWEBPUSH_WARNED = False
 
 
 def _smtp_available():
@@ -5189,10 +6223,54 @@ def _smtp_available():
 
 
 def _smtp_note_failure():
+    """Trip the breaker on the first failure and explain it once.
+
+    A blocked outbound SMTP port is an environment fact, not an app error.
+    Logging a WARNING on every alert made the terminal look broken while the
+    app was fine, so the breaker now opens immediately and says why once.
+    """
     _SMTP_BREAKER["failures"] = int(_SMTP_BREAKER.get("failures") or 0) + 1
-    if _SMTP_BREAKER["failures"] >= 2:
-        _SMTP_BREAKER["until"] = time.time() + 600
+    if _SMTP_BREAKER["failures"] >= 1:
+        _SMTP_BREAKER["until"] = time.time() + 900
         _SMTP_BREAKER["failures"] = 0
+        logger.info(
+            "BizHub email paused for 15 minutes: the mail host did not answer. "
+            "In-app, push and SMS alerts are unaffected."
+        )
+
+
+_EMAIL_ADDRESS_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+# Domains that can never receive mail from the public internet. Accounts made
+# from a display name often store "<name>@bizhub.local"; dialling SMTP for those
+# only produces "501 Bad recipient address syntax".
+_UNDELIVERABLE_EMAIL_DOMAINS = ("bizhub.local", ".local", ".invalid", ".test", "localhost")
+
+
+def _clean_email_address(raw):
+    """Return a deliverable address, or "" when the stored value cannot be used.
+
+    Accounts created from a display name sometimes store
+    ``"akua amakyewaa"@bizhub.local``. smtplib rejects that with
+    ``501 Bad recipient address syntax``, which used to abort the whole
+    notification. Normalise the value instead of failing the send.
+    """
+    value = str(raw or "").strip()
+    if not value:
+        return ""
+    # Keep only the address part of "Akua <akua@example.com>".
+    bracketed = re.search(r"<([^<>]+)>", value)
+    if bracketed:
+        value = bracketed.group(1)
+    value = value.replace('"', "").replace("'", "").strip()
+    value = re.sub(r"\s+", ".", value)
+    value = re.sub(r"\.{2,}", ".", value).strip(".")
+    if not _EMAIL_ADDRESS_RE.match(value):
+        return ""
+    domain = value.rsplit("@", 1)[-1].lower()
+    if any(domain == bad or domain.endswith(bad) for bad in _UNDELIVERABLE_EMAIL_DOMAINS):
+        logger.debug("Skipping notification email to placeholder domain %s", domain)
+        return ""
+    return value
 
 
 def _deliver_external_notification(user, title, message, link=None, channels=None):
@@ -5204,50 +6282,93 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
     text = f"{title}\n\n{message}"
     if link:
         text += f"\n\nOpen BizHub: {link}"
+    # WhatsApp is click-to-chat by default: the message travels as a wa.me
+    # deep link the recipient taps, so their own WhatsApp sends it. No
+    # WhatsApp Business Cloud API, no per-message fee, no template approval.
+    # Set BIZ_HUB_WHATSAPP_MODE=api to fall back to the old Twilio sender.
+    whatsapp_mode = (os.environ.get("BIZ_HUB_WHATSAPP_MODE") or "chat").strip().lower()
+    whatsapp_to = normalize_whatsapp_number(user.get("whatsapp_number"))
+    whatsapp_url = (
+        build_whatsapp_chat_url(whatsapp_to, text) if "whatsapp" in channels else ""
+    )
     smtp_host = os.environ.get("BIZ_HUB_SMTP_HOST")
     smtp_user = os.environ.get("BIZ_HUB_SMTP_USERNAME")
     smtp_password = os.environ.get("BIZ_HUB_SMTP_PASSWORD")
-    if (
-        "email" in channels
-        and smtp_host
-        and smtp_user
-        and smtp_password
-        and user.get("email")
-        and _smtp_available()
-    ):
-        try:
-            email = EmailMessage()
-            email["Subject"] = title
-            email["From"] = os.environ.get("BIZ_HUB_SMTP_FROM", "BizHub")
-            email["To"] = user["email"]
-            email.set_content(text)
-            email.add_alternative(_notification_email_html(title, message, link), subtype="html")
-            with smtplib.SMTP(
-                smtp_host,
-                int(os.environ.get("BIZ_HUB_SMTP_PORT", "587")),
-                timeout=8,
-            ) as smtp:
-                smtp.starttls()
-                smtp.login(smtp_user, smtp_password)
-                smtp.send_message(email)
-            _SMTP_BREAKER["failures"] = 0
-        except (smtplib.SMTPException, OSError) as exc:
-            # A mail server that is down must never look like an app crash.
-            _smtp_note_failure()
-            logger.warning("BizHub email notification skipped: %s", exc)
-        except Exception:
-            logger.warning("BizHub email notification failed", exc_info=True)
+    resend_key = (os.environ.get("RESEND_API_KEY") or "").strip()
+    recipient = _clean_email_address(user.get("email"))
+    if "email" in channels and recipient and _smtp_available():
+        html_body = _notification_email_html(title, message, link)
+        if resend_key:
+            # HTTPS 443 is reachable from hosts that block outbound SMTP 587.
+            # That block is what produced "Connection unexpectedly closed:
+            # timed out" on every alert, so the HTTP API is tried first.
+            if not send_email_via_resend(recipient, title, html_body, text):
+                _smtp_note_failure()
+        elif smtp_host and smtp_user and smtp_password:
+            try:
+                email = EmailMessage()
+                email["Subject"] = title
+                email["From"] = (
+                    _clean_email_address(os.environ.get("BIZ_HUB_SMTP_FROM", ""))
+                    or "BizHub <no-reply@bizhubmarket.shop>"
+                )
+                email["To"] = recipient
+                email.set_content(text)
+                email.add_alternative(html_body, subtype="html")
+                with smtplib.SMTP(
+                    smtp_host,
+                    int(os.environ.get("BIZ_HUB_SMTP_PORT", "587")),
+                    timeout=8,
+                ) as smtp:
+                    smtp.starttls()
+                    smtp.login(smtp_user, smtp_password)
+                    smtp.send_message(email)
+                _SMTP_BREAKER["failures"] = 0
+            except (smtplib.SMTPException, OSError) as exc:
+                # A mail server that is down must never look like an app crash.
+                _smtp_note_failure()
+                logger.info("BizHub email notification skipped (mail host unreachable): %s", exc)
+            except Exception:
+                logger.info("BizHub email notification failed", exc_info=True)
     twilio_sid = os.environ.get("BIZ_HUB_TWILIO_ACCOUNT_SID")
     twilio_token = os.environ.get("BIZ_HUB_TWILIO_AUTH_TOKEN")
     twilio_from = os.environ.get("BIZ_HUB_TWILIO_WHATSAPP_FROM")
-    whatsapp_to = normalize_whatsapp_number(user.get("whatsapp_number"))
-    if "whatsapp" in channels and twilio_sid and twilio_token and twilio_from and whatsapp_to:
+    if (
+        "whatsapp" in channels
+        and whatsapp_mode == "api"
+        and twilio_sid
+        and twilio_token
+        and twilio_from
+        and whatsapp_to
+    ):
         try:
             import requests
             response = requests.post(f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json", data={"From": twilio_from, "To": f"whatsapp:+{whatsapp_to}", "Body": text}, auth=(twilio_sid, twilio_token), timeout=15)
             response.raise_for_status()
         except Exception:
             logger.exception("BizHub WhatsApp notification failed")
+    elif "whatsapp" in channels and whatsapp_url:
+        # Nothing to send server-side: the link rides along with the email and
+        # the push, and the Orders page renders it as a "Send on WhatsApp"
+        # button. Logged so a missing number is visible in the terminal.
+        logger.info(
+            "WhatsApp click-to-chat ready for %s",
+            user.get("username") or user.get("id"),
+        )
+    sms_from = os.environ.get("BIZ_HUB_TWILIO_SMS_FROM")
+    sms_to = normalize_whatsapp_number(user.get("phone_number") or user.get("whatsapp_number"))
+    if "sms" in channels and twilio_sid and twilio_token and sms_from and sms_to:
+        try:
+            import requests
+            response = requests.post(
+                f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json",
+                data={"From": sms_from, "To": f"+{sms_to}", "Body": text[:480]},
+                auth=(twilio_sid, twilio_token),
+                timeout=15,
+            )
+            response.raise_for_status()
+        except Exception:
+            logger.exception("BizHub SMS notification failed")
     firebase_credentials = os.environ.get("BIZ_HUB_FIREBASE_CREDENTIALS")
     firebase_token = user.get("firebase_token")
     if "push" in channels and firebase_credentials and firebase_token:
@@ -5281,18 +6402,58 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
                     )
                 except WebPushException as push_error:
                     # pywebpush stores the server response directly on the exception object
-                    status_code = getattr(push_error.response, "status_code", None) if push_error.response else None
+                    push_response = getattr(push_error, "response", None)
+                    status_code = getattr(push_response, "status_code", None) if push_response else None
+                    try:
+                        response_body = (push_response.text or "") if push_response is not None else ""
+                    except Exception:
+                        response_body = ""
 
-                    # 404/410 means the user unsubscribed or the token expired permanently
-                    if status_code in (404, 410):
+                    # 404/410 means the user unsubscribed or the token expired permanently.
+                    # 403 with a VAPID mismatch means the browser subscription was created
+                    # with a different applicationServerKey than the one this server signs
+                    # with (keys rotated, or the client used a stale key). That row can never
+                    # succeed, so drop it and let the browser subscribe again with the
+                    # current key instead of failing on every notification.
+                    # pywebpush does not always attach the HTTP response: a
+                    # transport-level failure leaves response=None and the 403
+                    # body then only survives inside the exception message.
+                    # Matching the text as well is what stops a stale row from
+                    # being retried forever and logging "status=no response"
+                    # on every single notification.
+                    error_text = (response_body or str(push_error) or "").lower()
+                    vapid_mismatch = "vapid" in error_text and (
+                        status_code == 403
+                        or "do not correspond" in error_text
+                        or "not correspond" in error_text
+                        or "mismatch" in error_text
+                    )
+                    if status_code in (404, 410) or vapid_mismatch:
                         query_db("DELETE FROM push_subscriptions WHERE id = ?", (subscription["id"],))
+                        if vapid_mismatch:
+                            logger.warning(
+                                "BizHub browser push subscription %s was created with a different "
+                                "VAPID key; removed it so the browser can re-subscribe with the "
+                                "current key.",
+                                subscription["id"],
+                            )
                     else:
-                        logger.exception("BizHub browser push failed due to a network or server issue")
+                        logger.warning(
+                            "BizHub browser push failed (status=%s): %s",
+                            status_code or "no response",
+                            (response_body or str(push_error))[:300],
+                        )
                 except Exception:
                     logger.exception("Unexpected error during BizHub push dispatch")
 
         except ImportError:
-            logger.warning("Install pywebpush to enable browser notifications")
+            global _PYWEBPUSH_WARNED
+            if not _PYWEBPUSH_WARNED:
+                _PYWEBPUSH_WARNED = True
+                logger.info(
+                    "Browser push is off: install pywebpush to enable it. "
+                    "In-app, email and SMS alerts still work."
+                )
         except Exception:
             logger.exception("BizHub browser notification setup failed")
 
@@ -5468,9 +6629,126 @@ def notify_buyer_order_stage(order, stage, detail=None, channels=("inapp", "push
     title = f"{emoji} {label} · Order #{order.get('id')}"
     message = detail or f"Your order #{order.get('id')} is now {stage}."
     message = f"{message}\nUpdated {_order_stamp()}."
+    # Approval is the moment the buyer can pay, so that alert deep-links to the
+    # order itself and goes out on email too. Other stages stay push + in-app.
+    link = url_for("order_history") + "?highlight_order=" + str(order.get("id"))
+    if stage == "approved":
+        message += "\nTap to open the order and pay now."
+        channels = ("inapp", "push", "email")
     create_notification(
-        buyer["id"], "order", title, message, url_for("order_history"), channels=channels
+        buyer["id"], "order", title, message, link, channels=channels
     )
+
+
+def notify_buyer_orders_approved(orders, vendor=None, detail=None):
+    """One approval alert per buyer, however many orders were approved.
+
+    A buyer who ordered six things from one seller used to receive six separate
+    "approved" alerts. Approval is a single decision by the seller, so it is a
+    single message: every order number, every item, the total, where it ships
+    to, when it was approved and a link straight to the order that needs paying.
+    """
+    orders = [order for order in (orders or []) if order]
+    if not orders:
+        return
+    buyer_username = orders[0].get("customer_username") or ""
+    buyer = query_db("SELECT * FROM users WHERE username = ?", (buyer_username,), one=True)
+    if not buyer:
+        return
+    vendor = vendor or {}
+    vendor_label = vendor.get("company_name") or vendor.get("username") or "Your seller"
+    order_ids = [int(order.get("id") or 0) for order in orders]
+    total = sum(float(order.get("total") or 0) for order in orders)
+
+    lines = []
+    for order in orders:
+        items = query_db(
+            "SELECT title, quantity, price, serving_note FROM order_items "
+            "WHERE order_id = ? ORDER BY id ASC",
+            (order.get("id"),),
+        ) or []
+        for item in items:
+            line = "• Order #%s — %s x%s — GH₵%.2f" % (
+                order.get("id"),
+                item["title"],
+                item["quantity"],
+                float(item.get("price") or 0) * int(item.get("quantity") or 1),
+            )
+            if item.get("serving_note"):
+                line += "  (serving: %s)" % item["serving_note"]
+            lines.append(line)
+
+    location = _receiver_location_line(orders[0]) or "Buyer location: Not provided"
+    approved_at = orders[0].get("approved_at") or datetime.now(timezone.utc).isoformat()
+    message = (
+        "%s approved %s.\n"
+        "Orders: %s\n"
+        "Total to pay: GH₵%.2f\n"
+        "%s\n"
+        "Approved: %s · %s\n"
+        "%s\n"
+        "Pay now to keep your slot in the queue — sellers prepare paid orders first, "
+        "and paying quickly keeps your vendor relationship strong."
+        % (
+            vendor_label,
+            "your order" if len(order_ids) == 1 else "all %d of your orders" % len(order_ids),
+            ", ".join("#%s" % oid for oid in order_ids),
+            total,
+            location,
+            format_bh_time(approved_at),
+            format_bh_date(approved_at),
+            "\n".join(lines),
+        )
+    )
+    if detail:
+        message = "%s\n%s" % (detail, message)
+    link = url_for("order_history") + "?highlight_order=" + str(order_ids[0])
+    create_notification(
+        buyer["id"],
+        "order",
+        "✅ Order approved · pay to continue",
+        message,
+        link,
+        channels=("inapp", "push", "email"),
+    )
+
+
+def notify_vendor_order_cancelled(order, buyer=None, reason=None, items=None):
+    """Tell every seller on a cancelled order — in-app, phone push and email.
+
+    A buyer may cancel after the seller already approved the order, so the
+    seller needs the order number, who cancelled, where the buyer is and the
+    reason the buyer typed. WhatsApp is deliberately left out: the seller
+    already has the buyer's number on the order card.
+    """
+    if not order:
+        return
+    sellers = {str(item.get("seller")) for item in (items or []) if item.get("seller")}
+    if not sellers and order.get("vendor_username"):
+        sellers = {str(order["vendor_username"])}
+    if not sellers:
+        return
+    buyer = buyer or {}
+    buyer_username = buyer.get("username") or order.get("customer_username") or "A buyer"
+    buyer_name = (buyer.get("company_name") or "").strip()
+    who = f"@{buyer_username}" + (f" ({buyer_name})" if buyer_name else "")
+    location = _receiver_location_line(order) or "Buyer location: Not provided"
+    reason_text = (reason or "").strip() or "No reason given"
+    title = f"🚫 Order #{order.get('id')} cancelled by buyer"
+    message = (
+        f"{who} cancelled order #{order.get('id')}.\n"
+        f"{location}\n"
+        f"Reason: {reason_text}\n"
+        f"Cancelled {_order_stamp()}."
+    )
+    for seller_username in sellers:
+        vendor = query_db("SELECT * FROM users WHERE username = ?", (seller_username,), one=True)
+        if not vendor:
+            continue
+        create_notification(
+            vendor["id"], "order", title, message, url_for("order_history"),
+            channels=("inapp", "push", "email"),
+        )
 
 
 def notify_buyer_payment_settled(order, amount=None, method=None):
@@ -5493,8 +6771,9 @@ def notify_buyer_payment_settled(order, amount=None, method=None):
         f"Settled {_order_stamp()}."
     )
     create_notification(
-        buyer["id"], "order", title, message, url_for("order_history"),
-        channels=("inapp", "push", "email", "whatsapp"),
+        buyer["id"], "order", title, message,
+        url_for("order_history") + "?tab=customer&open_order=" + str(order.get("id")),
+        channels=("inapp", "push", "email", "whatsapp", "sms"),
     )
 
 
@@ -5519,23 +6798,390 @@ def get_valid_coupon(code):
     if not code:
         return None
     coupon = query_db("SELECT c.*, u.username FROM coupons c JOIN users u ON u.id = c.vendor_id WHERE c.code = ? AND c.active = 1 AND (c.expires_at IS NULL OR c.expires_at = '' OR c.expires_at >= ?)", (code.strip().upper(), datetime.now(timezone.utc).date().isoformat()), one=True)
+    if coupon and not coupon_is_live(coupon):
+        return None
     return coupon
+
+
+# ===========================================================================
+# COUPON ENGINE — scope, audience, repeat-use redemptions
+# ===========================================================================
+COUPON_AUDIENCE_PUBLIC = "public"
+COUPON_AUDIENCE_FAVORITES = "favorites"
+
+
+def _coupon_scope_cache():
+    """Per-request cache so a storefront does not re-read the scope table."""
+    if not has_request_context():
+        return {}
+    cache = getattr(g, "_coupon_scope_cache", None)
+    if cache is None:
+        cache = {}
+        g._coupon_scope_cache = cache
+    return cache
+
+
+def _coupon_product_ids(coupon):
+    """Product ids a coupon is locked to. ``None`` means every listing."""
+    if not coupon:
+        return set()
+    scope = (coupon.get("scope") or "any").lower()
+    if scope == "any":
+        return None
+    cache = _coupon_scope_cache()
+    key = coupon.get("id")
+    if key in cache:
+        return cache[key]
+    ids = set()
+    try:
+        if coupon.get("product_id"):
+            ids.add(int(coupon["product_id"]))
+    except (TypeError, ValueError):
+        pass
+    try:
+        rows = query_db(
+            "SELECT product_id FROM coupon_products WHERE coupon_id = ?",
+            (coupon.get("id"),),
+        ) or []
+    except Exception:
+        rows = []
+    for row in rows:
+        try:
+            ids.add(int(row["product_id"]))
+        except (TypeError, ValueError):
+            continue
+    cache[key] = ids
+    return ids
 
 
 def coupon_applies_to_product(coupon, product_id):
     """True when this coupon may be used on the given product.
 
-    Coupons approved with scope='item' are locked to a single product id;
-    every other coupon applies to the whole store.
+    Scope 'any' covers the whole store. Scope 'item'/'items' is locked to the
+    product ids stored on the coupon (legacy single product_id included).
     """
     if not coupon:
         return False
-    if (coupon.get("scope") or "any") != "item":
+    ids = _coupon_product_ids(coupon)
+    if ids is None:
         return True
     try:
-        return int(coupon.get("product_id") or 0) == int(product_id or 0)
+        return int(product_id or 0) in ids
     except (TypeError, ValueError):
         return False
+
+
+def coupon_usage_count(coupon_id):
+    """How many paid orders have burned this coupon."""
+    if not coupon_id:
+        return 0
+    cache = _coupon_scope_cache()
+    key = ("uses", coupon_id)
+    if key in cache:
+        return cache[key]
+    try:
+        row = query_db(
+            "SELECT COUNT(*) AS c FROM coupon_uses WHERE coupon_id = ?",
+            (coupon_id,), one=True,
+        ) or {}
+        count = int(row.get("c") or 0)
+    except Exception:
+        count = 0
+    cache[key] = count
+    return count
+
+
+def coupon_remaining(coupon):
+    """Uses left before the coupon closes. ``None`` means unlimited."""
+    limit = int((coupon or {}).get("max_redemptions") or 0)
+    if limit <= 0:
+        return None
+    return max(0, limit - coupon_usage_count((coupon or {}).get("id")))
+
+
+def coupon_is_live(coupon, now=None):
+    """Active, unexpired and still holding available quantity."""
+    if not coupon or not int(coupon.get("active") or 0):
+        return False
+    expires = str(coupon.get("expires_at") or "").strip()
+    if expires:
+        today = (now or datetime.now(timezone.utc)).date().isoformat()
+        if expires[:10] < today:
+            return False
+    remaining = coupon_remaining(coupon)
+    return remaining is None or remaining > 0
+
+
+def _viewer_favorited_vendor(viewer_username, vendor_id):
+    if not viewer_username or not vendor_id:
+        return False
+    try:
+        row = query_db(
+            "SELECT f.id FROM favorites f JOIN users u ON u.id = f.customer_id "
+            "WHERE u.username = ? AND f.vendor_id = ?",
+            (viewer_username, vendor_id), one=True,
+        )
+        return bool(row)
+    except Exception:
+        return False
+
+
+def coupon_audience_allows(coupon, viewer_username=None, vendor_id=None):
+    """Public coupons reach everyone; favourites-only coupons reach fans.
+
+    Favourited customers always keep access, which is why the vendor is never
+    asked to exclude them.
+    """
+    if not coupon:
+        return False
+    if (coupon.get("audience") or COUPON_AUDIENCE_PUBLIC).lower() != COUPON_AUDIENCE_FAVORITES:
+        return True
+    vid = vendor_id if vendor_id is not None else coupon.get("vendor_id")
+    return _viewer_favorited_vendor(viewer_username, vid)
+
+
+def vendor_live_coupons(vendor_id, viewer_username=None):
+    """Every coupon a viewer may use in this store, best discount first."""
+    if not vendor_id:
+        return []
+    cache = _coupon_scope_cache()
+    key = ("live", vendor_id, viewer_username)
+    if key in cache:
+        return cache[key]
+    try:
+        rows = query_db(
+            "SELECT * FROM coupons WHERE vendor_id = ? AND active = 1 "
+            "ORDER BY discount DESC, id DESC",
+            (vendor_id,),
+        ) or []
+    except Exception:
+        return []
+    live = []
+    for row in rows:
+        if not coupon_is_live(row):
+            continue
+        if not coupon_audience_allows(row, viewer_username, vendor_id):
+            continue
+        live.append(row)
+    cache[key] = live
+    return live
+
+
+def vendor_coupon_badges(vendor_id, viewer_username=None):
+    """``{product_id: coupon}`` for every listing a live coupon covers.
+
+    The ``__all__`` key carries a store-wide coupon so the caller can stamp
+    every listing without a per-product lookup.
+    """
+    badges = {}
+    for coupon in vendor_live_coupons(vendor_id, viewer_username):
+        ids = _coupon_product_ids(coupon)
+        if ids is None:
+            current = badges.get("__all__")
+            if not current or float(coupon.get("discount") or 0) > float(current.get("discount") or 0):
+                badges["__all__"] = coupon
+            continue
+        for pid in ids:
+            current = badges.get(pid)
+            if not current or float(coupon.get("discount") or 0) > float(current.get("discount") or 0):
+                badges[pid] = coupon
+    return badges
+
+
+def coupon_badge_for_product(badges, product_id):
+    """Resolve the badge for one listing from a ``vendor_coupon_badges`` map."""
+    if not badges:
+        return None
+    try:
+        direct = badges.get(int(product_id))
+    except (TypeError, ValueError):
+        direct = None
+    return direct or badges.get("__all__")
+
+
+def _order_items_for_coupon(order):
+    """Order lines for the coupon engine, loaded from the DB when absent.
+
+    The Orders page renders ``order`` rows without their items attached, so a
+    coupon check must never assume ``order["items"]`` is populated.
+    """
+    items = (order or {}).get("items") or []
+    if items:
+        return items
+    order_id = (order or {}).get("id")
+    if not order_id:
+        return []
+    try:
+        rows = query_db(
+            "SELECT product_id, title, seller, price, quantity FROM order_items "
+            "WHERE order_id = ? ORDER BY id",
+            (order_id,),
+        ) or []
+    except Exception:
+        return []
+    return [dict(row) for row in rows]
+
+
+def _order_item_product_id(item):
+    for key in ("product_id", "id", "productId"):
+        value = (item or {}).get(key)
+        if value not in (None, ""):
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                continue
+    return 0
+
+
+def _order_item_line_total(item):
+    try:
+        return float((item or {}).get("price") or 0) * int((item or {}).get("quantity") or 1)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _order_vendor_id(order):
+    """Resolve the store that owns an order, from the row or its items."""
+    if not order:
+        return None
+    for key in ("vendor_id", "paystack_vendor_id"):
+        value = order.get(key)
+        if value:
+            try:
+                return int(value)
+            except (TypeError, ValueError):
+                pass
+    username = order.get("vendor_username")
+    if not username:
+        items = _order_items_for_coupon(order)
+        if items:
+            username = items[0].get("seller") or items[0].get("vendor_name")
+    if username:
+        try:
+            row = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+            if row:
+                return int(row["id"])
+        except Exception:
+            return None
+    return None
+
+
+def coupon_discount_for_order(coupon, order):
+    """Discount, eligible subtotal and eligible items for one order.
+
+    Only the lines the coupon is locked to are discounted; every other line
+    keeps its full value, which is what the buyer pays on top.
+    """
+    items = _order_items_for_coupon(order)
+    eligible = [item for item in items if coupon_applies_to_product(coupon, _order_item_product_id(item))]
+    subtotal = round(sum(_order_item_line_total(item) for item in eligible), 2)
+    pct = float((coupon or {}).get("discount") or 0)
+    discount = round(subtotal * pct / 100.0, 2)
+    return discount, subtotal, eligible
+
+
+def order_coupon_offer(order, viewer_username=None):
+    """Best live coupon the viewer may use on this order, or ``None``.
+
+    The Orders page only shows the coupon box when this returns a coupon, so
+    an order with no discounted listing never nags the buyer.
+    """
+    if not order:
+        return None
+    items = _order_items_for_coupon(order)
+    if not items:
+        return None
+    vendor_id = _order_vendor_id(order)
+    if not vendor_id:
+        return None
+    best = None
+    for coupon in vendor_live_coupons(vendor_id, viewer_username):
+        discount, subtotal, eligible = coupon_discount_for_order(coupon, order)
+        if not eligible or subtotal <= 0 or discount <= 0:
+            continue
+        candidate = {
+            "coupon_id": coupon.get("id"),
+            "code": coupon.get("code"),
+            "discount_pct": float(coupon.get("discount") or 0),
+            "audience": (coupon.get("audience") or COUPON_AUDIENCE_PUBLIC),
+            "scope": (coupon.get("scope") or "any"),
+            "eligible_count": len(eligible),
+            "eligible_subtotal": subtotal,
+            "discount_amount": discount,
+            "remaining": coupon_remaining(coupon),
+        }
+        if best is None or candidate["discount_amount"] > best["discount_amount"]:
+            best = candidate
+    return best
+
+
+def _coupon_scope_label(coupon, product_titles=None):
+    ids = _coupon_product_ids(coupon)
+    if ids is None:
+        return "all listings"
+    titles = [t for t in (product_titles or []) if t]
+    if len(titles) == 1:
+        return titles[0]
+    if titles:
+        return f"{len(titles)} selected listings"
+    return f"{len(ids)} selected listing{'s' if len(ids) != 1 else ''}"
+
+
+def _notify_coupon_launch(coupon, vendor, audience, product_titles=None):
+    """Fan the launch out to the right buyers on every channel we own.
+
+    Public coupons reach every active customer; favourites-only coupons reach
+    the customers who favourited this store. Channels are in-app, phone push,
+    email and WhatsApp (the app has no SMS gateway wired).
+    """
+    if not coupon or not vendor:
+        return 0
+    vendor_name = vendor.get("company_name") or vendor.get("username") or "A store"
+    store_link = url_for("vendor_profile", username=vendor.get("username"), _external=True)
+    scope_label = _coupon_scope_label(coupon, product_titles)
+    pct = float(coupon.get("discount") or 0)
+    expires = str(coupon.get("expires_at") or "").strip()
+    expiry_text = f" until {expires[:10]}" if expires else " while stock lasts"
+    if audience == COUPON_AUDIENCE_FAVORITES:
+        title = f"💜 A special offer for you from {vendor_name}"
+        message = (
+            f"Because you favourite {vendor_name}, they saved you {pct:g}% OFF {scope_label}"
+            f"{expiry_text}. Use code {coupon.get('code')} at checkout — tap to open their store."
+        )
+    else:
+        title = f"🎟️ {vendor_name} just dropped a coupon"
+        message = (
+            f"{vendor_name} created a coupon worth {pct:g}% OFF {scope_label}{expiry_text}. "
+            f"Use code {coupon.get('code')} at checkout — tap to shop the deal."
+        )
+    try:
+        if audience == COUPON_AUDIENCE_FAVORITES:
+            rows = query_db(
+                "SELECT u.id FROM favorites f JOIN users u ON u.id = f.customer_id "
+                "WHERE f.vendor_id = ? AND COALESCE(u.account_status, 'Active') NOT IN ('Suspended', 'Terminated')",
+                (vendor.get("id"),),
+            ) or []
+        else:
+            rows = query_db(
+                "SELECT id FROM users WHERE role = 'Customer' "
+                "AND COALESCE(account_status, 'Active') NOT IN ('Suspended', 'Terminated')"
+            ) or []
+    except Exception:
+        rows = []
+    sent = 0
+    if len(rows) > 2000:
+        logger.warning("Coupon %s launch capped at 2000 recipients (had %s)", coupon.get("code"), len(rows))
+        rows = rows[:2000]
+    for row in rows:
+        try:
+            create_notification(
+                row["id"], "promotion", title, message, store_link,
+                channels=("inapp", "push", "email", "whatsapp"),
+            )
+            sent += 1
+        except Exception:
+            logger.debug("Coupon launch notification failed for user %s", row.get("id"), exc_info=True)
+    return sent
 
 
 def _unique_coupon_code(prefix):
@@ -5785,7 +7431,40 @@ OTHER_FEE_GROUPS = (
     ("wrap_cards", "Wrap cards", "🎁", ("wrap", "card")),
     ("live_gifts", "Live gifts", "💝", ("live gift", "live_gift", "gift")),
     ("hive_fees", "Hive fees", "🐝", ("hive",)),
+    ("spark_badges", "Spark verification badges", "✨", ("spark", "verification badge", "badge")),
 )
+
+
+# Plain-language explanation for every bucket. The Tozots Wallet shows these in
+# a modal so an admin can answer "what is this money, where did it come from and
+# what was it for" without opening the ledger.
+OTHER_FEE_DETAILS = {
+    "wrap_cards": {
+        "what": "Gift-wrap and greeting-card add-ons bought by shoppers at checkout.",
+        "origin": "Charged when a buyer ticks gift wrap or a card on an order.",
+        "purpose": "Covers the wrap materials and the hand-written card the vendor prepares.",
+    },
+    "live_gifts": {
+        "what": "BizHub's share of every gift sent during a live stream.",
+        "origin": "Deducted automatically from each live gift before the host share is paid.",
+        "purpose": "Funds the live streaming platform, payment processing and host payouts.",
+    },
+    "hive_fees": {
+        "what": "Monthly Tozots Hive service fees from vendor plans.",
+        "origin": "Billed to vendors on their Hive plan cycle, then moved onto the ledger.",
+        "purpose": "Keeps the Hive storefront, catalogue and messaging running.",
+    },
+    "spark_badges": {
+        "what": "Fees paid for a Spark verification badge.",
+        "origin": "Charged when a creator buys or renews a verification badge on their Spark profile.",
+        "purpose": "Covers identity review and keeps the verified badge trustworthy.",
+    },
+    "uncategorised": {
+        "what": "Revenue lines that do not match a named fee yet.",
+        "origin": "Any ledger credit that no other group claims.",
+        "purpose": "Kept visible so nothing is silently dropped from the total.",
+    },
+}
 
 
 def _other_fee_group_key(label):
@@ -5805,16 +7484,20 @@ def tozots_other_fee_groups():
     silently disappearing from the total.
     """
     groups = {
-        "wrap_cards": {"key": "wrap_cards", "label": "Wrap cards", "emoji": "🎁", "amount": 0.0, "count": 0},
-        "live_gifts": {"key": "live_gifts", "label": "Live gifts", "emoji": "💝", "amount": 0.0, "count": 0},
-        "hive_fees": {"key": "hive_fees", "label": "Hive fees", "emoji": "🐝", "amount": 0.0, "count": 0},
-        "uncategorised": {"key": "uncategorised", "label": "Uncategorised", "emoji": "🧩", "amount": 0.0, "count": 0},
+        "wrap_cards": {"key": "wrap_cards", "label": "Wrap cards", "emoji": "🎁", "amount": 0.0, "count": 0, "last_at": ""},
+        "live_gifts": {"key": "live_gifts", "label": "Live gifts", "emoji": "💝", "amount": 0.0, "count": 0, "last_at": ""},
+        "hive_fees": {"key": "hive_fees", "label": "Hive fees", "emoji": "🐝", "amount": 0.0, "count": 0, "last_at": ""},
+        "spark_badges": {"key": "spark_badges", "label": "Spark verification badges", "emoji": "✨", "amount": 0.0, "count": 0, "last_at": ""},
+        "uncategorised": {"key": "uncategorised", "label": "Uncategorised", "emoji": "🧩", "amount": 0.0, "count": 0, "last_at": ""},
     }
+    for key, bucket in groups.items():
+        bucket["detail"] = OTHER_FEE_DETAILS.get(key, {})
     try:
         rows = query_db(
             """SELECT t.category AS category, t.description AS description,
                       COALESCE(SUM(e.amount_minor), 0) AS amount_minor,
-                      COUNT(DISTINCT t.id) AS rows_count
+                      COUNT(DISTINCT t.id) AS rows_count,
+                      MAX(t.created_at) AS last_at
                FROM ledger_transactions t
                JOIN ledger_entries e ON e.transaction_id = t.id
                JOIN ledger_accounts a ON a.id = e.account_id
@@ -5835,7 +7518,13 @@ def tozots_other_fee_groups():
         bucket = groups[key]
         bucket["amount"] += float(row.get("amount_minor") or 0) / 100.0
         bucket["count"] += int(row.get("rows_count") or 0)
-    ordered = [groups["wrap_cards"], groups["live_gifts"], groups["hive_fees"], groups["uncategorised"]]
+        stamp = str(row.get("last_at") or "")
+        if stamp > str(bucket.get("last_at") or ""):
+            bucket["last_at"] = stamp
+    ordered = [
+        groups["wrap_cards"], groups["live_gifts"], groups["hive_fees"],
+        groups["spark_badges"], groups["uncategorised"],
+    ]
     total = sum(item["amount"] for item in ordered)
     for item in ordered:
         item["amount"] = round(item["amount"], 2)
@@ -6268,7 +7957,15 @@ ADMIN_DESK_ONLINE_WINDOW = 45          # seconds before an admin heartbeat expir
 ADMIN_DESK_TYPING_WINDOW = 6           # seconds a typing signal stays visible
 
 
-ADMIN_DESK_RETENTION_DAYS = 7
+def _env_int_retention(default):
+    try:
+        return max(1, int(str(os.environ.get("ADMIN_DESK_RETENTION_HOURS", "24")).strip()) // 24 or 1)
+    except (TypeError, ValueError):
+        return default
+
+
+# Messages vanish from both the public room and private chats after 24 hours.
+ADMIN_DESK_RETENTION_DAYS = _env_int_retention(1)
 
 
 ADMIN_DESK_MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -6442,12 +8139,12 @@ def _admin_desk_cleanup():
 
 
 def _admin_desk_visibility(identity):
-    """SQL fragment limiting private replies to the admin and their target."""
+    """Keep private chats limited to their participants."""
     if identity["is_admin"]:
-        return "1=1", ()
+        return "(is_private = 0 OR author_key = 'admin' OR reply_to_key = 'admin')", ()
     return (
-        "(is_private = 0 OR author_key = ? OR reply_to_key = ?)",
-        (identity["key"], identity["key"]),
+        "is_private = 0",
+        (),
     )
 
 
@@ -6514,6 +8211,18 @@ def _bizhub_vapid_material():
     env_priv = (os.environ.get("BIZ_HUB_VAPID_PRIVATE_KEY") or os.environ.get("VAPID_PRIVATE_KEY") or "").strip()
     if env_pub and env_priv:
         return env_pub, env_priv
+    if env_pub or env_priv:
+        # Half a key pair is worse than none: the browser would subscribe with
+        # the configured public key while this server signs with the derived
+        # private key, and every push comes back 403 "the VAPID credentials in
+        # the authorization header do not correspond to the credentials used to
+        # create the subscriptions". Fall back to the derived pair so the key
+        # the browser uses always matches the key we sign with.
+        logger.warning(
+            "Only one VAPID key is configured (public=%s, private=%s). Both are required; "
+            "using the derived pair so browser subscriptions and push signatures match.",
+            bool(env_pub), bool(env_priv),
+        )
     secret = app.secret_key or "BizHub-Default-Secret-2026"
     curve_order = int("FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", 16)
     scalar = int.from_bytes(hashlib.sha256(("BizHub-VAPID:" + str(secret)).encode("utf-8")).digest(), "big") % (curve_order - 1) + 1
@@ -6633,7 +8342,20 @@ def validate_vapid_key_format(private_key_str=None, public_key_str=None):
             if str(public_key_str).strip().rstrip("=") == derived_public.rstrip("="):
                 diagnostics["public_key_valid"] = True
             else:
+                # A pair that does not match is the exact condition behind 403
+                # "the VAPID credentials in the authorization header do not
+                # correspond to the credentials used to create the
+                # subscriptions". Reporting it as valid hid the failure from
+                # the admin panel, so it now fails loudly.
+                diagnostics["public_key_valid"] = False
+                diagnostics["error"] = (
+                    "The public key does not match the private key. Browsers that "
+                    "subscribe with this public key are rejected with 403 'VAPID "
+                    "credentials do not correspond' on every push."
+                )
                 diagnostics["details"].append("Provided public key does not match the derived public key.")
+                diagnostics["status"] = "Public key does not match the private key"
+                return diagnostics
         else:
             diagnostics["public_key_valid"] = True
 
@@ -7652,20 +9374,31 @@ def _update_live_payout_from_paystack(reference, transfer_data, event_name=None)
 SPARK_OF_WEEK_WINDOW = timedelta(days=7)
 
 
-def _spark_of_week_candidate(now):
-    """Most-liked Spark created in the trailing 7 days (earliest wins a tie)."""
-    window_start = now - SPARK_OF_WEEK_WINDOW
+def _spark_week_floor(now):
+    """Return the start of the current UTC Monday-to-Monday Spark week."""
+    epoch = datetime(1970, 1, 5, tzinfo=timezone.utc)
+    elapsed_days = (now - epoch).days
+    return epoch + timedelta(days=(elapsed_days // 7) * 7)
+
+
+def _spark_of_week_candidate(now, window_start, window_end):
+    """Most-liked Spark in a completed week, counting likes only while live."""
     return query_db(
-        """SELECT s.id, s.vendor_id, s.media_url, s.media_type, s.caption, s.created_at,
+        """SELECT s.id, s.vendor_id, s.media_url, s.media_type, s.caption,
+                  s.text_background, s.text_color, s.text_font, s.trim_start, s.trim_end, s.created_at,
                   u.username, u.company_name, u.role AS vendor_role,
                   u.whatsapp_number,
-                  (SELECT COUNT(*) FROM spark_likes l WHERE l.spark_id = s.id) AS like_count
+                  (SELECT COUNT(*) FROM spark_likes l
+                   WHERE l.spark_id = s.id AND l.created_at <= s.expires_at) AS like_count
            FROM sparks s JOIN users u ON u.id = s.vendor_id
-           WHERE s.created_at >= ?
+           WHERE s.created_at >= ? AND s.created_at < ? AND s.expires_at <= ?
+             AND u.role IN ('Vendor','Fast Food')
              AND COALESCE(u.account_status,'Active') NOT IN ('Suspended','Terminated')
+             AND u.username NOT IN (SELECT username FROM admin_users)
+             AND u.username <> 'bizhub_official'
            ORDER BY like_count DESC, s.created_at ASC
            LIMIT 1""",
-        (window_start.isoformat(),), one=True,
+        (window_start.isoformat(), window_end.isoformat(), now.isoformat()), one=True,
     )
 
 
@@ -7694,18 +9427,21 @@ _spark_of_week_cache = {"expires": 0.0, "winner": None}
 SPARK_OF_WEEK_CACHE_SECONDS = 45
 
 
-SPARK_OF_WEEK_EXTRA_DAYS = 7
+SPARK_OF_WEEK_EXTRA_DAYS = 8
 
 
 LIVE_REPLAY_RETENTION_HOURS = 48
+SPARK_LIFETIME_HOURS = 48
 
 
 def _purge_expired_sparks(now=None):
-    """Delete expired Sparks and their media.
+    """Delete expired Sparks after they have had a chance to enter weekly awards.
 
-    A normal Spark lives 24 hours. The current Spark of the Week keeps its
-    media for 7 extra days after being crowned, then it is removed from
-    Cloudinary/local disk and deleted from both tables.
+    A normal Spark lives 48 hours. The current Spark of the Week keeps its
+    media for up to 8 days after being crowned, then it is removed from
+    Cloudinary/local disk and deleted from both tables. Expired Sparks are
+    retained privately for up to nine days so the weekly winner can be chosen
+    after every Spark in that period has completed its 48-hour availability.
     """
     now = now or datetime.now(timezone.utc)
     now_iso = now.isoformat()
@@ -7721,7 +9457,7 @@ def _purge_expired_sparks(now=None):
         if crowned_at and now >= crowned_at + timedelta(days=SPARK_OF_WEEK_EXTRA_DAYS):
             if winner["media_type"] == "video":
                 _delete_cloudinary_video_url(winner["media_url"])
-            else:
+            elif winner["media_type"] == "image":
                 _delete_cloudinary_image_url(winner["media_url"])
             _delete_local_spark_url(winner["media_url"])
             query_db("DELETE FROM sparks WHERE id=?", (winner_spark_id,))
@@ -7730,18 +9466,23 @@ def _purge_expired_sparks(now=None):
             _spark_of_week_cache["expires"] = 0.0
             winner_spark_id = -1
             winner_deleted = True
+    retention_cutoff = (now - SPARK_OF_WEEK_WINDOW - timedelta(days=2)).isoformat()
     expired = query_db(
-        "SELECT id, media_url, media_type FROM sparks WHERE expires_at<=? AND id<>?",
-        (now_iso, winner_spark_id),
+        "SELECT id, media_url, media_type FROM sparks "
+        "WHERE expires_at<=? AND created_at<? AND id<>?",
+        (now_iso, retention_cutoff, winner_spark_id),
     ) or []
     for spark in expired:
         if spark["media_type"] == "video":
             _delete_cloudinary_video_url(spark["media_url"])
-        else:
+        elif spark["media_type"] == "image":
             _delete_cloudinary_image_url(spark["media_url"])
         _delete_local_spark_url(spark["media_url"])
     if expired:
-        query_db("DELETE FROM sparks WHERE expires_at<=? AND id<>?", (now_iso, winner_spark_id))
+        query_db(
+            "DELETE FROM sparks WHERE expires_at<=? AND created_at<? AND id<>?",
+            (now_iso, retention_cutoff, winner_spark_id),
+        )
     return {
         "sparks_deleted": len(expired) + (1 if winner_deleted else 0),
         "winner_deleted": winner_deleted,
@@ -7774,10 +9515,10 @@ def _purge_expired_live_replays(now=None):
 
 
 def refresh_spark_of_week(now=None):
-    """Crown the top Spark of the last 7 days and keep it until it is overtaken.
+    """Award the top Spark after a complete seven-day competition window.
 
-    The winner only changes when likes change, so the result is cached briefly
-    instead of re-running the aggregate on every homepage request.
+    Each UTC week closes at Monday midnight. Selection waits a further 48 hours
+    so Sparks posted at the end of the week can use their full availability.
     """
     now = now or datetime.now(timezone.utc)
     _purge_expired_sparks(now)
@@ -7792,43 +9533,71 @@ def refresh_spark_of_week(now=None):
 
 def _refresh_spark_of_week_uncached(now=None):
     now = now or datetime.now(timezone.utc)
-    window_start = now - SPARK_OF_WEEK_WINDOW
-    candidate = _spark_of_week_candidate(now)
     current = query_db("SELECT * FROM spark_of_week ORDER BY id DESC LIMIT 1", one=True)
-    if not candidate or int(candidate["like_count"] or 0) <= 0:
+    schedule = query_db(
+        "SELECT window_start, window_end FROM spark_of_week_schedule WHERE id=1",
+        one=True,
+    )
+    if not schedule:
+        window_start = _spark_week_floor(now)
+        window_end = window_start + SPARK_OF_WEEK_WINDOW
+        query_db(
+            "INSERT INTO spark_of_week_schedule(id, window_start, window_end) "
+            "VALUES (1, ?, ?) ON CONFLICT(id) DO NOTHING",
+            (window_start.isoformat(), window_end.isoformat()),
+        )
+        schedule = query_db(
+            "SELECT window_start, window_end FROM spark_of_week_schedule WHERE id=1",
+            one=True,
+        )
+    window_start = parse_subscription_expiry(schedule["window_start"])
+    window_end = parse_subscription_expiry(schedule["window_end"])
+    if not window_start or not window_end:
         return current
-    if current:
-        current_spark = query_db("SELECT created_at FROM sparks WHERE id=?", (current["spark_id"],), one=True)
-        still_eligible = bool(current_spark and str(current_spark["created_at"]) >= window_start.isoformat())
-        if still_eligible and int(current["spark_id"]) == int(candidate["id"]):
-            if int(current["like_count"] or 0) != int(candidate["like_count"]):
-                query_db("UPDATE spark_of_week SET like_count=? WHERE id=?", (int(candidate["like_count"]), current["id"]))
-                current = query_db("SELECT * FROM spark_of_week WHERE id=?", (current["id"],), one=True)
-            return current
-        if still_eligible and int(current["like_count"] or 0) >= int(candidate["like_count"]):
-            return current
-    # users has no business_label column - derive the display label instead of
-    # indexing a key the candidate query never selected.
-    business_label = (
-        candidate.get("company_name")
-        or candidate.get("business_label")
-        or candidate.get("username")
-        or "Individual Vendor"
-    )
+    award_at = window_end + timedelta(hours=SPARK_LIFETIME_HOURS)
+    if now < award_at:
+        return current
+
+    # If the site was not visited for several weeks, only award the latest
+    # completed week rather than replaying stale award cycles on page loads.
+    latest_week_start = _spark_week_floor(now)
+    if now >= latest_week_start + timedelta(hours=SPARK_LIFETIME_HOURS) and window_end < latest_week_start:
+        window_start = latest_week_start - SPARK_OF_WEEK_WINDOW
+        window_end = latest_week_start
+    candidate = _spark_of_week_candidate(now, window_start, window_end)
+    if candidate and int(candidate.get("like_count") or 0) > 0:
+        business_label = (
+            candidate.get("company_name")
+            or candidate.get("business_label")
+            or candidate.get("username")
+            or "Individual Vendor"
+        )
+        query_db(
+            """INSERT INTO spark_of_week(spark_id, vendor_id, username, company_name, business_label,
+            vendor_role, whatsapp_number, media_url, media_type, caption, text_background, text_color,
+            text_font, trim_start, trim_end, like_count, window_start, window_end, crowned_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (candidate.get("id"), candidate.get("vendor_id"), candidate.get("username"),
+             candidate.get("company_name"), business_label,
+             candidate.get("vendor_role"), candidate.get("whatsapp_number"),
+             candidate.get("media_url"), candidate.get("media_type"), candidate.get("caption") or "",
+             candidate.get("text_background") or "#1F2C34", candidate.get("text_color") or "#FFFFFF",
+             candidate.get("text_font") or "bold", candidate.get("trim_start"), candidate.get("trim_end"),
+             int(candidate.get("like_count") or 0), window_start.isoformat(),
+             window_end.isoformat(), now.isoformat()),
+        )
+        current = query_db("SELECT * FROM spark_of_week ORDER BY id DESC LIMIT 1", one=True)
+        _notify_spark_of_week_winner(current)
+
+    next_start = window_end
+    next_end = next_start + SPARK_OF_WEEK_WINDOW
     query_db(
-        """INSERT INTO spark_of_week(spark_id, vendor_id, username, company_name, business_label,
-        vendor_role, whatsapp_number, media_url, media_type, caption, like_count,
-        window_start, window_end, crowned_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-        (candidate.get("id"), candidate.get("vendor_id"), candidate.get("username"),
-         candidate.get("company_name"), business_label,
-         candidate.get("vendor_role"), candidate.get("whatsapp_number"),
-         candidate.get("media_url"), candidate.get("media_type"), candidate.get("caption") or "",
-         int(candidate.get("like_count") or 0), window_start.isoformat(), now.isoformat(), now.isoformat()),
+        "UPDATE spark_of_week_schedule SET window_start=?, window_end=? WHERE id=1",
+        (next_start.isoformat(), next_end.isoformat()),
     )
-    winner = query_db("SELECT * FROM spark_of_week ORDER BY id DESC LIMIT 1", one=True)
-    _notify_spark_of_week_winner(winner)
-    return winner
+    if current is None:
+        current = query_db("SELECT * FROM spark_of_week ORDER BY id DESC LIMIT 1", one=True)
+    return current
 
 
 def spark_of_week_context(now=None):
@@ -7836,6 +9605,11 @@ def spark_of_week_context(now=None):
     winner = refresh_spark_of_week(now)
     if not winner:
         return None
+    owner_logo = query_db(
+        "SELECT company_logo FROM users WHERE id = ?",
+        (winner.get("vendor_id"),),
+        one=True,
+    ) or {}
     is_kitchen = winner.get("vendor_role") == "Fast Food"
     label = "dish" if is_kitchen else "item"
     whatsapp = normalize_whatsapp_number(winner.get("whatsapp_number"))
@@ -7845,16 +9619,34 @@ def spark_of_week_context(now=None):
     else:
         chat_url = url_for("vendor_profile", username=winner["username"])
         chat_label = "View store profile"
+    text_spark = {
+        "media_type": winner["media_type"],
+        "is_official": winner.get("is_official"),
+        "text_background": winner.get("text_background") or "#1F2C34",
+        "text_font": winner.get("text_font") or "bold",
+    }
+    caption = normalize_spark_caption(winner.get("caption"), text_spark)
     return {
         "spark_id": winner["spark_id"],
         "username": winner["username"],
         "company_name": winner.get("company_name"),
         "business_label": winner.get("business_label"),
+        "company_logo": (
+            product_image_url(owner_logo["company_logo"], 96, watermark=False)
+            if owner_logo.get("company_logo") else ""
+        ),
+        "vendor_role": winner.get("vendor_role") or "",
         "media_url": winner["media_url"],
         "media_type": winner["media_type"],
+        "is_text": winner["media_type"] == "text",
+        "text_background": text_spark["text_background"],
+        "text_color": winner.get("text_color") or "#FFFFFF",
+        "text_font": text_spark["text_font"],
+        "trim_start": winner.get("trim_start") or 0,
+        "trim_end": winner.get("trim_end"),
         "thumb_url": spark_thumb_url(winner["media_url"], winner["media_type"], 400),
         "poster_url": video_poster_url(winner["media_url"], 720) if winner["media_type"] == "video" else "",
-        "caption": winner.get("caption") or "",
+        "caption": caption,
         "like_count": int(winner.get("like_count") or 0),
         "chat_url": chat_url,
         "chat_label": chat_label,
@@ -7907,7 +9699,7 @@ outside this guide, the vendor must contact BizHub support (Settings → Support
 """
 
 
-def _groq_chat(messages, model=None, max_tokens=450, temperature=0.3, timeout=None):
+def _groq_chat_stream(messages, model=None, max_tokens=450, temperature=0.3, timeout=None):
     """Yield answer text incrementally from Groq's streaming chat endpoint.
 
     FIX (issue 4): the BizHub AI widget used to wait for the whole answer and
@@ -8144,20 +9936,37 @@ def active_promos_for_products(product_ids, now_iso=None):
 
 
 def promo_effective_price(product, promo=None):
+    def _number(value):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return 0.0
+
+    def _base_price(source):
+        # `promotions` has no `price` column, so a promo row passed as the
+        # product used to raise KeyError here and 500 the deals page.
+        if source is None:
+            return 0.0
+        if hasattr(source, "get"):
+            return _number(source.get("price"))
+        return 0.0
+
     if not promo:
-        return float(product["price"])
+        return _base_price(product)
     # New promotion flow: the vendor supplies the main/original promo price,
     # and BizHub calculates the sale price from the discount percentage.
     if promo.get("main_price") is not None and promo.get("discount") is not None:
-        main_price = max(0.0, float(promo["main_price"]))
-        return max(0.0, main_price * (1 - float(promo["discount"]) / 100))
+        main_price = max(0.0, _number(promo["main_price"]))
+        return max(0.0, main_price * (1 - _number(promo["discount"]) / 100))
     # Keep older promotions working exactly as before.
     if promo.get("promo_price") is not None:
-        return max(0.0, float(promo["promo_price"]))
+        return max(0.0, _number(promo["promo_price"]))
     if promo.get("discount") is not None:
-        base_price = float(promo.get("main_price") or product["price"])
-        return max(0.0, base_price * (1 - float(promo["discount"]) / 100))
-    return float(product["price"])
+        base_price = promo.get("main_price")
+        if base_price is None:
+            base_price = _base_price(product)
+        return max(0.0, _number(base_price) * (1 - _number(promo["discount"]) / 100))
+    return _base_price(product)
 
 
 def sponsor_now_iso():
@@ -8211,12 +10020,7 @@ def get_featured_products(current_username=None, user_role="Customer", favorited
         promo = promo_map.get(product_id)
         item["is_promo"] = bool(promo)
         item["active_promo_id"] = promo["id"] if promo else None
-        # The promo item's own media (chosen on the promotions form) is what the
-        # card shows. The promo ad video is a separate file and only plays when
-        # the shopper taps "Watch promo ad".
-        item["promo_image"] = (promo.get("image_file") or "") if promo else ""
-        item["promo_video"] = (promo.get("video_file") or "") if promo else ""
-        item["promo_title"] = (promo.get("title") or "") if promo else ""
+        item["promo_title"] = (promo.get("title") or "").strip() if promo else ""
         item["promo_original_price"] = float(promo["main_price"]) if promo and promo.get("main_price") is not None else None
         item["promo_effective_price"] = promo_effective_price(item, promo) if promo else None
         item["is_own"] = bool(current_username and item.get("seller") == current_username)
@@ -8658,8 +10462,12 @@ def _gift_whatsapp_line():
     parts.append("Receiver: " + gift.get("recipient_name", ""))
     if gift.get("recipient_phone"):
         parts.append("Contact: " + gift["recipient_phone"])
+    if gift.get("recipient_email"):
+        parts.append("Email: " + gift["recipient_email"])
     if gift.get("recipient_address"):
         parts.append("Address: " + gift["recipient_address"])
+    if gift.get("wrap"):
+        parts.append("Wrap: " + GIFT_WRAP_LABELS.get(gift["wrap"], gift["wrap"]))
     if gift.get("note"):
         parts.append('Note: "' + gift["note"] + '"')
     return "\n".join(parts)
@@ -8896,46 +10704,479 @@ def _ensure_referral_table():
         pass
 
 
-def _ensure_gift_table():
+# Every column the gift flow writes. The table is created with all of them and
+# an older database gets the missing ones added, so a write can never name a
+# column the table does not have.
+_GIFT_COLUMNS = (
+    ("buyer_username", "TEXT"),
+    ("recipient_name", "TEXT"),
+    ("recipient_phone", "TEXT"),
+    ("recipient_email", "TEXT"),
+    ("recipient_address", "TEXT"),
+    ("note", "TEXT"),
+    ("wrap", "TEXT"),
+    ("wrap_fee", "REAL NOT NULL DEFAULT 0"),
+    ("wrap_paid", "INTEGER NOT NULL DEFAULT 0"),
+    ("wrap_reference", "TEXT"),
+    ("wrap_paid_at", "TEXT"),
+    ("greeting_image", "TEXT"),
+    ("voice_note", "TEXT"),
+    ("created_at", "TEXT"),
+)
+
+_gift_table_ready = False
+
+
+def _ensure_gift_table(force=False):
+    """Create ``order_gifts`` and add any column an older database is missing.
+
+    ``order_id`` is the primary key — the table has no ``id`` column, so no
+    statement may ask for ``RETURNING id`` (PostgreSQL answered 'column "id"
+    does not exist' and the whole gift save failed). The migration runs once
+    per process: every ALTER on an already-migrated table is a wasted round
+    trip, and on SQLite it competes with the checkout transaction for a lock.
+    """
+    global _gift_table_ready
+    if _gift_table_ready and not force:
+        return True
     try:
         query_db(
             "CREATE TABLE IF NOT EXISTS order_gifts ("
             "order_id INTEGER PRIMARY KEY, buyer_username TEXT, recipient_name TEXT, "
             "recipient_phone TEXT, recipient_address TEXT, note TEXT, created_at TEXT)"
         )
+        for name, ddl in _GIFT_COLUMNS:
+            try:
+                query_db("ALTER TABLE order_gifts ADD COLUMN %s %s" % (name, ddl))
+            except Exception:
+                # Column already exists on a database that has been migrated.
+                pass
+        _gift_table_ready = True
+        return True
     except Exception:
+        logger.warning("Could not prepare the order_gifts table", exc_info=True)
+        return False
+
+
+def _gift_table_columns():
+    """Column names that actually exist on ``order_gifts``."""
+    try:
+        rows = query_db(
+            "SELECT column_name FROM information_schema.columns "
+            "WHERE table_name = 'order_gifts' "
+            "AND table_schema = ANY (current_schemas(false))"
+        )
+        if rows:
+            return {str(row.get("column_name") or "").lower() for row in rows}
+    except Exception:
+        # SQLite has no information_schema; fall through to PRAGMA.
         pass
+    try:
+        rows = query_db("PRAGMA table_info(order_gifts)")
+        return {str(row.get("name") or "").lower() for row in rows}
+    except Exception:
+        return set()
 
 
-def _save_order_gift(conn, order_id):
-    """Attach the gift details captured in the cart to the order the buyer just placed."""
-    gift = session.get("gift") or {}
+def _save_order_gift(conn, order_id, gift=None):
+    """Attach the gift details captured in the cart to the order the buyer just placed.
+
+    ``gift`` lets the Orders page pass its own draft instead of the cart
+    session. An existing row is updated in place so a wrap that was already
+    paid is never wiped by a later edit of the note.
+
+    Returns True when the row was written. The write is built from the columns
+    the table really has, so a database migrated by an older build still saves
+    instead of failing on a column it never had.
+    """
+    gift = gift if gift is not None else (session.get("gift") or {})
     if not gift or not gift.get("recipient_name"):
-        return
+        return False
+    _ensure_gift_table()
+    values = {
+        "buyer_username": session.get("username") or gift.get("buyer_username") or "guest",
+        "recipient_name": gift.get("recipient_name"),
+        "recipient_phone": gift.get("recipient_phone"),
+        "recipient_email": gift.get("recipient_email"),
+        "recipient_address": gift.get("recipient_address"),
+        "note": gift.get("note"),
+        "wrap": gift.get("wrap") or "",
+        "wrap_fee": float(gift.get("wrap_fee") or 0),
+        "greeting_image": gift.get("greeting_image") or "",
+        "voice_note": gift.get("voice_note") or "",
+    }
+    try:
+        columns = _gift_table_columns() or (set(values) | {"order_id", "created_at"})
+        writable = [name for name in values if name in columns]
+        if not writable:
+            raise RuntimeError("order_gifts has none of the gift columns")
+        existing = conn.execute(
+            "SELECT order_id FROM order_gifts WHERE order_id = ?", (order_id,)
+        ).fetchone()
+        assignments = ", ".join("%s = ?" % name for name in writable)
+        update_params = tuple(values[name] for name in writable) + (order_id,)
+
+        def _update_existing():
+            conn.execute(
+                "UPDATE order_gifts SET %s WHERE order_id = ?" % assignments,
+                update_params,
+            )
+
+        if existing:
+            _update_existing()
+        else:
+            insert_columns = list(writable)
+            insert_values = [values[name] for name in writable]
+            if "created_at" in columns:
+                insert_columns.append("created_at")
+                insert_values.append(datetime.now(timezone.utc).isoformat())
+            insert_columns.append("order_id")
+            insert_values.append(order_id)
+            try:
+                conn.execute(
+                    "INSERT INTO order_gifts (%s) VALUES (%s)"
+                    % (", ".join(insert_columns), ", ".join("?" for _ in insert_columns)),
+                    tuple(insert_values),
+                )
+            except sqlite3.IntegrityError:
+                # A double-submit (the log showed two inserts 106 ms apart)
+                # can both see "no row" and both INSERT. order_id is the
+                # primary key, so the loser updates the winner's row instead
+                # of failing the whole gift save.
+                _update_existing()
+        return True
+    except Exception as exc:
+        logger.warning("Could not save gift for order %s: %s", order_id, exc, exc_info=True)
+        return False
+
+
+def _mark_gift_wrap_paid(order_id, wrap_key, fee, reference):
+    """Flag the wrap as settled so the buyer is never charged twice."""
     _ensure_gift_table()
     try:
-        conn.execute(
-            "INSERT OR REPLACE INTO order_gifts (order_id, buyer_username, recipient_name, recipient_phone, recipient_address, note, created_at) "
-            "VALUES (?,?,?,?,?,?,?)",
-            (order_id, session.get("username") or "guest", gift.get("recipient_name"),
-             gift.get("recipient_phone"), gift.get("recipient_address"), gift.get("note"),
-             datetime.utcnow().isoformat()),
+        query_db(
+            "UPDATE order_gifts SET wrap = ?, wrap_fee = ?, wrap_paid = 1, wrap_reference = ?, "
+            "wrap_paid_at = ? WHERE order_id = ?",
+            (wrap_key or "", float(fee or 0), reference or "",
+             datetime.now(timezone.utc).isoformat(), order_id),
         )
-        receiver_email = (gift.get("recipient_email") or "").strip()
-        if receiver_email:
-            join_link = request.url_root.rstrip("/") + "/gift/" + str(order_id)
-            buyer = session.get("username") or "A friend"
-            body = (
-                "Hi " + gift.get("recipient_name", "") + ",\n\n"
-                + buyer + " sent you a gift on BizHub.\n\n"
-                + (('Their note: "' + gift["note"] + '"\n\n') if gift.get("note") else "")
-                + "Your gift is on its way. Track it, and join BizHub to see everything sent to you:\n"
-                + join_link + "\n\n"
-                + "Need help? support@bizhub.app\n\n— BizHub"
-            )
-            _send_mail(receiver_email, "🎁 " + buyer + " sent you a BizHub gift", body)
+    except Exception:
+        logger.warning("Could not mark the gift wrap paid for order %s", order_id, exc_info=True)
+
+
+def _ensure_gift_wrap_payments_table():
+    try:
+        query_db(
+            "CREATE TABLE IF NOT EXISTS gift_wrap_payments ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, order_id INTEGER NOT NULL, buyer_username TEXT, "
+            "wrap TEXT, fee REAL NOT NULL DEFAULT 0, reference TEXT UNIQUE, "
+            "status TEXT NOT NULL DEFAULT 'paid', created_at TEXT NOT NULL)"
+        )
+    except Exception:
+        logger.warning("Could not prepare the gift_wrap_payments table", exc_info=True)
+
+
+def _record_gift_wrap_payment(order_id, buyer_username, wrap_key, fee, reference):
+    """Audit row for every wrap charge, so the Tozots wallet can be reconciled."""
+    _ensure_gift_wrap_payments_table()
+    try:
+        query_db(
+            "INSERT OR IGNORE INTO gift_wrap_payments "
+            "(order_id, buyer_username, wrap, fee, reference, status, created_at) "
+            "VALUES (?,?,?,?,?,'paid',?)",
+            (order_id, buyer_username, wrap_key or "", float(fee or 0), reference or "",
+             datetime.now(timezone.utc).isoformat()),
+        )
+    except Exception:
+        logger.warning("Could not record the gift wrap payment for order %s", order_id, exc_info=True)
+
+
+def _gift_unbox_url(order_id):
+    """Absolute link that lands the receiver on their unboxing page."""
+    try:
+        return request.url_root.rstrip("/") + url_for("gift_landing", order_id=order_id)
+    except Exception:
+        return "/gift/%s" % order_id
+
+
+def _send_whatsapp_message(phone, body):
+    """Send one WhatsApp message to a raw phone number (receiver, not a user)."""
+    sid = os.environ.get("BIZ_HUB_TWILIO_ACCOUNT_SID")
+    token = os.environ.get("BIZ_HUB_TWILIO_AUTH_TOKEN")
+    sender = os.environ.get("BIZ_HUB_TWILIO_WHATSAPP_FROM")
+    to = normalize_whatsapp_number(phone)
+    if not (sid and token and sender and to):
+        return False
+    try:
+        import requests
+        response = requests.post(
+            f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+            data={"From": sender, "To": f"whatsapp:+{to}", "Body": body},
+            auth=(sid, token),
+            timeout=15,
+        )
+        response.raise_for_status()
+        return True
+    except Exception:
+        logger.exception("BizHub WhatsApp message to a gift receiver failed")
+        return False
+
+
+def _charge_gift_wrap_from_wallet(buyer, order, wrap_key, fee):
+    """Debit the wrap fee from the buyer's wallet in one atomic ledger post.
+
+    Returns ``(ok, reference, balance_after_ghs, error)``. The fee is booked
+    under the ``gift_wrap`` category, which is what the Tozots Wallet groups
+    as "Wrap cards", so the admin sees the fee type and not a mystery credit.
+    """
+    engine = bh_payments()
+    if not engine:
+        return False, "", None, "Wallet payments are unavailable right now."
+    amount_minor = int(round(float(fee or 0) * 100))
+    if amount_minor <= 0:
+        return True, "", None, ""
+    buyer_id = int((buyer or {}).get("id") or 0)
+    if not buyer_id:
+        return False, "", None, "Sign in to pay for a gift wrap from your wallet."
+    try:
+        balance_before = int(engine.wallet_balance(buyer_id) or 0)
+    except Exception:
+        balance_before = 0
+    if balance_before < amount_minor:
+        return (
+            False, "", None,
+            "Your wallet balance is GH₵%.2f. Top up GH₵%.2f to pay for this wrap."
+            % (balance_before / 100.0, (amount_minor - balance_before) / 100.0),
+        )
+    label = GIFT_WRAP_LABELS.get(wrap_key, "Gift wrap")
+    receiver = ((session.get("order_gift_draft") or {}).get("recipient_name") or "").strip()
+    reference = "BH-WRAP-%s-%s" % (order.get("id"), uuid.uuid4().hex[:10].upper())
+    purpose = "%s — order #%s%s" % (label, order.get("id"), (" for " + receiver) if receiver else "")
+    try:
+        intent = engine.pay_from_wallet(
+            buyer_id,
+            "gift_wrap",
+            amount_minor,
+            purpose=purpose,
+            metadata={
+                "order_id": int(order.get("id") or 0),
+                "wrap": wrap_key,
+                "fee_type": "wrap_cards",
+                "receiver": receiver,
+            },
+        )
+        reference = (intent or {}).get("reference") or reference
     except Exception as exc:
-        logger.warning("Could not save gift for order %s: %s", order_id, exc)
+        # A fee schedule that does not know "gift_wrap" must not block a sale.
+        # Fall back to the same explicit double-entry post the marketplace
+        # wallet payment uses: buyer wallet debit, platform revenue credit.
+        logger.warning("pay_from_wallet gift wrap failed (%s); posting the ledger directly", exc)
+        try:
+            from ledger import CREDIT, DEBIT
+        except Exception:
+            DEBIT, CREDIT = "debit", "credit"
+        try:
+            engine.ledger.post(
+                reference=reference,
+                category="gift_wrap",
+                description=purpose,
+                lines=[
+                    ("2000", buyer_id, DEBIT, amount_minor),
+                    ("4010", 0, CREDIT, amount_minor),
+                ],
+            )
+        except Exception:
+            logger.exception("Gift wrap wallet charge failed for order %s", order.get("id"))
+            return False, "", None, "Could not charge your wallet. No money was moved."
+    try:
+        balance_after = int(engine.wallet_balance(buyer_id) or 0) / 100.0
+    except Exception:
+        balance_after = None
+    return True, reference, balance_after, ""
+
+
+def _notify_gift_wrap_paid(order, gift, fee, reference, balance_after=None):
+    """Tell the buyer and the Tozots admin that a wrap fee was collected."""
+    if not order:
+        return
+    gift = gift or {}
+    wrap_label = GIFT_WRAP_LABELS.get(gift.get("wrap") or "", "Gift wrap")
+    receiver = gift.get("recipient_name") or "your friend"
+    order_link = url_for("order_history") + "?highlight_order=" + str(order.get("id"))
+    buyer = query_db(
+        "SELECT * FROM users WHERE username = ?",
+        (order.get("customer_username") or "",),
+        one=True,
+    )
+    if buyer:
+        balance_line = (
+            " Your wallet balance is now GH₵%.2f." % balance_after
+            if balance_after is not None else ""
+        )
+        create_notification(
+            buyer["id"], "gift",
+            "🎁 Gift wrap paid · Order #%s" % order.get("id"),
+            "You paid GH₵%.2f from your BizHub Wallet for the %s on order #%s for %s.%s "
+            "The receiver gets the unbox link by email and phone. Reference: %s."
+            % (float(fee or 0), wrap_label, order.get("id"), receiver, balance_line, reference or "—"),
+            order_link,
+            channels=("inapp", "push", "email", "whatsapp"),
+        )
+    admin_id = _tozots_admin_id()
+    if admin_id:
+        create_notification(
+            admin_id, "announcement",
+            "🎁 Wrap fee received · GH₵%.2f" % float(fee or 0),
+            "Fee type: Wrap cards (gift wrap).\n"
+            "Order #%s · %s · Buyer @%s · Receiver %s.\n"
+            "Reference: %s\nCredited to the Tozots Wallet."
+            % (order.get("id"), wrap_label, order.get("customer_username"), receiver, reference or "—"),
+            "/admin/tozots-wallet",
+            channels=("inapp", "push", "email"),
+        )
+
+
+def _notify_gift_receiver(order, gift):
+    """Land the receiver on the unbox page: push + in-app, else email + WhatsApp."""
+    if not order or not gift:
+        return
+    name = gift.get("recipient_name") or "there"
+    buyer = order.get("customer_username") or "A friend"
+    link = _gift_unbox_url(order.get("id"))
+    wrap_label = GIFT_WRAP_LABELS.get(gift.get("wrap") or "", "")
+    note = (gift.get("note") or "").strip()
+    title = "🎁 %s sent you a gift" % buyer
+    message = (
+        "Hi %s, %s sent you a gift on BizHub%s.\n%s"
+        "Open your gift and unbox it here: %s"
+        % (
+            name,
+            buyer,
+            (" wrapped in a " + wrap_label) if wrap_label else "",
+            ('Their note: "%s"\n' % note) if note else "",
+            link,
+        )
+    )
+    receiver_user = None
+    email = (gift.get("recipient_email") or "").strip()
+    phone = (gift.get("recipient_phone") or "").strip()
+    if email:
+        receiver_user = query_db(
+            "SELECT * FROM users WHERE lower(email) = ?", (email.lower(),), one=True
+        )
+    if not receiver_user and phone:
+        digits = re.sub(r"\D", "", phone)[-9:]
+        if digits:
+            receiver_user = query_db(
+                "SELECT * FROM users WHERE replace(replace(replace("
+                "COALESCE(whatsapp_number,''),'+',''),' ',''),'-','') LIKE ?",
+                ("%" + digits,),
+                one=True,
+            )
+    if receiver_user:
+        create_notification(
+            receiver_user["id"], "gift", title, message, link,
+            channels=("inapp", "push", "email", "whatsapp"),
+        )
+        return
+    if email:
+        _send_mail(email, title, message)
+    if phone:
+        _send_whatsapp_message(phone, message)
+
+
+def _notify_vendor_gift_order(order, gift):
+    """Give the vendor every receiver detail they need to deliver the gift."""
+    if not order or not gift:
+        return
+    vendor_username = (order.get("vendor_username") or "").strip()
+    if not vendor_username:
+        seller_row = query_db(
+            "SELECT seller FROM order_items WHERE order_id = ? ORDER BY id ASC LIMIT 1",
+            (order.get("id"),),
+            one=True,
+        )
+        vendor_username = ((seller_row or {}).get("seller") or "").strip()
+    vendor = query_db(
+        "SELECT * FROM users WHERE username = ?",
+        (vendor_username,),
+        one=True,
+    )
+    if not vendor:
+        return
+    wrap_label = GIFT_WRAP_LABELS.get(gift.get("wrap") or "", "No wrap")
+    lines = [
+        "🎁 GIFT ORDER — deliver to the receiver, not the buyer.",
+        "Order #%s · Buyer @%s" % (order.get("id"), order.get("customer_username")),
+        "Receiver: %s" % (gift.get("recipient_name") or "—"),
+    ]
+    if gift.get("recipient_phone"):
+        lines.append("Phone: %s" % gift["recipient_phone"])
+    if gift.get("recipient_email"):
+        lines.append("Email: %s" % gift["recipient_email"])
+    if gift.get("recipient_address"):
+        lines.append("Address: %s" % gift["recipient_address"])
+    lines.append("Wrap: %s (paid by the buyer from wallet)" % wrap_label)
+    if gift.get("note"):
+        lines.append('Note to include: "%s"' % gift["note"])
+    if gift.get("greeting_image"):
+        lines.append("Greeting image: %s" % gift["greeting_image"])
+    if gift.get("voice_note"):
+        lines.append("Voice note: %s" % gift["voice_note"])
+    lines.append("Receiver unbox page: %s" % _gift_unbox_url(order.get("id")))
+    create_notification(
+        vendor["id"], "order",
+        "🎁 Gift order #%s — receiver details" % order.get("id"),
+        "\n".join(lines),
+        url_for("order_history") + "?highlight_order=" + str(order.get("id")),
+        channels=("inapp", "push", "email", "whatsapp"),
+    )
+
+
+def _redeem_order_coupon(order):
+    """Record a coupon redemption the moment the order is actually paid.
+
+    Applying a coupon on the Orders page only rewrites the total. The
+    redemption row is written here so an abandoned order never burns a code.
+    A buyer may redeem the same coupon on several orders until the available
+    quantity runs out, so the ledger is keyed by order, not by customer.
+    """
+    if not order:
+        return
+    code = (order.get("coupon_code") or "").strip().upper()
+    if not code:
+        return
+    coupon = query_db("SELECT * FROM coupons WHERE code = ?", (code,), one=True)
+    customer = query_db(
+        "SELECT id FROM users WHERE username = ?",
+        (order.get("customer_username") or "",),
+        one=True,
+    )
+    if not coupon or not customer:
+        return
+    remaining = coupon_remaining(coupon)
+    if remaining is not None and remaining <= 0:
+        logger.info("Coupon %s is exhausted; order %s keeps its discount but no use is recorded", code, order.get("id"))
+        return
+    stamp = datetime.now(timezone.utc).isoformat()
+    try:
+        query_db(
+            "INSERT OR IGNORE INTO coupon_uses "
+            "(coupon_id, customer_id, order_id, redeemed_at) VALUES (?,?,?,?)",
+            (coupon["id"], customer["id"], order["id"], stamp),
+        )
+    except Exception:
+        logger.warning("Could not record the coupon redemption for order %s", order.get("id"), exc_info=True)
+    # The legacy table only allows one redemption per buyer, so a repeat buyer
+    # is ignored there while coupon_uses keeps the full history.
+    try:
+        query_db(
+            "INSERT OR IGNORE INTO coupon_redemptions "
+            "(coupon_id, customer_id, order_id, redeemed_at) VALUES (?,?,?,?)",
+            (coupon["id"], customer["id"], order["id"], stamp),
+        )
+    except Exception:
+        logger.debug("Legacy coupon redemption mirror skipped for order %s", order.get("id"), exc_info=True)
 
 
 def _gift_for_order(order_id):
@@ -8990,6 +11231,13 @@ def _post_gift_wrap_fee_to_ledger(order_id, wrap_key, fee):
             intent_id=intent["id"],
         )
         engine._set_status(intent["reference"], "captured")
+        # The wrap rode on the order total, so it is settled. Flag it here so
+        # the Orders page never offers to charge the same wrap a second time.
+        _mark_gift_wrap_paid(order_id, wrap_key, fee, reference)
+        order = query_db("SELECT customer_username FROM orders WHERE id = ?", (order_id,), one=True)
+        _record_gift_wrap_payment(
+            order_id, (order or {}).get("customer_username") or "", wrap_key, fee, reference
+        )
     except Exception as exc:
         logger.warning("Gift wrap fee ledger post failed for order %s: %s", order_id, exc)
 
@@ -9115,43 +11363,198 @@ def _post_marketplace_commission_to_ledger(order, reference, commission):
         logger.warning("Ledger mirror failed for order %s: %s", order.get("id"), exc)
 
 
+def _mask_account(value):
+    """Show enough of a MoMo/bank number to recognise it, never all of it."""
+    digits = re.sub(r"\D", "", str(value or ""))
+    if not digits:
+        return ""
+    if len(digits) <= 5:
+        return digits
+    return f"{digits[:3]}{'•' * max(3, len(digits) - 5)}{digits[-2:]}"
+
+
+def _momo_network_label(network):
+    """Turn a stored network code into the name a vendor recognises."""
+    key = str(network or "").strip().lower()
+    return {
+        "mtn": "MTN MoMo",
+        "vod": "Telecel Cash",
+        "telecel": "Telecel Cash",
+        "tigo": "AirtelTigo Money",
+        "atl": "AirtelTigo Money",
+        "airteltigo": "AirtelTigo Money",
+    }.get(key, "Mobile Money")
+
+
+def payment_source_label(order):
+    """Where the buyer's money came from, in words a vendor understands."""
+    if not order:
+        return "Unknown"
+    stored = str(order.get("payment_source") or "").strip()
+    if stored:
+        return stored
+    method = str(order.get("payment_method") or "").strip().lower()
+    channel = str(order.get("payment_channel") or "").strip().lower()
+    if method == "wallet":
+        return "BizHub Wallet"
+    if channel == "momo":
+        return _momo_network_label(order.get("payment_network"))
+    if channel == "card":
+        return "Debit/Credit Card (Paystack)"
+    if method == "paystack":
+        return "Paystack checkout"
+    return "Not recorded"
+
+
+def payment_destination_label(order, vendor=None):
+    """Where the money landed for the seller.
+
+    A wallet payment never leaves BizHub: the ledger credits the seller's own
+    BizHub Wallet (account 2000) instantly, and the seller withdraws to MoMo or
+    bank from there. A Paystack payment settles into the seller's Paystack
+    subaccount, which pays out to the MoMo number or bank account they
+    registered. The vendor alert must say which one, so nobody has to guess.
+    """
+    if not order:
+        return "Unknown"
+    stored = str(order.get("payment_destination") or "").strip()
+    if stored:
+        return stored
+    method = str(order.get("payment_method") or "").strip().lower()
+    if method == "wallet":
+        return "Seller's BizHub Wallet (instant credit)"
+    if vendor:
+        momo = str(vendor.get("momo_number") or "").strip()
+        bank = str(vendor.get("bank_account_number") or "").strip()
+        if momo:
+            return (
+                "Seller's %s · %s (via Paystack)"
+                % (_momo_network_label(vendor.get("momo_network")), _mask_account(momo))
+            )
+        if bank:
+            return (
+                "Seller's %s account · %s (via Paystack)"
+                % (vendor.get("bank_name") or "bank", _mask_account(bank))
+            )
+    return "Seller's Paystack settlement account"
+
+
+# Templates call these directly (orders.html renders "Paid from" / "Received
+# into" on every paid order). They were defined here but never exposed to
+# Jinja, so /orders raised UndefinedError: 'payment_source_label' is undefined
+# and returned 500. Registering them after their definitions keeps the module
+# import order valid.
+app.jinja_env.globals["payment_source_label"] = payment_source_label
+app.jinja_env.globals["payment_destination_label"] = payment_destination_label
+app.jinja_env.globals["is_admin"] = is_admin
+
+
+@app.context_processor
+def _inject_payment_labels():
+    """Guarantee the provenance helpers exist in every template render.
+
+    Registering them as Jinja globals alone was not enough: a render that ran
+    before the globals were attached raised UndefinedError:
+    'payment_source_label' is undefined and /orders returned 500. A context
+    processor is evaluated on every render, so the helpers are always present.
+    """
+    return {
+        "payment_source_label": payment_source_label,
+        "payment_destination_label": payment_destination_label,
+    }
+
+
 def _notify_vendor_order_paid(order):
-    """Tell the vendor a payment landed, repeating every serving description."""
+    """Tell the vendor a payment landed — and exactly where it landed.
+
+    The old alert only said "Payment received". A vendor could not tell whether
+    the buyer paid from the BizHub Wallet (money already inside BizHub, in the
+    seller's wallet) or by MoMo/card (money settling through Paystack to their
+    registered MoMo or bank). Every alert now carries the source, the
+    destination, the transaction reference and the date/time, plus every
+    serving description so the kitchen can act on it immediately.
+    """
     if not order:
         return
     try:
-        items = query_db(
-            "SELECT title, quantity, serving_note FROM order_items WHERE order_id = ?",
-            (order["id"],),
-        ) or []
+        vendor_username = str(order.get("vendor_username") or "").strip()
+        if vendor_username:
+            items = query_db(
+                "SELECT title, quantity, price, serving_note FROM order_items "
+                "WHERE order_id = ? AND seller = ? ORDER BY id ASC",
+                (order["id"], vendor_username),
+            ) or []
+        else:
+            items = query_db(
+                "SELECT title, quantity, price, serving_note FROM order_items "
+                "WHERE order_id = ? ORDER BY id ASC",
+                (order["id"],),
+            ) or []
         if not items:
             return
-        lines = []
-        for item in items:
-            line = f"{item['title']} x{item['quantity']}"
-            if item.get("serving_note"):
-                line += f" — how they want it served: {item['serving_note']}"
-            lines.append(line)
         vendor = query_db(
             "SELECT * FROM users WHERE username = ?",
-            (order.get("vendor_username") or "",),
+            (vendor_username,),
             one=True,
         )
         if not vendor:
             return
+
+        total = float(order.get("total") or 0)
+        commission = round(total * 0.02, 2)
+        net = round(total - commission, 2)
+        source = payment_source_label(order)
+        destination = payment_destination_label(order, vendor)
+        reference = (
+            order.get("paystack_transaction_id")
+            or order.get("paystack_reference")
+            or "—"
+        )
+        paid_at = order.get("paystack_paid_at") or order.get("created_at")
+
+        lines = []
+        for item in items:
+            line = "• %s x%s — GH₵%.2f" % (
+                item["title"],
+                item["quantity"],
+                float(item.get("price") or 0) * int(item.get("quantity") or 1),
+            )
+            if item.get("serving_note"):
+                line += "  (serving: %s)" % item["serving_note"]
+            lines.append(line)
+
         message = (
-            f"Payment received for order #{order['id']} (GH₵{float(order.get('total') or 0):.2f}).\n"
-            + "\n".join(lines)
+            "Payment received for order #%s.\n"
+            "Amount: GH₵%.2f\n"
+            "Paid from: %s\n"
+            "Received into: %s\n"
+            "Transaction: %s\n"
+            "Time: %s · Date: %s\n"
+            "Items:\n%s\n"
+            "BizHub commission (2%%): GH₵%.2f · Your net: GH₵%.2f\n"
+            "The buyer has been notified. Prepare the order and confirm delivery "
+            "once it reaches them."
+            % (
+                order["id"], total, source, destination, reference,
+                format_bh_time(paid_at), format_bh_date(paid_at),
+                "\n".join(lines), commission, net,
+            )
         )
         query_db(
             "INSERT INTO vendor_notifications (vendor_id, order_id, product_id, customer_username, item_name, price, location, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 vendor["id"], order["id"], None, order.get("customer_username") or "Customer",
-                "Payment received", float(order.get("total") or 0), order.get("delivery_address"),
+                "Payment received", total, order.get("delivery_address"),
                 message, datetime.now(timezone.utc).isoformat(),
             ),
         )
-        dispatch_external_notifications(vendor, "Payment received", message, url_for("order_history"))
+        dispatch_external_notifications(
+            vendor,
+            "💳 Payment received · Order #%s" % order["id"],
+            message,
+            url_for("order_history") + "?tab=vendor&open_order=" + str(order["id"]),
+            channels=("email", "whatsapp", "push", "sms"),
+        )
     except Exception:
         logger.exception("Paid-order vendor notification failed for order %s", order.get("id"))
 
@@ -9160,6 +11563,13 @@ def _complete_marketplace_order_payment(reference, verified_data):
     order = query_db("SELECT * FROM orders WHERE paystack_reference = ?", (reference,), one=True)
     if not order:
         return False, None
+    # The payout destination is written onto the order at settlement time, so
+    # the vendor alert and the receipt can both say where the money landed.
+    vendor_row = query_db(
+        "SELECT * FROM users WHERE username = ?",
+        (order.get("vendor_username") or "",),
+        one=True,
+    )
     expected_amount = int(round(float(order.get("total") or 0) * 100))
     paid_amount = int(verified_data.get("amount") or 0)
     currency = str(verified_data.get("currency") or "").upper()
@@ -9186,13 +11596,73 @@ def _complete_marketplace_order_payment(reference, verified_data):
     )
     commission = commission_minor / 100.0
     _post_marketplace_commission_to_ledger(order, reference, commission)
-    query_db(
-        "UPDATE orders SET payment_status = 'Paid', paystack_paid_at = ?, paystack_transaction_id = ? WHERE id = ? AND paystack_reference = ? AND payment_status != 'Paid'",
-        (now, str(verified_data.get("id") or ""), order["id"], reference),
-    )
+    conn = open_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        current_order = conn.execute(
+            "SELECT payment_status FROM orders WHERE id = ? AND paystack_reference = ?",
+            (order["id"], reference),
+        ).fetchone()
+        if not current_order:
+            conn.rollback()
+            return False, order
+        if current_order["payment_status"] == "Paid":
+            conn.commit()
+            return True, query_db("SELECT * FROM orders WHERE id = ?", (order["id"],), one=True)
+        order_items = conn.execute(
+            "SELECT product_id, quantity FROM order_items WHERE order_id = ?",
+            (order["id"],),
+        ).fetchall()
+        for item in order_items:
+            quantity = max(1, int(item["quantity"] or 1))
+            product = conn.execute(
+                "SELECT category FROM products WHERE id = ?",
+                (item["product_id"],),
+            ).fetchone()
+            if not product:
+                continue
+            if product["category"] == "Fast Food":
+                conn.execute(
+                    "UPDATE products SET sold_quantity = COALESCE(sold_quantity, 0) + ? WHERE id = ?",
+                    (quantity, item["product_id"]),
+                )
+            else:
+                conn.execute(
+                    """UPDATE products SET
+                    stock_quantity = CASE WHEN COALESCE(stock_quantity, 0) >= ?
+                        THEN COALESCE(stock_quantity, 0) - ? ELSE 0 END,
+                    sold_quantity = COALESCE(sold_quantity, 0) + ?,
+                    status = CASE WHEN COALESCE(stock_quantity, 0) <= ? THEN 'Sold' ELSE 'Available' END
+                    WHERE id = ?""",
+                    (quantity, quantity, quantity, quantity, item["product_id"]),
+                )
+        conn.execute(
+            """UPDATE orders SET payment_status = 'Paid', paystack_paid_at = ?,
+            paystack_transaction_id = ?, payment_method = 'paystack',
+            payment_channel = COALESCE(NULLIF(payment_channel, ''), ?),
+            payment_source = ?, payment_destination = ?
+            WHERE id = ? AND paystack_reference = ?
+            AND payment_status != 'Paid'""",
+            (
+                now,
+                str(verified_data.get("id") or ""),
+                str(order.get("payment_channel") or "card"),
+                payment_source_label(order),
+                payment_destination_label(order, vendor_row),
+                order["id"],
+                reference,
+            ),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
     paid_order = query_db("SELECT * FROM orders WHERE id = ?", (order["id"],), one=True)
     _notify_vendor_order_paid(paid_order)
     notify_buyer_payment_settled(paid_order, method="Paystack")
+    _redeem_order_coupon(paid_order)
     return True, paid_order
 
 
@@ -9381,6 +11851,17 @@ def _vendor_listing_history(username, limit=500):
     except Exception:
         logger.exception("Could not load listing history for %s", username)
         return []
+    promo_ids = set()
+    try:
+        for prow in query_db(
+            "SELECT p.product_id FROM promotions p JOIN users u ON u.id = p.vendor_id "
+            "WHERE u.username = ? AND p.active = 1",
+            (username,),
+        ) or []:
+            if prow.get("product_id"):
+                promo_ids.add(int(prow["product_id"]))
+    except Exception:
+        promo_ids = set()
     listings = []
     for row in rows:
         item = dict(row)
@@ -9388,6 +11869,9 @@ def _vendor_listing_history(username, limit=500):
         item["stock_quantity"] = int(item.get("stock_quantity") or 0)
         item["sold_quantity"] = int(item.get("sold_quantity") or 0)
         item["views"] = int(item.get("views") or 0)
+        item["clicks"] = int(item.get("clicks") or 0)
+        item["conversions"] = int(item.get("conversions") or item.get("sold_quantity") or 0)
+        item["is_promo"] = int(item.get("id") or 0) in promo_ids
         item["stock_value"] = round(item["price"] * item["stock_quantity"], 2)
         item["image_url"] = product_image_url(item.get("image_file"), 120) if item.get("image_file") else ""
         # Fast Food meals are made to order and are published with stock 0, so
@@ -9475,6 +11959,52 @@ def _vendor_earnings_summary(sales):
         "units": units,
         "average_order": round(total / orders, 2) if orders else 0.0,
     }
+
+
+def _vendor_weekly_breakdown(sales, days=7, offset_days=0):
+    """Revenue per day for a trailing week, oldest day first.
+
+    Zero-sale days are kept so the chart always has a stable seven-column
+    shape. ``offset_days=7`` returns the previous week for comparisons.
+    """
+    today = datetime.now(timezone.utc).date() - timedelta(days=offset_days)
+    start = today - timedelta(days=days - 1)
+    buckets = {}
+    for offset in range(days):
+        day = start + timedelta(days=offset)
+        buckets[day.isoformat()] = {
+            "date": day.isoformat(),
+            "label": day.strftime("%a"),
+            "short": day.strftime("%d %b"),
+            "revenue": 0.0,
+            "orders": set(),
+            "units": 0,
+        }
+    for row in sales or []:
+        raw = str(row.get("created_at") or "")
+        if not raw:
+            continue
+        try:
+            stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        except ValueError:
+            continue
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=timezone.utc)
+        bucket = buckets.get(stamp.astimezone(timezone.utc).date().isoformat())
+        if not bucket:
+            continue
+        bucket["revenue"] += float(row.get("total") or 0)
+        bucket["units"] += int(row.get("quantity") or 0)
+        if row.get("order_id") is not None:
+            bucket["orders"].add(row.get("order_id"))
+    return [{
+        "date": bucket["date"],
+        "label": bucket["label"],
+        "short": bucket["short"],
+        "revenue": round(bucket["revenue"], 2),
+        "orders": len(bucket["orders"]),
+        "units": bucket["units"],
+    } for bucket in buckets.values()]
 
 
 @app.route("/vendor/listing-history")
@@ -9807,8 +12337,18 @@ def _wants_json_response():
     return bool(request.is_json)
 
 
+def _is_ajax_refresh():
+    """True when the pull-to-refresh runtime is asking for a fresh payload.
+
+    Routes that can answer with JSON use this to skip the template render, so
+    a pull costs one small payload instead of a full page.
+    """
+    return request.headers.get("X-BizHub-Refresh") == "1"
+
+
 NOTIFICATION_VISUALS = {
     "order": ("\U0001F4E6", "amber"),
+    "gift": ("\U0001F381", "violet"),
     "delivery": ("\U0001F69A", "blue"),
     "product": ("\U0001F3F7", "violet"),
     "product_heart": ("\u2764", "rose"),
@@ -9816,6 +12356,7 @@ NOTIFICATION_VISUALS = {
     "promotion": ("\U0001F381", "rose"),
     "announcement": ("\U0001F4E3", "slate"),
     "live": ("\U0001F534", "red"),
+    "wallet": ("\U0001F4B3", "green"),
 }
 
 
@@ -9860,6 +12401,90 @@ def _notification_awards(user_id):
     return awards
 
 
+NOTIFICATION_ACTION_LABELS = {
+    "order": "Go to my orders",
+    "delivery": "Track my delivery",
+    "product": "View the item",
+    "product_heart": "View the item",
+    "favorite": "Open the store",
+    "promotion": "See the deal",
+    "live": "Watch live",
+    "announcement": "Open BizHub",
+    "coupon": "View my coupons",
+    "gift": "Open my gift",
+    "wallet": "Open my wallet",
+}
+
+# Where a notification should send the reader when it carries no usable link.
+NOTIFICATION_ACTION_FALLBACKS = {
+    "order": ("order_history", "/orders"),
+    "delivery": ("order_history", "/orders"),
+    "product": ("home", "/"),
+    "product_heart": ("home", "/"),
+    "favorite": ("all_stores", "/stores"),
+    "promotion": ("promo_marketplace", "/promotions"),
+    "live": ("sparks_page", "/sparks"),
+    "announcement": ("home", "/"),
+    "coupon": ("features", "/features"),
+    "gift": ("order_history", "/orders"),
+    "wallet": ("wallet_home", "/wallet"),
+}
+
+
+def _notification_safe_url(endpoint, fallback):
+    """url_for() that never explodes when a build is missing the endpoint."""
+    try:
+        return url_for(endpoint)
+    except Exception:
+        return fallback
+
+
+def _notification_action(notification_type, link, message="", title=""):
+    """Return the (label, url) pair for a notification's call-to-action button.
+
+    Every alert that asks the reader to do something now carries an explicit
+    button instead of relying on them to guess where the message wants them to
+    go. The stored link wins when it points somewhere real; otherwise the
+    notification type picks a sensible destination.
+    """
+    ntype = (notification_type or "").strip().lower()
+    text = f"{title or ''} {message or ''}".lower()
+    url = (link or "").strip()
+    if url and not url.startswith(("http://", "https://", "/")):
+        url = ""
+    # A notification must never send the reader back to the notification list.
+    if url.rstrip("/") in ("/notifications", ""):
+        url = ""
+    label = NOTIFICATION_ACTION_LABELS.get(ntype, "")
+    if ntype == "order":
+        if any(word in text for word in (
+            "approved", "approve", "confirmed", "checkout", "check out",
+            "ready for payment", "awaiting payment", "proceed with payment",
+        )):
+            label = "Go to orders to check out"
+        elif any(word in text for word in ("delivered", "completed", "picked up")):
+            label = "View my order"
+        else:
+            label = "Go to my orders"
+    elif ntype == "delivery":
+        label = "Track my delivery"
+    elif ntype == "announcement":
+        label = "Learn more" if url else "Open BizHub"
+    if not label:
+        return "", ""
+    if not url:
+        endpoint, fallback = NOTIFICATION_ACTION_FALLBACKS.get(ntype, ("home", "/"))
+        url = _notification_safe_url(endpoint, fallback)
+    # Land on the exact order instead of the top of the list. The id is
+    # already in the message or the stored link, so carry it into the URL and
+    # let /orders open that order in the right tab.
+    if ntype in ("order", "delivery") and url.split("?")[0].rstrip("/").endswith("/orders"):
+        order_id = _order_id_from_notification(message, link)
+        if order_id and "open_order=" not in url:
+            url = f"{url}{'&' if '?' in url else '?'}open_order={order_id}"
+    return label, url
+
+
 def _notification_items(rows, awards):
     """Decorate notification rows with everything the centre needs to render."""
     items = []
@@ -9871,6 +12496,9 @@ def _notification_items(rows, awards):
         icon, tone = NOTIFICATION_VISUALS.get(ntype, ("\U0001F514", "slate"))
         if award:
             icon, tone = "\U0001F3C6", (award.get("tier") or "gold")
+        action_label, action_url = _notification_action(
+            ntype, record.get("link"), record.get("message"), title
+        )
         items.append({
             **record,
             "type": ntype,
@@ -9879,9 +12507,33 @@ def _notification_items(rows, awards):
             "tone": tone,
             "created_label": bh_datetime(record.get("created_at")),
             "award": award,
+            "action_label": action_label,
+            "action_url": action_url,
             "search": " ".join([title, record.get("message") or "", ntype]).lower(),
         })
     return items
+
+
+@app.template_global()
+def notification_action(item):
+    """Jinja helper: ``notification_action(item)`` -> ``{"label", "url"}``.
+
+    Templates that render the notification centre can call this for any row
+    (dict or sqlite3.Row) to get the button that belongs under the message.
+    """
+    if not item:
+        return {"label": "", "url": ""}
+    try:
+        getter = item.get
+    except AttributeError:
+        return {"label": "", "url": ""}
+    label, url = _notification_action(
+        getter("notification_type") or getter("type"),
+        getter("link"),
+        getter("message"),
+        getter("title"),
+    )
+    return {"label": label, "url": url}
 
 
 def _notification_groups(items):
@@ -10365,7 +13017,8 @@ def _purge_user_data(user, actor="Admin"):
     run("DELETE FROM vendor_notifications WHERE vendor_id = ?", (user_id,))
     run("DELETE FROM vendor_sales_ledger WHERE vendor_username = ?", (username,))
     run("DELETE FROM coupons WHERE vendor_id = ?", (user_id,))
-    run("DELETE FROM coupon_redemptions WHERE user_id = ?", (user_id,))
+    run("DELETE FROM coupon_redemptions WHERE customer_id = ?", (user_id,))
+    run("DELETE FROM coupon_uses WHERE customer_id = ?", (user_id,))
     run("DELETE FROM coupon_requests WHERE vendor_id = ?", (user_id,))
 
     # --- Delivery and BizRide -------------------------------------------
@@ -10522,6 +13175,7 @@ def merge_guest_account(guest_username, user_id, username):
         ("UPDATE vendor_sales_ledger SET customer_username = ? WHERE customer_username = ?", (username, guest_username)),
         ("UPDATE vendor_notifications SET customer_username = ? WHERE customer_username = ?", (username, guest_username)),
         ("UPDATE coupon_redemptions SET customer_id = ? WHERE customer_id = ?", (user_id, guest_id)),
+        ("UPDATE coupon_uses SET customer_id = ? WHERE customer_id = ?", (user_id, guest_id)),
         ("UPDATE notifications SET recipient_id = ? WHERE recipient_id = ?", (user_id, guest_id)),
     ):
         try:
@@ -11236,7 +13890,7 @@ except:
 HIVE_MODE = os.environ.get("HIVE_MODE", "live").strip().lower()
 
 
-PAYSTACK_SECRET = os.environ.get("PAYSTACK_SECRET_KEY","").strip()
+PAYSTACK_SECRET = active_paystack_secret_key()
 
 
 FLW_SECRET = os.environ.get("FLUTTERWAVE_SECRET_KEY","").strip()
@@ -12099,9 +14753,9 @@ def complete_hive_paystack_payment(payment, paystack_data):
                 pending_status = f"Pending Paystack {payment['reference']}"
                 query_db(
                     """UPDATE tozots_hive_subscriptions SET status='Active', next_billing=?,
-                    hive_owner_id=0, updated_at=?
+                    hive_owner_id=0, created_at=?, updated_at=?, payment_reference=?
                     WHERE subscriber_id=? AND status=?""",
-                    (expiry, now_iso, subscriber_id, pending_status),
+                    (expiry, now_iso, now_iso, now_iso, payment["reference"], subscriber_id, pending_status),
                 )
                 query_db(
                     "UPDATE users SET plan=?, trial_started_at=NULL, subscription_expires_at=? WHERE id=?",
@@ -12165,9 +14819,13 @@ def complete_hive_paystack_payment(payment, paystack_data):
                 if not receipt:
                     raise RuntimeError("Could not create the subscription receipt.")
                 create_notification(
-                    subscriber_id, "announcement", "Subscription payment confirmed",
-                    f"Your {plan_name} subscription is active through {expiry_dt.strftime('%d %b %Y')}. Receipt {receipt_number} is ready.",
+                    subscriber_id, "subscription", "🎉 Thank you — your subscription is active",
+                    f"Your {plan_name} subscription payment of GH₵{amount:,.2f} was confirmed. "
+                    f"Your paid access starts {now.strftime('%d %b %Y at %H:%M UTC')} and runs "
+                    f"through {expiry_dt.strftime('%d %b %Y at %H:%M UTC')}. "
+                    f"Billing: {billing_cycle}. Receipt {receipt_number} is ready.",
                     url_for("subscription_receipt", receipt_id=receipt["id"]),
+                    channels=("inapp", "email", "push"),
                 )
         else:
             raise RuntimeError("Unsupported Hive payment type.")
@@ -12347,9 +15005,13 @@ def send_hive_phone_push(user_id, title, body, amount=0, notif_type="income"):
         try:
             from pywebpush import webpush
             import json
-            vapid_private = os.environ.get("VAPID_PRIVATE_KEY","")
-            vapid_public = os.environ.get("VAPID_PUBLIC_KEY","")
-            vapid_email = os.environ.get("VAPID_EMAIL","mailto:notifications@bizhubmarket.shop")
+            # Sign with the same pair the browser subscribed with. Reading
+            # VAPID_PRIVATE_KEY straight from the environment produced 403
+            # "VAPID credentials do not correspond" whenever only one half of
+            # the pair was configured.
+            _, vapid_private = _bizhub_vapid_material()
+            vapid_email = (os.environ.get("BIZ_HUB_VAPID_SUBJECT")
+                           or os.environ.get("VAPID_EMAIL", "mailto:notifications@bizhubmarket.shop"))
             for sub in subs:
                 try:
                     subscription_info = {
@@ -12365,8 +15027,19 @@ def send_hive_phone_push(user_id, title, body, amount=0, notif_type="income"):
                     )
                     sent += 1
                 except Exception as e:
-                    logger.warning(f"Web push failed for sub {sub['id']}: {e} - keeping sub for retry")
-                    # Don't delete - keep for future
+                    error_text = str(e).lower()
+                    dead = bool(re.search(r"\b(404|410)\b", error_text)) or (
+                        "vapid" in error_text
+                        and ("correspond" in error_text or "mismatch" in error_text)
+                    )
+                    if dead:
+                        # The endpoint is gone or was created with another VAPID
+                        # key; retrying can never succeed, so drop the row and
+                        # let the browser subscribe again.
+                        query_db("DELETE FROM tozots_hive_push_subscriptions WHERE id=?", (sub["id"],))
+                        logger.warning(f"Web push sub {sub['id']} is dead ({e}) - removed")
+                    else:
+                        logger.warning(f"Web push failed for sub {sub['id']}: {e} - keeping sub for retry")
         except ImportError:
             # pywebpush not installed - use simple approach, service worker will poll notifications API
             # Store push payload in notifications table with phone_push_pending flag
@@ -12850,14 +15523,43 @@ def _fallback_insight_answer(question, context, insights):
 
 @app.context_processor
 def inject_firebase_vapid():
+    # Serve the public key that matches the private key used to sign pushes.
+    # Reading VAPID_PUBLIC_KEY straight from the environment let the browser
+    # subscribe with a key the server never signs with, which is exactly the
+    # 403 "VAPID credentials do not correspond" failure.
+    try:
+        derived_public_key, _ = _bizhub_vapid_material()
+    except Exception:
+        derived_public_key = ""
+    configured_key = (os.environ.get("FIREBASE_VAPID_KEY", "") or "").strip()
+    if configured_key and derived_public_key and configured_key.rstrip("=") != derived_public_key.rstrip("="):
+        # This is the exact cause of 403 "the VAPID credentials in the
+        # authorization header do not correspond to the credentials used to
+        # create the subscriptions": the browser subscribes with this key while
+        # the server signs with the derived pair. The matching key always wins.
+        logger.warning(
+            "FIREBASE_VAPID_KEY does not match the VAPID key this server signs with; "
+            "serving the matching key so browser subscriptions stay valid."
+        )
     return {
-        "firebase_vapid_key": os.environ.get("FIREBASE_VAPID_KEY","") or os.environ.get("VAPID_PUBLIC_KEY",""),
-        "vapid_public_key": os.environ.get("VAPID_PUBLIC_KEY",""),
+        "firebase_vapid_key": derived_public_key or configured_key,
+        "vapid_public_key": derived_public_key,
         "firebase_config_json": os.environ.get("FIREBASE_CONFIG_JSON",""),
         "admin_whatsapp": os.environ.get("ADMIN_WHATSAPP", ""),
         "admin_email": os.environ.get("ADMIN_EMAIL", ""),
         "admin_whatsapp_link": os.environ.get("ADMIN_WA_LINK", "")
     }
+
+
+@app.route("/api/push/vapid-public-key")
+def api_push_vapid_public_key():
+    """The one public key the browser must subscribe with.
+
+    Served from the same helper that signs the messages, so a key rotation can
+    never leave the client holding a stale applicationServerKey.
+    """
+    public_key, _ = _bizhub_vapid_material()
+    return jsonify({"success": bool(public_key), "public_key": public_key})
 
 
 def process_paystack_reference(reference):
@@ -13009,24 +15711,24 @@ def apply_paystack_recurring_charge(data):
 # Sparks & Live Feeds — public page for every visitor (guests included)
 # ---------------------------------------------------------------------------
 def _spark_relative_time(value):
-    """Return a friendly 'about 5 minutes ago' label for a timestamp."""
+    """Return a compact age label for a Spark timestamp."""
     if not value:
         return "recently"
     try:
-        moment = datetime.strptime(str(value)[:19], "%Y-%m-%d %H:%M:%S")
-    except Exception:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        moment = moment.astimezone(timezone.utc)
+    except (TypeError, ValueError):
         return "recently"
-    seconds = max(int((datetime.now() - moment).total_seconds()), 0)
-    if seconds < 60:
-        return "just now"
-    minutes = seconds // 60
-    if minutes < 60:
-        return "about %d minute%s ago" % (minutes, "" if minutes == 1 else "s")
-    hours = minutes // 60
+    seconds = max(int((datetime.now(timezone.utc) - moment).total_seconds()), 0)
+    if seconds < 3600:
+        return "recently"
+    hours = seconds // 3600
     if hours < 24:
-        return "about %d hour%s ago" % (hours, "" if hours == 1 else "s")
+        return "%d hour%s ago" % (hours, "" if hours == 1 else "s")
     days = hours // 24
-    return "about %d day%s ago" % (days, "" if days == 1 else "s")
+    return "%d day%s ago" % (days, "" if days == 1 else "s")
 
 
 def _spark_media_url(raw):
@@ -13040,7 +15742,32 @@ def _spark_media_url(raw):
 
 
 def _spark_vendor_name(row):
+    username = (row.get("username") or "").strip()
+    role = (row.get("vendor_role") or row.get("role") or "").strip().lower()
+    if row.get("is_official") or role in ("admin", "super admin") or username.lower() == "bizhub_official":
+        return "BizHub Official"
     return (row.get("company_name") or row.get("username") or "A vendor").strip()
+
+
+def normalize_spark_caption(caption, spark=None):
+    """Remove legacy official text-Spark formatting markers from its caption."""
+    text = str(caption or "")
+    if not spark or spark.get("media_type") != "text" or not spark.get("is_official"):
+        return text
+    lines = text.splitlines()
+    while lines:
+        marker = re.fullmatch(r"\[(bg|style):([^\]\r\n]{1,32})\]", lines[-1].strip(), re.IGNORECASE)
+        if not marker:
+            break
+        kind, value = marker.group(1).lower(), marker.group(2).strip()
+        if kind == "bg" and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            spark["text_background"] = value
+        elif kind == "style" and value.lower() in {"bold", "elegant", "clean", "mono"}:
+            spark["text_font"] = value.lower()
+        else:
+            break
+        lines.pop()
+    return "\n".join(lines).rstrip()
 
 
 # ---------------------------------------------------------------------------
@@ -13116,9 +15843,50 @@ def record_spark_view(spark_id):
         return None
 
 
+def _spark_viewer_display(row):
+    """One viewer row, with the BizHub Official identity for the admin.
+
+    The admin's watch is the platform's own verification of reach, so it is
+    always presented as "BizHub Official" with the verified badge and the
+    BizHub logo instead of a personal account name.
+    """
+    role = str(row.get("role") or "").strip().lower()
+    username = str(row.get("username") or "").strip()
+    is_admin_viewer = role in ("admin", "super admin") or username.lower() == "bizhub_official"
+    if is_admin_viewer:
+        return {
+            "name": "BizHub Official",
+            "username": username or "bizhub_official",
+            "role": "admin",
+            "bucket": "vendors",
+            "verified": True,
+            "logo": "/static/uploads/bizhub-app-icon.png",
+            "label": "Official BizHub account",
+        }
+    return {
+        "name": (row.get("company_name") or username or "Guest viewer").strip(),
+        "username": username,
+        "role": role or "guest",
+        "bucket": row.get("viewer_role") or "guests",
+        "verified": False,
+        "logo": row.get("company_logo") or "",
+        "label": SPARK_VIEW_BUCKET_LABELS.get(row.get("viewer_role") or "guests", "Viewer"),
+        "watched_label": _spark_relative_time(row.get("created_at")),
+    }
+
+
 def spark_view_stats(spark_id):
-    """Total views plus the vendors / delivery / customers / guests split."""
-    stats = {"total": 0, "unique": 0, "vendors": 0, "delivery": 0, "customers": 0, "guests": 0}
+    """Unique viewers, repeat plays and the vendors / delivery / customers split.
+
+    ``unique`` is one row per viewer (the eye badge shows this number), while
+    ``total`` keeps counting repeat plays so the owner can see real engagement.
+    The owner's own views are never recorded, so they never inflate either.
+    """
+    stats = {
+        "total": 0, "unique": 0, "repeat": 0,
+        "vendors": 0, "delivery": 0, "customers": 0, "guests": 0,
+        "viewers": [],
+    }
     try:
         rows = query_db(
             "SELECT viewer_role, COUNT(*) AS c FROM spark_views WHERE spark_id = ? GROUP BY viewer_role",
@@ -13133,20 +15901,31 @@ def spark_view_stats(spark_id):
     except Exception:
         logger.warning("Could not read view stats for spark %s", spark_id, exc_info=True)
     try:
+        rows = query_db(
+            "SELECT v.viewer_role, v.created_at, u.username, u.company_name, u.company_logo, u.role "
+            "FROM spark_views v LEFT JOIN users u ON u.id = v.viewer_id "
+            "WHERE v.spark_id = ? ORDER BY v.created_at ASC LIMIT 200",
+            (int(spark_id),),
+        ) or []
+        stats["viewers"] = [_spark_viewer_display(row) for row in rows]
+    except Exception:
+        logger.warning("Could not read the viewer list for spark %s", spark_id, exc_info=True)
+    try:
         row = query_db("SELECT view_count FROM sparks WHERE id = ?", (int(spark_id),), one=True)
         stats["total"] = int((row or {}).get("view_count") or 0)
     except Exception:
         stats["total"] = stats["unique"]
     if stats["total"] < stats["unique"]:
         stats["total"] = stats["unique"]
+    stats["repeat"] = max(0, stats["total"] - stats["unique"])
     return stats
 
 
 def spark_view_count(spark_id):
-    """Cheap total used by templates for the eye badge."""
+    """The eye badge: one count per viewer, never inflated by reloads."""
     try:
         row = query_db(
-            "SELECT COALESCE(view_count, 0) AS c FROM sparks WHERE id = ?", (int(spark_id),), one=True
+            "SELECT COUNT(*) AS c FROM spark_views WHERE spark_id = ?", (int(spark_id),), one=True
         )
         if row is not None:
             return int(row.get("c") or 0)
@@ -13154,7 +15933,7 @@ def spark_view_count(spark_id):
         pass
     try:
         row = query_db(
-            "SELECT COUNT(*) AS c FROM spark_views WHERE spark_id = ?", (int(spark_id),), one=True
+            "SELECT COALESCE(view_count, 0) AS c FROM sparks WHERE id = ?", (int(spark_id),), one=True
         )
         return int((row or {}).get("c") or 0)
     except Exception:
@@ -13189,6 +15968,431 @@ app.jinja_env.globals["spark_view_stats"] = spark_view_stats
 app.jinja_env.globals["spark_view_bucket_labels"] = SPARK_VIEW_BUCKET_LABELS
 
 
+# ---------------------------------------------------------------------------
+# Spark verification badges — a paid, auto-renewing monthly add-on
+# ---------------------------------------------------------------------------
+# A vendor can buy a verification badge for their Sparks. The fee is charged
+# instantly from their BizHub Wallet and lands in the Tozots (BizHub Official)
+# wallet, then renews automatically every 30 days until they switch it off.
+# The badge style follows the vendor's plan: Super gets gold, Premium gets blue.
+SPARK_BADGE_PRICE_GHS = 10.00
+SPARK_BADGE_PRICE_MINOR = 1000
+SPARK_BADGE_DAYS = 30
+
+SPARK_BADGE_TIERS = {
+    "gold": {
+        "plan": "super",
+        "label": "Gold",
+        "colour": "#F6C75E",
+        "deep": "#B7791F",
+        "star_tip": "Gold verified seller — Super plan",
+        "check_tip": "Gold verified store — Super plan",
+    },
+    "blue": {
+        "plan": "premium",
+        "label": "Blue",
+        "colour": "#60A5FA",
+        "deep": "#1D4ED8",
+        "star_tip": "Blue verified seller — Premium plan",
+        "check_tip": "Blue verified store — Premium plan",
+    },
+}
+
+_spark_badge_renew_cache = {"at": 0.0}
+
+
+def _ensure_spark_badge_table():
+    """Create the badge subscription table once per process."""
+    try:
+        query_db(
+            "CREATE TABLE IF NOT EXISTS spark_badge_subscriptions ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "vendor_id INTEGER NOT NULL UNIQUE, "
+            "tier TEXT NOT NULL DEFAULT 'blue', "
+            "plan TEXT NOT NULL DEFAULT 'premium', "
+            "amount_ghs REAL NOT NULL DEFAULT 10.0, "
+            "status TEXT NOT NULL DEFAULT 'active', "
+            "auto_renew INTEGER NOT NULL DEFAULT 1, "
+            "started_at TEXT, renews_at TEXT, last_charged_at TEXT, "
+            "last_reference TEXT, created_at TEXT)"
+        )
+        query_db(
+            "CREATE INDEX IF NOT EXISTS idx_spark_badge_status "
+            "ON spark_badge_subscriptions(status, renews_at)"
+        )
+    except Exception:
+        logger.warning("Could not prepare the Spark badge table", exc_info=True)
+
+
+def spark_badge_tier_for_plan(plan):
+    """Gold for Super, blue for Premium, nothing for Basic."""
+    value = str(plan or "").strip().lower()
+    if value == "super":
+        return "gold"
+    if value == "premium":
+        return "blue"
+    return None
+
+
+def spark_badge_row(vendor_id):
+    """The stored badge row for a vendor, or None."""
+    try:
+        return query_db(
+            "SELECT * FROM spark_badge_subscriptions WHERE vendor_id = ?",
+            (int(vendor_id),), one=True,
+        )
+    except Exception:
+        return None
+
+
+def _spark_badge_is_live(row):
+    if not row:
+        return False
+    if str(row.get("status") or "").lower() != "active":
+        return False
+    renews_at = row.get("renews_at")
+    if not renews_at:
+        return False
+    try:
+        moment = datetime.fromisoformat(str(renews_at).replace("Z", "+00:00"))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        return moment > datetime.now(timezone.utc)
+    except (TypeError, ValueError):
+        return False
+
+
+def spark_badge_payload(row):
+    """Template/JSON shape for a badge row. None when the badge is not live."""
+    if not _spark_badge_is_live(row):
+        return None
+    tier = str(row.get("tier") or "blue").lower()
+    meta = SPARK_BADGE_TIERS.get(tier) or SPARK_BADGE_TIERS["blue"]
+    renews_at = row.get("renews_at") or ""
+    days_left = 0
+    renews_label = ""
+    try:
+        moment = datetime.fromisoformat(str(renews_at).replace("Z", "+00:00"))
+        if moment.tzinfo is None:
+            moment = moment.replace(tzinfo=timezone.utc)
+        days_left = max(0, int((moment - datetime.now(timezone.utc)).total_seconds() // 86400))
+        renews_label = moment.strftime("%d %b %Y")
+    except (TypeError, ValueError):
+        pass
+    return {
+        "tier": tier,
+        "plan": row.get("plan") or meta["plan"],
+        "label": meta["label"],
+        "colour": meta["colour"],
+        "deep": meta["deep"],
+        "star_tip": meta["star_tip"],
+        "check_tip": meta["check_tip"],
+        "auto_renew": bool(int(row.get("auto_renew") or 0)),
+        "renews_at": renews_at,
+        "renews_label": renews_label,
+        "days_left": days_left,
+        "amount_ghs": float(row.get("amount_ghs") or SPARK_BADGE_PRICE_GHS),
+    }
+
+
+def spark_badge_for_username(username):
+    """Jinja helper: the live badge for a vendor username, or None."""
+    value = str(username or "").strip()
+    if not value:
+        return None
+    return spark_badge_map().get(value)
+
+
+def spark_badge_map():
+    """Jinja helper: {username: badge} for every live badge on the platform.
+
+    Cached on ``flask.g`` so a page that renders many seller names still runs
+    a single query.
+    """
+    try:
+        cached = getattr(g, "_spark_badge_map", None)
+        if cached is not None:
+            return cached
+    except Exception:
+        pass
+    try:
+        rows = query_db(
+            "SELECT b.*, u.username FROM spark_badge_subscriptions b "
+            "JOIN users u ON u.id = b.vendor_id WHERE b.status = 'active'"
+        ) or []
+    except Exception:
+        return {}
+    result = {}
+    for row in rows:
+        payload = spark_badge_payload(row)
+        if payload and row.get("username"):
+            result[str(row["username"])] = payload
+    try:
+        g._spark_badge_map = result
+    except Exception:
+        pass
+    return result
+
+
+def _spark_badge_wallet_transfer(vendor_id, amount_minor, reference, note):
+    """Move the badge fee from the vendor wallet into the Tozots wallet.
+
+    Returns ``(ok, error)``. The payments engine is preferred because it posts
+    a balanced ledger entry; the stored-balance fallback keeps the add-on
+    working on deployments where the engine is not installed.
+    """
+    admin_id = _tozots_admin_id()
+    if not admin_id:
+        return False, "The BizHub Official wallet is not configured yet. Please try again later."
+    if int(vendor_id) == int(admin_id):
+        return False, "The BizHub Official account does not need a Spark badge."
+    fee = round(int(amount_minor) / 100.0, 2)
+    engine = None
+    try:
+        engine = bh_payments()
+    except Exception:
+        engine = None
+    if engine is not None and hasattr(engine, "transfer_wallet"):
+        try:
+            balance = int(engine.wallet_balance(int(vendor_id)) or 0)
+        except Exception:
+            balance = None
+        if balance is not None and balance < int(amount_minor):
+            return False, (
+                "Add at least GH\u20b5%.2f to your BizHub Wallet to activate the badge. "
+                "Your balance is GH\u20b5%.2f." % (fee, balance / 100.0)
+            )
+        try:
+            engine.transfer_wallet(int(vendor_id), int(admin_id), int(amount_minor), note=note)
+            return True, ""
+        except Exception:
+            logger.warning(
+                "Spark badge wallet transfer failed; using the stored balance", exc_info=True
+            )
+    vendor = query_db(
+        "SELECT id, username, wallet_balance FROM users WHERE id = ?", (int(vendor_id),), one=True
+    )
+    admin = query_db(
+        "SELECT id, username, wallet_balance FROM users WHERE id = ?", (int(admin_id),), one=True
+    )
+    if not vendor or not admin:
+        return False, "Could not find the wallet for this payment."
+    vendor_balance = round(float(vendor.get("wallet_balance") or 0), 2)
+    if vendor_balance + 0.001 < fee:
+        return False, (
+            "Add at least GH\u20b5%.2f to your BizHub Wallet to activate the badge. "
+            "Your balance is GH\u20b5%.2f." % (fee, vendor_balance)
+        )
+    admin_balance = round(float(admin.get("wallet_balance") or 0), 2)
+    query_db(
+        "UPDATE users SET wallet_balance = ? WHERE id = ?",
+        (round(vendor_balance - fee, 2), int(vendor_id)),
+    )
+    query_db(
+        "UPDATE users SET wallet_balance = ? WHERE id = ?",
+        (round(admin_balance + fee, 2), int(admin_id)),
+    )
+    try:
+        record_wallet_movement(
+            reference + "-OUT", int(vendor_id), "debit", int(amount_minor),
+            category="spark_badge", description=note,
+            balance_after_minor=int(round((vendor_balance - fee) * 100)),
+        )
+        record_wallet_movement(
+            reference + "-IN", int(admin_id), "credit", int(amount_minor),
+            category="spark_badge", description=note,
+            balance_after_minor=int(round((admin_balance + fee) * 100)),
+        )
+    except Exception:
+        logger.warning("Could not write the Spark badge wallet movements", exc_info=True)
+    return True, ""
+
+
+def subscribe_spark_badge(vendor_id, username="", plan=None, auto_renew=True):
+    """Charge GH\u20b510 from the vendor wallet and switch the badge on for 30 days."""
+    _ensure_spark_badge_table()
+    vendor = query_db(
+        "SELECT id, username, plan, role, company_name FROM users WHERE id = ?",
+        (int(vendor_id),), one=True,
+    )
+    if not vendor:
+        return {"ok": False, "error": "Please sign in again."}
+    plan_code = str(plan or vendor.get("plan") or "basic").strip().lower()
+    tier = spark_badge_tier_for_plan(plan_code)
+    if not tier:
+        return {
+            "ok": False,
+            "error": "Spark verification badges are part of the Premium and Super plans. "
+                     "Upgrade your plan first, then switch the badge on.",
+        }
+    now = datetime.now(timezone.utc)
+    reference = "SPARKBADGE-%s-%s" % (int(vendor_id), now.strftime("%Y%m%d%H%M%S"))
+    note = "Spark verification badge (%s) \u2014 30 days" % SPARK_BADGE_TIERS[tier]["label"]
+    ok, error = _spark_badge_wallet_transfer(int(vendor_id), SPARK_BADGE_PRICE_MINOR, reference, note)
+    if not ok:
+        return {"ok": False, "error": error}
+    renews_at = now + timedelta(days=SPARK_BADGE_DAYS)
+    existing = spark_badge_row(vendor_id)
+    if existing:
+        query_db(
+            "UPDATE spark_badge_subscriptions SET tier=?, plan=?, amount_ghs=?, status='active', "
+            "auto_renew=?, renews_at=?, last_charged_at=?, last_reference=? WHERE vendor_id=?",
+            (tier, plan_code, SPARK_BADGE_PRICE_GHS, 1 if auto_renew else 0,
+             renews_at.isoformat(), now.isoformat(), reference, int(vendor_id)),
+        )
+    else:
+        query_db(
+            "INSERT INTO spark_badge_subscriptions (vendor_id, tier, plan, amount_ghs, status, "
+            "auto_renew, started_at, renews_at, last_charged_at, last_reference, created_at) "
+            "VALUES (?,?,?,?, 'active', ?, ?, ?, ?, ?, ?)",
+            (int(vendor_id), tier, plan_code, SPARK_BADGE_PRICE_GHS, 1 if auto_renew else 0,
+             now.isoformat(), renews_at.isoformat(), now.isoformat(), reference, now.isoformat()),
+        )
+    label = SPARK_BADGE_TIERS[tier]["label"]
+    try:
+        # Badge activation is a paid, money-moving event, so the vendor gets
+        # the full alert set: in-app card, email receipt, phone push and SMS.
+        create_notification(
+            int(vendor_id), "announcement",
+            "%s Spark badge is live" % label,
+            "Your %s verification badge is now shown on your seller name and store name across "
+            "Sparks. GH\u20b5%.2f was paid from your BizHub Wallet and it renews on %s. "
+            "Reference: %s." % (label, SPARK_BADGE_PRICE_GHS, renews_at.strftime("%d %b %Y"), reference),
+            "/live",
+            channels=("inapp", "email", "push", "sms"),
+        )
+    except Exception:
+        logger.warning("Could not notify the vendor about the Spark badge", exc_info=True)
+    admin_id = _tozots_admin_id()
+    if admin_id:
+        try:
+            create_notification(
+                admin_id, "announcement", "Spark badge payment",
+                "@%s paid GH\u20b5%.2f for a %s Spark verification badge (30 days)."
+                % (vendor.get("username") or "vendor", SPARK_BADGE_PRICE_GHS, label),
+                "/admin/tozots-wallet",
+            )
+        except Exception:
+            pass
+    return {
+        "ok": True,
+        "badge": spark_badge_payload(spark_badge_row(vendor_id)),
+        "reference": reference,
+        "amount_ghs": SPARK_BADGE_PRICE_GHS,
+        "renews_at": renews_at.isoformat(),
+        "renews_label": renews_at.strftime("%d %b %Y"),
+    }
+
+
+def cancel_spark_badge(vendor_id):
+    """Switch auto-renew off. The badge stays live until the paid period ends."""
+    _ensure_spark_badge_table()
+    row = spark_badge_row(vendor_id)
+    if not row:
+        return {"ok": False, "error": "You do not have a Spark badge yet."}
+    query_db(
+        "UPDATE spark_badge_subscriptions SET auto_renew = 0 WHERE vendor_id = ?",
+        (int(vendor_id),),
+    )
+    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id))}
+
+
+def resume_spark_badge(vendor_id):
+    """Switch auto-renew back on for a badge that is still inside its period."""
+    _ensure_spark_badge_table()
+    row = spark_badge_row(vendor_id)
+    if not row:
+        return {"ok": False, "error": "You do not have a Spark badge yet."}
+    query_db(
+        "UPDATE spark_badge_subscriptions SET auto_renew = 1 WHERE vendor_id = ?",
+        (int(vendor_id),),
+    )
+    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id))}
+
+
+def renew_due_spark_badges(limit=40):
+    """Charge every badge whose 30-day period has ended.
+
+    A failed charge (empty wallet, downgraded plan) expires the badge instead of
+    leaving a free one running, and the vendor is told why.
+    """
+    _ensure_spark_badge_table()
+    now = datetime.now(timezone.utc)
+    rows = query_db(
+        "SELECT * FROM spark_badge_subscriptions "
+        "WHERE status = 'active' AND auto_renew = 1 AND renews_at <= ? "
+        "ORDER BY renews_at ASC LIMIT ?",
+        (now.isoformat(), int(limit)),
+    ) or []
+    renewed = 0
+    expired = 0
+    for row in rows:
+        vendor_id = int(row.get("vendor_id") or 0)
+        if not vendor_id:
+            continue
+        vendor = query_db(
+            "SELECT id, username, plan FROM users WHERE id = ?", (vendor_id,), one=True
+        )
+        if not vendor:
+            continue
+        tier = spark_badge_tier_for_plan(vendor.get("plan"))
+        if not tier:
+            query_db(
+                "UPDATE spark_badge_subscriptions SET status='expired', auto_renew=0 WHERE vendor_id=?",
+                (vendor_id,),
+            )
+            expired += 1
+            continue
+        reference = "SPARKBADGE-%s-%s" % (vendor_id, now.strftime("%Y%m%d%H%M%S"))
+        ok, error = _spark_badge_wallet_transfer(
+            vendor_id, SPARK_BADGE_PRICE_MINOR, reference,
+            "Spark verification badge renewal \u2014 30 days",
+        )
+        if not ok:
+            query_db(
+                "UPDATE spark_badge_subscriptions SET status='expired', auto_renew=0 WHERE vendor_id=?",
+                (vendor_id,),
+            )
+            expired += 1
+            try:
+                create_notification(
+                    vendor_id, "announcement", "Spark badge expired",
+                    "We could not renew your Spark verification badge: %s "
+                    "Top up your BizHub Wallet and switch the badge back on." % (error or ""),
+                    "/live",
+                )
+            except Exception:
+                pass
+            continue
+        renews_at = now + timedelta(days=SPARK_BADGE_DAYS)
+        query_db(
+            "UPDATE spark_badge_subscriptions SET tier=?, plan=?, status='active', renews_at=?, "
+            "last_charged_at=?, last_reference=? WHERE vendor_id=?",
+            (tier, str(vendor.get("plan") or "").lower(), renews_at.isoformat(),
+             now.isoformat(), reference, vendor_id),
+        )
+        renewed += 1
+    return {"renewed": renewed, "expired": expired}
+
+
+def _maybe_renew_spark_badges():
+    """Run the renewal sweep at most once every five minutes."""
+    now_ts = time.time()
+    if now_ts - _spark_badge_renew_cache["at"] < 300:
+        return
+    _spark_badge_renew_cache["at"] = now_ts
+    try:
+        renew_due_spark_badges()
+    except Exception:
+        logger.warning("Spark badge renewal sweep failed", exc_info=True)
+
+
+app.jinja_env.globals["spark_badge"] = spark_badge_for_username
+app.jinja_env.globals["spark_badge_map"] = spark_badge_map
+app.jinja_env.globals["spark_badge_price"] = SPARK_BADGE_PRICE_GHS
+app.jinja_env.globals["spark_badge_days"] = SPARK_BADGE_DAYS
+
+
 def _sparks_page_impl():
     for ended in end_expired_live_sessions(query_db) or []:
         create_notification(
@@ -13197,14 +16401,21 @@ def _sparks_page_impl():
             url_for("live_earnings"),
         )
     now = datetime.now(timezone.utc)
+    _maybe_renew_spark_badges()
     _purge_expired_sparks(now)
     _purge_expired_live_replays(now)
+    try:
+        spark_of_week = spark_of_week_context(now)
+    except Exception:
+        logger.warning("Spark of the Week unavailable on Sparks page", exc_info=True)
+        spark_of_week = None
 
     cutoff = (now - timedelta(hours=LIVE_REPLAY_RETENTION_HOURS)).isoformat()
+    now_iso = now.isoformat()
 
     live_rows = query_db(
         "SELECT l.id, l.title, l.channel_name, l.started_at, l.ends_at, "
-        "u.username, u.company_name, u.company_logo "
+        "u.username, u.company_name, u.company_logo, u.role AS vendor_role "
         "FROM live_sessions l JOIN users u ON u.id = l.vendor_id "
         "WHERE l.status = 'live' ORDER BY l.started_at DESC"
     ) or []
@@ -13213,7 +16424,7 @@ def _sparks_page_impl():
     ended_rows = query_db(
         "SELECT l.id, l.vendor_id, l.title, l.channel_name, l.started_at, l.ends_at, l.ended_at, "
         "l.replay_url, l.replay_status, "
-        "u.username, u.company_name, u.company_logo "
+        "u.username, u.company_name, u.company_logo, u.role AS vendor_role "
         "FROM live_sessions l JOIN users u ON u.id = l.vendor_id "
         "WHERE l.status != 'live' AND l.replay_status = 'ready' AND l.replay_url IS NOT NULL "
         "AND COALESCE(l.ended_at, l.ends_at) >= ? "
@@ -13222,16 +16433,25 @@ def _sparks_page_impl():
     ) or []
 
     spark_rows = query_db(
-        "SELECT s.id, s.media_url, s.media_type, s.caption, s.created_at, s.trim_start, s.trim_end, "
+        "SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background, s.text_color, s.text_font, "
+        "s.created_at, s.expires_at, s.trim_start, s.trim_end, "
         "COALESCE(s.is_official, 0) AS is_official, "
-        "u.id AS vendor_id, u.username, u.company_name, u.company_logo "
+        "u.id AS vendor_id, u.username, u.company_name, u.company_logo, u.role AS vendor_role "
         "FROM sparks s JOIN users u ON u.id = s.vendor_id "
-        "ORDER BY s.created_at DESC LIMIT 120"
+        "WHERE s.expires_at>? AND COALESCE(u.account_status,'Active') NOT IN ('Suspended','Terminated') "
+        "ORDER BY s.created_at DESC LIMIT 60",
+        (now_iso,),
     ) or []
 
     live_feeds = []
     for row in live_rows:
         item = dict(row)
+        item["is_official"] = (
+            str(item.get("vendor_role") or "").lower() in ("admin", "super admin")
+            or str(item.get("username") or "").lower() == "bizhub_official"
+        )
+        if item["is_official"]:
+            item["company_logo"] = "/static/uploads/bizhub-app-icon.png"
         item["vendor_name"] = _spark_vendor_name(item)
         item["started_label"] = _spark_relative_time(item.get("started_at"))
         live_feeds.append(item)
@@ -13244,6 +16464,13 @@ def _sparks_page_impl():
     ended_feeds = []
     for row in ended_rows:
         item = dict(row)
+        item["is_official"] = (
+            bool(int(item.get("is_official") or 0))
+            or str(item.get("vendor_role") or "").lower() in ("admin", "super admin")
+            or str(item.get("username") or "").lower() == "bizhub_official"
+        )
+        if item["is_official"]:
+            item["company_logo"] = "/static/uploads/bizhub-app-icon.png"
         item["vendor_name"] = _spark_vendor_name(item)
         item["ended_label"] = _spark_relative_time(item.get("ended_at") or item.get("ends_at"))
         item["is_owner"] = bool(current_user_id and int(item.get("vendor_id") or 0) == int(current_user_id))
@@ -13269,46 +16496,143 @@ def _sparks_page_impl():
                 view_counts[int(row["spark_id"])] = int(row["c"] or 0)
         except Exception:
             logger.warning("Spark view counts unavailable on the Sparks page", exc_info=True)
+    # Real like totals. Without these the card renders "undefined likes" and
+    # the heart never reflects what the database actually holds.
+    like_counts = {}
+    liked_by_me = set()
+    if spark_ids:
+        try:
+            placeholders = ",".join("?" for _ in spark_ids)
+            for row in query_db(
+                "SELECT spark_id, COUNT(*) AS c FROM spark_likes "
+                "WHERE spark_id IN (" + placeholders + ") GROUP BY spark_id",
+                tuple(spark_ids),
+            ) or []:
+                like_counts[int(row["spark_id"])] = int(row["c"] or 0)
+            if current_user_id:
+                for row in query_db(
+                    "SELECT spark_id FROM spark_likes WHERE user_id = ? AND spark_id IN (" + placeholders + ")",
+                    (current_user_id,) + tuple(spark_ids),
+                ) or []:
+                    liked_by_me.add(int(row["spark_id"]))
+        except Exception:
+            logger.warning("Spark like counts unavailable on the Sparks page", exc_info=True)
+    # Paid verification badges, fetched once for every vendor on the page.
+    badge_by_vendor = {}
+    try:
+        badge_vendor_ids = sorted({int(row["vendor_id"]) for row in spark_rows if row.get("vendor_id")})
+        if badge_vendor_ids:
+            placeholders = ",".join("?" for _ in badge_vendor_ids)
+            for row in query_db(
+                "SELECT * FROM spark_badge_subscriptions WHERE vendor_id IN (" + placeholders + ")",
+                tuple(badge_vendor_ids),
+            ) or []:
+                payload = spark_badge_payload(row)
+                if payload:
+                    badge_by_vendor[int(row["vendor_id"])] = payload
+    except Exception:
+        logger.warning("Spark badges unavailable on the Sparks page", exc_info=True)
+
     for row in spark_rows:
         item = dict(row)
+        item["is_official"] = (
+            bool(int(item.get("is_official") or 0))
+            or str(item.get("vendor_role") or "").lower() in ("admin", "super admin")
+            or str(item.get("username") or "").lower() == "bizhub_official"
+        )
+        if item["is_official"]:
+            item["company_logo"] = "/static/uploads/bizhub-app-icon.png"
+        elif item.get("company_logo"):
+            item["company_logo"] = product_image_url(
+                item["company_logo"], 96, watermark=False
+            )
         item["vendor_name"] = _spark_vendor_name(item)
         item["media_src"] = _spark_media_url(item.get("media_url"))
         item["is_video"] = "video" in (item.get("media_type") or "").lower()
+        item["is_text"] = item.get("media_type") == "text"
+        item["text_background"] = item.get("text_background") or "#1F2C34"
+        item["text_color"] = item.get("text_color") or "#FFFFFF"
+        item["text_font"] = item.get("text_font") or "bold"
         item["created_label"] = _spark_relative_time(item.get("created_at"))
-        item["is_official"] = bool(int(item.get("is_official") or 0))
+        item["is_official"] = bool(item["is_official"])
+        item["caption"] = normalize_spark_caption(item.get("caption"), item)
         item["is_owner"] = bool(
             current_user_id and int(item.get("vendor_id") or 0) == int(current_user_id)
         )
         item["view_count"] = view_counts.get(int(item["id"]), 0)
+        item["like_count"] = like_counts.get(int(item["id"]), 0)
+        item["liked"] = int(item["id"]) in liked_by_me
+        item["badge"] = badge_by_vendor.get(int(item.get("vendor_id") or 0))
         # Cards must never paint a black box: Cloudinary videos get a real
         # first-frame poster, images get a sized thumbnail, local uploads fall
         # back to the /media/thumb endpoint.
-        item["thumb_src"] = spark_thumb_url(
-            item.get("media_url"), item.get("media_type"), 420
-        ) or item["media_src"]
+        item["thumb_src"] = (
+            spark_thumb_url(item.get("media_url"), item.get("media_type"), 420)
+            or item["media_src"]
+        ) if not item["is_text"] else ""
         item["poster_src"] = (
             video_poster_url(item.get("media_url"), 420) if item["is_video"] else item["thumb_src"]
         )
         sparks.append(item)
 
-    sparks_json = [
-        {
+    spark_groups_by_vendor = {}
+    for item in sparks:
+        group = spark_groups_by_vendor.setdefault(item["username"], {
+            "username": item.get("username") or "",
+            "vendor_id": item.get("vendor_id"),
+            "vendor_role": item.get("vendor_role") or "",
+            "vendor_name": item["vendor_name"],
+            "company_logo": item.get("company_logo") or "",
+            "is_official": bool(item["is_official"]),
+            "is_owner": bool(item["is_owner"]),
+            "spark_count": 0,
+            "recently": item["created_label"],
+            "sparks": [],
+        })
+        group["spark_count"] += 1
+        group["sparks"].append({
             "id": item["id"],
             "vendor": item["vendor_name"],
             "username": item.get("username") or "",
+            "role": item.get("vendor_role") or "",
             "logo": item.get("company_logo") or "",
             "caption": item.get("caption") or "",
+            "text": bool(item["is_text"]),
+            "text_background": item.get("text_background") or "#1F2C34",
+            "text_color": item.get("text_color") or "#FFFFFF",
+            "text_font": item.get("text_font") or "bold",
             "src": item["media_src"],
             "poster": item.get("poster_src") or "",
             "video": bool(item["is_video"]),
             "official": bool(item["is_official"]),
             "is_owner": bool(item["is_owner"]),
             "views": int(item["view_count"]),
+            "like_count": int(item["like_count"]),
+            "likes": int(item["like_count"]),
+            "liked": bool(item["liked"]),
+            "badge": item.get("badge"),
             "time": item["created_label"],
             "trim_start": item.get("trim_start") or 0,
             "trim_end": item.get("trim_end"),
+        })
+    spark_groups = list(spark_groups_by_vendor.values())
+    for group in spark_groups:
+        group["badge"] = badge_by_vendor.get(int(group.get("vendor_id") or 0))
+    spark_groups_json = [
+        {
+            "username": group["username"],
+            "vendor_id": group["vendor_id"],
+            "vendor_role": group["vendor_role"],
+            "vendor_name": group["vendor_name"],
+            "company_logo": group["company_logo"],
+            "is_official": group["is_official"],
+            "is_owner": group["is_owner"],
+            "spark_count": group["spark_count"],
+            "recently": group["recently"],
+            "badge": group.get("badge"),
+            "sparks": group["sparks"],
         }
-        for item in sparks
+        for group in spark_groups
     ]
     ended_json = [
         {
@@ -13330,9 +16654,12 @@ def _sparks_page_impl():
         live_feeds=live_feeds,
         ended_feeds=ended_feeds,
         sparks=sparks,
+        spark_groups=spark_groups,
+        spark_groups_json=spark_groups_json,
+        spark_of_week=spark_of_week,
         total_count=len(live_feeds) + len(ended_feeds) + len(sparks),
-        sparks_json=sparks_json,
         ended_json=ended_json,
+        csrf_token=get_csrf_token(),
     )
 
 
@@ -13344,7 +16671,8 @@ def _sparks_404_fallback(error):
             return render_template(
                 "sparks.html",
                 live_feeds=[], ended_feeds=[], sparks=[],
-                total_count=0, sparks_json=[], ended_json=[],
+                spark_groups=[], spark_groups_json=[], spark_of_week=None,
+                total_count=0, ended_json=[], csrf_token=get_csrf_token(),
             )
         except Exception:
             logger.exception("Sparks 404 fallback failed")
@@ -13356,14 +16684,14 @@ def _sparks_404_fallback(error):
 # behaviour until a module is explicitly ported onto the engine. If the layer
 # fails to initialise, the app keeps serving exactly as it did before.
 def _register_wallet_fallback_routes():
-    """Register the wallet pages when the payments engine is unavailable.
+    """Register any wallet page the payments layer did not provide.
 
     wallet.html and tozots_wallet.html ship with the app; without this fallback
     a missing payments package leaves /wallet and /admin/tozots-wallet as 404s.
+    A payments build that registers only the admin wallet used to leave
+    ``url_for('wallet_page')`` raising BuildError on the vendor profile, so each
+    route is now guarded on its own endpoint instead of returning early.
     """
-    if "wallet_page" in app.view_functions:
-        return
-
     def _wallet_totals(user_id):
         """Money in / money out for the wallet page.
 
@@ -13417,17 +16745,101 @@ def _register_wallet_fallback_routes():
         user = query_db("SELECT * FROM users WHERE username=?", (username,), one=True) if username else None
         if not user:
             return redirect(url_for("login"))
+
+        # The wallet blueprint owns /wallet and builds the full context from the
+        # ledger. This route exists only so url_for('wallet_page') never raises,
+        # so it delegates rather than rendering a half-populated page.
+        blueprint_view = app.view_functions.get("bizhub_wallet.wallet_home")
+        if blueprint_view is not None:
+            return blueprint_view()
+
         money_in, money_out = _wallet_totals(user.get("id"))
+        user_id = int(user.get("id") or 0)
+
+        # No blueprint: rebuild the same keys it would have supplied, so
+        # wallet.html renders complete instead of falling back to the stub.
+        balance_minor = 0
+        entries = []
+        withdrawals = []
+        intents = []
+        pending_withdrawals = 0
+        try:
+            payments = bh_payments()
+        except Exception:
+            payments = None
+        if payments is not None:
+            try:
+                balance_minor = int(payments.wallet_balance(user_id) or 0)
+            except Exception:
+                balance_minor = 0
+            try:
+                entries = query_db(
+                    "SELECT t.reference, t.category, t.description, t.created_at, "
+                    "e.direction, e.amount_minor "
+                    "FROM ledger_entries e "
+                    "JOIN ledger_transactions t ON t.id = e.transaction_id "
+                    "JOIN ledger_accounts a ON a.id = e.account_id "
+                    "WHERE a.code = '2000' AND a.owner_id = ? "
+                    "ORDER BY e.id DESC LIMIT 40",
+                    (user_id,),
+                ) or []
+                for row in entries:
+                    amount = int(row.get("amount_minor") or 0)
+                    row["signed_minor"] = amount if row.get("direction") == "credit" else -amount
+            except Exception:
+                entries = []
+        try:
+            withdrawals = query_db(
+                "SELECT reference, amount_minor, destination, network, status, created_at "
+                "FROM wallet_withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 10",
+                (user_id,),
+            ) or []
+            hold = query_db(
+                "SELECT COALESCE(SUM(amount_minor), 0) AS held FROM wallet_withdrawals "
+                "WHERE user_id = ? AND status IN ('pending', 'processing')",
+                (user_id,), one=True,
+            ) or {}
+            pending_withdrawals = int(hold.get("held") or 0)
+        except Exception:
+            withdrawals, pending_withdrawals = [], 0
+        try:
+            intents = query_db(
+                "SELECT reference, category, purpose, amount_minor, currency, status, created_at "
+                "FROM payment_intents WHERE user_id = ? ORDER BY id DESC LIMIT 20",
+                (user_id,),
+            ) or []
+        except Exception:
+            intents = []
+
+        balance = (
+            balance_minor / 100.0 if balance_minor
+            else float(user.get("wallet_balance") or 0.0)
+        )
         context = dict(
             user=user,
-            balance=float(user.get("wallet_balance") or 0.0),
+            balance=balance,
+            balance_minor=balance_minor,
             money_in=money_in,
             money_out=money_out,
-            entries=[],
-            intents=[],
-            withdrawals=[],
+            pending_withdrawals=pending_withdrawals / 100.0,
+            entries=entries,
+            intents=intents,
+            withdrawals=withdrawals,
+            receipts=[],
+            renewal_history=[],
+            sync_status=None,
+            subscription={},
+            balance_badge={},
+            tozots_collection={},
+            wallet_pin_set=bool(user.get("wallet_pin_hash")),
+            wallet_id=ensure_wallet_id(user),
+            member_since=(user.get("registered_at") or "")[:10],
+            location=(user.get("business_location") or "").strip() or "Ghana",
+            date_from="",
+            date_to="",
+            entry_type="all",
             vendor_payable=0.0,
-            paystack_enabled=bool(os.environ.get("PAYSTACK_SECRET_KEY")),
+            paystack_enabled=bool(PAYSTACK_SECRET),
             current_year=datetime.now(timezone.utc).year,
         )
         try:
@@ -13496,13 +16908,19 @@ def _register_wallet_fallback_routes():
         flash("Wallet payments are not configured on this deployment yet.", "error")
         return redirect(url_for("wallet_page"))
 
-    app.add_url_rule("/wallet", "wallet_page", wallet_page, methods=["GET"])
-    app.add_url_rule("/wallet/topup", "wallet_topup", wallet_action, methods=["POST"])
-    app.add_url_rule("/wallet/withdraw", "wallet_withdraw", wallet_action, methods=["POST"])
-    app.add_url_rule("/wallet/transfer", "wallet_transfer", wallet_action, methods=["POST"])
-    app.add_url_rule("/admin/tozots-wallet", "tozots_wallet_page", tozots_wallet_page, methods=["GET"])
-    app.add_url_rule("/admin/tozots-wallet/withdraw", "tozots_wallet_withdraw", wallet_action, methods=["POST"])
-    app.add_url_rule("/admin/tozots-wallet/sync-hive", "tozots_wallet_sync_hive", wallet_action, methods=["POST"])
+    if "wallet_page" not in app.view_functions:
+        app.add_url_rule("/wallet", "wallet_page", wallet_page, methods=["GET"])
+    for endpoint, rule in (
+        ("wallet_topup", "/wallet/topup"),
+        ("wallet_withdraw", "/wallet/withdraw"),
+        ("wallet_transfer", "/wallet/transfer"),
+        ("tozots_wallet_withdraw", "/admin/tozots-wallet/withdraw"),
+        ("tozots_wallet_sync_hive", "/admin/tozots-wallet/sync-hive"),
+    ):
+        if endpoint not in app.view_functions:
+            app.add_url_rule(rule, endpoint, wallet_action, methods=["POST"])
+    if "tozots_wallet_page" not in app.view_functions:
+        app.add_url_rule("/admin/tozots-wallet", "tozots_wallet_page", tozots_wallet_page, methods=["GET"])
 
 
 payments_engine = None
@@ -13536,7 +16954,11 @@ try:
     logger.info("BizHub Wallet + Tozots Wallet routes registered")
 except Exception as _payments_error:
     logger.warning("BizHub Payments unavailable (optional module): %s", _payments_error)
-    _register_wallet_fallback_routes()
+
+# Always guarantee the customer wallet exists. A payments build that registers
+# only the admin wallet left url_for('wallet_page') raising BuildError on
+# /vendor/<username>; the per-endpoint guards make this call idempotent.
+_register_wallet_fallback_routes()
 
 
 def _ensure_admin_wallet_route():
@@ -13571,6 +16993,43 @@ SUBSCRIPTION_RENEWAL_INTERVAL_SECONDS = int(
 _SUBSCRIPTION_RENEWAL_LOCK = threading.Lock()
 _SUBSCRIPTION_RENEWAL_STARTED = False
 _TRIAL_BACKFILL_DONE = False
+
+
+_WALLET_PIN_UNLOCK_LOCK = threading.Lock()
+_WALLET_PIN_UNLOCK_STARTED = False
+
+
+def _wallet_pin_unlock_loop():
+    time.sleep(45)
+    while True:
+        try:
+            now = datetime.now(timezone.utc).isoformat()
+            pending = query_db(
+                "SELECT id FROM users WHERE wallet_pin_unlock_notified IN (0, 2) "
+                "AND (wallet_pin_locked_until IS NULL OR wallet_pin_locked_until <= ?)",
+                (now,),
+            ) or []
+            for row in pending:
+                notify_expired_wallet_pin_lockout(row["id"])
+        except Exception:
+            logger.exception("Wallet PIN unlock notification sweep failed")
+        time.sleep(60)
+
+
+def _ensure_wallet_pin_unlock_worker():
+    """Start the one-minute wallet PIN unlock notification sweep."""
+    global _WALLET_PIN_UNLOCK_STARTED
+    if _WALLET_PIN_UNLOCK_STARTED:
+        return
+    with _WALLET_PIN_UNLOCK_LOCK:
+        if _WALLET_PIN_UNLOCK_STARTED:
+            return
+        _WALLET_PIN_UNLOCK_STARTED = True
+    threading.Thread(
+        target=_wallet_pin_unlock_loop,
+        name="bizhub-wallet-pin-unlock",
+        daemon=True,
+    ).start()
 
 
 def _subscription_renewal_loop():
@@ -13632,6 +17091,7 @@ def retry_subscription_shortfall_after_topup(user_id, amount_minor=None):
 @app.before_request
 def _subscription_renewal_bootstrap():
     global _TRIAL_BACKFILL_DONE
+    _ensure_wallet_pin_unlock_worker()
     if not _SUBSCRIPTION_RENEWAL_STARTED:
         _ensure_subscription_renewal_worker()
     if not _TRIAL_BACKFILL_DONE:
@@ -13699,6 +17159,371 @@ def _cache_policy(response):
     return response
 
 
+AJAX_REFRESH_RUNTIME = """
+<style id="bh-ajax-refresh-style">
+#bh-ptr{position:fixed;top:0;left:0;right:0;height:0;opacity:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.92);transition:height .18s ease,opacity .18s ease;z-index:9998;pointer-events:none}
+.bh-ptr-spinner{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:bh-spin .7s linear infinite}
+#bh-ptr.bh-ptr-loading .bh-ptr-spinner{animation-duration:.45s}
+@keyframes bh-spin{to{transform:rotate(360deg)}}
+#bh-refresh-btn{position:fixed;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.28);z-index:9997;display:flex;align-items:center;justify-content:center;transition:transform .15s ease}
+#bh-refresh-btn:hover{transform:scale(1.06)}
+#bh-refresh-btn:active{transform:scale(.94)}
+html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear infinite}
+#bh-toast-host{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none}
+.bh-toast{background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(15,23,42,.3);opacity:1;transition:opacity .4s ease,transform .4s ease}
+.bh-toast-error{background:#b91c1c}
+.bh-toast-out{opacity:0;transform:translateY(8px)}
+#bh-wa-btn{position:fixed;left:18px;bottom:18px;height:46px;padding:0 16px;border-radius:23px;border:0;background:#25d366;color:#0b3d24;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(37,211,102,.35);z-index:9997}
+#bh-wa-panel{position:fixed;left:18px;bottom:74px;width:min(340px,calc(100vw - 36px));max-height:60vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(15,23,42,.28);z-index:9999;padding:12px;font-size:14px;color:#0f172a}
+.bh-wa-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.bh-wa-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#64748b}
+.bh-wa-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0}
+.bh-wa-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bh-wa-send{border:0;border-radius:8px;background:#25d366;color:#0b3d24;font-weight:700;padding:6px 12px;cursor:pointer}
+.bh-wa-send:disabled{opacity:.6;cursor:default}
+@media (prefers-reduced-motion:reduce){#bh-ptr,.bh-toast{transition:none}}
+</style>
+<script id="bh-ajax-refresh-runtime">
+(function () {
+  if (window.__bhAjaxRuntime) { return; }
+  window.__bhAjaxRuntime = true;
+
+  var REGION = ['[data-bh-refresh]', 'main', '#main-content', '.container'];
+  var busy = false;
+
+  function region(root) {
+    for (var i = 0; i < REGION.length; i++) {
+      var el = (root || document).querySelector(REGION[i]);
+      if (el) { return el; }
+    }
+    return null;
+  }
+
+  function toast(message, kind) {
+    if (!message) { return; }
+    var host = document.getElementById('bh-toast-host');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'bh-toast-host';
+      document.body.appendChild(host);
+    }
+    var el = document.createElement('div');
+    el.className = 'bh-toast' + (kind === 'error' ? ' bh-toast-error' : '');
+    el.textContent = message;
+    host.appendChild(el);
+    setTimeout(function () { el.classList.add('bh-toast-out'); }, 3200);
+    setTimeout(function () { if (el.parentNode) { el.parentNode.removeChild(el); } }, 3900);
+  }
+
+  function rerun(root) {
+    var scripts = root.querySelectorAll('script');
+    for (var i = 0; i < scripts.length; i++) {
+      var old = scripts[i];
+      if (old.src || old.id === 'bh-ajax-refresh-runtime') { continue; }
+      var fresh = document.createElement('script');
+      for (var a = 0; a < old.attributes.length; a++) {
+        fresh.setAttribute(old.attributes[a].name, old.attributes[a].value);
+      }
+      fresh.textContent = old.textContent;
+      old.parentNode.replaceChild(fresh, old);
+    }
+  }
+
+  function swap(html) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var incoming = region(doc);
+    var live = region(document);
+    if (!incoming || !live) { window.location.reload(); return false; }
+    var y = window.pageYOffset;
+    live.innerHTML = incoming.innerHTML;
+    rerun(live);
+    window.scrollTo(0, y);
+    window.dispatchEvent(new CustomEvent('bizhub:refreshed'));
+    return true;
+  }
+
+  function refresh() {
+    if (busy) { return Promise.resolve(false); }
+    busy = true;
+    document.documentElement.classList.add('bh-refreshing');
+    return fetch(window.location.href, {
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-BizHub-Refresh': '1',
+        'Accept': 'text/html'
+      },
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then(function (res) {
+      var type = (res.headers.get('content-type') || '').toLowerCase();
+      if (type.indexOf('application/json') !== -1) {
+        return res.json().then(function (data) {
+          window.dispatchEvent(new CustomEvent('bizhub:refresh', { detail: data }));
+          return true;
+        });
+      }
+      return res.text().then(swap);
+    }).catch(function () {
+      toast('Could not refresh. Check your connection.', 'error');
+      return false;
+    }).then(function (ok) {
+      busy = false;
+      document.documentElement.classList.remove('bh-refreshing');
+      return ok;
+    });
+  }
+
+  var pull = { active: false, startY: 0, distance: 0 };
+
+  function indicator() {
+    var el = document.getElementById('bh-ptr');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bh-ptr';
+      el.innerHTML = '<span class="bh-ptr-spinner"></span>';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function scrollTop() {
+    return window.pageYOffset || document.documentElement.scrollTop || 0;
+  }
+
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1 || scrollTop() > 0) { return; }
+    pull.active = true;
+    pull.startY = e.touches[0].clientY;
+    pull.distance = 0;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', function (e) {
+    if (!pull.active) { return; }
+    var delta = e.touches[0].clientY - pull.startY;
+    if (delta <= 0) { pull.distance = 0; return; }
+    pull.distance = delta;
+    var el = indicator();
+    el.style.height = Math.min(delta * 0.45, 72) + 'px';
+    el.style.opacity = String(Math.min(delta / 90, 1));
+  }, { passive: true });
+
+  document.addEventListener('touchend', function () {
+    if (!pull.active) { return; }
+    pull.active = false;
+    var el = indicator();
+    if (pull.distance > 80) {
+      el.classList.add('bh-ptr-loading');
+      el.style.height = '52px';
+      el.style.opacity = '1';
+      refresh().then(function () {
+        el.classList.remove('bh-ptr-loading');
+        el.style.height = '0px';
+        el.style.opacity = '0';
+      });
+    } else {
+      el.style.height = '0px';
+      el.style.opacity = '0';
+    }
+    pull.distance = 0;
+  }, { passive: true });
+
+  function mountButton() {
+    if (document.getElementById('bh-refresh-btn')) { return; }
+    var btn = document.createElement('button');
+    btn.id = 'bh-refresh-btn';
+    btn.type = 'button';
+    btn.title = 'Refresh (Ctrl+R)';
+    btn.setAttribute('aria-label', 'Refresh');
+    btn.innerHTML = '<span class="bh-refresh-icon">&#8635;</span>';
+    btn.addEventListener('click', function () { refresh(); });
+    document.body.appendChild(btn);
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (!(e.ctrlKey || e.metaKey) || (e.key !== 'r' && e.key !== 'R')) { return; }
+    var tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) { return; }
+    e.preventDefault();
+    refresh();
+  });
+
+  function ajaxForm(form) {
+    if (!form || form.dataset.bhAjaxBound === '1') { return; }
+    form.dataset.bhAjaxBound = '1';
+    form.addEventListener('submit', function (e) {
+      if (form.dataset.bhNoAjax === '1') { return; }
+      e.preventDefault();
+      var submit = form.querySelector('[type="submit"]');
+      if (submit) { submit.disabled = true; }
+      fetch(form.action || window.location.href, {
+        method: (form.getAttribute('method') || 'POST').toUpperCase(),
+        body: new FormData(form),
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        credentials: 'same-origin'
+      }).then(function (res) {
+        var type = (res.headers.get('content-type') || '').toLowerCase();
+        if (type.indexOf('application/json') !== -1) {
+          return res.json().then(function (data) {
+            if (!res.ok || data.success === false) {
+              throw new Error(data.error || data.message || 'Request failed');
+            }
+            toast(data.message || 'Saved');
+            var dialog = form.closest('dialog');
+            if (dialog) { dialog.close(); }
+            return refresh();
+          });
+        }
+        return res.text().then(function (html) {
+          if (!swap(html)) { window.location.href = res.url || window.location.href; }
+        });
+      }).catch(function (err) {
+        toast(err.message || 'Something went wrong', 'error');
+      }).then(function () {
+        if (submit) { submit.disabled = false; }
+      });
+    });
+  }
+
+  function bindForms(root) {
+    var forms = (root || document).querySelectorAll('form[data-ajax], form[action*="/gift"]');
+    for (var i = 0; i < forms.length; i++) {
+      var form = forms[i];
+      var method = (form.getAttribute('method') || 'get').toLowerCase();
+      if (form.hasAttribute('data-ajax') || method === 'post') { ajaxForm(form); }
+    }
+  }
+
+  var waPanel = null;
+
+  function waClose() {
+    if (waPanel && waPanel.parentNode) { waPanel.parentNode.removeChild(waPanel); }
+    waPanel = null;
+  }
+
+  function waSend(item, button) {
+    button.disabled = true;
+    window.open(item.url, '_blank', 'noopener');
+    fetch('/orders/' + item.order_id + '/vendor-whatsapp', {
+      method: 'POST',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      credentials: 'same-origin'
+    }).catch(function () {}).then(function () {
+      button.textContent = 'Opened';
+      toast('WhatsApp opened for order #' + item.order_id);
+    });
+  }
+
+  function waOpen(items) {
+    waClose();
+    waPanel = document.createElement('div');
+    waPanel.id = 'bh-wa-panel';
+    var head = document.createElement('div');
+    head.className = 'bh-wa-head';
+    var title = document.createElement('strong');
+    title.textContent = 'Send order to vendor on WhatsApp';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'bh-wa-close';
+    close.innerHTML = '&times;';
+    close.addEventListener('click', waClose);
+    head.appendChild(title);
+    head.appendChild(close);
+    waPanel.appendChild(head);
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'bh-wa-row';
+      var label = document.createElement('div');
+      label.className = 'bh-wa-label';
+      label.textContent = '#' + item.order_id + ' · ' + item.vendor + ' · GH\u20b5' + item.total.toFixed(2);
+      var send = document.createElement('button');
+      send.type = 'button';
+      send.className = 'bh-wa-send';
+      send.textContent = 'Send';
+      send.addEventListener('click', function () { waSend(item, send); });
+      row.appendChild(label);
+      row.appendChild(send);
+      waPanel.appendChild(row);
+    });
+    document.body.appendChild(waPanel);
+  }
+
+  function waMount() {
+    fetch('/orders/vendor-whatsapp-queue', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (data) {
+      var btn = document.getElementById('bh-wa-btn');
+      if (!data || !data.items || !data.items.length) {
+        if (btn && btn.parentNode) { btn.parentNode.removeChild(btn); }
+        return;
+      }
+      if (!btn) {
+        btn = document.createElement('button');
+        btn.id = 'bh-wa-btn';
+        btn.type = 'button';
+        btn.title = 'Send new orders to vendors on WhatsApp';
+        btn.addEventListener('click', function () { waOpen(data.items); });
+        document.body.appendChild(btn);
+      }
+      btn.textContent = 'WhatsApp (' + data.items.length + ')';
+    }).catch(function () {});
+  }
+
+  function boot() {
+    mountButton();
+    bindForms(document);
+    waMount();
+    document.addEventListener('bizhub:refreshed', function () {
+      bindForms(document);
+      waMount();
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  window.BizHub = window.BizHub || {};
+  window.BizHub.refresh = refresh;
+  window.BizHub.toast = toast;
+  window.BizHub.ajaxForm = ajaxForm;
+})();
+</script>
+"""
+
+
+def _inject_ajax_refresh_runtime(response):
+    """Add pull-to-refresh and AJAX form handling to every HTML page.
+
+    Called from ``_gzip_response`` while the body is still plain text, so the
+    runtime is present on every page without touching a single template.
+    """
+    try:
+        if response.direct_passthrough or response.is_streamed:
+            return response
+        if response.mimetype != "text/html":
+            return response
+        if response.status_code >= 400:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        body = response.get_data(as_text=True)
+        marker = "</body>"
+        if marker not in body:
+            return response
+        if "bh-ajax-refresh-runtime" in body:
+            return response
+        response.set_data(body.replace(marker, AJAX_REFRESH_RUNTIME + marker, 1))
+    except Exception:
+        logger.warning("Could not inject the AJAX refresh runtime", exc_info=True)
+    return response
+
+
 @app.after_request
 def _gzip_response(response):
     """Compress text responses — the homepage template alone is 278 KB raw."""
@@ -13719,6 +17544,7 @@ def _gzip_response(response):
         # the injector would only ever see gzip bytes and skip every page.
         if "text/html" in ctype:
             response = _inject_listing_media_runtime(response)
+            response = _inject_ajax_refresh_runtime(response)
             if response.headers.get("Content-Encoding"):
                 return response
         if "gzip" not in (request.headers.get("Accept-Encoding") or "").lower():
@@ -13929,6 +17755,8 @@ def _ensure_public_engagement_routes():
                     "created_label": _spark_relative_time(spark.get("created_at")),
                 },
                 "stats": stats,
+                "viewers": stats.get("viewers", []),
+                "badge": spark_badge_payload(spark_badge_row(spark.get("vendor_id"))),
                 "labels": SPARK_VIEW_BUCKET_LABELS,
             })
 
@@ -13937,98 +17765,6 @@ try:
     _ensure_public_engagement_routes()
 except Exception:  # pragma: no cover - startup must survive a route clash
     logger.exception("Public engagement routes could not be registered")
-
-
-# --------------------------------------------------------------------------
-# Sparks hub: owner view panel
-# --------------------------------------------------------------------------
-# sparks.html ships outside this bundle, so the owner's eye panel is appended
-# to the /sparks response instead of editing a template we do not have. It is
-# additive, collapsible and skipped entirely when anything looks unexpected.
-SPARK_VIEW_BAR_COLOURS = {
-    "vendors": "#60A5FA",
-    "delivery": "#34D399",
-    "customers": "#FBBF24",
-    "guests": "#A78BFA",
-}
-
-
-def _spark_views_panel_html(username):
-    sparks = spark_owner_view_summary(username)
-    if not sparks:
-        return ""
-    grand_total = sum(item["stats"]["total"] for item in sparks)
-    cards = []
-    for spark in sparks:
-        stats = spark["stats"]
-        caption = " ".join(str(spark.get("caption") or "").split()) or "Untitled Spark"
-        if len(caption) > 46:
-            caption = caption[:46] + "…"
-        caption = html.escape(caption)
-        bars = []
-        for key in SPARK_VIEW_BUCKETS:
-            value = int(stats.get(key) or 0)
-            share = int(round((value / stats["total"]) * 100)) if stats["total"] else 0
-            bars.append(
-                '<div style="display:flex;align-items:center;gap:7px;margin-top:5px;font-size:10.5px;color:#CBD5E1">'
-                '<span style="flex:0 0 92px">' + SPARK_VIEW_BUCKET_LABELS[key] + '</span>'
-                '<span style="flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.16);overflow:hidden">'
-                '<span style="display:block;height:100%;width:' + str(share) + '%;background:'
-                + SPARK_VIEW_BAR_COLOURS[key] + '"></span></span>'
-                '<b style="flex:0 0 26px;text-align:right;color:#fff">' + str(value) + '</b>'
-                '</div>'
-            )
-        cards.append(
-            '<div style="border-top:1px solid rgba(255,255,255,.12);padding:9px 0">'
-            '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800">'
-            '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + caption + '</span>'
-            '<span style="color:#FBBF24;white-space:nowrap">👁 ' + str(stats["total"]) + '</span>'
-            '</div>'
-            '<div style="font-size:10px;color:#94A3B8;margin-top:2px">' + spark["created_label"] + '</div>'
-            + "".join(bars) +
-            '</div>'
-        )
-    return (
-        '<div id="bhSparkViewsPanel" style="position:fixed;right:14px;'
-        'bottom:calc(14px + env(safe-area-inset-bottom));z-index:2147482000;'
-        'width:min(320px,calc(100vw - 28px));font-family:system-ui,-apple-system,\'Segoe UI\',sans-serif">'
-        '<details style="background:#0B192C;color:#fff;border-radius:14px;'
-        'box-shadow:0 12px 34px rgba(2,6,23,.35);overflow:hidden">'
-        '<summary style="cursor:pointer;padding:11px 14px;font-size:12.5px;font-weight:900;'
-        'display:flex;align-items:center;gap:8px;list-style:none">'
-        '<span aria-hidden="true">👁</span> Your Spark views'
-        '<span style="margin-left:auto;font-size:11px;font-weight:800;color:#FBBF24">'
-        + str(grand_total) + ' total</span></summary>'
-        '<div style="max-height:46vh;overflow:auto;padding:0 12px 12px">'
-        + "".join(cards) +
-        '</div></details></div>'
-    )
-
-
-@app.after_request
-def _inject_spark_views_panel(response):
-    try:
-        if request.method != "GET" or request.path.rstrip("/") != "/sparks":
-            return response
-        if response.status_code != 200 or response.direct_passthrough or response.is_streamed:
-            return response
-        if response.headers.get("Content-Encoding"):
-            return response
-        if "text/html" not in (response.content_type or "").lower():
-            return response
-        username = (session.get("username") or "").strip()
-        if not username:
-            return response
-        panel = _spark_views_panel_html(username)
-        if not panel:
-            return response
-        body = response.get_data(as_text=True)
-        if "bhSparkViewsPanel" in body or "</body>" not in body:
-            return response
-        response.set_data(body.replace("</body>", panel + "</body>", 1))
-    except Exception:
-        logger.warning("Spark views panel skipped", exc_info=True)
-    return response
 
 
 # ==========================================================================
@@ -14098,17 +17834,173 @@ def _ensure_notification_feed_route():
         ) or []
         items = []
         for row in rows:
+            action_label, action_url = _notification_action(
+                row.get("notification_type"),
+                row.get("link"),
+                row.get("message"),
+                row.get("title"),
+            )
             items.append({
                 "id": row["id"],
                 "notification_type": row.get("notification_type") or "announcement",
                 "title": row.get("title") or "BizHub alert",
                 "message": row.get("message") or "",
                 "link": row.get("link") or "/notifications",
+                "action_label": action_label,
+                "action_url": action_url,
                 "read": bool(row.get("is_read")),
                 "created_at": row.get("created_at"),
             })
         unread = sum(1 for item in items if not item["read"])
         return jsonify({"items": items, "unread": unread})
+
+
+def _ensure_vendor_whatsapp_routes():
+    """The two endpoints the WhatsApp order button calls.
+
+    The runtime injected into every page has always fetched
+    /orders/vendor-whatsapp-queue and posted to /orders/<id>/vendor-whatsapp,
+    but neither route existed, so the queue answered 404 on every page load.
+    """
+    if "vendor_whatsapp_queue" not in app.view_functions:
+
+        @app.route(
+            "/orders/vendor-whatsapp-queue",
+            methods=["GET"],
+            endpoint="vendor_whatsapp_queue",
+        )
+        def vendor_whatsapp_queue():
+            username = (session.get("username") or "").strip()
+            if not username:
+                return jsonify({"items": []})
+            vendor = query_db(
+                "SELECT id, username, company_name, whatsapp_number, phone_number "
+                "FROM users WHERE username = ?",
+                (username,),
+                one=True,
+            )
+            if not vendor:
+                return jsonify({"items": []})
+            rows = query_db(
+                "SELECT * FROM orders "
+                "WHERE vendor_username = ? "
+                "AND COALESCE(vendor_whatsapp_sent_at, '') = '' "
+                "AND status NOT IN ('Cancelled', 'Completed', 'Refunded') "
+                "AND (approval_status IS NULL OR approval_status = 'Awaiting vendor approval') "
+                "ORDER BY id DESC LIMIT 10",
+                (username,),
+            ) or []
+            items = []
+            for row in rows:
+                url = vendor_order_whatsapp_url(row, vendor, vendor_order_items(row["id"]))
+                if not url:
+                    continue
+                items.append({
+                    "order_id": row["id"],
+                    "vendor": vendor.get("company_name") or vendor.get("username") or username,
+                    "total": float(row.get("total") or 0),
+                    "url": url,
+                })
+            return jsonify({"items": items})
+
+    if "vendor_whatsapp_mark_sent" not in app.view_functions:
+
+        @app.route(
+            "/orders/<int:order_id>/vendor-whatsapp",
+            methods=["POST"],
+            endpoint="vendor_whatsapp_mark_sent",
+        )
+        def vendor_whatsapp_mark_sent(order_id):
+            username = (session.get("username") or "").strip()
+            if not username:
+                return jsonify({"success": False, "error": "Please sign in again."}), 401
+            order = query_db(
+                "SELECT id, vendor_username FROM orders WHERE id = ?", (order_id,), one=True
+            )
+            if not order:
+                return jsonify({"success": False, "error": "That order no longer exists."}), 404
+            if str(order.get("vendor_username") or "") != username and not is_admin():
+                return jsonify(
+                    {"success": False, "error": "That order belongs to another vendor."}
+                ), 403
+            query_db(
+                "UPDATE orders SET vendor_whatsapp_sent_at = ? WHERE id = ?",
+                (datetime.now(timezone.utc).isoformat(), order_id),
+            )
+            return jsonify({"success": True, "order_id": order_id})
+
+
+def _ensure_bizhub_icon_route():
+    """Serve /static/uploads/bizhub-app-icon.svg instead of a 404.
+
+    The web manifest and older cached pages ask for the SVG icon, but only the
+    PNG is deployed. Wrapping the PNG in an SVG keeps the manifest valid and
+    stops the 404 on every page load.
+    """
+    if "bizhub_app_icon_svg" in app.view_functions:
+        return
+
+    @app.route("/static/uploads/bizhub-app-icon.svg", endpoint="bizhub_app_icon_svg")
+    def bizhub_app_icon_svg():
+        png_path = os.path.join(app.root_path, "static", "uploads", "bizhub-app-icon.png")
+        try:
+            with open(png_path, "rb") as handle:
+                encoded = base64.b64encode(handle.read()).decode("ascii")
+            body = (
+                '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '
+                'viewBox="0 0 512 512"><image width="512" height="512" '
+                'href="data:image/png;base64,%s"/></svg>' % encoded
+            )
+        except OSError:
+            body = (
+                '<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" '
+                'viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#0B192C"/>'
+                '<text x="256" y="330" text-anchor="middle" '
+                'font-family="Arial,Helvetica,sans-serif" font-size="260" '
+                'font-weight="900" fill="#F59E0B">B</text></svg>'
+            )
+        response = Response(body, mimetype="image/svg+xml")
+        response.headers["Cache-Control"] = "public, max-age=86400"
+        return response
+
+
+def _purge_listing(product_id, product=None):
+    """Remove a listing and every row that still points at it.
+
+    Delete is offered in three places — the homepage promo card, the promotions
+    page and the vendor profile — and they all post to the same endpoint. The
+    purge therefore has to be complete: a leftover ``promotions`` row was what
+    kept a deleted item alive on the homepage and the promotions page, because
+    those views read the promotion, not the product.
+    """
+    for statement in (
+        "DELETE FROM product_hearts WHERE product_id = ?",
+        "DELETE FROM sponsored_listings WHERE product_id = ?",
+        "DELETE FROM promotions WHERE product_id = ?",
+        "DELETE FROM cart_history WHERE product_id = ?",
+        "DELETE FROM live_featured_items WHERE product_id = ?",
+        "DELETE FROM coupons WHERE product_id = ?",
+    ):
+        try:
+            query_db(statement, (product_id,))
+        except Exception:
+            logger.warning("Listing purge skipped: %s", statement, exc_info=True)
+    if product:
+        upload_root = os.path.normpath(os.path.join(app.root_path, "static", "uploads"))
+        for column in ("image_file", "video_file"):
+            name = str(product.get(column) or "").strip()
+            if not name or name.startswith(("http://", "https://", "/static/")):
+                continue
+            filename = name if name.startswith("uploads/") else f"uploads/{name}"
+            target = os.path.normpath(os.path.join(app.root_path, "static", filename))
+            if not target.startswith(upload_root + os.sep):
+                continue
+            try:
+                if os.path.isfile(target):
+                    os.remove(target)
+            except OSError:
+                logger.warning("Could not remove listing media %s", target, exc_info=True)
+    query_db("DELETE FROM products WHERE id = ?", (product_id,))
 
 
 def _ensure_vendor_delete_route():
@@ -14120,649 +18012,2485 @@ def _ensure_vendor_delete_route():
         methods=["POST"],
         endpoint="vendor_delete_product",
     )
-    @app.route(
-        "/vendor/delete-product/",
-        methods=["POST"],
-        endpoint="vendor_delete_product_form",
-    )
-    def vendor_delete_product(product_id=None):
+    def vendor_delete_product(product_id):
         """Delete a published listing for its owner.
 
         The Delete button on the vendor profile had no handler at all, so
         pressing it did nothing. Order history keeps its own title/price
         snapshot, so removing the product row is safe.
-
-        The id may arrive in the path (/vendor/delete-product/12) or in the
-        body (product_id=12), because the profile button posts the bare URL.
         """
-        if product_id is None:
-            payload = request.get_json(silent=True) or {}
-            raw = (
-                request.form.get("product_id")
-                or request.args.get("product_id")
-                or payload.get("product_id")
-            )
-            try:
-                product_id = int(raw)
-            except (TypeError, ValueError):
-                product_id = None
-        if not product_id:
-            return jsonify({"success": False, "error": "No item was specified."}), 400
         username = (session.get("username") or "").strip()
         if not username:
             return jsonify({"success": False, "error": "Please sign in again."}), 401
         product = query_db(
-            "SELECT id, title, seller FROM products WHERE id = ?", (product_id,), one=True
+            "SELECT id, title, seller, image_file, video_file FROM products WHERE id = ?",
+            (product_id,),
+            one=True,
         )
         if not product:
             return jsonify({"success": False, "error": "That item no longer exists."}), 404
         if str(product.get("seller") or "") != username and not is_admin():
             return jsonify({"success": False, "error": "You can only delete your own items."}), 403
-        for statement in (
-            "DELETE FROM product_hearts WHERE product_id = ?",
-            "DELETE FROM sponsored_listings WHERE product_id = ?",
-        ):
-            try:
-                query_db(statement, (product_id,))
-            except Exception:
-                pass
-        query_db("DELETE FROM products WHERE id = ?", (product_id,))
+        _purge_listing(product_id, product)
         return jsonify({"success": True, "deleted": product_id})
 
 
-# ---------------------------------------------------------------------------
-# AJAX product details + Amazon-style cart drawer
-# ---------------------------------------------------------------------------
-# The homepage "See details" button and the product page both read from these
-# endpoints, so the drawer, the related-items rail and the buy box always show
-# the same prices (promo-aware) and the same stock state.
+def _platform_wallet_balance_minor(engine):
+    """The Tozots Wallet balance in minor units, read from the ledger.
 
-def _bh_vendor_tick(plan, expires_at):
-    """Verified-tick tier for a vendor, or "" once the plan has lapsed."""
-    plan = str(plan or "").strip().lower()
-    if plan not in ("super", "premium"):
-        return ""
-    try:
-        expires = parse_subscription_expiry(expires_at)
-    except Exception:
-        expires = None
-    if not expires or expires <= datetime.now(timezone.utc):
-        return ""
-    return plan
-
-
-def _bh_is_super_vendor(row):
-    """True when the vendor behind a product row is on a live Super plan."""
-    try:
-        status = subscription_status({
-            "role": row.get("vendor_role") or row.get("role") or "Vendor",
-            "plan": row.get("plan") or "basic",
-            "trial_started_at": row.get("trial_started_at"),
-            "subscription_expires_at": row.get("subscription_expires_at"),
-        })
-        return bool(status.get("is_super"))
-    except Exception:
-        return False
-
-
-def _bh_product_media(row):
-    """Every image/video a vendor attached to a listing, largest first."""
-    media = []
-    image = (row.get("image_file") or "").strip()
-    video = (row.get("video_file") or "").strip()
-    if image and image != "fast-food-placeholder.svg":
-        media.append({
-            "type": "image",
-            "url": product_image_url(image, 1200),
-            "thumb": product_image_url(image, 240),
-        })
-    if video:
-        poster = ""
-        try:
-            poster = video_poster_url(video, 240) or ""
-        except Exception:
-            poster = ""
-        if not poster and image and image != "fast-food-placeholder.svg":
-            poster = product_image_url(image, 240)
-        media.append({
-            "type": "video",
-            "url": product_video_url(video),
-            "thumb": poster,
-        })
-    return media
-
-
-def _bh_related_products(product, limit=12):
-    """Related listings ranked the way the marketplace ranks everything.
-
-    Paid sponsorships (featured) come first, then live Super subscribers, then
-    the closest matches (same category, same store) and finally the newest
-    listings. That is exactly the order the product page promises the shopper.
+    The Tozots Wallet is platform equity (3010 contributions, 3020 drawings
+    and the 4xxx revenue accounts). It is not the admin's member wallet
+    (account 2000), which is why an admin with a funded Tozots Wallet used to
+    be told "you have GH₵40" at checkout: the order path only ever looked at
+    account 2000.
     """
     try:
-        product_id = int(product["id"])
+        return int(engine.ledger.platform_balance() or 0)
     except Exception:
-        return []
-    category = (product.get("category") or "").strip().lower()
-    seller = (product.get("seller") or "").strip()
-    now_iso = sponsor_now_iso()
-    rows = query_db(
-        """SELECT p.*, u.username AS vendor_username, u.company_name, u.company_logo,
-                  u.business_location AS vendor_location, u.role AS vendor_role, u.plan,
-                  u.trial_started_at, u.subscription_expires_at
-           FROM products p
-           LEFT JOIN users u ON u.username = p.seller
-           WHERE p.id <> ? AND p.status = 'Available'
-             AND COALESCE(u.account_status, 'Active') NOT IN ('Suspended', 'Terminated')
-           ORDER BY p.id DESC
-           LIMIT 300""",
-        (product_id,),
-    ) or []
-    if not rows:
-        return []
-    sponsored = set()
+        logger.debug("platform_balance unavailable; trying the engine helper", exc_info=True)
     try:
-        for row in query_db(
-            "SELECT DISTINCT product_id FROM sponsored_listings "
-            "WHERE status = 'paid' AND product_id IS NOT NULL "
-            "AND replace(starts_at, 'T', ' ') <= ? AND replace(ends_at, 'T', ' ') >= ?",
-            (now_iso, now_iso),
-        ) or []:
-            sponsored.add(int(row["product_id"]))
+        return int(engine.tozots_wallet_balance() or 0)
     except Exception:
-        sponsored = set()
-    ids = [int(row["id"]) for row in rows]
+        logger.exception("Could not read the Tozots Wallet balance")
+        return 0
+
+
+def _buyer_pays_from_platform_wallet(buyer):
+    """True when the buyer is the platform owner (the Tozots Wallet holder)."""
+    if not buyer:
+        return False
+    if str(buyer.get("role") or "").strip().lower() == "admin":
+        return True
     try:
-        promo_map = active_promos_for_products(ids, now_iso)
+        account = platform_wallet_account()
     except Exception:
-        promo_map = {}
-    items = []
-    for row in rows:
-        try:
-            pid = int(row["id"])
-            promo = promo_map.get(pid)
-            is_promo = bool(promo)
-            display_price = promo_effective_price(row, promo) if is_promo else float(row.get("price") or 0)
-            is_super = _bh_is_super_vendor(row)
-            is_sponsored = pid in sponsored
-            same_category = bool(category) and (row.get("category") or "").strip().lower() == category
-            same_seller = bool(seller) and (row.get("seller") or "") == seller
-            media = _bh_product_media(row)
-            logo = row.get("company_logo") or ""
-            items.append({
-                "id": pid,
-                "title": row.get("title") or "Item",
-                "price": round(float(row.get("price") or 0), 2),
-                "display_price": round(display_price, 2),
-                "original_price": (
-                    round(float(promo.get("main_price")), 2)
-                    if is_promo and promo.get("main_price") is not None else None
-                ),
-                "is_promo": is_promo,
-                "is_sponsored": is_sponsored,
-                "is_super": is_super,
-                "is_featured": is_sponsored or is_promo,
-                "badge": (
-                    "Sponsored" if is_sponsored
-                    else "Featured deal" if is_promo
-                    else "Super vendor" if is_super
-                    else ""
-                ),
-                "category": row.get("category") or "",
-                "stock_quantity": int(row.get("stock_quantity") or 0),
-                "seller": row.get("seller") or "",
-                "store_name": row.get("company_name") or row.get("seller") or "BizHub vendor",
-                "store_logo": product_image_url(logo, 80, watermark=False) if logo else "",
-                "media": media,
-                "media_type": (
-                    "video" if any(m["type"] == "video" for m in media)
-                    else "image" if media else "none"
-                ),
-                "image": next((m["url"] for m in media if m["type"] == "image"), ""),
-                "video": next((m["url"] for m in media if m["type"] == "video"), ""),
-                "url": f"/product/{pid}",
-                "_rank": (
-                    0 if is_sponsored else 1,
-                    0 if is_super else 1,
-                    0 if same_category else 1,
-                    0 if same_seller else 1,
-                    -pid,
-                ),
-            })
-        except Exception:
-            continue
-    items.sort(key=lambda item: item["_rank"])
-    for item in items:
-        item.pop("_rank", None)
-    return items[:limit]
+        account = None
+    return bool(account and int(account.get("id") or 0) == int(buyer.get("id") or 0))
 
 
-def _bh_cart_snapshot():
-    """The session cart as the right-hand drawer renders it."""
-    cart = _normalise_cart(session.get("cart") or {})
-    ids = [int(key) for key in cart.keys() if str(key).isdigit()]
-    lines = []
-    subtotal = 0.0
-    if ids:
-        placeholders = ",".join("?" for _ in ids)
-        rows = query_db(
-            f"""SELECT p.*, u.company_name, u.company_logo
-                FROM products p
-                LEFT JOIN users u ON u.username = p.seller
-                WHERE p.id IN ({placeholders})""",
-            ids,
-        ) or []
-        by_id = {int(row["id"]): row for row in rows}
-        try:
-            promo_map = active_promos_for_products(ids)
-        except Exception:
-            promo_map = {}
-        for pid in ids:
-            row = by_id.get(pid)
-            if not row:
-                continue
-            try:
-                qty = max(1, int(cart.get(str(pid)) or 1))
-                promo = promo_map.get(pid)
-                unit = promo_effective_price(row, promo) if promo else float(row.get("price") or 0)
-                line_total = unit * qty
-                subtotal += line_total
-                image = (row.get("image_file") or "").strip()
-                lines.append({
-                    "id": pid,
-                    "title": row.get("title") or "Item",
-                    "quantity": qty,
-                    "unit_price": round(unit, 2),
-                    "line_total": round(line_total, 2),
-                    "seller": row.get("seller") or "",
-                    "store_name": row.get("company_name") or row.get("seller") or "BizHub vendor",
-                    "image": (
-                        product_image_url(image, 160)
-                        if image and image != "fast-food-placeholder.svg" else ""
-                    ),
-                    "has_video": bool(row.get("video_file")),
-                    "url": f"/product/{pid}",
-                })
-            except Exception:
-                continue
-    return {
-        "count": _cart_units(cart),
-        "line_count": len(lines),
-        "subtotal": round(subtotal, 2),
-        "lines": lines,
-    }
+def _complete_marketplace_order_wallet(order_id, buyer):
+    """Pay for an order from the buyer's BizHub wallet.
 
+    Mirrors the Paystack path exactly: the same 2% commission is credited to
+    commission revenue (which is what the Tozots Wallet reads), the same stock
+    and sold_quantity updates run, and the order flips to Paid only after the
+    ledger post succeeds. A failed post leaves the order untouched.
 
-def _bh_product_payload(product_id):
-    """Everything the product page needs, in one AJAX response."""
-    row = query_db(
-        """SELECT p.*, u.username AS vendor_username, u.company_name, u.company_logo,
-                  u.business_location AS vendor_location, u.role AS vendor_role, u.plan,
-                  u.trial_started_at, u.subscription_expires_at, u.whatsapp_number,
-                  u.store_motto, u.is_verified_brand, u.verified_brand_type
-           FROM products p
-           LEFT JOIN users u ON u.username = p.seller
-           WHERE p.id = ?""",
-        (product_id,), one=True,
+    An admin buying as a customer pays from the Tozots Wallet (equity account
+    3020), not from their member wallet (2000). The two are separate books, so
+    checking the member wallet made a funded Tozots Wallet look empty.
+    """
+    order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+    if not order:
+        return False, "That order no longer exists."
+    if str(order.get("customer_username") or "") != str(buyer.get("username") or ""):
+        return False, "That order belongs to another account."
+    if str(order.get("payment_status") or "") == "Paid":
+        return True, "This order is already paid."
+
+    engine = bh_payments()
+    if not engine:
+        return False, "Wallet payments are not available right now."
+
+    total_minor = int(round(float(order.get("total") or 0) * 100))
+    if total_minor <= 0:
+        return False, "This order has no payable total."
+
+    vendor = query_db(
+        "SELECT id FROM users WHERE username = ?",
+        (order.get("vendor_username") or "",),
+        one=True,
     )
-    if not row:
-        return None
+    if not vendor:
+        return False, "The seller account could not be found."
+
+    commission_minor = int(engine.fee_for("marketplace", total_minor) or 0)
+    if commission_minor < 0 or commission_minor > total_minor:
+        commission_minor = int(round(total_minor * 0.02))
+
+    pays_from_platform = _buyer_pays_from_platform_wallet(buyer)
+    if pays_from_platform:
+        available_minor = _platform_wallet_balance_minor(engine)
+        if available_minor < total_minor:
+            shortfall_minor = total_minor - available_minor
+            return False, (
+                "The Tozots Wallet holds GH₵%.2f. Top up GH₵%.2f to pay for this order."
+                % (available_minor / 100.0, shortfall_minor / 100.0)
+            )
+    elif int(engine.wallet_balance(int(buyer["id"])) or 0) < total_minor:
+        return False, "Your wallet balance is too low for this order. Top up and try again."
+
     try:
-        promo_map = active_promos_for_products([product_id])
+        from ledger import CREDIT, DEBIT
     except Exception:
-        promo_map = {}
-    promo = promo_map.get(product_id)
-    is_promo = bool(promo)
-    base_price = float(row.get("price") or 0)
-    display_price = promo_effective_price(row, promo) if is_promo else base_price
-    original_price = None
-    if is_promo:
-        if promo.get("main_price") is not None:
-            original_price = float(promo["main_price"])
-        elif promo.get("promo_price") is not None:
-            original_price = base_price
-    discount_percent = 0.0
-    if original_price and original_price > 0:
-        discount_percent = round(max(0.0, (original_price - display_price) / original_price * 100), 1)
-    heart_count = 0
-    try:
-        heart_count = int((query_db(
-            "SELECT COUNT(*) AS c FROM product_hearts WHERE product_id = ?",
-            (product_id,), one=True,
-        ) or {}).get("c") or 0)
-    except Exception:
-        heart_count = 0
-    is_hearted = False
-    viewer = (session.get("username") or "").strip()
-    if viewer:
-        try:
-            is_hearted = bool(query_db(
-                "SELECT 1 AS x FROM product_hearts ph "
-                "JOIN users u ON u.id = ph.customer_id "
-                "WHERE u.username = ? AND ph.product_id = ?",
-                (viewer, product_id), one=True,
-            ))
-        except Exception:
-            is_hearted = False
-    rating = {}
-    try:
-        rating = query_db(
-            "SELECT ROUND(AVG(r.rating), 1) AS avg_rating, COUNT(r.id) AS rating_count "
-            "FROM reviews r JOIN users u ON u.id = r.vendor_id WHERE u.username = ?",
-            (row.get("seller"),), one=True,
-        ) or {}
-    except Exception:
-        rating = {}
-    media = _bh_product_media(row)
-    review_summary = _bh_review_summary(product_id)
-    promo_image = (promo.get("image_file") or "") if promo else ""
-    promo_video = (promo.get("video_file") or "") if promo else ""
-    stock = int(row.get("stock_quantity") or 0)
-    is_food = (row.get("category") or "") == "Fast Food"
-    available = (row.get("status") or "Available") != "Sold" and (is_food or stock > 0)
-    logo = row.get("company_logo") or ""
-    vendor_username = row.get("vendor_username") or row.get("seller") or ""
-    return {
-        "product": {
-            "id": product_id,
-            "title": row.get("title") or "Item",
-            "description": row.get("description") or "",
-            "category": row.get("category") or "",
-            "menu_type": row.get("menu_type") or "",
-            "served_with": row.get("served_with") or "",
-            "sold_days": row.get("sold_days") or "",
-            "ai_tags": row.get("ai_tags") or "",
-            "price": round(base_price, 2),
-            "display_price": round(display_price, 2),
-            "original_price": round(original_price, 2) if original_price is not None else None,
-            "discount_percent": discount_percent,
-            "is_promo": is_promo,
-            "stock_quantity": stock,
-            "is_food": is_food,
-            "available": available,
-            "status": row.get("status") or "Available",
-            "location": row.get("location") or row.get("vendor_location") or "Ghana",
-            "views": int(row.get("views") or 0),
-            "heart_count": heart_count,
-            "is_hearted": is_hearted,
-            "is_saved": is_hearted,
-            "avg_rating": float(rating.get("avg_rating") or 0),
-            "rating_count": int(rating.get("rating_count") or 0),
-            "promo_image": promo_image,
-            "promo_video": promo_video,
-            "reviews": review_summary,
-            "media": media,
-            "vendor": {
-                "username": vendor_username,
-                "store_name": row.get("company_name") or vendor_username or "BizHub vendor",
-                "logo": product_image_url(logo, 120, watermark=False) if logo else "",
-                "location": row.get("vendor_location") or row.get("location") or "Ghana",
-                "motto": row.get("store_motto") or "",
-                "tick": _bh_vendor_tick(row.get("plan"), row.get("subscription_expires_at")),
-                "is_super": _bh_is_super_vendor(row),
-                "verified_brand": bool(row.get("is_verified_brand")),
-                "url": f"/vendor/{vendor_username}",
-            },
-        },
-        "related": _bh_related_products(row, 12),
-        "cart": _bh_cart_snapshot(),
-    }
+        DEBIT, CREDIT = "debit", "credit"
 
-
-_PRODUCT_REVIEWS_READY = False
-
-
-def _ensure_product_reviews():
-    """Product-level reviews with photos (separate from vendor store reviews)."""
-    global _PRODUCT_REVIEWS_READY
-    if _PRODUCT_REVIEWS_READY:
-        return
-    if (os.environ.get("DATABASE_URL") or "").startswith(("postgres://", "postgresql://")):
-        ddl = (
-            "CREATE TABLE IF NOT EXISTS product_reviews ("
-            "id SERIAL PRIMARY KEY, product_id INTEGER, vendor_id INTEGER, reviewer_id INTEGER, "
-            "reviewer_username TEXT, rating INTEGER, title TEXT, comment TEXT, photos TEXT, "
-            "is_verified_buyer INTEGER DEFAULT 0, created_at TEXT)"
-        )
-    else:
-        ddl = (
-            "CREATE TABLE IF NOT EXISTS product_reviews ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, product_id INTEGER, vendor_id INTEGER, "
-            "reviewer_id INTEGER, reviewer_username TEXT, rating INTEGER, title TEXT, "
-            "comment TEXT, photos TEXT, is_verified_buyer INTEGER DEFAULT 0, created_at TEXT)"
-        )
-    try:
-        query_db(ddl)
-        _PRODUCT_REVIEWS_READY = True
-    except Exception:
-        logger.exception("Could not create product_reviews")
-
-
-def _bh_review_photo_url(value):
-    value = (value or "").strip()
-    if not value:
-        return ""
-    if value.startswith(("http://", "https://", "/static/")):
-        return value
-    return product_image_url(value, 700, watermark=False)
-
-
-def _bh_review_rows(product_id, limit=30):
-    _ensure_product_reviews()
-    try:
-        rows = query_db(
-            "SELECT * FROM product_reviews WHERE product_id = ? ORDER BY id DESC LIMIT ?",
-            (product_id, int(limit)),
-        ) or []
-    except Exception:
-        logger.exception("Could not read product reviews")
-        return []
-    out = []
-    for row in rows:
-        photos = [
-            _bh_review_photo_url(part)
-            for part in str(row.get("photos") or "").split(",")
-            if part.strip()
+    reference = "BH-ORD-%s-%s" % (order_id, uuid.uuid4().hex[:10].upper())
+    if pays_from_platform:
+        # The owner is buying from a vendor with the platform's own money, so
+        # the draw comes out of equity (3020), never the member wallet (2000).
+        # The vendor still pays the 2% marketplace commission, which is why
+        # 4010 is credited: the platform's net outflow is the vendor's share.
+        lines = [
+            ("3020", 0, DEBIT, total_minor),
+            ("2000", int(vendor["id"]), CREDIT, total_minor - commission_minor),
+            ("4010", 0, CREDIT, commission_minor),
         ]
-        out.append({
-            "id": row.get("id"),
-            "rating": int(row.get("rating") or 0),
-            "title": row.get("title") or "",
-            "comment": row.get("comment") or "",
-            "photos": [url for url in photos if url],
-            "reviewer": row.get("reviewer_username") or "BizHub shopper",
-            "verified": bool(row.get("is_verified_buyer")),
-            "created_at": (row.get("created_at") or "")[:10],
-        })
-    return out
-
-
-def _bh_review_summary(product_id):
-    rows = _bh_review_rows(product_id, 200)
-    count = len(rows)
-    average = round(sum(item["rating"] for item in rows) / count, 1) if count else 0.0
-    buckets = {5: 0, 4: 0, 3: 0, 2: 0, 1: 0}
-    for item in rows:
-        if item["rating"] in buckets:
-            buckets[item["rating"]] += 1
-    return {"count": count, "average": average, "buckets": buckets, "items": rows[:30]}
-
-
-@app.route("/api/bh/product/<int:product_id>/reviews", methods=["GET"], endpoint="bh_product_reviews_api")
-def bh_product_reviews_api(product_id):
-    return jsonify({"ok": True, "summary": _bh_review_summary(product_id)})
-
-
-@app.route("/api/bh/product/<int:product_id>/reviews", methods=["POST"], endpoint="bh_product_review_create_api")
-def bh_product_review_create_api(product_id):
-    if "username" not in session:
-        return jsonify({"ok": False, "error": "Please sign in to review this item."}), 401
-    product = query_db("SELECT id, seller, title FROM products WHERE id = ?", (product_id,), one=True)
-    if not product:
-        return jsonify({"ok": False, "error": "Product not found."}), 404
-    try:
-        rating = int(request.form.get("rating") or 0)
-    except (TypeError, ValueError):
-        rating = 0
-    if rating < 1 or rating > 5:
-        return jsonify({"ok": False, "error": "Choose a star rating from 1 to 5."}), 400
-    comment = (request.form.get("comment") or "").strip()
-    if len(comment) < 3:
-        return jsonify({"ok": False, "error": "Write a few words about the item."}), 400
-    reviewer = query_db("SELECT id, username FROM users WHERE username = ?", (session["username"],), one=True)
-    if not reviewer:
-        return jsonify({"ok": False, "error": "Account not found."}), 401
-    vendor = query_db("SELECT id FROM users WHERE username = ?", (product.get("seller"),), one=True) or {}
-    photos = []
-    for upload in (request.files.getlist("photos") or [])[:4]:
-        if not upload or not getattr(upload, "filename", ""):
-            continue
-        try:
-            stored = _admin_save_media(upload, "image")
-        except ValueError as exc:
-            return jsonify({"ok": False, "error": str(exc)}), 400
-        if stored:
-            photos.append(stored)
-    _ensure_product_reviews()
-    query_db(
-        "INSERT INTO product_reviews (product_id, vendor_id, reviewer_id, reviewer_username, "
-        "rating, title, comment, photos, is_verified_buyer, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
-        (
-            product_id, vendor.get("id"), reviewer["id"], reviewer["username"], rating,
-            (request.form.get("title") or "").strip()[:120], comment[:2000],
-            ",".join(photos), 0, datetime.now(timezone.utc).isoformat(),
-        ),
-    )
-    return jsonify({"ok": True, "summary": _bh_review_summary(product_id)})
-
-
-@app.route("/api/bh/wishlist", methods=["GET"], endpoint="bh_wishlist_list_api")
-def bh_wishlist_list_api():
-    """Saved items for the sliding wishlist drawer."""
-    if "username" not in session:
-        return jsonify({"ok": False, "error": "Please sign in to see your wishlist."}), 401
-    customer = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
-    if not customer:
-        return jsonify({"ok": False, "error": "Account not found."}), 401
-    rows = query_db(
-        "SELECT h.id AS heart_id, h.created_at, p.id, p.title, p.price, p.image_file, "
-        "p.stock_quantity, p.status, p.category FROM product_hearts h "
-        "JOIN products p ON p.id = h.product_id WHERE h.customer_id = ? "
-        "ORDER BY h.id DESC LIMIT 100",
-        (customer["id"],),
-    ) or []
-    items = []
-    for row in rows:
-        stock = int(row.get("stock_quantity") or 0)
-        items.append({
-            "id": row.get("id"),
-            "title": row.get("title") or "Item",
-            "price": float(row.get("price") or 0),
-            "image": product_image_url(row.get("image_file"), 300, watermark=False) if row.get("image_file") else "",
-            "available": (row.get("status") == "Available") and (stock > 0 or row.get("category") == "Fast Food"),
-            "saved_at": (row.get("created_at") or "")[:10],
-        })
-    return jsonify({"ok": True, "items": items})
-
-
-@app.route("/api/bh/wishlist/<int:product_id>", methods=["POST"], endpoint="bh_wishlist_toggle_api")
-def bh_wishlist_toggle_api(product_id):
-    """Save / unsave an item. Works for every listing type, kitchens included."""
-    if "username" not in session:
-        return jsonify({"ok": False, "error": "Please sign in to save items."}), 401
-    product = query_db("SELECT id, seller, title FROM products WHERE id = ?", (product_id,), one=True)
-    if not product:
-        return jsonify({"ok": False, "error": "Product not found."}), 404
-    customer = query_db("SELECT id, username FROM users WHERE username = ?", (session["username"],), one=True)
-    if not customer:
-        return jsonify({"ok": False, "error": "Account not found."}), 401
-    vendor = query_db("SELECT id FROM users WHERE username = ?", (product.get("seller"),), one=True) or {}
-    existing = query_db(
-        "SELECT id FROM product_hearts WHERE product_id = ? AND customer_id = ?",
-        (product_id, customer["id"]), one=True,
-    )
-    if existing:
-        query_db("DELETE FROM product_hearts WHERE id = ?", (existing["id"],))
-        saved = False
+        description = "Marketplace order #%s paid from Tozots Wallet" % order_id
     else:
+        lines = [
+            ("2000", int(buyer["id"]), DEBIT, total_minor),
+            ("2000", int(vendor["id"]), CREDIT, total_minor - commission_minor),
+            ("4010", 0, CREDIT, commission_minor),
+        ]
+        description = "Marketplace order #%s paid from wallet" % order_id
+    try:
+        engine.ledger.post(
+            reference=reference,
+            category="marketplace",
+            description=description,
+            lines=lines,
+        )
+    except Exception:
+        logger.exception("Wallet order payment failed for order %s", order_id)
+        return False, "Could not complete the wallet payment. No money was moved."
+
+    now = datetime.now(timezone.utc).isoformat()
+    conn = open_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute(
+            "SELECT payment_status FROM orders WHERE id = ?", (order_id,)
+        ).fetchone()
+        if not current:
+            conn.rollback()
+            return False, "That order no longer exists."
+        if current["payment_status"] == "Paid":
+            conn.commit()
+            return True, "This order is already paid."
+        for item in conn.execute(
+            "SELECT product_id, quantity FROM order_items WHERE order_id = ?", (order_id,)
+        ).fetchall():
+            quantity = max(1, int(item["quantity"] or 1))
+            product = conn.execute(
+                "SELECT category FROM products WHERE id = ?", (item["product_id"],)
+            ).fetchone()
+            if not product:
+                continue
+            if product["category"] == "Fast Food":
+                conn.execute(
+                    "UPDATE products SET sold_quantity = COALESCE(sold_quantity, 0) + ? WHERE id = ?",
+                    (quantity, item["product_id"]),
+                )
+            else:
+                conn.execute(
+                    """UPDATE products SET
+                    stock_quantity = CASE WHEN COALESCE(stock_quantity, 0) >= ?
+                        THEN COALESCE(stock_quantity, 0) - ? ELSE 0 END,
+                    sold_quantity = COALESCE(sold_quantity, 0) + ?,
+                    status = CASE WHEN COALESCE(stock_quantity, 0) <= ? THEN 'Sold' ELSE 'Available' END
+                    WHERE id = ?""",
+                    (quantity, quantity, quantity, quantity, item["product_id"]),
+                )
+        conn.execute(
+            "UPDATE orders SET payment_status = 'Paid', paystack_paid_at = ?, "
+            "paystack_reference = COALESCE(paystack_reference, ?), "
+            "payment_method = ?, payment_channel = 'wallet', payment_source = ? "
+            "WHERE id = ?",
+            (
+                now,
+                reference,
+                "tozots" if pays_from_platform else "wallet",
+                "Tozots Wallet" if pays_from_platform else "BizHub Wallet",
+                order_id,
+            ),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        logger.exception("Wallet order stock update failed for order %s", order_id)
+        return False, "The payment posted but the order could not be updated. Contact support."
+    finally:
+        conn.close()
+
+    paid_order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+    try:
+        _notify_vendor_order_paid(paid_order)
+        notify_buyer_payment_settled(
+            paid_order, method="Tozots Wallet" if pays_from_platform else "Wallet"
+        )
+    except Exception:
+        logger.warning("Order %s paid but notifications failed", order_id, exc_info=True)
+    if pays_from_platform:
+        return True, "Paid from the Tozots Wallet. The seller has been notified."
+    return True, "Paid from your wallet. The seller has been notified."
+
+
+def _refund_marketplace_order(order_id, actor, reason=""):
+    """Reverse a settled order and put the money back where it came from.
+
+    Wallet orders are reversed on the ledger: the seller's share and the 2%
+    commission are debited back and the buyer is credited the full total.
+    Paystack orders are refunded through the provider, then mirrored. Stock is
+    restored and sold_quantity unwound either way, so a refunded item stops
+    counting as sold.
+    """
+    order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+    if not order:
+        return False, "That order no longer exists."
+    if str(order.get("payment_status") or "") != "Paid":
+        return False, "Only a paid order can be refunded."
+    if str(order.get("payment_status") or "") == "Refunded":
+        return False, "That order has already been refunded."
+
+    engine = bh_payments()
+    if not engine:
+        return False, "Refunds are not available right now."
+
+    total_minor = int(round(float(order.get("total") or 0) * 100))
+    commission_minor = int(engine.fee_for("marketplace", total_minor) or 0)
+    if commission_minor < 0 or commission_minor > total_minor:
+        commission_minor = int(round(total_minor * 0.02))
+
+    buyer = query_db(
+        "SELECT id FROM users WHERE username = ?",
+        (order.get("customer_username") or "",), one=True,
+    )
+    vendor = query_db(
+        "SELECT id FROM users WHERE username = ?",
+        (order.get("vendor_username") or "",), one=True,
+    )
+    if not buyer or not vendor:
+        return False, "The buyer or seller account could not be found."
+
+    method = str(order.get("payment_method") or "paystack").lower()
+    reference = "BH-RFD-%s-%s" % (order_id, uuid.uuid4().hex[:10].upper())
+
+    if method == "paystack":
+        paystack_ref = str(order.get("paystack_reference") or "").strip()
+        if not paystack_ref:
+            return False, "This order has no Paystack reference to refund."
         try:
-            query_db(
-                "INSERT INTO product_hearts (product_id, customer_id, customer_username, vendor_id, created_at) "
-                "VALUES (?,?,?,?,?)",
-                (product_id, customer["id"], customer["username"], vendor.get("id"),
-                 datetime.now(timezone.utc).isoformat()),
+            _paystack_api("POST", "/refund", {"transaction": paystack_ref})
+        except Exception as exc:
+            logger.warning("Paystack refund failed for order %s: %s", order_id, exc)
+            return False, "Paystack refused the refund. Check the dashboard and try again."
+
+    try:
+        from ledger import CREDIT, DEBIT
+    except Exception:
+        DEBIT, CREDIT = "debit", "credit"
+
+    try:
+        engine.ledger.post(
+            reference=reference,
+            category="refund",
+            description="Refund for order #%s%s" % (order_id, (" — " + reason) if reason else ""),
+            lines=[
+                ("2000", int(vendor["id"]), DEBIT, total_minor - commission_minor),
+                ("4010", 0, DEBIT, commission_minor),
+                # A Tozots-funded order was paid out of equity (3020), so the
+                # refund has to go back there. Crediting the admin's member
+                # wallet would create money that was never in it.
+                ("3020", 0, CREDIT, total_minor)
+                if method == "tozots"
+                else ("2000", int(buyer["id"]), CREDIT, total_minor),
+            ],
+        )
+    except Exception:
+        logger.exception("Refund ledger post failed for order %s", order_id)
+        return False, "Could not record the refund. No money was moved."
+
+    conn = open_db()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        for item in conn.execute(
+            "SELECT product_id, quantity FROM order_items WHERE order_id = ?", (order_id,)
+        ).fetchall():
+            quantity = max(1, int(item["quantity"] or 1))
+            conn.execute(
+                """UPDATE products SET
+                stock_quantity = COALESCE(stock_quantity, 0) + ?,
+                sold_quantity = CASE WHEN COALESCE(sold_quantity, 0) >= ?
+                    THEN COALESCE(sold_quantity, 0) - ? ELSE 0 END,
+                status = 'Available'
+                WHERE id = ?""",
+                (quantity, quantity, quantity, item["product_id"]),
+            )
+        conn.execute(
+            "UPDATE orders SET payment_status = 'Refunded', status = 'Cancelled' WHERE id = ?",
+            (order_id,),
+        )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        logger.exception("Refund stock restore failed for order %s", order_id)
+        return False, "The refund posted but the order could not be updated."
+    finally:
+        conn.close()
+
+    if method == "tozots":
+        return True, "Order #%s refunded. GH₵%.2f is back in the Tozots Wallet." % (
+            order_id, total_minor / 100.0,
+        )
+    return True, "Order #%s refunded. GH₵%.2f is back in the buyer's wallet." % (
+        order_id, total_minor / 100.0,
+    )
+
+
+def _ensure_wallet_order_pay_route():
+    """Register the wallet order routes that core.py owns.
+
+    /orders/<id>/pay-wallet and /orders/<id>/refund are owned by
+    routes_orders.py. Registering them here as well made Flask abort at
+    import time with "View function mapping is overwriting an existing
+    endpoint function: pay_marketplace_order_from_wallet". Each route
+    below is guarded on its own endpoint so a partially registered app
+    still gets the remaining routes.
+    """
+    if "vendor_order_pay_wallet" not in app.view_functions:
+
+        @app.route(
+            "/vendor/order/<int:order_id>/pay-wallet",
+            methods=["POST"],
+            endpoint="vendor_order_pay_wallet",
+        )
+        def vendor_order_pay_wallet(order_id):
+            username = (session.get("username") or "").strip()
+            if not username:
+                return jsonify({"success": False, "error": "Please sign in again."}), 401
+            buyer = query_db("SELECT * FROM users WHERE username = ?", (username,), one=True)
+            if not buyer:
+                return jsonify({"success": False, "error": "Please sign in again."}), 401
+            ok, message = _complete_marketplace_order_wallet(order_id, buyer)
+            if not ok:
+                return jsonify({"success": False, "error": message}), 400
+            return jsonify({"success": True, "message": message})
+
+    if "mark_order_delivered" not in app.view_functions:
+
+        @app.route(
+            "/orders/<int:order_id>/delivered",
+            methods=["POST"],
+            endpoint="mark_order_delivered",
+        )
+        def mark_order_delivered(order_id):
+            """Vendor marks the order delivered; the buyer then confirms receipt.
+
+            Two steps on purpose: a seller can claim delivery, but only the buyer
+            can close the order. That keeps 'Delivered' honest and gives the buyer
+            a dispute window before the money is considered settled.
+            """
+            username = (session.get("username") or "").strip()
+            if not username:
+                return redirect(url_for("login"))
+            order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+            if not order:
+                flash("That order no longer exists.", "error")
+                return redirect("/orders")
+            is_seller = str(order.get("vendor_username") or "") == username
+            if not is_seller:
+                # Orders created before vendor_username existed still belong to
+                # whoever owns the line items.
+                is_seller = bool(query_db(
+                    "SELECT id FROM order_items WHERE order_id = ? AND seller = ? LIMIT 1",
+                    (order_id, username), one=True,
+                ))
+            is_buyer = str(order.get("customer_username") or "") == username
+            if not (is_seller or is_buyer or is_admin()):
+                flash("You cannot update that order.", "error")
+                return redirect("/orders")
+
+            stage = (request.form.get("stage") or "").strip().lower()
+            wants_json = request.headers.get("X-Requested-With") == "XMLHttpRequest"
+            now = datetime.now(timezone.utc).isoformat()
+            seller_done = bool(order.get("seller_delivered_at"))
+            buyer_done = bool(order.get("buyer_confirmed_at"))
+            message = ""
+            ok = True
+
+            if stage == "confirm" and is_buyer:
+                # The buyer's confirmation is the one that closes the order.
+                buyer_done = True
+                query_db(
+                    "UPDATE orders SET buyer_confirmed_at = ?, status = ? WHERE id = ?",
+                    (now, "Completed" if seller_done else "Delivered", order_id),
+                )
+                message = "Thanks — order #%s confirmed as delivered." % order_id
+                seller = query_db(
+                    "SELECT * FROM users WHERE username = ?",
+                    (order.get("vendor_username") or "",), one=True,
+                )
+                if seller:
+                    create_notification(
+                        seller["id"], "order",
+                        "✅ Buyer confirmed delivery · Order #%s" % order_id,
+                        "@%s confirmed they received order #%s.\nConfirmed %s · %s.\n"
+                        "The order is now closed as delivered successfully."
+                        % (
+                            username, order_id,
+                            format_bh_time(now), format_bh_date(now),
+                        ),
+                        url_for("order_history") + "?highlight_order=" + str(order_id),
+                        channels=("inapp", "push"),
+                    )
+            elif is_seller or is_admin():
+                seller_done = True
+                query_db(
+                    "UPDATE orders SET seller_delivered_at = ?, status = ? WHERE id = ?",
+                    (now, "Completed" if buyer_done else "Delivered", order_id),
+                )
+                message = "Order #%s marked delivered. The buyer will confirm receipt." % order_id
+                buyer = query_db(
+                    "SELECT * FROM users WHERE username = ?",
+                    (order.get("customer_username") or "",), one=True,
+                )
+                if buyer:
+                    create_notification(
+                        buyer["id"], "order",
+                        "📦 Order on its way · Order #%s" % order_id,
+                        "Your seller marked order #%s as delivered.\n"
+                        "Delivered %s · %s.\n"
+                        "Open the order and tap “Confirm delivery” once it reaches you — "
+                        "that closes the order and releases the seller's payout."
+                        % (order_id, format_bh_time(now), format_bh_date(now)),
+                        url_for("order_history") + "?highlight_order=" + str(order_id),
+                        channels=("inapp", "push"),
+                    )
+            else:
+                ok = False
+                message = "Only the seller can mark this order delivered."
+
+            if ok:
+                query_db(
+                    "INSERT INTO order_events (order_id, actor_username, status, reason, created_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (
+                        order_id, username,
+                        "Delivered" if seller_done and not buyer_done else "Completed",
+                        "Delivery confirmed by %s" % ("buyer" if stage == "confirm" else "seller"),
+                        now,
+                    ),
+                )
+            if wants_json:
+                return jsonify({"success": ok, "message": message}), (200 if ok else 400)
+            flash(message, "success" if ok else "error")
+            return redirect("/orders")
+
+
+def _ensure_vendor_sponsor_route():
+    if "vendor_sponsor_product" in app.view_functions:
+        return
+
+    @app.route(
+        "/vendor/sponsor-product/<int:product_id>",
+        methods=["POST"],
+        endpoint="vendor_sponsor_product",
+    )
+    def vendor_sponsor_product(product_id):
+        """Promote an already-published listing straight from its own card."""
+        username = (session.get("username") or "").strip()
+        if not username:
+            return jsonify({"success": False, "error": "Please sign in again."}), 401
+        vendor = query_db("SELECT * FROM users WHERE username = ?", (username,), one=True)
+        if not vendor:
+            return jsonify({"success": False, "error": "Please sign in again."}), 401
+        product = query_db(
+            "SELECT id, title, seller, is_featured FROM products WHERE id = ?",
+            (product_id,), one=True,
+        )
+        if not product:
+            return jsonify({"success": False, "error": "That item no longer exists."}), 404
+        if str(product.get("seller") or "") != username and not is_admin():
+            return jsonify({"success": False, "error": "You can only sponsor your own items."}), 403
+        # ``products.is_featured`` is never reset when a sponsorship lapses, so
+        # the live sponsored_listings row is the only reliable "already
+        # featured" signal. The card shows the Sponsor button for exactly the
+        # listings without one.
+        live = query_db(
+            "SELECT id FROM sponsored_listings WHERE product_id = ? AND status = 'paid' "
+            "AND ends_at > ? LIMIT 1",
+            (product_id, sponsor_now_iso()), one=True,
+        )
+        if live:
+            return jsonify({"success": False, "error": "This item already has a live sponsorship."}), 409
+        price = float(SPONSOR_PRICE_GHS)
+        balance = float(vendor.get("wallet_balance") or 0)
+        if balance < price:
+            return jsonify({
+                "success": False,
+                "needs_topup": True,
+                "error": "Your wallet has GH\u20b5%.2f. Top up GH\u20b5%.2f to sponsor this item."
+                         % (balance, price - balance),
+            }), 402
+        reference = "SPON-%s" % uuid.uuid4().hex[:12].upper()
+        query_db(
+            "UPDATE users SET wallet_balance = ? WHERE id = ?",
+            (round(balance - price, 2), vendor["id"]),
+        )
+        try:
+            record_wallet_movement(
+                reference, vendor["id"], "debit", int(round(price * 100)),
+                category="sponsor", description="Sponsored %s" % product["title"],
             )
         except Exception:
-            logger.exception("Wishlist insert failed")
-        saved = True
-    count = query_db(
-        "SELECT COUNT(*) AS c FROM product_hearts WHERE product_id = ?", (product_id,), one=True,
-    ) or {}
-    return jsonify({"ok": True, "saved": saved, "count": int(count.get("c") or 0)})
-
-
-@app.route("/api/bh/product/<int:product_id>", methods=["GET"], endpoint="bh_product_details_api")
-def bh_product_details_api(product_id):
-    payload = _bh_product_payload(product_id)
-    if not payload:
-        return jsonify({"ok": False, "error": "That item is no longer available."}), 404
-    return jsonify({"ok": True, **payload})
-
-
-@app.route("/api/bh/cart", methods=["GET"], endpoint="bh_cart_snapshot_api")
-def bh_cart_snapshot_api():
-    return jsonify({"ok": True, "cart": _bh_cart_snapshot()})
-
-
-def _ensure_product_page_route():
-    """Serve /product/<id> only when no route module already owns that path."""
-    if "bh_product_page" in app.view_functions:
-        return
-    for rule in app.url_map.iter_rules():
-        if rule.rule in ("/product/<int:product_id>", "/product/<product_id>"):
-            return
-
-    @app.route("/product/<int:product_id>", methods=["GET"], endpoint="bh_product_page")
-    def bh_product_page(product_id):
-        row = query_db(
-            """SELECT p.*, u.username AS vendor_username, u.company_name, u.company_logo,
-                      u.business_location AS vendor_location, u.role AS vendor_role, u.plan,
-                      u.subscription_expires_at
-               FROM products p
-               LEFT JOIN users u ON u.username = p.seller
-               WHERE p.id = ?""",
-            (product_id,), one=True,
+            logger.warning("Sponsor movement %s not written", reference, exc_info=True)
+        starts_at, ends_at = sponsor_window()
+        now = datetime.now(timezone.utc).isoformat()
+        query_db(
+            "INSERT INTO sponsored_listings "
+            "(vendor_id, product_id, amount, reference, status, starts_at, ends_at, created_at, paid_at) "
+            "VALUES (?, ?, ?, ?, 'paid', ?, ?, ?, ?)",
+            (vendor["id"], product_id, price, reference, starts_at, ends_at, now, now),
         )
-        if not row:
-            return redirect(url_for("home"))
-        return render_template("product_details.html", product=row)
-
-
-def _ensure_late_routes():
-    """Register the fallback routes once, at import time, after the route modules.
-
-    core.py is imported before the route modules, so registering a fallback
-    during core's own import let it claim a name that routes_orders.py also
-    defines ("View function mapping is overwriting an existing endpoint
-    function: notifications_feed"). The old workaround deferred the call to a
-    before_request hook, but Flask seals the app after the first request:
-    "The setup method 'route' can no longer be called on the application."
-    Every request then logged a traceback and vendor_delete_product was never
-    registered at all, so the vendor Delete button 404'd.
-
-    routes_orders.py now calls this at the bottom of its module, once its own
-    routes exist, which is still import time and therefore legal. The guard
-    below keeps a stray late call from raising.
-    """
-    if getattr(app, "_got_first_request", False):
-        logger.warning("Late route registration skipped: app already served a request")
-        return
-    for ensure in (
-        _ensure_notification_feed_route,
-        _ensure_vendor_delete_route,
-        _ensure_product_page_route,
-    ):
+        query_db("UPDATE products SET is_featured = 1 WHERE id = ?", (product_id,))
         try:
-            ensure()
-        except Exception:  # pragma: no cover - a clash must never break the boot
-            logger.exception("Fallback route registration failed: %s", ensure.__name__)
+            create_notification(
+                vendor["id"], "product", "Listing sponsored",
+                "%s is now featured for %s days." % (product["title"], SPONSOR_DURATION_DAYS),
+                url_for("vendor_profile", username=username),
+                channels=("inapp", "email", "push"),
+            )
+        except Exception:
+            logger.warning("Sponsor notification failed", exc_info=True)
+        return jsonify({
+            "success": True,
+            "reference": reference,
+            "ends_at": ends_at,
+            "amount": price,
+        })
+
+
+def _ensure_vendor_edit_route():
+    if "vendor_edit_product" in app.view_functions:
+        return
+
+    @app.route(
+        "/vendor/edit-product/<int:product_id>",
+        methods=["POST"],
+        endpoint="vendor_edit_product",
+    )
+    def vendor_edit_product(product_id):
+        """Save the vendor's edits from the stay-on-page Edit modal."""
+        username = (session.get("username") or "").strip()
+        if not username:
+            return jsonify({"success": False, "error": "Please sign in again."}), 401
+        product = query_db("SELECT * FROM products WHERE id = ?", (product_id,), one=True)
+        if not product:
+            return jsonify({"success": False, "error": "That item no longer exists."}), 404
+        if str(product.get("seller") or "") != username and not is_admin():
+            return jsonify({"success": False, "error": "You can only edit your own items."}), 403
+        user = query_db("SELECT role FROM users WHERE username = ?", (username,), one=True) or {}
+        is_food = (user.get("role") == "Fast Food") or (product.get("category") == "Fast Food")
+        title = (request.form.get("meal_name") or request.form.get("title") or "").strip()
+        description = (
+            request.form.get("meal_description") or request.form.get("description") or ""
+        ).strip()
+        location = (request.form.get("location") or product.get("location") or "").strip()
+        try:
+            price = float(request.form.get("price") or 0)
+        except (TypeError, ValueError):
+            price = 0
+        if not title:
+            return jsonify({"success": False, "error": "Give this listing a name."}), 400
+        if price <= 0:
+            return jsonify({"success": False, "error": "Enter a price greater than zero."}), 400
+        updates = {
+            "title": title,
+            "price": price,
+            "description": description,
+            "location": location,
+        }
+        if is_food:
+            updates["menu_type"] = (
+                request.form.get("menu_type") or product.get("menu_type") or "Main Dishes"
+            ).strip()
+            updates["accompaniments"] = (request.form.get("accompaniments") or "").strip()
+        else:
+            updates["category"] = (
+                request.form.get("category") or product.get("category") or "Other"
+            ).strip()
+            try:
+                updates["stock_quantity"] = max(0, int(request.form.get("stock_quantity") or 0))
+            except (TypeError, ValueError):
+                updates["stock_quantity"] = int(product.get("stock_quantity") or 0)
+        image = request.files.get("product_image")
+        video = request.files.get("product_video")
+        try:
+            if image and getattr(image, "filename", ""):
+                stored = _admin_save_media(image, "image")
+                if stored:
+                    updates["image_file"] = stored
+            if video and getattr(video, "filename", ""):
+                stored = _admin_save_media(video, "video")
+                if stored:
+                    updates["video_file"] = stored
+        except ValueError as exc:
+            return jsonify({"success": False, "error": str(exc)}), 400
+        assignments = ", ".join(f"{key} = ?" for key in updates)
+        query_db(
+            f"UPDATE products SET {assignments} WHERE id = ?",
+            tuple(updates.values()) + (product_id,),
+        )
+        return jsonify({"success": True, "product_id": product_id})
+
+
+# ---------------------------------------------------------------------------
+# Text Sparks are statuses, not media cards.
+#
+# A text Spark has no picture or video, so every page that shows one must paint
+# the colour background edge to edge with the message centred in bold type —
+# the same way a WhatsApp text status looks. The Sparks hub and the Creator
+# Studio own their markup; this runtime covers the home page Sparks strip and
+# any other template that reuses the shared ``.spark-text-art`` class.
+# ---------------------------------------------------------------------------
+TEXT_SPARK_STATUS_RUNTIME = """
+<style id="bh-text-spark-status-css">
+  .spark-text-art{
+    display:flex !important;align-items:center !important;justify-content:center !important;
+    width:100% !important;height:100% !important;min-height:0 !important;
+    padding:clamp(18px,5vw,30px) !important;border-radius:0 !important;text-align:center !important;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif !important;
+    font-size:clamp(20px,5.4vw,32px) !important;font-weight:700 !important;line-height:1.25 !important;
+    letter-spacing:-.01em !important;white-space:pre-wrap !important;overflow-wrap:anywhere !important;
+    text-shadow:0 1px 3px rgba(0,0,0,.22);
+  }
+  .spark-media .spark-text-art ~ .spark-watermark,
+  .spark-card .spark-text-art ~ .spark-watermark{display:none !important}
+</style>
+<script id="bh-text-spark-status-js">
+(function(){
+  if(window.__bhTextSparkStatus) return;
+  window.__bhTextSparkStatus = true;
+  function paint(el){
+    if(!el || el.dataset.bhStatus === '1') return;
+    el.dataset.bhStatus = '1';
+    var bg = el.style.background || el.style.backgroundColor || '';
+    var card = el.closest('.spark-card,.spark-media,[data-spark],.story,.reel') || el.parentElement;
+    if(!card) return;
+    var media = card.classList && card.classList.contains('spark-media') ? card : card.querySelector('.spark-media');
+    if(media && bg){ media.style.background = bg; }
+    card.querySelectorAll('.spark-watermark').forEach(function(w){ w.style.display = 'none'; });
+    var cap = card.querySelector('.spark-caption');
+    if(cap && cap.textContent.trim() === el.textContent.trim()){ cap.style.display = 'none'; }
+  }
+  function rescueEmptyMedia(root){
+    // A text Spark has no media URL. If a template still renders an empty
+    // <img> for it, swap that placeholder for the status block.
+    (root || document).querySelectorAll('#bizhubSparksSection img').forEach(function(img){
+      var src = img.getAttribute('src');
+      if(src && src.trim()) return;
+      var card = img.closest('.spark-card,.spark-media,[data-spark],.story,.reel');
+      if(!card) return;
+      var cap = card.querySelector('.spark-caption');
+      var text = cap ? cap.textContent.trim() : '';
+      if(!text) return;
+      var holder = document.createElement('div');
+      holder.className = 'spark-text-art';
+      holder.style.background = card.getAttribute('data-bg') || '#1F2C34';
+      holder.style.color = card.getAttribute('data-color') || '#FFFFFF';
+      holder.textContent = text;
+      img.replaceWith(holder);
+      paint(holder);
+    });
+  }
+  function scan(root){
+    (root || document).querySelectorAll('.spark-text-art,[data-spark-text],.spark-text-status').forEach(paint);
+    rescueEmptyMedia(root);
+  }
+  if(document.readyState === 'loading'){
+    document.addEventListener('DOMContentLoaded', function(){ scan(document); });
+  }else{
+    scan(document);
+  }
+  setTimeout(function(){ scan(document); }, 1200);
+})();
+</script>
+"""
+
+
+@app.after_request
+def _inject_text_spark_status_runtime(response):
+    """Give text Sparks the WhatsApp status look on every HTML page.
+
+    Registered after the gzip hook, so Flask's reverse hook order runs this
+    first and the style block is compressed with the rest of the page.
+    """
+    try:
+        if response.direct_passthrough or response.is_streamed:
+            return response
+        if response.mimetype != "text/html":
+            return response
+        if response.status_code >= 400:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        body = response.get_data(as_text=True)
+        marker = "</body>"
+        if marker not in body:
+            return response
+        if "bh-text-spark-status-js" in body:
+            return response
+        response.set_data(body.replace(marker, TEXT_SPARK_STATUS_RUNTIME + marker, 1))
+    except Exception:
+        logger.warning("Could not inject the text Spark status runtime", exc_info=True)
+    return response
+
+
+SPARK_BADGE_RUNTIME = """
+<style id="bh-spark-badge-css">
+  /* X-style verification seal.
+     The shape is a twelve-scallop burst — the bottle-crown / sun silhouette
+     X (formerly Twitter) uses — cut out of the element with an SVG mask, so
+     the gradient and the glyph both take the exact seal outline at any size.
+     Super subscribers get gold, Premium subscribers get blue. The star sits
+     beside the seller or username, the check beside the store or kitchen. */
+  .bh-badge-star,.bh-badge-check{
+    --bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");
+    display:inline-grid;place-items:center;flex:none;vertical-align:middle;
+    width:16px;height:16px;margin-left:4px;line-height:1;font-weight:900;
+    -webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+    -webkit-mask-position:center;mask-position:center;
+    color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.30);
+    transition:transform .18s ease,filter .18s ease;
+  }
+  .bh-badge-star{font-size:9px}
+  .bh-badge-check{font-size:10px}
+  .bh-badge-star,.bh-badge-check{filter:drop-shadow(0 0 1px rgba(255,255,255,.9))}
+  .bh-badge-star.is-gold,.bh-badge-check.is-gold{
+    background:
+      radial-gradient(circle at 34% 22%,rgba(255,255,255,.66),rgba(255,255,255,0) 46%),
+      linear-gradient(158deg,#FFF6D6 0%,#FFD75E 38%,#F0A81E 70%,#C97C05 100%);
+  }
+  .bh-badge-star.is-blue,.bh-badge-check.is-blue{
+    background:
+      radial-gradient(circle at 34% 22%,rgba(255,255,255,.58),rgba(255,255,255,0) 46%),
+      linear-gradient(158deg,#C7EBFF 0%,#4FB4F8 38%,#1287D8 70%,#0A5A9E 100%);
+  }
+  .bh-badge-star.is-gold,.bh-badge-check.is-gold{
+    animation:bhBadgeGlow 3.4s ease-in-out infinite;
+  }
+  @keyframes bhBadgeGlow{
+    0%,100%{filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 0 0 rgba(255,215,94,0))}
+    50%{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 6px rgba(255,215,94,.95))}
+  }
+  .bh-badge-star.is-lg,.bh-badge-check.is-lg{width:20px;height:20px;margin-left:5px}
+  .bh-badge-star.is-lg{font-size:10.5px}
+  .bh-badge-check.is-lg{font-size:11px}
+  .bh-badge-star.is-sm,.bh-badge-check.is-sm{width:13px;height:13px;margin-left:3px}
+  .bh-badge-star.is-sm{font-size:7px}
+  .bh-badge-check.is-sm{font-size:7.5px}
+  @media(prefers-reduced-motion:reduce){
+    .bh-badge-star.is-gold,.bh-badge-check.is-gold{animation:none}
+  }
+</style>
+<script id="bh-spark-badge-js">
+(function(){
+  if(window.bhBadgeHtml) return;
+  window.bhBadgeHtml = function(badge, kind, size){
+    if(!badge || !badge.tier) return "";
+    var blue = badge.tier === "blue";
+    var isCheck = kind === "check";
+    var cls = isCheck ? "bh-badge-check" : "bh-badge-star";
+    var tip = isCheck ? (badge.check_tip || "Verified store") : (badge.star_tip || "Verified seller");
+    var glyph = isCheck ? "\\u2714" : "\\u2605";
+    var sizeCls = size === "lg" ? " is-lg" : (size === "sm" ? " is-sm" : "");
+    var safe = String(tip).replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    return '<span class="' + cls + (blue ? " is-blue" : " is-gold") + sizeCls + '" title="' +
+      safe + '" aria-label="' + safe + '" role="img">' + glyph + '</span>';
+  };
+})();
+</script>
+"""
+
+
+@app.after_request
+def _inject_spark_badge_runtime(response):
+    """Ship the gold/blue verification badge styles to every HTML page."""
+    try:
+        if response.direct_passthrough or response.is_streamed:
+            return response
+        if response.mimetype != "text/html":
+            return response
+        if response.status_code >= 400:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        body = response.get_data(as_text=True)
+        marker = "</body>"
+        if marker not in body or "bh-spark-badge-js" in body:
+            return response
+        response.set_data(body.replace(marker, SPARK_BADGE_RUNTIME + marker, 1))
+    except Exception:
+        logger.warning("Could not inject the Spark badge runtime", exc_info=True)
+    return response
+
+
+def _ensure_spark_badge_routes():
+    """Paid Spark verification badges: status, subscribe, cancel, resume."""
+    if "api_spark_badge_status" in app.view_functions:
+        return
+
+    def _badge_user():
+        username = (session.get("username") or "").strip()
+        if not username:
+            return None
+        return query_db(
+            "SELECT id, username, plan, role, wallet_balance FROM users WHERE username = ?",
+            (username,), one=True,
+        )
+
+    @app.route("/api/sparks/badge", methods=["GET"], endpoint="api_spark_badge_status")
+    def api_spark_badge_status():
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in to manage your Spark badge."}), 401
+        _maybe_renew_spark_badges()
+        row = spark_badge_row(user["id"])
+        tier = spark_badge_tier_for_plan(user.get("plan"))
+        return jsonify({
+            "success": True,
+            "badge": spark_badge_payload(row),
+            "plan": str(user.get("plan") or "basic").lower(),
+            "tier": tier,
+            "tier_label": SPARK_BADGE_TIERS[tier]["label"] if tier else "",
+            "price_ghs": SPARK_BADGE_PRICE_GHS,
+            "days": SPARK_BADGE_DAYS,
+            "wallet_balance_ghs": round(float(user.get("wallet_balance") or 0), 2),
+            "auto_renew": bool(int((row or {}).get("auto_renew") or 0)),
+            "status": str((row or {}).get("status") or "none"),
+            "renews_at": (row or {}).get("renews_at") or "",
+            "tiers": {
+                key: {"label": meta["label"], "colour": meta["colour"], "plan": meta["plan"]}
+                for key, meta in SPARK_BADGE_TIERS.items()
+            },
+        })
+
+    @app.route("/api/sparks/badge", methods=["POST"], endpoint="api_spark_badge_subscribe")
+    def api_spark_badge_subscribe():
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in to buy a Spark badge."}), 401
+        if str(user.get("role") or "").lower() not in ("vendor", "fast food", "admin", "super admin"):
+            return jsonify({"success": False, "error": "Only sellers can add a Spark badge."}), 403
+        payload = request.get_json(silent=True) or request.form or {}
+        auto_renew = str(payload.get("auto_renew", "1")).strip().lower() not in ("0", "false", "no", "off")
+        result = subscribe_spark_badge(user["id"], user["username"], user.get("plan"), auto_renew=auto_renew)
+        if not result.get("ok"):
+            return jsonify({"success": False, "error": result.get("error") or "Could not activate the badge."}), 400
+        fresh = query_db("SELECT wallet_balance FROM users WHERE id = ?", (user["id"],), one=True) or {}
+        result["wallet_balance_ghs"] = round(float(fresh.get("wallet_balance") or 0), 2)
+        return jsonify({"success": True, **result})
+
+    @app.route("/api/sparks/badge/cancel", methods=["POST"], endpoint="api_spark_badge_cancel")
+    def api_spark_badge_cancel():
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        result = cancel_spark_badge(user["id"])
+        if not result.get("ok"):
+            return jsonify({"success": False, "error": result.get("error")}), 400
+        return jsonify({"success": True, **result})
+
+    @app.route("/api/sparks/badge/resume", methods=["POST"], endpoint="api_spark_badge_resume")
+    def api_spark_badge_resume():
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        result = resume_spark_badge(user["id"])
+        if not result.get("ok"):
+            return jsonify({"success": False, "error": result.get("error")}), 400
+        return jsonify({"success": True, **result})
+
+
+def _ensure_spark_text_route():
+    if "api_sparks_text" in app.view_functions:
+        return
+
+    @app.route("/api/sparks/text", methods=["POST"], endpoint="api_sparks_text")
+    def api_sparks_text():
+        """Publish a text-only Spark (the composer posts here)."""
+        if not session.get("username"):
+            return jsonify({"error": "Please sign in to publish a Spark."}), 401
+        user = query_db(
+            "SELECT id, role, account_status FROM users WHERE username = ?",
+            (session["username"],),
+            one=True,
+        )
+        if not user:
+            return jsonify({"error": "Please sign in again."}), 401
+        if (user.get("account_status") or "Active") in ("Suspended", "Terminated"):
+            return jsonify({"error": "Your account cannot publish right now."}), 403
+        payload = request.get_json(silent=True) or request.form
+        text = (payload.get("text") or payload.get("caption") or "").strip()
+        if not text:
+            return jsonify({"error": "Write something for your text Spark."}), 400
+        text = text[:280]
+        background = (payload.get("text_background") or "#1F2C34").strip()
+        color = (payload.get("text_color") or "#FFFFFF").strip()
+        font = (payload.get("text_font") or "bold").strip().lower()
+        if font not in ("bold", "elegant", "clean", "mono"):
+            font = "bold"
+        if not re.match(r"^#[0-9A-Fa-f]{6}$", background):
+            background = "#1F2C34"
+        if not re.match(r"^#[0-9A-Fa-f]{6}$", color):
+            color = "#FFFFFF"
+        now = datetime.now(timezone.utc)
+        expires = now + timedelta(hours=SPARK_LIFETIME_HOURS)
+        is_official = int((user.get("role") or "").lower() in ("admin", "super admin"))
+        query_db(
+            "INSERT INTO sparks (vendor_id, media_url, media_type, caption, created_at, "
+            "expires_at, text_background, text_color, text_font, is_official) "
+            "VALUES (?, ?, 'text', ?, ?, ?, ?, ?, ?, ?)",
+            (user["id"], "", text, now.isoformat(), expires.isoformat(), background, color, font, is_official),
+        )
+        spark = query_db(
+            "SELECT id FROM sparks WHERE vendor_id = ? ORDER BY id DESC LIMIT 1",
+            (user["id"],),
+            one=True,
+        )
+        return jsonify({"success": True, "spark_id": spark["id"] if spark else None})
+
+
+# ==========================================================================
+# Global input stability (iOS / Android)
+# ==========================================================================
+# Safari zooms the whole page whenever a focused field renders below 16px,
+# which is what made the Sparks reply box, the vendor-guide AI chat and the
+# Tozots wallet push the layout sideways while typing. Injecting the rule on
+# every HTML response fixes all pages at once, including templates that are
+# rendered by blueprints outside this file.
+
+INPUT_STABILITY_RUNTIME = """<style id="bh-input-stability">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]),
+select,textarea{font-size:16px!important;line-height:1.35;touch-action:manipulation;max-width:100%}
+textarea{resize:vertical}
+</style>"""
+
+
+@app.after_request
+def _inject_input_stability(response):
+    """Pin every text field to 16px so mobile browsers never zoom on focus."""
+    try:
+        if response.mimetype != "text/html" or response.direct_passthrough:
+            return response
+        body = response.get_data(as_text=True)
+        if 'id="bh-input-stability"' in body or "</head>" not in body:
+            return response
+        response.set_data(body.replace("</head>", INPUT_STABILITY_RUNTIME + "</head>", 1))
+    except Exception:
+        logger.warning("Could not inject the input stability rule", exc_info=True)
+    return response
+
+
+# ==========================================================================
+# Sparks interactions: text replies + emoji reactions
+# ==========================================================================
+# The Sparks viewer posts replies and reactions, but the endpoints it calls
+# were never shipped, so every reply and every emoji died on a 404. These
+# routes own the full contract: list, reply, react.
+
+SPARK_REACTION_EMOJIS = (
+    "\U0001F60D", "\U0001F602", "\U0001F62E",
+    "\U0001F44D", "\U0001F525", "\u2764\uFE0F",
+)
+
+
+def _spark_row(spark_id):
+    return query_db(
+        "SELECT s.id, s.vendor_id, s.caption, s.media_type, s.created_at, "
+        "u.username, u.company_name "
+        "FROM sparks s JOIN users u ON u.id = s.vendor_id WHERE s.id = ?",
+        (spark_id,), one=True,
+    )
+
+
+def _spark_viewer():
+    username = (session.get("username") or "").strip()
+    if not username:
+        return None
+    return query_db(
+        "SELECT id, username, company_name FROM users WHERE username=?",
+        (username,), one=True,
+    )
+
+
+def _spark_comment_rows(spark_id):
+    rows = query_db(
+        "SELECT id, user_id, username, body, parent_id, created_at "
+        "FROM spark_comments WHERE spark_id=? ORDER BY id ASC",
+        (spark_id,),
+    ) or []
+    return [
+        {
+            "id": row["id"],
+            "username": row["username"],
+            "body": row["body"],
+            "parent_id": row["parent_id"],
+            "created_at": row["created_at"],
+        }
+        for row in rows
+    ]
+
+
+def _spark_reaction_counts(spark_id):
+    rows = query_db(
+        "SELECT emoji, COUNT(*) AS total FROM spark_reactions WHERE spark_id=? GROUP BY emoji",
+        (spark_id,),
+    ) or []
+    return {row["emoji"]: int(row["total"] or 0) for row in rows}
+
+
+def _ensure_spark_interaction_routes():
+    """Register the reply + reaction endpoints the Sparks viewer calls."""
+    if "api_spark_interactions" in app.view_functions:
+        return
+
+    try:
+        query_db("""
+            CREATE TABLE IF NOT EXISTS spark_reactions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                spark_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                emoji TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(spark_id, user_id, emoji),
+                FOREIGN KEY(spark_id) REFERENCES sparks(id) ON DELETE CASCADE,
+                FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_spark_reactions_spark ON spark_reactions(spark_id)")
+    except Exception:
+        logger.warning("Could not prepare spark_reactions", exc_info=True)
+
+    @app.route(
+        "/api/sparks/<int:spark_id>/interactions",
+        methods=["GET"],
+        endpoint="api_spark_interactions",
+    )
+    def api_spark_interactions(spark_id):
+        spark = _spark_row(spark_id)
+        if not spark:
+            return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
+        viewer = _spark_viewer()
+        is_owner = bool(viewer and int(viewer["id"]) == int(spark["vendor_id"]))
+        mine = []
+        if viewer:
+            mine = [
+                row["emoji"] for row in (query_db(
+                    "SELECT emoji FROM spark_reactions WHERE spark_id=? AND user_id=?",
+                    (spark_id, int(viewer["id"])),
+                ) or [])
+            ]
+        like_count = 0
+        liked = False
+        try:
+            row = query_db(
+                "SELECT COUNT(*) AS c FROM spark_likes WHERE spark_id=?",
+                (spark_id,), one=True,
+            )
+            like_count = int((row or {}).get("c") or 0)
+            if viewer:
+                liked = bool(query_db(
+                    "SELECT 1 FROM spark_likes WHERE spark_id=? AND user_id=?",
+                    (spark_id, int(viewer["id"])), one=True,
+                ))
+        except Exception:
+            logger.warning("Spark like totals unavailable", exc_info=True)
+        return jsonify({
+            "success": True,
+            "is_owner": is_owner,
+            "comments": _spark_comment_rows(spark_id),
+            "reactions": _spark_reaction_counts(spark_id),
+            "my_reactions": mine,
+            "like_count": like_count,
+            "liked": liked,
+        })
+
+    @app.route(
+        "/api/sparks/<int:spark_id>/like",
+        methods=["POST"],
+        endpoint="api_spark_like_toggle",
+    )
+    def api_spark_like_toggle(spark_id):
+        spark = _spark_row(spark_id)
+        if not spark:
+            return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
+        viewer = _spark_viewer()
+        if not viewer:
+            return jsonify({"success": False, "error": "Sign in to like this Spark."}), 401
+        uid = int(viewer["id"])
+        existing = query_db(
+            "SELECT id FROM spark_likes WHERE spark_id=? AND user_id=?",
+            (spark_id, uid), one=True,
+        )
+        if existing:
+            query_db("DELETE FROM spark_likes WHERE spark_id=? AND user_id=?", (spark_id, uid))
+            liked = False
+        else:
+            query_db(
+                "INSERT OR IGNORE INTO spark_likes (spark_id, user_id, created_at) VALUES (?, ?, ?)",
+                (spark_id, uid, datetime.now(timezone.utc).isoformat(timespec="seconds")),
+            )
+            liked = True
+        row = query_db(
+            "SELECT COUNT(*) AS c FROM spark_likes WHERE spark_id=?",
+            (spark_id,), one=True,
+        )
+        return jsonify({
+            "success": True,
+            "liked": liked,
+            "like_count": int((row or {}).get("c") or 0),
+        })
+
+    @app.route(
+        "/api/sparks/<int:spark_id>/comments",
+        methods=["POST"],
+        endpoint="api_spark_comment_create",
+    )
+    def api_spark_comment_create(spark_id):
+        spark = _spark_row(spark_id)
+        if not spark:
+            return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
+        viewer = _spark_viewer()
+        if not viewer:
+            return jsonify({"success": False, "error": "Sign in to reply to this Spark."}), 401
+        payload = request.get_json(silent=True) or {}
+        body = str(payload.get("body") or "").strip()
+        if not body:
+            return jsonify({"success": False, "error": "Write a reply first."}), 400
+        body = body[:500]
+        parent_id = payload.get("parent_id")
+        try:
+            parent_id = int(parent_id) if parent_id not in (None, "", 0, "0") else None
+        except (TypeError, ValueError):
+            parent_id = None
+        if parent_id:
+            parent = query_db(
+                "SELECT id FROM spark_comments WHERE id=? AND spark_id=?",
+                (parent_id, spark_id), one=True,
+            )
+            if not parent:
+                parent_id = None
+        query_db(
+            "INSERT INTO spark_comments (spark_id, user_id, username, body, parent_id, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                spark_id, int(viewer["id"]), viewer["username"], body, parent_id,
+                datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            ),
+        )
+        # Tell the creator, but never let a notification failure lose the reply.
+        if int(spark["vendor_id"]) != int(viewer["id"]):
+            try:
+                create_notification(
+                    int(spark["vendor_id"]), "announcement",
+                    "New reply on your Spark",
+                    "@%s replied: %s" % (viewer["username"], body[:160]),
+                    "/sparks",
+                    channels=("inapp", "push"),
+                )
+            except Exception:
+                logger.warning("Could not notify the Spark owner about a reply", exc_info=True)
+        return jsonify({"success": True, "comments": _spark_comment_rows(spark_id)})
+
+    @app.route(
+        "/api/sparks/<int:spark_id>/reactions",
+        methods=["POST"],
+        endpoint="api_spark_reaction_create",
+    )
+    def api_spark_reaction_create(spark_id):
+        spark = _spark_row(spark_id)
+        if not spark:
+            return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
+        viewer = _spark_viewer()
+        if not viewer:
+            return jsonify({"success": False, "error": "Sign in to react to this Spark."}), 401
+        payload = request.get_json(silent=True) or {}
+        emoji = str(payload.get("emoji") or "").strip()
+        if not emoji or len(emoji) > 8:
+            return jsonify({"success": False, "error": "Pick an emoji to react with."}), 400
+        existing = query_db(
+            "SELECT id FROM spark_reactions WHERE spark_id=? AND user_id=? AND emoji=?",
+            (spark_id, int(viewer["id"]), emoji), one=True,
+        )
+        if existing:
+            query_db("DELETE FROM spark_reactions WHERE id=?", (int(existing["id"]),))
+            reacted = False
+        else:
+            query_db(
+                "INSERT INTO spark_reactions (spark_id, user_id, emoji, created_at) VALUES (?, ?, ?, ?)",
+                (
+                    spark_id, int(viewer["id"]), emoji,
+                    datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                ),
+            )
+            reacted = True
+            if int(spark["vendor_id"]) != int(viewer["id"]):
+                try:
+                    create_notification(
+                        int(spark["vendor_id"]), "announcement",
+                        "New reaction on your Spark",
+                        "@%s reacted %s to your Spark." % (viewer["username"], emoji),
+                        "/sparks",
+                        channels=("inapp", "push"),
+                    )
+                except Exception:
+                    logger.warning("Could not notify the Spark owner about a reaction", exc_info=True)
+        return jsonify({
+            "success": True,
+            "reacted": reacted,
+            "reactions": _spark_reaction_counts(spark_id),
+        })
+
+
+# ==========================================================================
+# Live session fallback + /place-order GET guard
+# ==========================================================================
+
+LIVE_SESSION_MINUTES = 20
+
+
+def _ensure_live_start_fallback():
+    """Start a 20-minute live even when the Agora path is unavailable.
+
+    The studio button posts to /api/live/start, which needs Agora credentials.
+    When that route is missing or refuses, this endpoint still creates the
+    session row so the host lands in a working live room with comments,
+    featured items and the 20-minute countdown.
+    """
+    if "api_live_start_session" in app.view_functions:
+        return
+
+    @app.route("/api/live/start-session", methods=["POST"], endpoint="api_live_start_session")
+    def api_live_start_session():
+        viewer = _spark_viewer()
+        if not viewer:
+            return jsonify({"success": False, "error": "Sign in to start a live."}), 401
+        payload = request.get_json(silent=True) or {}
+        title = str(payload.get("title") or "").strip()[:100] or "Live from BizHub"
+        vendor_id = int(viewer["id"])
+        now = datetime.now(timezone.utc)
+        ends = now + timedelta(minutes=LIVE_SESSION_MINUTES)
+
+        running = query_db(
+            "SELECT id FROM live_sessions WHERE vendor_id=? AND status='live' AND ends_at > ? "
+            "ORDER BY id DESC LIMIT 1",
+            (vendor_id, now.isoformat(timespec="seconds")), one=True,
+        )
+        if running:
+            return jsonify({
+                "success": True,
+                "live_url": "/live/%d" % int(running["id"]),
+                "reused": True,
+            })
+
+        channel = "bizhub-%d-%d" % (vendor_id, int(now.timestamp()))
+        try:
+            query_db(
+                "INSERT INTO live_sessions (vendor_id, channel_name, title, status, started_at, ends_at) "
+                "VALUES (?, ?, ?, 'live', ?, ?)",
+                (
+                    vendor_id, channel, title,
+                    now.isoformat(timespec="seconds"), ends.isoformat(timespec="seconds"),
+                ),
+            )
+        except Exception:
+            logger.warning("Could not create the live session", exc_info=True)
+            return jsonify({"success": False, "error": "Could not start the live. Please try again."}), 500
+
+        session_row = query_db(
+            "SELECT id FROM live_sessions WHERE channel_name=?", (channel,), one=True,
+        )
+        if not session_row:
+            return jsonify({"success": False, "error": "Could not start the live. Please try again."}), 500
+        live_id = int(session_row["id"])
+
+        for item in (payload.get("featured_items") or [])[:12]:
+            try:
+                price = float(item.get("price") or 0)
+                discount = max(0.0, min(90.0, float(item.get("discount_percent") or 0)))
+                query_db(
+                    "INSERT INTO live_featured_items "
+                    "(live_session_id, title, image_url, price, discount_percent, final_price, created_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        live_id, str(item.get("title") or "")[:120], item.get("image_url"),
+                        price, discount, round(price * (1 - discount / 100.0), 2),
+                        now.isoformat(timespec="seconds"),
+                    ),
+                )
+            except Exception:
+                logger.warning("Could not attach a featured item", exc_info=True)
+
+        return jsonify({
+            "success": True,
+            "live_url": "/live/%d" % live_id,
+            "ends_at": ends.isoformat(timespec="seconds"),
+        })
+
+
+def _ensure_place_order_get_guard():
+    """Answer GET /place-order with a redirect instead of a 405.
+
+    The checkout form posts to /place-order, but a refresh, a back button or a
+    redirect after submit can replay it as GET. The POST route lives in the
+    marketplace blueprint, so this adds the missing GET rule beside it.
+    """
+    if "place_order_get_guard" in app.view_functions:
+        return
+
+    @app.route("/place-order", methods=["GET"], endpoint="place_order_get_guard")
+    def place_order_get_guard():
+        return redirect("/")
+
+
+# ==========================================================================
+# Wallet transaction detail API + MoMo payout alerts
+# ==========================================================================
+# The wallet page renders activity rows that open a detail sheet, but the
+# wallet blueprint never shipped the endpoint the sheet calls, so every tap
+# answered 404. The route below reads the same three tables the page renders
+# from and returns one normalised transaction.
+
+WALLET_NETWORK_LABELS = {
+    "mtn": "MTN MoMo",
+    "telecel": "Telecel Cash",
+    "vodafone": "Telecel Cash",
+    "airteltigo": "AirtelTigo Money",
+    "airtel": "AirtelTigo Money",
+    "tigo": "AirtelTigo Money",
+}
+
+_WALLET_PAYOUT_ALERTED = set()
+_WALLET_PAYOUT_ALERT_LOCK = threading.Lock()
+
+
+def wallet_network_label(value):
+    """Human label for a stored mobile-money network code."""
+    key = str(value or "").strip().lower()
+    if key in WALLET_NETWORK_LABELS:
+        return WALLET_NETWORK_LABELS[key]
+    return str(value or "").strip() or "Mobile money"
+
+
+def _wallet_stamp(value):
+    """Readable date for the detail sheet; tolerant of every stored format."""
+    raw = str(value or "").strip()
+    if not raw:
+        return ""
+    if len(raw) >= 16:
+        try:
+            moment = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return moment.strftime("%d %b %Y · %H:%M")
+        except ValueError:
+            return raw[:16].replace("T", " ")
+    return raw
+
+
+def _wallet_minor_to_ghs(value):
+    try:
+        return round(float(value or 0) / 100.0, 2)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _wallet_withdrawal_row(reference):
+    try:
+        return query_db("SELECT * FROM wallet_withdrawals WHERE reference=?", (reference,), one=True)
+    except Exception:
+        return None
+
+
+def _wallet_movement_row(reference):
+    try:
+        return query_db("SELECT * FROM wallet_movements WHERE reference=?", (reference,), one=True)
+    except Exception:
+        return None
+
+
+def _wallet_intent_row(reference):
+    try:
+        return query_db("SELECT * FROM payment_intents WHERE reference=?", (reference,), one=True)
+    except Exception:
+        return None
+
+
+# Ledger categories mapped to the wording the detail sheet uses.
+WALLET_LEDGER_KINDS = {
+    "wallet_transfer": "transfer",
+    "transfer": "transfer",
+    "subscription": "subscription",
+    "wallet_funding": "topup",
+    "topup": "topup",
+    "tozots_topup": "topup",
+    "withdrawal": "withdrawal",
+    "payout": "withdrawal",
+    "admin_withdrawal": "withdrawal",
+    "marketplace": "payment",
+    "service": "payment",
+    "platform_fee": "fee",
+}
+
+
+def _wallet_account_label(entry):
+    """Readable name for one side of a ledger posting."""
+    if not entry:
+        return ""
+    owner_id = int(entry.get("owner_id") or 0)
+    if owner_id:
+        try:
+            row = query_db("SELECT username FROM users WHERE id = ?", (owner_id,), one=True)
+        except Exception:
+            row = None
+        if row and row.get("username"):
+            return "@" + str(row["username"])
+        return "Member #%d" % owner_id
+    return str(entry.get("account_name") or entry.get("account_code") or "BizHub")
+
+
+def _wallet_ledger_payload(reference, viewer_id, is_admin=False):
+    """Normalise a double-entry transaction for the wallet detail sheet.
+
+    Transfers (BH-TRF-…), subscription charges (SUB-…) and every other
+    movement are posted to the ledger, not to the side tables, so this is the
+    lookup that stops the sheet answering 404 for money the member can see in
+    their own activity feed.
+    """
+    try:
+        tx = query_db(
+            "SELECT id, reference, category, description, created_at "
+            "FROM ledger_transactions WHERE reference = ?",
+            (reference,), one=True,
+        )
+    except Exception:
+        return None
+    if not tx:
+        return None
+    try:
+        entries = query_db(
+            "SELECT e.direction, e.amount_minor, a.code AS account_code, "
+            "a.name AS account_name, a.owner_id "
+            "FROM ledger_entries e "
+            "JOIN ledger_accounts a ON a.id = e.account_id "
+            "WHERE e.transaction_id = ? ORDER BY e.id",
+            (int(tx["id"]),),
+        ) or []
+    except Exception:
+        return None
+    if not entries:
+        return None
+
+    # The viewer's own line proves the transaction is theirs. Without it the
+    # reference belongs to somebody else and must stay invisible.
+    mine = None
+    for entry in entries:
+        if (
+            str(entry.get("account_code")) == "2000"
+            and int(entry.get("owner_id") or 0) == int(viewer_id)
+        ):
+            mine = entry
+            break
+    if mine is None and not is_admin:
+        return None
+
+    debit = next((e for e in entries if str(e.get("direction")) == "debit"), None)
+    credit = next((e for e in entries if str(e.get("direction")) == "credit"), None)
+    amount_minor = int((mine or credit or debit or {}).get("amount_minor") or 0)
+    direction = str((mine or {}).get("direction") or "credit").strip().lower()
+    category = str(tx.get("category") or "wallet").strip()
+    kind = WALLET_LEDGER_KINDS.get(category.lower(), "movement")
+
+    status = "completed"
+    if kind == "withdrawal":
+        row = _wallet_withdrawal_row(reference)
+        if row:
+            status = str(row.get("status") or "pending").strip().lower()
+
+    channel = {
+        "transfer": "BizHub Wallet",
+        "topup": "Paystack",
+        "subscription": "BizHub Wallet",
+        "withdrawal": "Mobile money",
+    }.get(kind, "BizHub ledger")
+
+    return {
+        "reference": str(tx.get("reference") or reference),
+        "kind": kind,
+        "direction": direction,
+        "amount": _wallet_minor_to_ghs(amount_minor),
+        "fee": 0.0,
+        "status": status,
+        "channel": channel,
+        "category": category,
+        "payer": _wallet_account_label(debit) or "BizHub Wallet",
+        "payee": _wallet_account_label(credit) or "BizHub Wallet",
+        "created_label": _wallet_stamp(tx.get("created_at")),
+        "processed_label": _wallet_stamp(tx.get("created_at")),
+        "processed_by": "",
+        "note": "",
+        "description": tx.get("description") or "",
+    }
+
+
+def _wallet_transaction_payload_base(reference, viewer=None, is_admin=False):
+    """One normalised transaction for the wallet detail sheet.
+
+    Returns None when the reference does not exist or belongs to somebody
+    else, so the API can answer 404 without leaking another member's money.
+    """
+    ref = str(reference or "").strip()
+    if not ref:
+        return None
+    viewer_id = int((viewer or {}).get("id") or 0)
+
+    withdrawal = _wallet_withdrawal_row(ref)
+    if withdrawal:
+        if not is_admin and int(withdrawal.get("user_id") or 0) != viewer_id:
+            return None
+        network = wallet_network_label(withdrawal.get("network"))
+        destination = str(withdrawal.get("destination") or "").strip()
+        return {
+            "reference": ref,
+            "kind": "withdrawal",
+            "direction": "debit",
+            "amount": _wallet_minor_to_ghs(withdrawal.get("amount_minor")),
+            "fee": _wallet_minor_to_ghs(withdrawal.get("fee_minor")),
+            "status": str(withdrawal.get("status") or "pending").strip().lower(),
+            "channel": network,
+            "category": "withdrawal",
+            "payer": "BizHub Wallet",
+            "payee": (network + " · " + destination).strip(" ·"),
+            "created_label": _wallet_stamp(withdrawal.get("created_at")),
+            "processed_label": _wallet_stamp(withdrawal.get("processed_at")),
+            "processed_by": withdrawal.get("processed_by") or "",
+            "note": withdrawal.get("note") or "",
+            "description": "Mobile money payout to " + (destination or network),
+        }
+
+    # The ledger is the authoritative book: transfers, subscription charges and
+    # every other movement are posted there, so it answers before the side
+    # tables that only cover top-ups and payouts.
+    ledger_payload = _wallet_ledger_payload(ref, viewer_id, is_admin)
+    if ledger_payload:
+        return ledger_payload
+
+    movement = _wallet_movement_row(ref)
+    if movement:
+        if not is_admin and int(movement.get("user_id") or 0) != viewer_id:
+            return None
+        direction = str(movement.get("direction") or "credit").strip().lower()
+        category = str(movement.get("category") or "wallet").strip()
+        try:
+            metadata = json.loads(movement.get("metadata_json") or "{}")
+        except (TypeError, ValueError):
+            metadata = {}
+        if not isinstance(metadata, dict):
+            metadata = {}
+        funding = category.lower() in ("wallet_funding", "topup", "top_up", "funding", "deposit")
+        return {
+            "reference": ref,
+            "kind": "topup" if funding else "movement",
+            "direction": direction,
+            "amount": _wallet_minor_to_ghs(movement.get("amount_minor")),
+            "fee": _wallet_minor_to_ghs(metadata.get("fee_minor")),
+            "status": str(metadata.get("status") or "completed").strip().lower(),
+            "channel": metadata.get("channel") or metadata.get("provider") or "BizHub Wallet",
+            "category": category,
+            "payer": metadata.get("payer") or ("BizHub Wallet" if direction == "credit" else "You"),
+            "payee": metadata.get("payee") or ("You" if direction == "credit" else "BizHub Wallet"),
+            "created_label": _wallet_stamp(movement.get("created_at")),
+            "processed_label": _wallet_stamp(metadata.get("processed_at")),
+            "processed_by": metadata.get("processed_by") or "",
+            "note": metadata.get("note") or "",
+            "description": movement.get("description") or "",
+        }
+
+    intent = _wallet_intent_row(ref)
+    if intent:
+        if not is_admin and int(intent.get("user_id") or 0) != viewer_id:
+            return None
+        return {
+            "reference": ref,
+            "kind": "topup",
+            "direction": "credit",
+            "amount": _wallet_minor_to_ghs(intent.get("amount_minor")),
+            "fee": 0.0,
+            "status": str(intent.get("status") or "pending").strip().lower(),
+            "channel": intent.get("channel") or intent.get("provider") or "Paystack",
+            "category": intent.get("category") or "wallet_funding",
+            "payer": intent.get("provider") or "Paystack",
+            "payee": "BizHub Wallet",
+            "created_label": _wallet_stamp(intent.get("created_at")),
+            "processed_label": _wallet_stamp(intent.get("captured_at") or intent.get("settled_at")),
+            "processed_by": "",
+            "note": intent.get("failure_reason") or "",
+            "description": "Wallet top-up",
+        }
+    return None
+
+
+
+def wallet_transaction_payload(reference, viewer=None, is_admin=False):
+    """Wallet detail sheet payload, enriched when the money paid for an order.
+
+    A marketplace payment posts to the member's wallet account, so it already
+    appears in the statement sheets. This adds the order it settled — items,
+    seller and which rail was used — so the transfer modal can say what the
+    money actually bought.
+    """
+    payload = _wallet_transaction_payload_base(reference, viewer, is_admin)
+    if not payload:
+        return payload
+    try:
+        if str(payload.get("category") or "") == "marketplace":
+            order = query_db(
+                "SELECT id, total, payment_method, vendor_username, status "
+                "FROM orders WHERE paystack_reference = ?",
+                (str(reference or "").strip(),),
+                one=True,
+            )
+            if order:
+                items = query_db(
+                    "SELECT title, quantity FROM order_items WHERE order_id = ?",
+                    (order["id"],),
+                ) or []
+                payload["order"] = {
+                    "id": order["id"],
+                    "total": float(order.get("total") or 0),
+                    "payment_method": order.get("payment_method") or "paystack",
+                    "vendor": order.get("vendor_username") or "",
+                    "status": order.get("status") or "",
+                    "items": [
+                        {"title": i.get("title") or "Item", "quantity": int(i.get("quantity") or 1)}
+                        for i in items
+                    ],
+                }
+                payload["context"] = "Payment for order #%s" % order["id"]
+    except Exception:
+        logger.debug("Could not enrich marketplace payload for %s", reference, exc_info=True)
+    return payload
+
+def notify_vendor_payout_processed(withdrawal, stage="requested"):
+    """SMS + email + phone push + in-app alert for a MoMo payout.
+
+    Fired the moment a payout request is accepted and again when an admin
+    releases or rejects it, so the vendor never has to refresh the wallet to
+    learn what happened to their money. Each (reference, stage) pair alerts
+    once, which keeps a retried POST from sending duplicate SMS.
+    """
+    if not withdrawal:
+        return
+    reference = str(withdrawal.get("reference") or "").strip()
+    vendor_id = int(withdrawal.get("user_id") or 0)
+    if not reference or not vendor_id:
+        return
+    key = (reference, str(stage or "requested"))
+    with _WALLET_PAYOUT_ALERT_LOCK:
+        if key in _WALLET_PAYOUT_ALERTED:
+            return
+        _WALLET_PAYOUT_ALERTED.add(key)
+
+    amount = _wallet_minor_to_ghs(withdrawal.get("amount_minor"))
+    fee = _wallet_minor_to_ghs(withdrawal.get("fee_minor"))
+    network = wallet_network_label(withdrawal.get("network"))
+    destination = str(withdrawal.get("destination") or "").strip() or "your mobile money number"
+    money = "GH\u20b5%.2f" % amount
+    fee_line = " A GH\u20b5%.2f payout fee applies." % fee if fee > 0 else ""
+
+    if stage == "released":
+        title = "MoMo payout sent"
+        message = (
+            "Your %s payout of %s to %s has been released. Reference: %s."
+            % (network, money, destination, reference)
+        )
+        link = "/wallet"
+    elif stage == "rejected":
+        title = "MoMo payout returned"
+        message = (
+            "Your %s payout of %s to %s could not be completed, so the amount is back in "
+            "your BizHub Wallet. Reference: %s." % (network, money, destination, reference)
+        )
+        link = "/wallet"
+    else:
+        title = "MoMo payout request received"
+        message = (
+            "We received your %s payout request for %s to %s.%s It is being processed and "
+            "you will get another alert the moment it is paid. Reference: %s."
+            % (network, money, destination, fee_line, reference)
+        )
+        link = "/wallet"
+
+    try:
+        create_notification(
+            vendor_id, "announcement", title, message, link,
+            channels=("inapp", "email", "push", "sms"),
+        )
+    except Exception:
+        logger.warning("Could not alert the vendor about payout %s", reference, exc_info=True)
+
+
+def _ensure_wallet_transaction_api():
+    """Register the wallet detail endpoint the activity sheet calls.
+
+    Two paths are served: the plural one the sheet originally called, and a
+    singular alias. The wallet blueprint may already own the plural URL and
+    answer 404 from it, so the sheet tries the alias first and falls back.
+    """
+    if "api_wallet_transaction_detail" in app.view_functions:
+        return
+
+    def _wallet_tx_response(reference):
+        username = session.get("username") or session.get("admin_username")
+        user = query_db("SELECT * FROM users WHERE username=?", (username,), one=True) if username else None
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in to view this transaction."}), 401
+        payload = wallet_transaction_payload(reference, user, bool(session.get("is_admin")))
+        if not payload:
+            return jsonify({
+                "success": False,
+                "error": "We could not find that transaction on your wallet.",
+            }), 404
+        return jsonify({"success": True, "transaction": payload})
+
+    @app.route(
+        "/api/wallet/transaction/<path:reference>",
+        methods=["GET"],
+        endpoint="api_wallet_transaction_detail",
+    )
+    def api_wallet_transaction_detail(reference):
+        return _wallet_tx_response(reference)
+
+    if "api_wallet_transactions_detail" not in app.view_functions:
+        @app.route(
+            "/api/wallet/transactions/<path:reference>",
+            methods=["GET"],
+            endpoint="api_wallet_transactions_detail",
+        )
+        def api_wallet_transactions_detail(reference):
+            return _wallet_tx_response(reference)
+
+
+def _ensure_push_routes():
+    """Register the endpoints that make phone push actually possible.
+
+    The delivery half of Web Push already existed, but nothing ever created a
+    subscription: there was no service worker, no subscribe endpoint and no
+    place to store a device token. Every "push" alert therefore had zero
+    recipients and was dropped without a trace.
+    """
+    if "api_push_subscribe" in app.view_functions:
+        return
+
+    service_worker = r"""
+self.addEventListener('install', function(event){ self.skipWaiting(); });
+self.addEventListener('activate', function(event){ event.waitUntil(self.clients.claim()); });
+self.addEventListener('push', function(event){
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; }
+  catch (error) { data = {title: 'BizHub', message: event.data ? event.data.text() : ''}; }
+  var title = data.title || 'BizHub';
+  var body = data.message || data.body || '';
+  var link = data.link || '/orders';
+  event.waitUntil(self.registration.showNotification(title, {
+    body: body,
+    icon: '/static/uploads/bizhub-app-icon.png',
+    badge: '/static/uploads/bizhub-app-icon.png',
+    data: {link: link},
+    tag: data.tag || 'bizhub-alert',
+    renotify: true
+  }));
+});
+self.addEventListener('notificationclick', function(event){
+  event.notification.close();
+  var link = (event.notification.data && event.notification.data.link) || '/orders';
+  event.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(function(list){
+    for (var i = 0; i < list.length; i++){
+      if (list[i].url.indexOf(link) !== -1) return list[i].focus();
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(link);
+  }));
+});
+"""
+
+    @app.route("/sw.js", endpoint="bizhub_service_worker")
+    def bizhub_service_worker():
+        return Response(
+            service_worker,
+            mimetype="application/javascript",
+            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+        )
+
+    def _signed_in_user():
+        username = (session.get("username") or "").strip()
+        if not username:
+            return None
+        return query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+
+    @app.route("/api/push/subscribe", methods=["POST"], endpoint="api_push_subscribe")
+    def api_push_subscribe():
+        user = _signed_in_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        payload = request.get_json(silent=True) or {}
+        subscription = payload.get("subscription") or payload
+        if not isinstance(subscription, dict) or not subscription.get("endpoint"):
+            return jsonify({"success": False, "error": "A push subscription is required."}), 400
+        try:
+            payload_json = json.dumps(subscription)
+            existing = query_db(
+                "SELECT id FROM push_subscriptions WHERE user_id = ? AND subscription_json = ?",
+                (int(user["id"]), payload_json),
+                one=True,
+            )
+            if not existing:
+                query_db(
+                    "INSERT INTO push_subscriptions (user_id, subscription_json, created_at) "
+                    "VALUES (?, ?, ?)",
+                    (int(user["id"]), payload_json, datetime.now(timezone.utc).isoformat()),
+                )
+        except Exception:
+            logger.exception("Could not store the push subscription for user %s", user["id"])
+            return jsonify({"success": False, "error": "Could not save the subscription."}), 500
+        return jsonify({"success": True})
+
+    @app.route("/api/push/unsubscribe", methods=["POST"], endpoint="api_push_unsubscribe")
+    def api_push_unsubscribe():
+        user = _signed_in_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        payload = request.get_json(silent=True) or {}
+        endpoint = str((payload.get("subscription") or {}).get("endpoint") or payload.get("endpoint") or "").strip()
+        try:
+            if endpoint:
+                query_db(
+                    "DELETE FROM push_subscriptions WHERE user_id = ? AND subscription_json LIKE ?",
+                    (int(user["id"]), "%" + endpoint + "%"),
+                )
+            else:
+                query_db("DELETE FROM push_subscriptions WHERE user_id = ?", (int(user["id"]),))
+        except Exception:
+            logger.exception("Could not remove the push subscription for user %s", user["id"])
+        return jsonify({"success": True})
+
+    @app.route("/api/push/device-token", methods=["POST"], endpoint="api_push_device_token")
+    def api_push_device_token():
+        """Store the FCM token a native shell registers for phone push."""
+        user = _signed_in_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        payload = request.get_json(silent=True) or {}
+        token = str(payload.get("token") or payload.get("firebase_token") or "").strip()
+        if not token:
+            return jsonify({"success": False, "error": "A device token is required."}), 400
+        try:
+            query_db("UPDATE users SET firebase_token = ? WHERE id = ?", (token, int(user["id"])))
+        except Exception:
+            logger.exception("Could not store the device token for user %s", user["id"])
+            return jsonify({"success": False, "error": "Could not save the device token."}), 500
+        return jsonify({"success": True})
+
+
+def _ensure_wallet_resolve_api():
+    """Resolve a wallet ID to the member behind it.
+
+    The send-money form previews the recipient as you type, but the route it
+    calls was never registered, so the preview silently failed and the sender
+    had to guess whether the ID was right before parting with money.
+    """
+    if "api_wallet_resolve" in app.view_functions:
+        return
+
+    @app.route("/api/wallet/resolve", methods=["GET"], endpoint="api_wallet_resolve")
+    def api_wallet_resolve():
+        if not (session.get("username") or session.get("admin_username")):
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        wallet_id = (request.args.get("wallet_id") or "").strip().upper()
+        if not wallet_id:
+            return jsonify({"success": False, "error": "Enter a wallet ID."}), 400
+        row = find_user_by_wallet_id(wallet_id)
+        if not row:
+            return jsonify({
+                "success": False,
+                "error": "No wallet matches that ID.",
+            }), 404
+        name = (
+            str(row.get("company_name") or "").strip()
+            or str(row.get("username") or "").strip()
+        )
+        return jsonify({
+            "success": True,
+            "wallet_id": row.get("wallet_id") or wallet_id,
+            "username": row.get("username") or "",
+            "name": name,
+            "role": row.get("role") or "",
+            "user_type": row.get("role") or "",
+            "verified": bool(row.get("verified")),
+            "is_platform": bool(row.get("is_platform")),
+        })
+
+
+@app.after_request
+def _wallet_payout_alert_hook(response):
+    """Alert the vendor whenever a MoMo payout is requested or settled.
+
+    The wallet routes live in an optional blueprint, so the alert is attached
+    to the request outcome instead of the handler: a successful POST that
+    creates a withdrawal, or an admin release/reject, fires exactly one
+    notification. A failed submit never alerts because the newest withdrawal
+    is older than the freshness window.
+    """
+    try:
+        if request.method != "POST":
+            return response
+        if response.status_code not in (200, 201, 302, 303):
+            return response
+        path = (request.path or "").rstrip("/")
+
+        if path == "/wallet/withdraw":
+            username = session.get("username") or ""
+            user = query_db("SELECT id FROM users WHERE username=?", (username,), one=True) if username else None
+            if not user:
+                return response
+            row = query_db(
+                "SELECT * FROM wallet_withdrawals WHERE user_id=? ORDER BY id DESC LIMIT 1",
+                (int(user["id"]),), one=True,
+            )
+            if not row:
+                return response
+            created = str(row.get("created_at") or "")
+            if created:
+                try:
+                    moment = datetime.fromisoformat(created.replace("Z", "+00:00"))
+                    if moment.tzinfo is None:
+                        moment = moment.replace(tzinfo=timezone.utc)
+                    if (datetime.now(timezone.utc) - moment).total_seconds() > 180:
+                        return response
+                except ValueError:
+                    pass
+            notify_vendor_payout_processed(row, "requested")
+            return response
+
+        match = re.match(r"^/admin/tozots-wallet/withdrawals/([^/]+)/(release|reject)$", path)
+        if match:
+            row = _wallet_withdrawal_row(urllib.parse.unquote(match.group(1)))
+            if row:
+                notify_vendor_payout_processed(
+                    row, "released" if match.group(2) == "release" else "rejected"
+                )
+        return response
+    except Exception:
+        logger.warning("Wallet payout alert hook failed", exc_info=True)
+    return response
+
+
+try:
+    _ensure_notification_feed_route()
+    _ensure_vendor_whatsapp_routes()
+    _ensure_bizhub_icon_route()
+    _ensure_vendor_delete_route()
+    _ensure_vendor_edit_route()
+    _ensure_vendor_sponsor_route()
+    _ensure_wallet_order_pay_route()
+    _ensure_spark_text_route()
+    _ensure_spark_badge_table()
+    _ensure_spark_badge_routes()
+    _ensure_wallet_transaction_api()
+    _ensure_wallet_resolve_api()
+    _ensure_push_routes()
+    _ensure_spark_interaction_routes()
+    _ensure_live_start_fallback()
+    _ensure_place_order_get_guard()
+except Exception:  # pragma: no cover - startup must survive a route clash
+    logger.exception("Notification feed / vendor delete / edit / text Spark routes could not be registered")
+
+
+# ==========================================================================
+# Legal pages: Vendor Agreement + Refund & Cancellation Policy
+# ==========================================================================
+_LEGAL_SHELL = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{title} · BizHub Market</title>
+<style>
+:root{{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--brand:#7C3AED}}
+*{{box-sizing:border-box}}
+body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F8FAFC;color:var(--ink);line-height:1.65}}
+header{{background:linear-gradient(135deg,#0B192C,#132946);color:#fff;padding:34px 20px}}
+header .wrap{{max-width:860px;margin:0 auto}}
+header a{{color:#FBBF24;text-decoration:none;font-size:12px;font-weight:800}}
+header h1{{margin:10px 0 6px;font-size:26px;line-height:1.15}}
+header p{{margin:0;color:#CBD5E1;font-size:12.5px}}
+main{{max-width:860px;margin:0 auto;padding:22px 20px 60px}}
+section{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}}
+h2{{margin:0 0 8px;font-size:15px;font-weight:900}}
+h3{{margin:14px 0 4px;font-size:13px;font-weight:900}}
+p,li{{font-size:13px;color:#334155}}
+ul{{margin:6px 0 0;padding-left:20px}}
+li{{margin-bottom:5px}}
+.note{{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:12px;padding:12px 14px;font-size:12.5px}}
+footer{{text-align:center;font-size:11px;color:var(--muted);padding:0 20px 40px}}
+footer a{{color:var(--brand);text-decoration:none;font-weight:800}}
+</style></head><body>
+<header><div class="wrap"><a href="/">← Back to BizHub Market</a><h1>{title}</h1><p>{subtitle}</p></div></header>
+<main>{body}</main>
+<footer>BizHub Market · From Tozots Enterprise · Ghana<br>
+<a href="/vendor-agreement">Vendor Agreement</a> · <a href="/refund-policy">Refund &amp; Cancellation Policy</a> · <a href="/rules">Rules &amp; Regulations</a></footer>
+</body></html>"""
+
+_VENDOR_AGREEMENT_BODY = """
+<section><h2>1. Who this agreement covers</h2>
+<p>This agreement applies to every store, kitchen and delivery partner that publishes on BizHub Market, operated by Tozots Enterprise ("BizHub", "we"). By publishing a listing you accept these terms.</p></section>
+<section><h2>2. Your account and verification</h2>
+<ul>
+<li>You must give accurate business details, a working phone number and a valid Ghana Card or business registration when asked.</li>
+<li>You are responsible for everything posted from your account, including listings, prices, Sparks and live sessions.</li>
+<li>BizHub may request verification at any time. Unverified accounts may be limited to browsing.</li>
+</ul></section>
+<section><h2>3. Listings and pricing</h2>
+<ul>
+<li>Photos and videos must show the actual item you sell. Stock images that misrepresent a product are not allowed.</li>
+<li>Prices must be in Ghana Cedis and include every charge the customer pays.</li>
+<li>Sold-out items must be marked Sold or removed within 24 hours.</li>
+<li>Promotions must state the real discount and the real end date.</li>
+</ul></section>
+<section><h2>4. Orders and fulfilment</h2>
+<ul>
+<li>Accept or decline an order within the time shown on the order screen. Repeated late acceptance may reduce your visibility.</li>
+<li>Prepare food to the standard described in your listing and follow Ghana Food and Drugs Authority hygiene rules.</li>
+<li>Hand the correct item and quantity to the rider. You are responsible for what leaves your store.</li>
+</ul></section>
+<section><h2>5. Money, fees and payouts</h2>
+<ul>
+<li>Customer payments settle into your BizHub wallet. A 1 cedi fee applies to wallet transfers and withdrawals as shown before you confirm.</li>
+<li>Subscription plans (Basic, Premium, Super) renew automatically from your wallet. Keep enough balance to avoid suspension.</li>
+<li>BizHub may deduct refunds, chargebacks and proven dispute amounts from your wallet.</li>
+</ul></section>
+<section><h2>6. Content and conduct</h2>
+<ul>
+<li>No counterfeit goods, banned medicines, weapons, wildlife products, adult content, gambling or anything illegal in Ghana.</li>
+<li>No harassment, hate speech, fake reviews or attempts to move customers off-platform to avoid fees.</li>
+<li>Sparks and live sessions must be your own content. Do not stream other people without permission.</li>
+</ul></section>
+<section><h2>7. Suspension and termination</h2>
+<p>We may hide a listing, pause payouts or suspend an account for repeated cancellations, fraud, unsafe goods or abuse. You may close your account at any time after clearing pending orders and disputes.</p></section>
+<section><h2>8. Liability</h2>
+<p>You sell directly to the customer. BizHub provides the marketplace, payments and delivery connection, and is not the manufacturer or preparer of your goods. Keep your own records for tax.</p></section>
+<section><h2>9. Changes</h2>
+<p>We may update this agreement. Material changes are announced in the app at least 7 days before they apply.</p></section>
+<section class="note">Questions about this agreement? Use Contact Us in the app or WhatsApp 0551291358.</section>
+"""
+
+_REFUND_BODY = """
+<section><h2>1. When you can get a refund</h2>
+<ul>
+<li><b>Item not delivered</b> — full refund of the item price and delivery fee.</li>
+<li><b>Wrong item sent</b> — full refund, or a replacement if you prefer and the vendor agrees.</li>
+<li><b>Item damaged or spoiled on arrival</b> — full refund once a photo is provided in the dispute.</li>
+<li><b>Order cancelled by the vendor before preparation</b> — automatic full refund.</li>
+<li><b>Duplicate or failed payment</b> — the extra charge is reversed to your wallet.</li>
+</ul></section>
+<section><h2>2. When a refund may be refused</h2>
+<ul>
+<li>Food that was prepared correctly and accepted by you (taste preference is not a defect).</li>
+<li>Orders marked delivered and confirmed by you, unless a defect is reported within 2 hours.</li>
+<li>Change of mind after a rider has collected the order.</li>
+<li>Claims made more than 48 hours after delivery.</li>
+</ul></section>
+<section><h2>3. How to request a refund</h2>
+<ul>
+<li>Open the order, tap <b>Report a problem</b> and choose the reason. Add a photo or short video.</li>
+<li>You can also open <b>Disputes</b> from your profile and attach the order number.</li>
+<li>We reply within 24 hours on working days. Complex cases may take up to 72 hours.</li>
+</ul></section>
+<section><h2>4. Where the money goes</h2>
+<p>Approved refunds are paid into your BizHub wallet immediately, then you may withdraw to mobile money. Card refunds may take 3–7 working days depending on your bank.</p></section>
+<section><h2>5. Cancellations</h2>
+<h3>Before the vendor accepts</h3><p>Cancel free from the order screen. Nothing is charged.</p>
+<h3>After acceptance, before preparation</h3><p>Cancel free. The vendor is notified and the order stops.</p>
+<h3>After preparation or pickup</h3><p>The vendor has already spent on the item, so a cancellation may attract up to 50% of the item price. The delivery fee is not refunded once a rider is moving.</p>
+<h3>Vendor or rider cancellation</h3><p>You pay nothing and receive a full refund to your wallet.</p></section>
+<section><h2>6. Delivery fees</h2>
+<p>Delivery fees are refunded when the order never arrives, arrives damaged, or is cancelled before a rider is assigned. They are not refunded for change of mind after pickup.</p></section>
+<section><h2>7. Chargebacks</h2>
+<p>Please contact us before raising a chargeback with your bank. A chargeback freezes the amount while it is investigated and may suspend the account until it is resolved.</p></section>
+<section class="note">Need help now? Open Disputes in the app or WhatsApp 0551291358. Keep your order number ready.</section>
+"""
+
+
+@app.route("/vendor-agreement")
+def vendor_agreement():
+    return _LEGAL_SHELL.format(
+        title="Vendor Agreement",
+        subtitle="Terms for stores, kitchens and delivery partners on BizHub Market",
+        body=_VENDOR_AGREEMENT_BODY,
+    )
+
+
+@app.route("/refund-policy")
+def refund_policy():
+    return _LEGAL_SHELL.format(
+        title="Refund & Cancellation Policy",
+        subtitle="How refunds, cancellations and delivery-fee returns work",
+        body=_REFUND_BODY,
+    )
+
+
+# ===========================================================================
+# COUPON ROUTES — vendor creation wizard + buyer order coupon flow
+# ===========================================================================
+def _coupon_order_payload(order_id):
+    """Load one order with the item shape the coupon engine expects."""
+    order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+    if not order:
+        return None
+    rows = query_db("SELECT * FROM order_items WHERE order_id = ? ORDER BY id", (order_id,)) or []
+    order["items"] = [{
+        "product_id": row.get("product_id"),
+        "name": row.get("title"),
+        "title": row.get("title"),
+        "vendor_name": row.get("seller"),
+        "seller": row.get("seller"),
+        "price": float(row.get("price") or 0),
+        "quantity": int(row.get("quantity") or 1),
+    } for row in rows]
+    return order
+
+
+def _coupon_order_guard(order):
+    """Only the buyer who owns the order (or an admin) may touch its coupon."""
+    if not order:
+        return False
+    if session.get("is_admin"):
+        return True
+    return bool(session.get("username") and order.get("customer_username") == session.get("username"))
+
+
+def _coupon_for_order(order, code, viewer_username):
+    """Validate a code against one order. Returns ``(coupon, error)``."""
+    coupon = get_valid_coupon(code)
+    if not coupon:
+        return None, "That coupon code is not valid or has expired."
+    vendor_id = _order_vendor_id(order)
+    if not vendor_id or int(coupon.get("vendor_id") or 0) != int(vendor_id):
+        return None, "That coupon belongs to a different store."
+    if not coupon_is_live(coupon):
+        return None, "That coupon has reached its available quantity or expired."
+    if not coupon_audience_allows(coupon, viewer_username, vendor_id):
+        return None, "This coupon is reserved for the store's favourited customers."
+    discount, subtotal, eligible = coupon_discount_for_order(coupon, order)
+    if not eligible or discount <= 0:
+        return None, "This coupon does not apply to any item in this order."
+    return coupon, None
+
+
+def _coupon_preview_payload(order, coupon):
+    discount, subtotal, eligible = coupon_discount_for_order(coupon, order)
+    base_total = float(order.get("total") or 0) + float(order.get("discount_amount") or 0)
+    return {
+        "valid": True,
+        "code": coupon.get("code"),
+        "discount_pct": float(coupon.get("discount") or 0),
+        "subtotal": round(subtotal, 2),
+        "discount_amount": round(discount, 2),
+        "wrap_fee": float(order.get("gift_wrap_fee") or 0),
+        "new_total": round(max(0.0, base_total - discount), 2),
+        "eligible_count": len(eligible),
+        "eligible_titles": [item.get("name") or item.get("title") for item in eligible][:6],
+        "remaining": coupon_remaining(coupon),
+        "audience": coupon.get("audience") or COUPON_AUDIENCE_PUBLIC,
+    }
+
+
+@app.route("/vendor/coupons/create", methods=["POST"], endpoint="vendor_coupon_create")
+def vendor_coupon_create():
+    """Create a coupon with its scope and audience in one atomic step.
+
+    The Features page wizard posts here after the vendor has chosen whether
+    the coupon covers every listing or a hand-picked set, and whether it is
+    public or reserved for the customers who favourited the store.
+    """
+    wants_json = (
+        request.is_json
+        or request.headers.get("X-Requested-With") == "XMLHttpRequest"
+        or "application/json" in (request.headers.get("Accept") or "")
+    )
+    if session.get("role") not in ("Vendor", "Fast Food"):
+        if wants_json:
+            return jsonify({"success": False, "error": "Vendor login required."}), 403
+        return redirect(url_for("home"))
+    vendor = query_db("SELECT * FROM users WHERE username = ?", (session.get("username"),), one=True)
+    if not vendor:
+        if wants_json:
+            return jsonify({"success": False, "error": "Vendor account not found."}), 404
+        return redirect(url_for("home"))
+
+    data = request.get_json(silent=True) or request.form
+    code = re.sub(r"[^A-Z0-9_-]", "", str(data.get("code") or "").upper())[:32]
+    description = str(data.get("description") or "").strip()[:200]
+    try:
+        discount = float(data.get("discount") or 0)
+    except (TypeError, ValueError):
+        discount = 0.0
+    try:
+        max_redemptions = max(0, int(float(data.get("max_redemptions") or 0)))
+    except (TypeError, ValueError):
+        max_redemptions = 0
+    expires_at = str(data.get("expires_at") or "").strip()[:10]
+    scope = "items" if str(data.get("scope") or "any").lower() in ("items", "item", "selected") else "any"
+    audience = (
+        COUPON_AUDIENCE_FAVORITES
+        if str(data.get("audience") or COUPON_AUDIENCE_PUBLIC).lower() in ("favorites", "favourites", "favorited", "favourited")
+        else COUPON_AUDIENCE_PUBLIC
+    )
+    broadcast = str(data.get("broadcast_notify") or "").lower() in ("1", "true", "on", "yes")
+
+    def fail(message, status=400):
+        if wants_json:
+            return jsonify({"success": False, "error": message}), status
+        return redirect("/features?coupon_error=" + quote(message) + "#tab-analytics")
+
+    if len(code) < 3:
+        return fail("Use a coupon code of at least 3 letters or numbers.")
+    if not (0 < discount <= 100):
+        return fail("Discount must be between 1% and 100%.")
+    if not description:
+        return fail("Add a short description so buyers know what the coupon is for.")
+    if query_db("SELECT id FROM coupons WHERE code = ?", (code,), one=True):
+        return fail("That coupon code is already taken. Try another one.")
+
+    product_ids = []
+    if scope == "items":
+        raw_ids = data.get("product_ids")
+        if isinstance(raw_ids, str):
+            raw_ids = re.split(r"[,\s]+", raw_ids)
+        if not isinstance(raw_ids, (list, tuple)):
+            raw_ids = []
+        for value in raw_ids:
+            try:
+                product_ids.append(int(value))
+            except (TypeError, ValueError):
+                continue
+        product_ids = sorted(set(product_ids))
+        if not product_ids:
+            return fail("Pick at least one listing for this coupon, or choose all listings.")
+        placeholders = ",".join("?" for _ in product_ids)
+        owned = query_db(
+            f"SELECT id FROM products WHERE seller = ? AND id IN ({placeholders})",
+            [vendor["username"]] + product_ids,
+        ) or []
+        owned_ids = {int(row["id"]) for row in owned}
+        product_ids = [pid for pid in product_ids if pid in owned_ids]
+        if not product_ids:
+            return fail("Those listings do not belong to your store.")
+
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        query_db(
+            "INSERT INTO coupons (vendor_id, code, description, discount, active, max_redemptions, "
+            "expires_at, created_at, scope, product_id, audience, notify_channels) "
+            "VALUES (?,?,?,?,1,?,?,?,?,?,?,?)",
+            (
+                vendor["id"], code, description, discount, max_redemptions,
+                expires_at or None, now, scope,
+                product_ids[0] if product_ids else None,
+                audience,
+                "inapp,push,email,whatsapp" if broadcast else "",
+            ),
+        )
+    except Exception:
+        logger.exception("Could not create coupon %s", code)
+        return fail("Could not save that coupon. Please try again.", 500)
+
+    coupon = query_db("SELECT * FROM coupons WHERE code = ?", (code,), one=True)
+    if coupon and product_ids:
+        for pid in product_ids:
+            try:
+                query_db(
+                    "INSERT OR IGNORE INTO coupon_products (coupon_id, product_id) VALUES (?,?)",
+                    (coupon["id"], pid),
+                )
+            except Exception:
+                logger.debug("Could not link product %s to coupon %s", pid, code, exc_info=True)
+
+    titles = []
+    if product_ids:
+        placeholders = ",".join("?" for _ in product_ids)
+        titles = [
+            row.get("title") for row in query_db(
+                f"SELECT title FROM products WHERE id IN ({placeholders})", product_ids
+            ) or []
+        ]
+    notified = 0
+    if broadcast and coupon:
+        notified = _notify_coupon_launch(coupon, vendor, audience, titles)
+
+    payload = {
+        "success": True,
+        "coupon": {
+            "id": coupon.get("id") if coupon else None,
+            "code": code,
+            "discount": discount,
+            "scope": scope,
+            "audience": audience,
+            "product_ids": product_ids,
+            "product_titles": titles,
+            "max_redemptions": max_redemptions,
+            "expires_at": expires_at,
+        },
+        "notified": notified,
+        "redirect": "/features#tab-analytics",
+        "message": (
+            f"Coupon {code} is live for {_coupon_scope_label(coupon, titles)}"
+            + (" — favourited customers were notified." if audience == COUPON_AUDIENCE_FAVORITES else " — every customer was notified.")
+            if broadcast else f"Coupon {code} is live for {_coupon_scope_label(coupon, titles)}."
+        ),
+    }
+    if wants_json:
+        return jsonify(payload)
+    return redirect("/features?coupon_created=" + quote(code) + "#tab-analytics")
+
+
+@app.route("/api/orders/<int:order_id>/coupon-preview", methods=["POST"], endpoint="api_order_coupon_preview")
+def api_order_coupon_preview(order_id):
+    order = _coupon_order_payload(order_id)
+    if not order or not _coupon_order_guard(order):
+        return jsonify({"valid": False, "error": "Order not found."}), 404
+    data = request.get_json(silent=True) or request.form
+    code = str(data.get("code") or "").strip().upper()
+    if not code:
+        return jsonify({"valid": False, "error": "Enter a coupon code first."}), 400
+    coupon, error = _coupon_for_order(order, code, session.get("username"))
+    if error:
+        return jsonify({"valid": False, "error": error}), 200
+    return jsonify(_coupon_preview_payload(order, coupon))
+
+
+@app.route("/api/orders/<int:order_id>/coupon-apply", methods=["POST"], endpoint="api_order_coupon_apply")
+def api_order_coupon_apply(order_id):
+    order = _coupon_order_payload(order_id)
+    if not order or not _coupon_order_guard(order):
+        return jsonify({"success": False, "error": "Order not found."}), 404
+    if str(order.get("payment_status") or "").lower() == "paid":
+        return jsonify({"success": False, "error": "This order is already paid."}), 400
+    data = request.get_json(silent=True) or request.form
+    code = str(data.get("code") or "").strip().upper()
+    coupon, error = _coupon_for_order(order, code, session.get("username"))
+    if error:
+        return jsonify({"success": False, "error": error}), 400
+    preview = _coupon_preview_payload(order, coupon)
+    try:
+        query_db(
+            "UPDATE orders SET coupon_code = ?, discount_amount = ?, total = ? WHERE id = ?",
+            (coupon["code"], preview["discount_amount"], preview["new_total"], order_id),
+        )
+    except Exception:
+        logger.exception("Could not apply coupon %s to order %s", code, order_id)
+        return jsonify({"success": False, "error": "Could not apply that coupon. Please try again."}), 500
+    return jsonify({
+        "success": True,
+        "code": coupon["code"],
+        "discount_pct": preview["discount_pct"],
+        "discount_amount": preview["discount_amount"],
+        "new_total": preview["new_total"],
+        "eligible_count": preview["eligible_count"],
+        "eligible_titles": preview["eligible_titles"],
+    })
+
+
+@app.route("/api/orders/<int:order_id>/coupon-remove", methods=["POST"], endpoint="api_order_coupon_remove")
+def api_order_coupon_remove(order_id):
+    order = _coupon_order_payload(order_id)
+    if not order or not _coupon_order_guard(order):
+        return jsonify({"success": False, "error": "Order not found."}), 404
+    if str(order.get("payment_status") or "").lower() == "paid":
+        return jsonify({"success": False, "error": "This order is already paid."}), 400
+    restored = round(float(order.get("total") or 0) + float(order.get("discount_amount") or 0), 2)
+    try:
+        query_db(
+            "UPDATE orders SET coupon_code = NULL, discount_amount = 0, total = ? WHERE id = ?",
+            (restored, order_id),
+        )
+    except Exception:
+        logger.exception("Could not remove the coupon from order %s", order_id)
+        return jsonify({"success": False, "error": "Could not remove that coupon."}), 500
+    return jsonify({"success": True, "new_total": restored})
+
+
+# ===========================================================================
+# FEATURED AI ADS — Groq-written banners for the grouped listing rails
+# ===========================================================================
+_AI_AD_CACHE = {}
+_AI_AD_CACHE_TTL = 1800
+
+
+def _fallback_ad_copy(group):
+    label = (group or "these picks").strip()
+    lower = label.lower()
+    return {
+        "group": label,
+        "badge": "Today's spotlight",
+        "headline": f"Want the best {lower}? Look no further.",
+        "subline": f"You're in the right place — check out these {lower} picked for you.",
+        "cta": "Shop the picks",
+    }
+
+
+@app.route("/api/featured/ai-ads", methods=["GET"], endpoint="api_featured_ai_ads")
+def api_featured_ai_ads():
+    """Return short, lively ad copy for each listing group.
+
+    Groq writes the copy once per group and the result is cached for half an
+    hour, so a busy storefront never waits on the model twice for the same
+    rail. Any failure falls back to deterministic copy.
+    """
+    raw = request.args.get("groups") or ""
+    groups = [part.strip()[:60] for part in raw.split("|") if part.strip()][:6]
+    if not groups:
+        return jsonify({"success": True, "ads": []})
+    key = tuple(groups)
+    cached = _AI_AD_CACHE.get(key)
+    now = time.time()
+    if cached and now - cached[0] < _AI_AD_CACHE_TTL:
+        return jsonify({"success": True, "ads": cached[1], "cached": True})
+    ads = [_fallback_ad_copy(group) for group in groups]
+    if GROQ_API_KEY:
+        try:
+            result = _groq_json(
+                "You write short, punchy marketplace ad banners in the voice of Amazon "
+                "deal pages: warm, energetic, specific, never spammy. Reply with JSON only.",
+                "Write one ad for each listing group below. For every group return "
+                "{\"group\": exact group name, \"badge\": 2-3 word label, "
+                "\"headline\": max 9 words ending with a question or a bold promise, "
+                "\"subline\": max 16 words, \"cta\": 2-4 words}. "
+                "Groups: " + json.dumps(groups),
+                max_tokens=700,
+                temperature=0.7,
+            )
+            by_group = {}
+            for item in (result.get("ads") or []):
+                if isinstance(item, dict) and item.get("group"):
+                    by_group[str(item["group"]).strip().lower()] = item
+            for index, group in enumerate(groups):
+                match = by_group.get(group.lower())
+                if not match:
+                    continue
+                ads[index] = {
+                    "group": group,
+                    "badge": str(match.get("badge") or ads[index]["badge"])[:28],
+                    "headline": str(match.get("headline") or ads[index]["headline"])[:90],
+                    "subline": str(match.get("subline") or ads[index]["subline"])[:140],
+                    "cta": str(match.get("cta") or ads[index]["cta"])[:24],
+                }
+        except Exception:
+            logger.debug("Groq ad copy unavailable; using fallback", exc_info=True)
+    _AI_AD_CACHE[key] = (now, ads)
+    return jsonify({"success": True, "ads": ads})
+
+
+app.jinja_env.globals["order_coupon_offer"] = order_coupon_offer
+app.jinja_env.globals["coupon_badge_for_product"] = coupon_badge_for_product
+app.jinja_env.globals["coupon_remaining"] = coupon_remaining

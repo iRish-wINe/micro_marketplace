@@ -579,6 +579,15 @@ class PaymentEngine:
         )
         return True
 
+    def settle_withdrawal(self, reference):
+        """Mark a Paystack-confirmed wallet withdrawal as paid exactly once."""
+        updated = self.db(
+            "UPDATE wallet_withdrawals SET status = 'paid' "
+            "WHERE reference = ? AND status IN ('pending', 'processing')",
+            (reference,),
+        )
+        return bool(updated)
+
     def payout_vendor(self, vendor_id, amount_minor, destination="", network=""):
         """Pay a vendor what they have accrued, minus the GH₵1 withdrawal fee."""
         amount_minor = int(amount_minor or 0)

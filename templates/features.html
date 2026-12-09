@@ -1,3 +1,4 @@
+{% set wizard_products = vendor_products if vendor_products is defined else (products if products is defined else []) %}
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
@@ -285,6 +286,27 @@ html,body{max-width:100vw;overflow-x:hidden}
   box-shadow:0 10px 22px -12px rgba(15,23,42,.7);flex:0 0 auto;
 }
 .an-cta:active{transform:scale(.985)}
+.an-sheet.is-ledger{max-height:88dvh}
+.an-ledger-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:2px 0 10px}
+.an-ledger-head b{font-size:15px;font-weight:900}
+.an-ledger-head span{font-size:10.5px;color:var(--muted);font-weight:700}
+.an-ledger-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.an-ledger-stats>div{padding:10px 11px;border-radius:12px;background:#F9FAFB;border:1px solid var(--border)}
+.an-ledger-stats small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.an-ledger-stats b{font-size:14px;font-weight:900}
+.an-ledger-section{margin-bottom:14px}
+.an-ledger-section>b{display:block;font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:7px}
+.an-ledger-bars{display:flex;align-items:flex-end;gap:6px;height:96px;padding:8px 10px;border-radius:12px;background:#F9FAFB;border:1px solid var(--border)}
+.an-ledger-bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.an-ledger-bar span{width:100%;max-width:26px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#6D28D9,#8B5CF6);min-height:4px}
+.an-ledger-bar small{font-size:8.5px;font-weight:800;color:var(--muted)}
+.an-ledger-list{display:flex;flex-direction:column;gap:6px}
+.an-ledger-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:11px;background:#fff;border:1px solid var(--border)}
+.an-ledger-item .li-main{flex:1;min-width:0}
+.an-ledger-item .li-main b{display:block;font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.an-ledger-item .li-main small{font-size:9.5px;color:var(--muted)}
+.an-ledger-item .li-amt{font-size:11.5px;font-weight:900;white-space:nowrap}
+.an-ledger-empty{padding:18px;text-align:center;font-size:12px;color:var(--muted)}
 
 /* Night theme */
 .night-theme .an-card{background:linear-gradient(165deg,rgba(30,39,50,.96),rgba(21,32,43,.92));border-color:#38444D}
@@ -317,6 +339,99 @@ html,body{max-width:100vw;overflow-x:hidden}
 }
 body.an-lock{overflow:hidden}
 </style>
+{% if wizard_products %}
+<section class="ai-rails" id="aiRails" aria-label="Featured picks grouped for you">
+  <div class="ai-rails-head">
+    <div>
+      <span class="ai-rails-kicker">✨ Featured for you</span>
+      <h2>Grouped picks, ready to scroll</h2>
+    </div>
+    <span class="ai-rails-live"><i></i> AI ads live</span>
+  </div>
+  {% for group in wizard_products|groupby('category', default='Other') %}
+  <div class="ai-rail" data-rail-group="{{ group.grouper }}">
+    <div class="ai-rail-head">
+      <b>{{ group.grouper }}</b>
+      <span>{{ group.list|length }} item{{ '' if group.list|length == 1 else 's' }}</span>
+    </div>
+    <div class="ai-rail-scroll">
+      <article class="ai-ad" data-ai-ad="{{ group.grouper }}">
+        <span class="ai-ad-badge">Today's spotlight</span>
+        <h3 class="ai-ad-headline">Want the best {{ group.grouper|lower }}? Look no further.</h3>
+        <p class="ai-ad-sub">You're in the right place — check out these picks.</p>
+        <span class="ai-ad-cta">Shop the picks →</span>
+      </article>
+      {% for p in group.list[:10] %}
+      <a class="ai-card" href="{{ url_for('vendor_profile', username=session.get('username')) }}#product-listings">
+        <span class="ai-card-media">{% if p.image_file %}<img src="{{ p.image_file|product_image_url(300) }}" alt="{{ p.title|e }}" loading="lazy">{% else %}🛍️{% endif %}</span>
+        <span class="ai-card-title">{{ p.title }}</span>
+        <span class="ai-card-price">GH₵ {{ '%.2f'|format(p.price or 0) }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</section>
+<style>
+.ai-rails{margin:0 0 18px;padding:14px 0 4px;border-radius:18px;background:linear-gradient(165deg,#0B192C 0%,#131921 55%,#1B2A41 100%);box-shadow:0 14px 34px -18px rgba(11,25,44,.65);overflow:hidden;position:relative}
+.ai-rails::before{content:'';position:absolute;inset:-40% -10% auto;height:180px;background:radial-gradient(60% 100% at 30% 0%,rgba(255,153,0,.28),transparent 70%);pointer-events:none}
+.ai-rails-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 16px 12px;position:relative}
+.ai-rails-kicker{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#FEBD69}
+.ai-rails-head h2{margin:3px 0 0;font-size:17px;font-weight:900;letter-spacing:-.02em;color:#fff}
+.ai-rails-live{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#FDE68A;background:rgba(254,189,105,.14);border:1px solid rgba(254,189,105,.35);border-radius:999px;padding:4px 9px;white-space:nowrap}
+.ai-rails-live i{width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 0 0 rgba(52,211,153,.7);animation:aiLive 1.8s infinite}
+@keyframes aiLive{0%{box-shadow:0 0 0 0 rgba(52,211,153,.7)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+.ai-rail{padding:0 0 12px}
+.ai-rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 16px 7px}
+.ai-rail-head b{font-size:12.5px;font-weight:900;color:#fff;letter-spacing:-.01em}
+.ai-rail-head span{font-size:10px;font-weight:700;color:#94A3B8}
+.ai-rail-scroll{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ai-rail-scroll::-webkit-scrollbar{display:none}
+.ai-ad{flex:0 0 78%;max-width:300px;min-width:230px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:linear-gradient(150deg,#FF9900 0%,#F59E0B 45%,#B45309 100%);color:#1B1200;overflow:hidden;box-shadow:0 10px 24px -12px rgba(245,158,11,.8)}
+.ai-ad::after{content:'';position:absolute;top:-60%;left:-30%;width:60%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);transform:rotate(18deg);animation:aiShine 3.6s ease-in-out infinite}
+@keyframes aiShine{0%{left:-60%}55%{left:130%}100%{left:130%}}
+.ai-ad-badge{align-self:flex-start;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:rgba(19,25,33,.9);color:#FEBD69;padding:4px 8px;border-radius:999px;position:relative;z-index:1}
+.ai-ad-headline{margin:2px 0 0;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:-.02em;position:relative;z-index:1}
+.ai-ad-sub{margin:0;font-size:11px;line-height:1.4;font-weight:600;color:#3B2500;position:relative;z-index:1}
+.ai-ad-cta{margin-top:auto;align-self:flex-start;font-size:11px;font-weight:900;background:#131921;color:#fff;padding:7px 11px;border-radius:999px;position:relative;z-index:1}
+.ai-card{flex:0 0 42%;max-width:170px;min-width:132px;scroll-snap-align:start;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-decoration:none;transition:transform .18s ease,background .18s ease}
+.ai-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.12)}
+.ai-card-media{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08);font-size:26px}
+.ai-card-media img{width:100%;height:100%;object-fit:cover}
+.ai-card-title{font-size:11px;font-weight:800;color:#F8FAFC;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ai-card-price{font-size:11.5px;font-weight:900;color:#FEBD69}
+@media(min-width:768px){.ai-ad{flex-basis:34%;max-width:320px}.ai-card{flex-basis:22%;max-width:190px}}
+@media(prefers-reduced-motion:reduce){.ai-ad::after,.ai-rails-live i{animation:none !important}}
+</style>
+<script>
+(function(){
+  const root = document.getElementById('aiRails');
+  if(!root) return;
+  const rails = Array.from(root.querySelectorAll('.ai-rail'));
+  const groups = rails.map(r => r.dataset.railGroup).filter(Boolean);
+  if(!groups.length) return;
+  fetch('/api/featured/ai-ads?groups=' + encodeURIComponent(groups.join('|')), {headers:{'Accept':'application/json'}})
+    .then(r => r.json())
+    .then(function(data){
+      (data.ads || []).forEach(function(ad){
+        const card = root.querySelector('.ai-ad[data-ai-ad="' + CSS.escape(ad.group) + '"]');
+        if(!card) return;
+        const badge = card.querySelector('.ai-ad-badge');
+        const headline = card.querySelector('.ai-ad-headline');
+        const sub = card.querySelector('.ai-ad-sub');
+        const cta = card.querySelector('.ai-ad-cta');
+        if(badge && ad.badge) badge.textContent = ad.badge;
+        if(headline && ad.headline) headline.textContent = ad.headline;
+        if(sub && ad.subline) sub.textContent = ad.subline;
+        if(cta && ad.cta) cta.textContent = ad.cta + ' →';
+        card.classList.add('is-live');
+      });
+    })
+    .catch(function(){ /* the server-rendered copy stays in place */ });
+})();
+</script>
+{% endif %}
+
 <div class="swipe-hint" id="analyticsHint"><span>← Swipe to view →</span> <span style="font-size:10px">👆 tap a card</span></div>
 <div class="an-scroll" id="analyticsSwipe">
 <div class="an-grid">
@@ -363,38 +478,278 @@ body.an-lock{overflow:hidden}
 <dl class="an-rows" id="anSheetRows"></dl>
 <p class="an-tip" id="anSheetTip"></p>
 <a class="an-cta" id="anSheetCta" href="#">Open</a>
+<div id="anLedger" style="display:none"></div>
 </div>
 </div>
 <h3 style="font-size:14px;font-weight:800;margin:0 0 10px 0;letter-spacing:-0.01em">🎟️ Your Coupons</h3>
 
-<!-- CLEAN VENDOR COUPON CREATION - restored in features, not settings -->
-<!-- CLEAN VENDOR COUPON CREATION - restored in features, not settings -->
-<form method="POST" action="{{ url_for('create_coupon') }}" style="background:#F9FAFB;border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+<!-- VENDOR COUPON CREATION — details → scope → audience wizard -->
+<form id="couponCreateForm" method="POST" action="/vendor/coupons/create" style="background:#F9FAFB;border:1px solid var(--border);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-<input type="text" name="code" placeholder="CODE (e.g. BIZ10)" pattern="[A-Z0-9][A-Z0-9_-]{2,31}" maxlength="32" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;font-weight:700;text-transform:uppercase;background:#fff" oninput="this.value=this.value.toUpperCase()">
-<input type="number" name="discount" placeholder="% OFF (1-100)" min="1" max="100" step="0.5" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;font-weight:600;background:#fff">
+<input type="text" name="code" id="couponCode" placeholder="CODE (e.g. BIZ10)" pattern="[A-Z0-9][A-Z0-9_-]{2,31}" maxlength="32" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;font-weight:700;text-transform:uppercase;background:#fff" oninput="this.value=this.value.toUpperCase()">
+<input type="number" name="discount" id="couponDiscountInput" placeholder="% OFF (1-100)" min="1" max="100" step="0.5" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;font-weight:600;background:#fff">
 </div>
-<input type="text" name="description" placeholder="Short description (e.g. New customer discount)" maxlength="200" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff">
+<input type="text" name="description" id="couponDescription" placeholder="Short description (e.g. New customer discount)" maxlength="200" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff">
 
 <!-- Responsive Grid: Stacks on mobile, side-by-side on desktop -->
 <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:8px">
-<!-- Max redemptions box (0 = unlimited) -->
-<input type="number" name="max_redemptions" placeholder="Max uses (0=unlimited)" min="0" value="0" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+<!-- Available quantity (0 = unlimited) -->
+<input type="number" name="max_redemptions" id="couponQty" placeholder="Enter available Qty" min="0" value="0" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
 
 <!-- Expiry date calendar box -->
-<input type="text" name="expires_at" placeholder="Expiry Date (YYYY-MM-DD)" onfocus="(this.type='date')" onblur="(this.type=this.value?'date':'text')" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+<input type="text" name="expires_at" id="couponExpiry" placeholder="Expiry Date (YYYY-MM-DD)" onfocus="(this.type='date')" onblur="(this.type=this.value?'date':'text')" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
 </div>
-
-<!-- Broadcast Checkbox -->
-<div style="margin: 15px 0;">
-    <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #374151; cursor: pointer;">
-        <input type="checkbox" name="broadcast_notify" value="1" checked style="width: 16px; height: 16px;">
-        🔔 Notify my store's past and current customers about this coupon
-    </label>
-</div>
+<p style="margin:0;font-size:11.5px;color:var(--muted);line-height:1.45">Next you'll choose whether this coupon covers all your listings or only the ones you pick, then whether everyone sees it or only your favourited customers.</p>
 <button type="submit" class="submit-btn" style="align-self:flex-start">+ Create Coupon</button>
 </form>
+
+<!-- COUPON WIZARD -->
+<div id="couponWizard" style="display:none;position:fixed;inset:0;z-index:100600;background:rgba(15,23,42,.58);backdrop-filter:blur(7px);align-items:flex-end;justify-content:center" onclick="if(event.target===this)closeCouponWizard()">
+  <div style="width:100%;max-width:600px;max-height:92dvh;overflow-y:auto;background:#fff;border-radius:22px 22px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px">
+      <div>
+        <div style="font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#6D28D9" id="cwStepLabel">Step 2 of 3</div>
+        <h3 style="margin:2px 0 0;font-size:17px;font-weight:900;letter-spacing:-.02em" id="cwTitle">Who can use this coupon?</h3>
+      </div>
+      <button type="button" onclick="closeCouponWizard()" style="border:none;background:#F0F2F5;width:32px;height:32px;border-radius:50%;font-size:17px;cursor:pointer">×</button>
+    </div>
+    <div style="display:flex;gap:5px;margin:10px 0 16px">
+      <span class="cw-dot is-on"></span><span class="cw-dot is-on"></span><span class="cw-dot"></span>
+    </div>
+
+    <!-- STEP 2: scope -->
+    <div class="cw-pane" data-cw-pane="scope">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:14px">
+        <button type="button" class="cw-choice is-on" data-scope="any" onclick="cwSetScope('any')">
+          <span style="font-size:22px">🛍️</span>
+          <b>All my listings</b>
+          <small>Works on every item you sell</small>
+        </button>
+        <button type="button" class="cw-choice" data-scope="items" onclick="cwSetScope('items')">
+          <span style="font-size:22px">🎯</span>
+          <b>Selected listings</b>
+          <small>Lock it to the items you pick</small>
+        </button>
+      </div>
+      <div id="cwPicker" style="display:none">
+        <div style="position:relative;margin-bottom:10px">
+          <input type="search" id="cwSearch" placeholder="Search your listings…" autocomplete="off" style="width:100%;padding:11px 12px 11px 36px;border-radius:11px;border:1px solid #CCD0D5;font-size:13px;background:#F9FAFB">
+          <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:14px">🔎</span>
+        </div>
+        <div id="cwSelectedBar" style="display:none;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:9px 11px;border-radius:11px;background:#F5F3FF;border:1px solid #DDD6FE">
+          <b style="font-size:11.5px;color:#6D28D9" id="cwSelectedCount">0 selected</b>
+          <span style="font-size:11px;color:#7C3AED" id="cwSelectedNames"></span>
+          <button type="button" onclick="cwClearSelection()" style="margin-left:auto;border:none;background:transparent;color:#B91C1C;font-size:10.5px;font-weight:900;cursor:pointer;text-decoration:underline">Clear</button>
+        </div>
+        <div id="cwGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:300px;overflow-y:auto;padding:2px">
+          {% for p in wizard_products %}
+          <button type="button" class="cw-item" data-id="{{ p.id }}" data-title="{{ p.title|e }}" data-price="{{ p.price or 0 }}" data-category="{{ p.category|e }}" onclick="cwToggleItem(this)">
+            <span class="cw-media">{% if p.image_file %}<img src="{{ p.image_file|product_image_url(200) }}" alt="{{ p.title|e }}" loading="lazy">{% else %}🍽️{% endif %}</span>
+            <span class="cw-item-title">{{ p.title }}</span>
+            <span class="cw-item-price">GH₵ {{ '%.2f'|format(p.price or 0) }}</span>
+            <span class="cw-tick">✓</span>
+          </button>
+          {% endfor %}
+        </div>
+        <p id="cwNoResults" style="display:none;margin:10px 0 0;font-size:12px;color:var(--muted);text-align:center">No listing matches that search.</p>
+      </div>
+    </div>
+
+    <!-- STEP 3: audience -->
+    <div class="cw-pane" data-cw-pane="audience" style="display:none">
+      <div style="display:grid;gap:9px;margin-bottom:14px">
+        <button type="button" class="cw-choice cw-choice-wide is-on" data-audience="public" onclick="cwSetAudience('public')">
+          <span style="font-size:22px">🌍</span>
+          <b>Everyone on BizHub</b>
+          <small>Public coupon — every buyer sees it and the code auto-fills at checkout.</small>
+        </button>
+        <button type="button" class="cw-choice cw-choice-wide" data-audience="favorites" onclick="cwSetAudience('favorites')">
+          <span style="font-size:22px">💜</span>
+          <b>Only my favourited customers</b>
+          <small>A private thank-you. Customers who favourited your store always keep access.</small>
+        </button>
+      </div>
+      <label style="display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:#374151;cursor:pointer;padding:11px 12px;border-radius:12px;background:#F9FAFB;border:1px solid var(--border)">
+        <input type="checkbox" id="cwBroadcast" checked style="width:17px;height:17px;margin-top:1px">
+        <span><b>Notify buyers now</b><br><span style="color:var(--muted);font-size:11.5px">Phone push, email and WhatsApp with a link straight to your storefront.</span></span>
+      </label>
+      <div id="cwSummary" style="margin-top:12px;padding:12px 13px;border-radius:13px;background:linear-gradient(160deg,#F5F3FF,#EDE9FE);border:1px solid #DDD6FE;font-size:12px;color:#4C1D95;line-height:1.55"></div>
+    </div>
+
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button type="button" id="cwBack" onclick="cwBack()" style="flex:0 0 auto;padding:12px 16px;border-radius:12px;border:1px solid var(--border);background:#fff;font-size:12.5px;font-weight:800;cursor:pointer">← Back</button>
+      <button type="button" id="cwNext" onclick="cwNext()" style="flex:1;padding:12px 16px;border-radius:12px;border:none;background:#050505;color:#fff;font-size:13px;font-weight:900;cursor:pointer">Continue</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.cw-dot{width:26px;height:4px;border-radius:99px;background:#E5E7EB;display:block;transition:.2s}
+.cw-dot.is-on{background:#6D28D9}
+.cw-choice{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:13px;border-radius:14px;border:1.5px solid #E5E7EB;background:#fff;text-align:left;font-family:inherit;cursor:pointer;transition:.16s}
+.cw-choice b{font-size:12.5px;font-weight:900;color:#111827}
+.cw-choice small{font-size:10.5px;color:#6B7280;line-height:1.35}
+.cw-choice.is-on{border-color:#6D28D9;background:#F5F3FF;box-shadow:0 0 0 3px rgba(109,40,217,.12)}
+.cw-choice-wide{flex-direction:row;align-items:flex-start;gap:10px}
+.cw-choice-wide span:first-child{flex:0 0 auto}
+.cw-item{position:relative;display:flex;flex-direction:column;gap:4px;padding:7px;border-radius:12px;border:1.5px solid #E5E7EB;background:#fff;cursor:pointer;text-align:left;font-family:inherit;transition:.15s}
+.cw-item.is-on{border-color:#6D28D9;box-shadow:0 0 0 3px rgba(109,40,217,.14)}
+.cw-media{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#F3F4F6;font-size:22px}
+.cw-media img{width:100%;height:100%;object-fit:cover}
+.cw-item-title{font-size:10.5px;font-weight:800;color:#111827;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cw-item-price{font-size:10.5px;font-weight:700;color:#6B7280}
+.cw-tick{position:absolute;top:6px;right:6px;width:20px;height:20px;border-radius:50%;background:#6D28D9;color:#fff;font-size:11px;font-weight:900;display:none;place-items:center}
+.cw-item.is-on .cw-tick{display:grid}
+</style>
+
+<script>
+(function(){
+  const form = document.getElementById('couponCreateForm');
+  const wizard = document.getElementById('couponWizard');
+  if(!form || !wizard) return;
+  const state = { step: 2, scope: 'any', audience: 'public', selected: new Set() };
+  const el = id => document.getElementById(id);
+  const csrf = (document.querySelector('input[name="csrf_token"]') || {}).value || '';
+
+  function selectedTitles(){
+    return Array.from(document.querySelectorAll('.cw-item.is-on')).map(b => b.dataset.title);
+  }
+  function syncSelection(){
+    const items = document.querySelectorAll('.cw-item.is-on');
+    state.selected = new Set(Array.from(items).map(b => b.dataset.id));
+    const bar = el('cwSelectedBar');
+    if(bar) bar.style.display = items.length ? 'flex' : 'none';
+    if(el('cwSelectedCount')) el('cwSelectedCount').textContent = items.length + ' selected';
+    if(el('cwSelectedNames')) el('cwSelectedNames').textContent = selectedTitles().slice(0,3).join(' · ') + (items.length > 3 ? ' +' + (items.length-3) + ' more' : '');
+    renderSummary();
+  }
+  function renderSummary(){
+    const pct = Number(el('couponDiscountInput').value || 0);
+    const qty = Number(el('couponQty').value || 0);
+    const scopeText = state.scope === 'any' ? 'all your listings' : (state.selected.size ? state.selected.size + ' selected listing' + (state.selected.size===1?'':'s') : 'no listing picked yet');
+    const audienceText = state.audience === 'public' ? 'every customer' : 'only customers who favourited your store';
+    el('cwSummary').innerHTML = '<b>' + (pct||0) + '% OFF</b> on ' + scopeText + ' · visible to ' + audienceText +
+      '<br><span style="opacity:.8">' + (qty > 0 ? qty + ' uses available' : 'Unlimited uses') + (el('couponExpiry').value ? ' · expires ' + el('couponExpiry').value : '') + '</span>';
+  }
+  function showStep(step){
+    state.step = step;
+    document.querySelectorAll('.cw-pane').forEach(p => p.style.display = 'none');
+    const pane = document.querySelector('[data-cw-pane="' + (step === 2 ? 'scope' : 'audience') + '"]');
+    if(pane) pane.style.display = 'block';
+    el('cwStepLabel').textContent = 'Step ' + step + ' of 3';
+    el('cwTitle').textContent = step === 2 ? 'Who can use this coupon?' : 'Who should see it?';
+    el('cwBack').style.display = step === 2 ? 'none' : 'block';
+    el('cwNext').textContent = step === 2 ? 'Continue' : 'Create coupon';
+    document.querySelectorAll('.cw-dot').forEach((d,i) => d.classList.toggle('is-on', i < step));
+    renderSummary();
+  }
+  window.cwSetScope = function(scope){
+    state.scope = scope;
+    document.querySelectorAll('[data-scope]').forEach(b => b.classList.toggle('is-on', b.dataset.scope === scope));
+    el('cwPicker').style.display = scope === 'items' ? 'block' : 'none';
+    renderSummary();
+  };
+  window.cwSetAudience = function(audience){
+    state.audience = audience;
+    document.querySelectorAll('[data-audience]').forEach(b => b.classList.toggle('is-on', b.dataset.audience === audience));
+    renderSummary();
+  };
+  window.cwToggleItem = function(btn){
+    btn.classList.toggle('is-on');
+    syncSelection();
+  };
+  window.cwClearSelection = function(){
+    document.querySelectorAll('.cw-item.is-on').forEach(b => b.classList.remove('is-on'));
+    syncSelection();
+  };
+  window.closeCouponWizard = function(){
+    wizard.style.display = 'none';
+    document.body.style.overflow = '';
+  };
+  window.cwBack = function(){ if(state.step === 3) showStep(2); };
+  window.cwNext = function(){
+    if(state.step === 2){
+      if(state.scope === 'items' && state.selected.size === 0){
+        if(window.showToast) showToast('Pick at least one listing, or choose all listings.');
+        return;
+      }
+      showStep(3);
+      return;
+    }
+    submitCoupon();
+  };
+
+  async function submitCoupon(){
+    const btn = el('cwNext');
+    const original = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Creating…';
+    const payload = {
+      code: el('couponCode').value.trim().toUpperCase(),
+      discount: el('couponDiscountInput').value,
+      description: el('couponDescription').value.trim(),
+      max_redemptions: el('couponQty').value || 0,
+      expires_at: el('couponExpiry').value || '',
+      scope: state.scope,
+      product_ids: state.scope === 'items' ? Array.from(state.selected) : [],
+      audience: state.audience,
+      broadcast_notify: el('cwBroadcast').checked ? 1 : 0
+    };
+    try{
+      const res = await fetch('/vendor/coupons/create', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','Accept':'application/json','X-CSRF-Token':csrf},
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if(!res.ok || !data.success){
+        if(window.showToast) showToast(data.error || 'Could not create that coupon.');
+        btn.disabled = false; btn.textContent = original;
+        return;
+      }
+      closeCouponWizard();
+      if(window.showToast) showToast('🎟️ ' + (data.message || 'Coupon created.'));
+      // Stay exactly where the coupon was created: the analytics tab.
+      setTimeout(() => { window.location.href = '/features#tab-analytics'; }, 700);
+    }catch(err){
+      if(window.showToast) showToast('Network error. Please try again.');
+      btn.disabled = false; btn.textContent = original;
+    }
+  }
+
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if(!form.reportValidity()) return;
+    state.selected = new Set();
+    document.querySelectorAll('.cw-item.is-on').forEach(b => b.classList.remove('is-on'));
+    syncSelection();
+    cwSetScope('any');
+    cwSetAudience('public');
+    showStep(2);
+    wizard.style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+  });
+
+  const search = el('cwSearch');
+  if(search){
+    search.addEventListener('input', function(){
+      const term = search.value.trim().toLowerCase();
+      let visible = 0;
+      document.querySelectorAll('.cw-item').forEach(function(card){
+        const hay = (card.dataset.title + ' ' + card.dataset.category).toLowerCase();
+        const match = !term || hay.indexOf(term) !== -1;
+        card.style.display = match ? 'flex' : 'none';
+        if(match) visible++;
+      });
+      el('cwNoResults').style.display = visible ? 'none' : 'block';
+    });
+  }
+  ['couponDiscountInput','couponQty','couponExpiry'].forEach(function(id){
+    const node = el(id);
+    if(node) node.addEventListener('input', renderSummary);
+  });
+})();
+</script>
 
 <div style="display:flex;flex-direction:column;gap:8px">
 {% for coupon in coupons %}
@@ -402,13 +757,18 @@ body.an-lock{overflow:hidden}
     
     <!-- Top row: Code, discount, and dynamic usage count -->
     <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span><b style="font-weight:800">{{ coupon.code }}</b> <span style="color:var(--success);font-weight:700">· {{ coupon.discount_percent }}% OFF</span></span>
+        <span><b style="font-weight:800">{{ coupon.code }}</b> <span style="color:var(--success);font-weight:700">· {{ coupon.discount_percent or coupon.discount or 0 }}% OFF</span></span>
         <span style="font-size:11px;color:var(--muted);background:#F0F2F5;padding:4px 8px;border-radius:20px;font-weight:600">{{ coupon.usage_count or 0 }} / {{ coupon.max_redemptions or '∞' }} used</span>
     </div>
 
     {% if coupon.description %}
     <span style="font-size:12px;color:var(--muted);">{{ coupon.description }}</span>
     {% endif %}
+    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px">
+      <span style="font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;background:#EEF2FF;color:#3730A3">{% if (coupon.scope or 'any') == 'any' %}🛍️ All listings{% else %}🎯 Selected listings{% endif %}</span>
+      <span style="font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;{% if (coupon.audience or 'public') == 'favorites' %}background:#FDF2F8;color:#9D174D{% else %}background:#ECFDF5;color:#047857{% endif %}">{% if (coupon.audience or 'public') == 'favorites' %}💜 Favourited customers{% else %}🌍 Public{% endif %}</span>
+      {% if coupon.expires_at %}<span style="font-size:10px;font-weight:800;padding:3px 7px;border-radius:999px;background:#FFF7ED;color:#9A3412">⏳ {{ coupon.expires_at[:10] }}</span>{% endif %}
+    </div>
 
     <!-- One-Click Sharing Buttons -->
     <div style="display: flex; gap: 8px; margin-top: 4px;">
@@ -494,7 +854,7 @@ body.an-lock{overflow:hidden}
       <div id="couponItemPicker" style="display:none">
         <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">Pick the only item this coupon can be used on.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:260px;overflow-y:auto">
-          {% for p in vendor_products %}
+          {% for p in wizard_products %}
           <button type="button" class="coupon-item" data-id="{{ p.id }}" data-price="{{ p.price or 0 }}" data-title="{{ p.title|e }}" onclick="pickCouponItem(this)">
             <span class="ci-media">{% if p.image_file %}<img src="{{ p.image_file|product_image_url(200) }}" alt="{{ p.title|e }}" loading="lazy">{% else %}🍽️{% endif %}</span>
             <span class="ci-title">{{ p.title }}</span>
@@ -897,7 +1257,7 @@ function fallbackCopyText(text) {
         ['Average per listing', '{{ analytics.avg_sold }}']
       ],
       tip: 'Answer buyers fast and keep stock counts accurate — a sold-out item cancels the sale it just won.',
-      cta: {label: 'Open sales ledger', href: {{ url_for('vendor_sales_ledger')|tojson }}}
+      cta: {label: 'Open sales ledger', action: 'ledger'}
     }
   };
 
@@ -936,11 +1296,18 @@ function fallbackCopyText(text) {
 
     elTip.textContent = d.tip;
     elCta.textContent = d.cta.label;
-    elCta.href = d.cta.href;
+    if(d.cta.action === 'ledger'){
+      elCta.href = '#';
+      elCta.dataset.action = 'ledger';
+    } else {
+      elCta.href = d.cta.href;
+      delete elCta.dataset.action;
+    }
   }
 
   function open(key, trigger){
     clearTimeout(closeTimer);
+    closeLedger();
     render(key);
     lastFocus = trigger || document.activeElement;
     sheet.style.transform = '';
@@ -967,6 +1334,80 @@ function fallbackCopyText(text) {
     card.addEventListener('click', function(){
       open(card.getAttribute('data-an-card'), card);
     });
+  });
+
+  /* Sold units → the sales ledger opens inline, no page jump */
+  const elLedger = document.getElementById('anLedger');
+  const summaryNodes = Array.from(sheet.querySelectorAll('.an-hero, .an-meter, .an-meter-label, .an-rows, .an-tip'));
+  let ledgerLoaded = false;
+
+  function renderLedger(data){
+    const totals = data.totals || {};
+    const weekly = data.weekly || [];
+    const products = data.products || [];
+    const rows = data.rows || [];
+    const max = Math.max.apply(null, weekly.map(function(w){ return Number(w.revenue || 0); }).concat([1]));
+    let html = '<div class="an-ledger-head"><b>Sales ledger</b><span>' + fmt(data.weekly_orders || 0) + ' orders · ' + fmt(data.weekly_units || 0) + ' units this week</span></div>';
+    html += '<div class="an-ledger-stats">' +
+      '<div><small>Total earnings</small><b>' + money(totals.total || 0) + '</b></div>' +
+      '<div><small>This week</small><b>' + money(data.weekly_total || 0) + '</b></div>' +
+      '<div><small>Units sold</small><b>' + fmt(totals.units || 0) + '</b></div>' +
+      '<div><small>Avg. order</small><b>' + money(totals.average_order || 0) + '</b></div>' +
+      '</div>';
+    html += '<div class="an-ledger-section"><b>Last 7 days</b><div class="an-ledger-bars">';
+    weekly.forEach(function(day){
+      const h = Math.max(4, Math.round(Number(day.revenue || 0) / max * 100));
+      html += '<div class="an-ledger-bar" title="' + (day.short || '') + ' · ' + money(day.revenue || 0) + '"><span style="height:' + h + '%"></span><small>' + (day.label || '') + '</small></div>';
+    });
+    html += '</div></div>';
+    if(products.length){
+      html += '<div class="an-ledger-section"><b>By listing</b><div class="an-ledger-list">';
+      products.slice(0, 6).forEach(function(p){
+        html += '<div class="an-ledger-item"><div class="li-main"><b>' + (p.title || 'Listing') + '</b><small>' + fmt(p.units || 0) + ' units sold</small></div><span class="li-amt">' + money(p.total || 0) + '</span></div>';
+      });
+      html += '</div></div>';
+    }
+    html += '<div class="an-ledger-section"><b>Every sale</b><div class="an-ledger-list">';
+    if(rows.length){
+      rows.slice(0, 25).forEach(function(r){
+        html += '<div class="an-ledger-item"><div class="li-main"><b>' + (r.title || 'Item') + ' × ' + fmt(r.quantity || 0) + '</b><small>' + (r.buyer || 'Guest') + ' · ' + (r.created_label || '') + '</small></div><span class="li-amt">' + money(r.total || 0) + '</span></div>';
+      });
+    } else {
+      html += '<div class="an-ledger-empty">No sales recorded yet.</div>';
+    }
+    html += '</div></div>';
+    elLedger.innerHTML = html;
+  }
+
+  function loadLedger(){
+    elLedger.innerHTML = '<div class="an-ledger-empty">Loading your ledger…</div>';
+    fetch({{ url_for('vendor_sales_ledger')|tojson }}, {headers:{'Accept':'application/json'}})
+      .then(function(r){ return r.json(); })
+      .then(function(data){ ledgerLoaded = true; renderLedger(data || {}); })
+      .catch(function(){ elLedger.innerHTML = '<div class="an-ledger-empty">Could not load the ledger. Please try again.</div>'; });
+  }
+
+  function openLedger(){
+    summaryNodes.forEach(function(n){ n.style.display = 'none'; });
+    elLedger.style.display = 'block';
+    sheet.classList.add('is-ledger');
+    elCta.textContent = '← Back to summary';
+    elCta.dataset.action = 'back';
+    if(!ledgerLoaded) loadLedger();
+  }
+
+  function closeLedger(){
+    summaryNodes.forEach(function(n){ n.style.display = ''; });
+    elLedger.style.display = 'none';
+    sheet.classList.remove('is-ledger');
+    elCta.textContent = 'Open sales ledger';
+    elCta.dataset.action = 'ledger';
+  }
+
+  elCta.addEventListener('click', function(ev){
+    const action = elCta.dataset.action;
+    if(action === 'ledger'){ ev.preventDefault(); openLedger(); }
+    else if(action === 'back'){ ev.preventDefault(); closeLedger(); }
   });
 
   btnClose.addEventListener('click', close);

@@ -921,6 +921,17 @@ body {
                     .coverage-opt small{color:#6b7280;font-size:11.5px}
                     .coverage-town{display:inline-flex;align-items:center;padding:8px 12px;border:1.5px solid #e5e7eb;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;background:#fff;min-height:38px}
                     .coverage-town.on{background:#131921;color:#fff;border-color:#131921}
+                    .ff-distance-warning[hidden]{display:none}
+                    .ff-distance-warning{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+                    .ff-distance-card{width:min(440px,100%);padding:22px;border:1px solid rgba(255,255,255,.82);border-radius:20px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.28)}
+                    .ff-distance-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#FFF7ED;border:1px solid #FED7AA;font-size:22px}
+                    .ff-distance-card h2{margin:14px 0 7px;font-size:19px;line-height:1.2;color:#111827}
+                    .ff-distance-card p{margin:0;color:#475569;font-size:13px;line-height:1.6}
+                    .ff-distance-actions{display:flex;gap:9px;margin-top:18px}
+                    .ff-distance-actions button{flex:1;min-height:42px;padding:9px 12px;border-radius:11px;font-size:12px;font-weight:800;cursor:pointer}
+                    .ff-distance-back{border:1px solid #CBD5E1;background:#fff;color:#334155}
+                    .ff-distance-continue{border:1px solid #B45309;background:#B45309;color:#fff}
+                    @media(max-width:420px){.ff-distance-card{padding:18px}.ff-distance-actions{flex-direction:column}}
                     </style>
                     <script>
                     (function(){
@@ -1165,6 +1176,18 @@ body {
 
             </form>
 
+            <div class="ff-distance-warning" id="fastFoodCoverageWarning" role="alertdialog" aria-modal="true" aria-labelledby="fastFoodWarningTitle" aria-describedby="fastFoodWarningText" hidden>
+                <section class="ff-distance-card">
+                    <div class="ff-distance-icon" aria-hidden="true">🚚</div>
+                    <h2 id="fastFoodWarningTitle">Plan for food-safe delivery</h2>
+                    <p id="fastFoodWarningText">Your selected coverage goes beyond your kitchen’s local area. Long journeys can affect food temperature and quality. Use suitable insulated packaging, keep hot and cold foods at safe temperatures, and confirm a realistic delivery time before accepting distant orders. Continue only if your kitchen can deliver safely.</p>
+                    <div class="ff-distance-actions">
+                        <button type="button" class="ff-distance-back" id="reviewFastFoodCoverage">Review service area</button>
+                        <button type="button" class="ff-distance-continue" id="continueFastFoodRegistration">I can deliver safely</button>
+                    </div>
+                </section>
+            </div>
+
         </div>
 
     </div>
@@ -1237,15 +1260,90 @@ body {
             button.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
         }
 
-        document.getElementById('registerForm').querySelector('form').addEventListener('submit', function(event) {
+        const registrationForm = document.getElementById('registerForm').querySelector('form');
+        const fastFoodWarning = document.getElementById('fastFoodCoverageWarning');
+        const fastFoodRegionTowns = {{ (ghana_regions or {})|tojson }};
+        let fastFoodWarningAccepted = false;
+
+        function normalizedCoverageName(value) {
+            return String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+
+        function hasLongDistanceFastFoodCoverage() {
+            if (document.getElementById('roleSelector').value !== 'Fast Food') return false;
+            const selectedMode = document.querySelector('input[name="order_coverage"]:checked');
+            if (!selectedMode) return false;
+            if (selectedMode.value === 'all_ghana') return true;
+            if (selectedMode.value !== 'selected') return false;
+
+            const selectedTowns = (document.getElementById('coverageTownsInput').value || '')
+                .split(',')
+                .map(function(town) { return town.trim(); })
+                .filter(Boolean);
+            if (!selectedTowns.length) return false;
+
+            const location = normalizedCoverageName(document.querySelector('[name="business_location"]').value);
+            let homeTown = '';
+            Object.keys(fastFoodRegionTowns).forEach(function(region) {
+                (fastFoodRegionTowns[region] || []).forEach(function(town) {
+                    const townName = normalizedCoverageName(town);
+                    if (townName.length > homeTown.length && location.indexOf(townName) !== -1) {
+                        homeTown = townName;
+                    }
+                });
+            });
+            return !homeTown || selectedTowns.some(function(town) {
+                return normalizedCoverageName(town) !== homeTown;
+            });
+        }
+
+        function closeFastFoodWarning() {
+            fastFoodWarning.hidden = true;
+            document.body.style.overflow = '';
+        }
+
+        registrationForm.addEventListener('submit', function(event) {
             const password = document.getElementById('registerPassword');
             const confirm = document.getElementById('registerConfirmPassword');
             if (password && confirm && password.value !== confirm.value) {
                 event.preventDefault();
                 confirm.setCustomValidity('Passwords do not match.');
                 confirm.reportValidity();
+                return;
             } else if (confirm) {
                 confirm.setCustomValidity('');
+            }
+
+            if (!fastFoodWarningAccepted && hasLongDistanceFastFoodCoverage()) {
+                event.preventDefault();
+                fastFoodWarning.hidden = false;
+                document.body.style.overflow = 'hidden';
+                document.getElementById('reviewFastFoodCoverage').focus();
+            }
+        });
+
+        document.getElementById('reviewFastFoodCoverage').addEventListener('click', function() {
+            closeFastFoodWarning();
+            const selectedMode = document.querySelector('input[name="order_coverage"]:checked');
+            if (selectedMode) selectedMode.focus();
+        });
+
+        document.getElementById('continueFastFoodRegistration').addEventListener('click', function() {
+            fastFoodWarningAccepted = true;
+            closeFastFoodWarning();
+            if (registrationForm.requestSubmit) registrationForm.requestSubmit();
+            else registrationForm.submit();
+        });
+
+        fastFoodWarning.addEventListener('click', function(event) {
+            if (event.target === fastFoodWarning) closeFastFoodWarning();
+        });
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape' && !fastFoodWarning.hidden) {
+                closeFastFoodWarning();
+                const selectedMode = document.querySelector('input[name="order_coverage"]:checked');
+                if (selectedMode) selectedMode.focus();
             }
         });
 

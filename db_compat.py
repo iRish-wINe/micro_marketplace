@@ -274,7 +274,207 @@ def _is_duplicate_error(exc):
     return "already exists" in message or "duplicate column" in message
 
 
-def translate_sql(sql, return_id=False):
+_RETURNING_ID_RE = re.compile(r"\s+RETURNING\s+id\s*;?\s*$", re.I)
+
+# Tables known to key on something other than ``id``. Only consulted when no
+# catalog probe is available (translate_sql called without a cursor).
+_ID_LESS_TABLES = frozenset({"live_pinned_comments", "spark_of_week", "order_gifts"})
+
+
+def _strip_returning_id(sql):
+    """Drop a trailing ``RETURNING id``. Returns None when there is none."""
+    if not sql:
+        return None
+    stripped = _RETURNING_ID_RE.sub("", sql)
+    return stripped if stripped != sql else None
+
+
+def _is_missing_id_error(exc):
+    """True for PostgreSQL's 'column "id" does not exist' (SQLSTATE 42703)."""
+    if getattr(exc, "pgcode", "") == "42703":
+        return True
+    message = str(exc).lower()
+    return (
+        'column "id" does not exist' in message
+        or "column 'id' does not exist" in message
+    )
+
+
+def _insert_can_return_id(table, has_id_column=None):
+    """Whether ``INSERT INTO <table> ... RETURNING id`` is safe to build.
+
+    ``RETURNING id`` is a *read* of a column, so it fails on any table whose
+    primary key is not called ``id``. ``order_gifts`` keys on ``order_id``,
+    which is why every gift-wrap save died with 'column "id" does not exist'.
+    Ask the catalog when a probe is available; fall back to the known list.
+    """
+    if has_id_column is not None:
+        try:
+            return bool(has_id_column(table))
+        except Exception:
+            return False
+    return table not in _ID_LESS_TABLES
+
+
+def _find_top_level_keyword(sql, keyword, start=0):
+    """Index of ``keyword`` at paren depth 0 outside quotes, or -1."""
+    depth = 0
+    in_single = False
+    in_double = False
+    i = start
+    n = len(sql)
+    kw = keyword.upper()
+    kw_len = len(kw)
+    while i < n:
+        ch = sql[i]
+        nxt = sql[i + 1] if i + 1 < n else ""
+        if in_single:
+            if ch == "'" and nxt == "'":
+                i += 2
+                continue
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            if ch == '"' and nxt == '"':
+                i += 2
+                continue
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+        if ch == "'":
+            in_single = True
+            i += 1
+            continue
+        if ch == '"':
+            in_double = True
+            i += 1
+            continue
+        if ch == "(":
+            depth += 1
+            i += 1
+            continue
+        if ch == ")":
+            depth -= 1
+            i += 1
+            continue
+        if depth == 0 and sql[i:i + kw_len].upper() == kw:
+            before = sql[i - 1] if i > 0 else " "
+            after = sql[i + kw_len] if i + kw_len < n else " "
+            if not (before.isalnum() or before == "_") and not (
+                after.isalnum() or after == "_"
+            ):
+                return i
+        i += 1
+    return -1
+
+
+def _select_aliases(sql):
+    """Map lower-cased select-list alias -> the expression it names."""
+    select_idx = _find_top_level_keyword(sql, "SELECT", 0)
+    if select_idx == -1:
+        return {}
+    start = select_idx + len("SELECT")
+    from_idx = _find_top_level_keyword(sql, "FROM", start)
+    if from_idx == -1:
+        return {}
+    aliases = {}
+    for item in split_sql_list(sql[start:from_idx]):
+        alias_match = re.match(
+            r"^(.*?)\s+AS\s+([A-Za-z_][A-Za-z0-9_]*)\s*$", item, re.I | re.S
+        )
+        if alias_match:
+            aliases[alias_match.group(2).lower()] = alias_match.group(1).strip()
+    return aliases
+
+
+def _replace_identifiers(text, replacements):
+    """Replace whole-word identifiers outside quoted strings."""
+    out = []
+    i = 0
+    n = len(text)
+    in_single = False
+    in_double = False
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if in_single:
+            out.append(ch)
+            if ch == "'" and nxt == "'":
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == "'":
+                in_single = False
+            i += 1
+            continue
+        if in_double:
+            out.append(ch)
+            if ch == '"' and nxt == '"':
+                out.append(nxt)
+                i += 2
+                continue
+            if ch == '"':
+                in_double = False
+            i += 1
+            continue
+        if ch == "'":
+            in_single = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch == '"':
+            in_double = True
+            out.append(ch)
+            i += 1
+            continue
+        if ch.isalpha() or ch == "_":
+            j = i
+            while j < n and (text[j].isalnum() or text[j] == "_"):
+                j += 1
+            word = text[i:j]
+            qualified = i > 0 and text[i - 1] == "."
+            if not qualified and word.lower() in replacements:
+                out.append("(" + replacements[word.lower()] + ")")
+            else:
+                out.append(word)
+            i = j
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def rewrite_having_aliases(sql):
+    """Inline select-list aliases used inside HAVING.
+
+    SQLite resolves ``HAVING fee_minor > 0`` against the select list, so the
+    admin wallet page was written that way. PostgreSQL only accepts the
+    aggregate expression itself and failed the whole route with
+    ``column "fee_minor" does not exist``. Substituting the expression keeps
+    one query valid on both engines.
+    """
+    having = re.search(r"\bHAVING\b", sql, re.I)
+    if not having:
+        return sql
+    aliases = _select_aliases(sql)
+    if not aliases:
+        return sql
+    end = len(sql)
+    for keyword in ("ORDER BY", "LIMIT", "OFFSET", "RETURNING"):
+        idx = _find_top_level_keyword(sql, keyword, having.end())
+        if idx != -1:
+            end = min(end, idx)
+    clause = sql[having.end():end]
+    rewritten = _replace_identifiers(clause, aliases)
+    if rewritten == clause:
+        return sql
+    return sql[: having.end()] + rewritten + sql[end:]
+
+
+def translate_sql(sql, return_id=False, has_id_column=None):
     """Translate SQLite SQL to PostgreSQL.
 
     Returns ``(translated_sql, wants_returning_id)``. ``translated_sql`` is
@@ -286,7 +486,22 @@ def translate_sql(sql, return_id=False):
     upper = stripped.upper()
     if upper.startswith(("PRAGMA", "VACUUM", "ATTACH", "DETACH")):
         return None, False
-    if upper in {"BEGIN", "BEGIN TRANSACTION", "START TRANSACTION"}:
+    # SQLite accepts BEGIN IMMEDIATE / BEGIN EXCLUSIVE / BEGIN DEFERRED to grab
+    # a write lock up front. PostgreSQL has no such syntax and rejects the
+    # statement with a syntax error, which aborted every route that used it
+    # (order cancellation was the visible one). The transaction itself is
+    # already open on the connection, so the statement is a no-op here.
+    if upper in {
+        "BEGIN",
+        "BEGIN TRANSACTION",
+        "BEGIN IMMEDIATE",
+        "BEGIN IMMEDIATE TRANSACTION",
+        "BEGIN EXCLUSIVE",
+        "BEGIN EXCLUSIVE TRANSACTION",
+        "BEGIN DEFERRED",
+        "BEGIN DEFERRED TRANSACTION",
+        "START TRANSACTION",
+    }:
         return None, False
 
     # DDL type translations
@@ -380,10 +595,17 @@ def translate_sql(sql, return_id=False):
             r"^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)", sql, flags=re.I
         )
         table = table_match.group(1).lower() if table_match else ""
-        # These two tables use a foreign key as their primary key, not an id.
-        if table not in {"live_pinned_comments", "spark_of_week"}:
+        # ``RETURNING id`` is a read of a column, so it fails on any table
+        # whose primary key is not called ``id``. order_gifts keys on
+        # order_id, and the gift-wrap save failed with 'column "id" does not
+        # exist' on every attempt. Ask the catalog instead of maintaining a
+        # blocklist that every new table has to be added to.
+        if table and _insert_can_return_id(table, has_id_column):
             sql = sql.rstrip().rstrip(";") + " RETURNING id"
             wants_id = True
+
+    # SQLite resolves select-list aliases inside HAVING; PostgreSQL does not.
+    sql = rewrite_having_aliases(sql)
 
     sql = escape_percent(sql)
     sql = translate_placeholders(sql)
@@ -456,7 +678,11 @@ class PgCursor:
                 pass
 
     def execute(self, sql, params=()):
-        translated, wants_id = translate_sql(sql, return_id=self._want_lastrowid)
+        translated, wants_id = translate_sql(
+            sql,
+            return_id=self._want_lastrowid,
+            has_id_column=self._table_has_id_column,
+        )
         if translated is None:
             self._lastrowid = None
             return self
@@ -472,6 +698,10 @@ class PgCursor:
                 re.I,
             )
             table_name = match.group(1) if match else ""
+            if table_name:
+                # A table created now was not in the catalog when an earlier
+                # probe ran, so drop whatever that probe cached.
+                self._conn._id_column_cache.pop(table_name.lower(), None)
             if table_name and not self._table_exists(table_name):
                 translated, fks = strip_foreign_keys(translated)
                 for fk in fks:
@@ -479,7 +709,17 @@ class PgCursor:
         try:
             self._guarded(self._cur.execute, translated, params)
         except Exception as exc:
-            self._raise_compat(exc)
+            # Safety net for a table the probe could not see: created after the
+            # cache was filled, or probed while the transaction was aborted.
+            # The INSERT itself is valid — only the read-back is not — so drop
+            # RETURNING id and retry once instead of failing the checkout.
+            retry_sql = _strip_returning_id(translated) if wants_id else None
+            if retry_sql and _is_missing_id_error(exc):
+                self._forget_id_column(translated)
+                self._guarded(self._cur.execute, retry_sql, params)
+                wants_id = False
+            else:
+                self._raise_compat(exc)
         self._lastrowid = None
         if wants_id:
             try:
@@ -491,6 +731,50 @@ class PgCursor:
         if is_create_table and not self._conn._defer_fk_flush:
             self._conn.flush_deferred_foreign_keys()
         return self
+
+    def _table_has_id_column(self, table):
+        """True when ``table`` really has an ``id`` column.
+
+        Cached on the connection: the answer cannot change while the process
+        runs, and the checkout path asks on every order. A probe that fails
+        (aborted transaction, missing catalog) answers True so the INSERT is
+        attempted as before; ``execute`` then strips RETURNING id and retries.
+        """
+        key = str(table or "").strip().strip('"').lower()
+        if not key:
+            return False
+        cache = self._conn._id_column_cache
+        if key in cache:
+            return cache[key]
+        has = True
+        cur = None
+        try:
+            cur = self._conn._raw.cursor()
+            cur.execute(
+                "SELECT 1 FROM information_schema.columns "
+                "WHERE table_name = %s AND column_name = 'id' "
+                "AND table_schema = ANY (current_schemas(false)) LIMIT 1",
+                (key.split(".")[-1],),
+            )
+            has = cur.fetchone() is not None
+        except Exception:
+            has = True
+        finally:
+            try:
+                if cur is not None:
+                    cur.close()
+            except Exception:
+                pass
+        cache[key] = has
+        return has
+
+    def _forget_id_column(self, sql):
+        """Remember that the table in ``sql`` has no id column."""
+        match = re.match(
+            r"^\s*INSERT\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)", sql or "", re.I
+        )
+        if match:
+            self._conn._id_column_cache[match.group(1).lower()] = False
 
     def executemany(self, sql, seq_of_params):
         translated, _ = translate_sql(sql, return_id=False)
@@ -562,6 +846,10 @@ class PgConnection:
         self._raw.autocommit = False
         self._deferred_fks = []
         self._defer_fk_flush = False
+        # table name -> does it really have an `id` column. Filled lazily by
+        # PgCursor._table_has_id_column and shared by every cursor on this
+        # connection, so the checkout path probes each table once.
+        self._id_column_cache = {}
 
     @property
     def autocommit(self):
@@ -599,14 +887,48 @@ class PgConnection:
         Each attempt runs inside a savepoint. A foreign key that still points
         at a missing table must not roll back the tables created earlier in
         ``init_db`` — that is what left ``live_sessions`` missing on Postgres.
+
+        Connections handed out by ``query_db`` run in autocommit mode, where
+        PostgreSQL rejects ``SAVEPOINT`` ("SAVEPOINT can only be used in
+        transaction blocks"). There every ALTER is already its own transaction,
+        so it is executed directly instead of inside a savepoint.
         """
         if not self._deferred_fks:
             return
+        autocommit = bool(getattr(self._raw, "autocommit", False))
         remaining = []
         for table, fk in self._deferred_fks:
+            if autocommit:
+                cur = None
+                try:
+                    cur = self._raw.cursor()
+                    cur.execute(f"ALTER TABLE {table} ADD {fk}")
+                except Exception as exc:
+                    message = str(exc).lower()
+                    if "already exists" in message or "duplicate" in message:
+                        continue
+                    if "does not exist" in message or "undefined" in message:
+                        remaining.append((table, fk))
+                        continue
+                    logger.warning(
+                        "Could not add foreign key on %s (%s): %s", table, fk, exc
+                    )
+                finally:
+                    try:
+                        if cur is not None:
+                            cur.close()
+                    except Exception:
+                        pass
+                continue
             cur = None
             savepoint = None
             try:
+                if (
+                    psycopg2 is not None
+                    and self._raw.get_transaction_status()
+                    == psycopg2.extensions.TRANSACTION_STATUS_INERROR
+                ):
+                    self._raw.rollback()
                 savepoint = self._raw.cursor()
                 savepoint.execute("SAVEPOINT bizhub_fk")
                 cur = self._raw.cursor()

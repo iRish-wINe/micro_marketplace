@@ -93,6 +93,16 @@
         .fleet-user { font-size: 11px; color: #8A8D91; font-weight: 500; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
         .fleet-loc { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; background: #F0F2F5; border-radius: 20px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: #050505; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .fleet-status-dot { position: absolute; top: 10px; right: 10px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; }
+        .fleet-filters { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; scrollbar-width: none; }
+        .fleet-filters::-webkit-scrollbar { display: none; }
+        .fleet-chip { flex: 0 0 auto; border: 1px solid #D0D3D8; background: #fff; color: #050505; border-radius: 999px; padding: 8px 14px; font-size: 12px; font-weight: 800; cursor: pointer; transition: all .18s; font-family: inherit; }
+        .fleet-chip:hover { border-color: #050505; }
+        .fleet-chip.is-active { background: #050505; border-color: #050505; color: #fff; }
+        .fleet-count { margin-left: auto; flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #65676B; white-space: nowrap; }
+        .fleet-badge-top { position: absolute; top: 8px; left: 8px; z-index: 2; background: linear-gradient(135deg,#F59E0B,#F97316); color: #fff; font-size: 8.5px; font-weight: 900; letter-spacing: .02em; padding: 3px 7px; border-radius: 999px; box-shadow: 0 3px 10px rgba(245,158,11,.35); }
+        .fleet-pin-btn { flex: 0 0 auto; border: 1px solid #D0D3D8; background: #fff; color: #050505; border-radius: 999px; padding: 5px 10px; font-size: 10.5px; font-weight: 800; cursor: pointer; font-family: inherit; white-space: nowrap; }
+        .fleet-pin-btn.is-pinned { background: #FFFBEB; border-color: #F59E0B; color: #92400E; }
+        .fleet-pin-dot { position: absolute; top: 10px; left: 10px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; background: #FFFBEB; border: 1px solid #F59E0B; display: grid; place-items: center; font-size: 10px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
         .dot-available { background: #31A24C; box-shadow: 0 0 0 3px rgba(49,162,76,0.18); }
         .dot-busy { background: #BCC0C4; }
 
@@ -189,8 +199,8 @@
         <div class="search-box">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
                 <div style="width:28px;height:28px;background:#E7F3FF;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;">🔍</div>
-                <span style="font-weight:700;font-size:13.5px;">Cute fleet</span>
-                <span style="font-size:12px;color:#65676B;">· 3 per row · tap to expand</span>
+                <span style="font-weight:700;font-size:13.5px;">Courier fleet</span>
+                <span style="font-size:12px;color:#65676B;">·tap to expand</span>
             </div>
             <form method="GET" action="/delivery/services">
                 <div class="form-grid">
@@ -201,6 +211,13 @@
             </form>
         </div>
 
+        <div class="fleet-filters" id="fleetFilters" role="group" aria-label="Filter delivery fleets">
+            <button type="button" class="fleet-chip is-active" data-filter="all">All fleets</button>
+            <button type="button" class="fleet-chip" data-filter="available">● Available now</button>
+            <button type="button" class="fleet-chip" data-filter="top">⭐ Top rated</button>
+            <button type="button" class="fleet-chip" data-filter="pinned">📌 Pinned</button>
+            <span class="fleet-count" id="fleetCount" aria-live="polite"></span>
+        </div>
         <div class="services-grid">
             {% for s in services %}
             <div class="fleet-card" 
@@ -214,14 +231,15 @@
                  data-rating="{{ s.avg_rating if s.avg_rating else '' }}"
                  data-rating-count="{{ s.rating_count if s.rating_count else '0' }}"
                  data-availability="{{ s.availability }}"
-                 data-logo="{% if s.logo_file %}{{ url_for('static', filename='uploads/' + s.logo_file) }}{% endif %}"
+                 data-logo="{% if s.logo_file %}{{ media_url(s.logo_file) }}{% endif %}"
                  onclick="openFleet(this)">
                 <div class="fleet-status-dot {% if s.availability == 'Available' %}dot-available{% else %}dot-busy{% endif %}"></div>
                 {% if s.logo_file %}
-                    <img class="fleet-logo" src="{{ url_for('static', filename='uploads/' + s.logo_file) }}" alt="">
+                    <img class="fleet-logo" src="{{ media_url(s.logo_file) }}" alt="{{ s.service_name }} logo" loading="lazy" decoding="async" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
                 {% else %}
                     <div class="fleet-logo-fallback">🚚</div>
                 {% endif %}
+                {% if s.logo_file %}<div class="fleet-logo-fallback" style="display:none">🚚</div>{% endif %}
                 <div class="fleet-name">{{ s.service_name }}</div>
                 <div class="fleet-user">@{{ s.username }}</div>
                 <div class="fleet-loc">📍 {{ s.operating_location }}</div>
@@ -229,6 +247,7 @@
             {% else %}
             <div style="grid-column:1/-1;padding:40px;text-align:center;background:#fff;border-radius:16px;border:1px dashed #CCD0D5;">📭 No fleet found</div>
             {% endfor %}
+            <div id="fleetEmpty" style="display:none;grid-column:1/-1;padding:36px 20px;text-align:center;background:#fff;border-radius:16px;border:1px dashed #CCD0D5;color:#65676B;font-weight:600;">No fleets match this filter. Try “All fleets”.</div>
         </div>
     </div>
 
@@ -299,7 +318,10 @@ function openFleet(el){
         <div class="sheet-hero">
             ${logoHtml}
             <div style="flex:1;min-width:0;">
-                <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#050505;line-height:1.2;">${d.name}</div>
+                <div style="display:flex;align-items:flex-start;gap:8px;">
+                    <div style="font-size:18px;font-weight:800;letter-spacing:-0.02em;color:#050505;line-height:1.2;flex:1;min-width:0;">${d.name}</div>
+                    <button type="button" class="fleet-pin-btn" onclick="bhTogglePin('${d.id}', this)" aria-pressed="false" title="Pin this fleet for quick repeat requests">📌 Pin</button>
+                </div>
                 <div style="font-size:12.5px;color:#65676B;font-weight:500;margin-top:2px;">@${d.username}</div>
                 <div style="margin-top:6px;"><span class="status-badge ${available ? 'status-available' : 'status-unavailable'}">${available ? '● Available Now' : '○ Busy / Offline'}</span></div>
             </div>
@@ -488,6 +510,102 @@ document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && 
       }catch(e){ console.log('geo reverse failed', e); }
     }, ()=>{}, {enableHighAccuracy:false, timeout:5000});
   }
+})();
+</script>
+<script>
+function bhPinnedFleets(){
+  try{ return (JSON.parse(localStorage.getItem('bizhub_pinned_fleets') || '[]') || []).map(String); }
+  catch(error){ return []; }
+}
+function bhTogglePin(id, btn){
+  id = String(id);
+  const list = bhPinnedFleets();
+  const index = list.indexOf(id);
+  if(index >= 0) list.splice(index, 1); else list.push(id);
+  try{ localStorage.setItem('bizhub_pinned_fleets', JSON.stringify(list)); }catch(error){}
+  const on = list.indexOf(id) >= 0;
+  if(btn){
+    btn.textContent = on ? '📌 Pinned' : '📌 Pin';
+    btn.classList.toggle('is-pinned', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  document.dispatchEvent(new CustomEvent('bh:fleet-pins-changed'));
+}
+(function(){
+  const grid = document.querySelector('.services-grid');
+  const chips = Array.from(document.querySelectorAll('.fleet-chip'));
+  const count = document.getElementById('fleetCount');
+  const empty = document.getElementById('fleetEmpty');
+  if(!grid) return;
+  const cards = Array.from(grid.querySelectorAll('.fleet-card'));
+  if(!cards.length) return;
+
+  // "Top rated" blends the star score with how many people rated the fleet,
+  // so one 5-star review cannot outrank a consistently well-rated rider.
+  let best = null, bestScore = -1;
+  cards.forEach(function(card){
+    const rating = parseFloat(card.dataset.rating || '0') || 0;
+    const ratings = parseInt(card.dataset.ratingCount || '0', 10) || 0;
+    const score = rating * Math.log10(ratings + 10);
+    if(rating > 0 && score > bestScore){ bestScore = score; best = card; }
+  });
+  if(best){
+    const badge = document.createElement('span');
+    badge.className = 'fleet-badge-top';
+    badge.textContent = '⭐ Top rated';
+    best.appendChild(badge);
+  }
+
+  function pinnedIds(){
+    try{ return (JSON.parse(localStorage.getItem('bizhub_pinned_fleets') || '[]') || []).map(String); }
+    catch(error){ return []; }
+  }
+  function paintPins(){
+    const pinned = pinnedIds();
+    cards.forEach(function(card){
+      const on = pinned.indexOf(String(card.dataset.id)) >= 0;
+      let dot = card.querySelector('.fleet-pin-dot');
+      if(on && !dot){
+        dot = document.createElement('span');
+        dot.className = 'fleet-pin-dot';
+        dot.textContent = '📌';
+        dot.setAttribute('aria-label', 'Pinned fleet');
+        if(card.querySelector('.fleet-badge-top')) dot.style.top = '30px';
+        card.appendChild(dot);
+      } else if(!on && dot){
+        dot.remove();
+      }
+    });
+  }
+  let activeFilter = 'all';
+  function apply(filter){
+    activeFilter = filter || 'all';
+    const pinned = pinnedIds();
+    let shown = 0;
+    cards.forEach(function(card){
+      const available = card.dataset.availability === 'Available';
+      const isPinned = pinned.indexOf(String(card.dataset.id)) >= 0;
+      const ok = activeFilter === 'all'
+        || (activeFilter === 'available' && available)
+        || (activeFilter === 'top' && card === best)
+        || (activeFilter === 'pinned' && isPinned);
+      card.style.display = ok ? '' : 'none';
+      if(ok) shown += 1;
+    });
+    if(count) count.textContent = shown + ' of ' + cards.length + ' fleets';
+    if(empty) empty.style.display = shown ? 'none' : 'block';
+  }
+
+  chips.forEach(function(chip){
+    chip.addEventListener('click', function(){
+      chips.forEach(function(item){ item.classList.remove('is-active'); });
+      chip.classList.add('is-active');
+      apply(chip.dataset.filter || 'all');
+    });
+  });
+  document.addEventListener('bh:fleet-pins-changed', function(){ paintPins(); apply(activeFilter); });
+  paintPins();
+  apply('all');
 })();
 </script>
 </body>

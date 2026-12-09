@@ -13,6 +13,7 @@
   var API = {
     status: "/api/admin-desk/status",
     messages: "/api/admin-desk/messages",
+    people: "/api/admin-desk/people",
     send: "/api/admin-desk/send",
     typing: "/api/admin-desk/typing",
     read: "/api/admin-desk/read",
@@ -32,9 +33,12 @@
     unread: 0,
     lastId: 0,
     rendered: {},
+    threadGeneration: 0,
     open: false,
     replyTarget: null,
     privateReply: false,
+    recipient: "__room__",
+    peopleLoaded: false,
     pendingFile: null,
     voiceBlob: null,
     voiceUrl: "",
@@ -136,6 +140,10 @@
       '    <label class="ad-switch"><input type="checkbox" id="adPrivateToggle"><span>Reply privately</span></label>',
       '    <span class="ad-reply-chip" id="adReplyChip" hidden></span>',
       '  </div>',
+      '  <div class="ad-user-bar" id="adUserBar" hidden>',
+      '    <label for="adRecipient">Conversation</label>',
+      '    <select id="adRecipient" aria-label="Choose a conversation"><option value="__room__">Public room</option><option value="__admin__">BizHub Admin — private</option></select>',
+      '  </div>',
       '  <div class="ad-attach-preview" id="adAttachPreview" hidden>',
       '    <span class="ad-file-name" id="adAttachName"></span>',
       '    <button type="button" class="ad-chip-x" id="adAttachClear">Remove</button>',
@@ -171,6 +179,8 @@
     ui.adminBar = overlay.querySelector("#adAdminBar");
     ui.privateToggle = overlay.querySelector("#adPrivateToggle");
     ui.replyChip = overlay.querySelector("#adReplyChip");
+    ui.userBar = overlay.querySelector("#adUserBar");
+    ui.recipientSelect = overlay.querySelector("#adRecipient");
     ui.attachPreview = overlay.querySelector("#adAttachPreview");
     ui.attachName = overlay.querySelector("#adAttachName");
     ui.attachClear = overlay.querySelector("#adAttachClear");
@@ -220,9 +230,11 @@
 
   function updateHeadStatus() {
     if (!ui.headStatus) return;
-    ui.headStatus.textContent = state.adminOnline
-      ? "Admin is online"
-      : "Admin is offline — messages are queued";
+    ui.headStatus.textContent = state.recipient !== "__room__" && !state.isAdmin
+      ? "Private conversation — messages are saved"
+      : state.adminOnline
+        ? "Admin is online"
+        : "Admin is offline — messages are queued";
     ui.headDot.classList.toggle("is-online", state.adminOnline);
   }
 
@@ -444,16 +456,19 @@
   }
 
   function loadHistory() {
+    var generation = ++state.threadGeneration;
     ui.stream.innerHTML = "";
     state.rendered = {};
     state.lastId = 0;
-    apiFetch(API.messages + "?after_id=0").then(function (data) {
+    apiFetch(messagesUrl(0)).then(function (data) {
+      if (generation !== state.threadGeneration) return;
       var list = data.messages || [];
       list.forEach(appendMessage);
       if (!list.length) renderEmpty();
       scrollToBottom();
       markRead();
     }).catch(function (err) {
+      if (generation !== state.threadGeneration) return;
       ui.stream.innerHTML = "";
       var box = el("div", "ad-empty");
       box.appendChild(el("strong", null, "Could not load the room"));
@@ -462,9 +477,19 @@
     });
   }
 
+  function messagesUrl(afterId) {
+    var url = API.messages + "?after_id=" + afterId;
+    if (!state.isAdmin && state.recipient !== "__room__") {
+      url += "&with_username=" + encodeURIComponent(state.recipient);
+    }
+    return url;
+  }
+
   function pollMessages() {
     if (!state.open || document.visibilityState === "hidden") return;
-    apiFetch(API.messages + "?after_id=" + state.lastId).then(function (data) {
+    var generation = state.threadGeneration;
+    apiFetch(messagesUrl(state.lastId)).then(function (data) {
+      if (generation !== state.threadGeneration) return;
       var list = data.messages || [];
       if (!list.length) return;
       var nearBottom = isNearBottom();
@@ -508,6 +533,7 @@
   /* ----------------------------- typing ----------------------------- */
 
   function pingTyping() {
+    if (!state.isAdmin && state.recipient !== "__room__") return;
     var now = Date.now();
     if (now - state.typingSentAt < 2500) return;
     state.typingSentAt = now;
@@ -516,7 +542,14 @@
 
   function pollTyping() {
     if (!state.open || document.visibilityState === "hidden") return;
+    if (!state.isAdmin && state.recipient !== "__room__") {
+      ui.typing.hidden = true;
+      ui.typing.textContent = "";
+      return;
+    }
+    var recipient = state.recipient;
     apiFetch(API.typing).then(function (data) {
+      if (recipient !== state.recipient) return;
       var list = data.typing || [];
       if (!list.length) {
         ui.typing.hidden = true;
@@ -692,7 +725,9 @@
     var form = new FormData();
     form.append("body", body);
     form.append("csrf_token", state.csrf);
-    if (state.replyTarget) {
+    if (!state.isAdmin && state.recipient !== "__room__") {
+      form.append("recipient", state.recipient);
+    } else if (state.replyTarget) {
       form.append("reply_to_key", state.replyTarget.key);
       form.append("reply_to_username", state.replyTarget.username);
     }
@@ -736,13 +771,36 @@
     document.body.style.overflow = "hidden";
     ui.notice.textContent = state.isAdmin
       ? "You are the admin. Everyone sees public replies — tick “Reply privately” to answer one person only."
-      : "Public room — everyone can see messages here. The admin can reply to you privately.";
+      : state.identity.username
+        ? "Choose the public room or start a private conversation. Private messages are saved when someone is offline."
+        : "Public room — everyone can see messages here. Sign in to start a private conversation.";
     ui.adminBar.hidden = !state.isAdmin;
-    ui.input.placeholder = state.isAdmin ? "Reply to the room…" : "Message the admin…";
+    ui.userBar.hidden = state.isAdmin || !state.identity.username;
+    ui.input.placeholder = state.isAdmin
+      ? "Reply to the room…"
+      : state.recipient === "__room__"
+        ? "Message the public room…"
+        : "Message privately…";
     updateHeadStatus();
     loadHistory();
+    loadPeople();
     startChatPolling();
     setTimeout(function () { ui.input.focus(); }, 60);
+  }
+
+  function loadPeople() {
+    if (state.isAdmin || !state.identity.username || state.peopleLoaded) return;
+    state.peopleLoaded = true;
+    apiFetch(API.people).then(function (data) {
+      (data.people || []).forEach(function (person) {
+        var option = el("option", null, "@" + person.username + " — private");
+        option.value = person.username;
+        ui.recipientSelect.appendChild(option);
+      });
+    }).catch(function (err) {
+      state.peopleLoaded = false;
+      showToastText("Could not load contacts", err.message);
+    });
   }
 
   function closeModal() {
@@ -816,6 +874,16 @@
       if (state.privateReply && !state.replyTarget) {
         showToastText("Choose a recipient", "Tap Reply on the message you want to answer privately.");
       }
+    });
+
+    ui.recipientSelect.addEventListener("change", function () {
+      state.recipient = ui.recipientSelect.value || "__room__";
+      ui.input.placeholder = state.recipient === "__room__"
+        ? "Message the public room…"
+        : "Message privately…";
+      updateHeadStatus();
+      loadHistory();
+      pollTyping();
     });
 
     ui.toast.addEventListener("click", function (event) {

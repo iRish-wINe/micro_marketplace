@@ -228,6 +228,10 @@
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   }
   .vendor{font-size:10.5px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vendor a{color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis}
+  .vendor a:hover{color:#92400e;text-decoration:underline}
+  .listing-detail{font-size:10.5px;line-height:1.4;color:var(--muted)}
+  .listing-detail strong{color:var(--ink-soft);font-weight:800}
   .price-row{display:flex;align-items:baseline;gap:7px;margin-top:auto}
   .price{font-size:17px;font-weight:900;color:#b45309;letter-spacing:-.3px}
   .was{font-size:11px;font-weight:700;color:#94a3b8;text-decoration:line-through}
@@ -330,13 +334,13 @@
       <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8Z"></path><circle cx="8" cy="9" r="1.4"></circle></svg></span> <b>{{ featured_products|length }}</b> live featured listing{% if featured_products|length != 1 %}s{% endif %}</span>
       <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></span> <b>{{ sponsor_days|default(30) }} days</b> per sponsorship</span>
       {% if user_role in ['Vendor', 'Fast Food'] %}
-      <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg></span> <b>GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }}</b> flat fee</span>
+      <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"></rect><path d="M3 10h18"></path><path d="M7 15h4"></path></svg></span> <b>GH₵ {{ "%.0f"|format(sponsor_price|default(30)) }}</b> flat fee</span>
       {% endif %}
     </div>
   </section>
 
   {% if sponsor_status == 'success' %}
-  <div class="flash ok" role="status"><span class="ic ic--green ic--sm"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L19.5 7"></path></svg></span> <span><b>Payment confirmed.</b> Your listing is now featured in BizHub Brands for {{ sponsor_days|default(30) }} days. It will appear on the homepage strip, in the marketplace feed and here.</span></div>
+  <div class="flash ok" role="status"><span class="ic ic--green ic--sm"><svg viewBox="0 0 24 24"><path d="m4.5 12.5 5 5L19.5 7"></path></svg></span> <span><b>Payment confirmed.</b> Your listing is now featured in BizHub Brands for {{ sponsor_days|default(30) }} days. It will appear on the homepage strip and here.</span></div>
   {% elif sponsor_status == 'failed' %}
   <div class="flash bad" role="status"><span class="ic ic--red ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"></path><path d="M12 9.5V14"></path><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle></svg></span> <span><b>Payment was not completed.</b> Your listing is still published as a normal item, but it was not featured. You can sponsor it again from your store.</span></div>
   {% elif sponsor_status == 'missing' %}
@@ -365,7 +369,10 @@
       </button>
       <div class="body">
         <div class="title">{{ item.title|e }}</div>
-        <div class="vendor"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M4 7 6 4h12l2 3"></path><path d="M4 7h16v3H4Z"></path><path d="M5 10v9h14v-9"></path><path d="M9.5 19v-5h5v5"></path></svg></span> {{ item.business_label|e }}{% if item.is_super %} · <span style="color:#b45309;display:inline-flex;align-items:center;gap:4px"><span class="ic ic--gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Super</span>{% endif %}</div>
+        <div class="vendor"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M4 7 6 4h12l2 3"></path><path d="M4 7h16v3H4Z"></path><path d="M5 10v9h14v-9"></path><path d="M9.5 19v-5h5v5"></path></svg></span> <a href="{{ url_for('vendor_profile', username=item.vendor_username) }}">{{ item.business_label|e }}</a>{% if item.is_super %} · <span style="color:#b45309;display:inline-flex;align-items:center;gap:4px"><span class="ic ic--gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Super</span>{% endif %}</div>
+        {% if item.is_promo and item.promo_title %}<div class="listing-detail"><strong>Promotion:</strong> {{ item.promo_title|e }}</div>{% endif %}
+        <div class="listing-detail"><strong>Location:</strong> {{ (item.vendor_location or item.location or 'Ghana')|e }}</div>
+        {% if item.stock_quantity is not none and item.stock_quantity >= 0 %}<div class="listing-detail"><strong>Available:</strong> {{ item.stock_quantity }}</div>{% endif %}
         <div class="price-row">
           <span class="price">GH₵ {{ "%.2f"|format(item.display_price) }}</span>
           {% if item.is_promo and item.promo_original_price and item.promo_original_price > item.display_price %}
@@ -384,7 +391,7 @@
   <div class="empty">
     <div class="icon"><span class="ic ic--gold ic--xl"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span></div>
     <h3>No featured listings right now</h3>
-    <p>Vendors can put a product, dish or promotion here for {{ sponsor_days|default(30) }} days with a flat GH₵ {{ "%.0f"|format(sponsor_price|default(40)) }} sponsorship. Check back soon — or browse the marketplace in the meantime.</p>
+    <p>Vendors can put a product, dish or promotion here for {{ sponsor_days|default(30) }} days with a flat GH₵ {{ "%.0f"|format(sponsor_price|default(30)) }} sponsorship. Check back soon — or browse the marketplace in the meantime.</p>
     <a href="{{ url_for('home') }}">Browse the marketplace →</a>
   </div>
   {% endif %}

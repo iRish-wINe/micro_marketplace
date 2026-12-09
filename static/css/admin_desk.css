@@ -1,6 +1,6 @@
 /* ==========================================================================
    BIZHUB ADMIN DESK
-   Presence pill, live support room, admin toast and launcher.
+   Presence pill, public/private chat, admin toast and launcher.
    Scoped under .ad-* so it never collides with marketplace styles.
    ========================================================================== */
 
@@ -428,6 +428,31 @@
   border-top: 1px solid var(--ad-line);
 }
 .ad-admin-bar[hidden] { display: none; }
+.ad-user-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  background: #f8fafc;
+  border-top: 1px solid var(--ad-line);
+  color: #334155;
+  font: 800 11.5px/1.2 Arial, Helvetica, sans-serif;
+}
+.ad-user-bar[hidden] { display: none; }
+.ad-user-bar select {
+  min-width: 0;
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #fff;
+  color: #1e293b;
+  font: 700 12px Arial, Helvetica, sans-serif;
+}
+.ad-user-bar select:focus-visible {
+  outline: 2px solid #7c3aed;
+  outline-offset: 2px;
+}
 .ad-switch {
   display: inline-flex;
   align-items: center;

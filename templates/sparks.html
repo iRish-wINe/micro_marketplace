@@ -40,8 +40,8 @@
   html{overflow-x:hidden;max-width:100%}
   body{min-height:100vh;max-width:100%;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#0a0718;overflow-x:hidden;-webkit-font-smoothing:antialiased}
   .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-  .aurora::before{content:"";position:absolute;inset:-20%;background:radial-gradient(46% 38% at 18% 12%,rgba(139,123,255,.55),transparent 62%),radial-gradient(42% 34% at 84% 8%,rgba(94,231,255,.38),transparent 64%),radial-gradient(50% 44% at 72% 88%,rgba(255,77,109,.30),transparent 66%),radial-gradient(44% 40% at 8% 82%,rgba(255,196,107,.24),transparent 68%);filter:blur(18px);animation:drift 26s ease-in-out infinite alternate}
-  .aurora::after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px);background-size:26px 26px;opacity:.35;mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%);-webkit-mask-image:radial-gradient(circle at 50% 30%,#000 20%,transparent 78%)}
+  .aurora::before{content:"";position:absolute;inset:0;background:radial-gradient(46% 38% at 18% 12%,rgba(139,123,255,.28),transparent 62%),radial-gradient(42% 34% at 84% 8%,rgba(94,231,255,.18),transparent 64%),radial-gradient(50% 44% at 72% 88%,rgba(255,77,109,.14),transparent 66%),#0a0718}
+  .aurora::after{display:none}
   @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-2%,2%,0) scale(1.06)}100%{transform:translate3d(2%,-2%,0) scale(1.02)}}
   .shell{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:22px 18px 90px;overflow-x:clip}
   .topbar{display:flex;align-items:center;gap:12px;margin-bottom:26px}
@@ -106,7 +106,11 @@
   .spark-caption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .spark-time{font-size:11px;color:rgba(244,242,255,.45);margin-top:7px}
   /* verified official creator */
-  .verified{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:linear-gradient(135deg,#60A5FA,#1D4ED8);color:#fff;font-size:9px;font-weight:900;flex-shrink:0;box-shadow:0 0 0 1px rgba(255,255,255,.4),0 2px 7px rgba(29,78,216,.6);cursor:help;position:relative;line-height:1}
+  /* X-style verification seal: twelve-scallop burst, blue for the official
+     BizHub creator mark. The seal paints on ::before so the tooltip on
+     ::after is never clipped by the mask. */
+  .verified{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");position:relative;display:inline-grid;place-items:center;width:16px;height:16px;flex-shrink:0;color:#fff;font-size:9px;font-weight:900;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.32);cursor:help}
+  .verified::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.58),rgba(255,255,255,0) 46%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 42%,#0B72C4 74%,#084C86 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .verified::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);white-space:nowrap;background:#0B192C;color:#fff;font-size:10.5px;font-weight:700;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 24px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;z-index:30}
   .verified:hover::after,.verified:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
   .official-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,rgba(96,165,250,.30),rgba(29,78,216,.20));border:1px solid rgba(96,165,250,.55);color:#BFDBFE;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
@@ -119,7 +123,7 @@
   /* views modal */
   .views-modal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .views-modal.open{display:flex}
-  .views-panel{width:100%;max-width:400px;border-radius:24px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.24);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
+  .views-panel{width:100%;max-width:400px;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;border-radius:24px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.24);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
   .views-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
   .views-eyebrow{font-size:10px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
   .views-title{font-size:15px;font-weight:800;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -138,6 +142,20 @@
   .views-bar .fill{display:block;height:100%;border-radius:999px}
   .views-bar .num{flex:0 0 30px;text-align:right;font-weight:800}
   .views-note{margin:14px 0 0;font-size:10.5px;color:rgba(244,242,255,.45);line-height:1.5}
+  .views-viewers-head{margin-top:16px;font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .views-viewers{display:flex;flex-direction:column;gap:7px;margin-top:8px;max-height:150px;overflow:auto;font-size:12px;color:rgba(244,242,255,.86)}
+  .views-viewer{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line)}
+  .views-viewer img,.views-viewer .vf{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(255,255,255,.3);display:grid;place-items:center;font-size:11px;background:rgba(255,255,255,.14)}
+  .views-viewer .vv-body{min-width:0;flex:1}
+  .views-viewer .vv-name{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .views-viewer .vv-role{font-size:10px;color:var(--muted);margin-top:1px}
+  .views-viewer .vv-tag{font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:2px 7px;flex:none}
+  .views-comments{max-height:180px;overflow:auto;margin-top:8px;font-size:12px;color:rgba(244,242,255,.86)}
+  .views-comment{padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.10);line-height:1.45}
+  .views-comment button{margin-left:7px;border:0;background:none;color:var(--amber);font-size:11px;font-weight:800;cursor:pointer}
+  .views-reply{display:flex;gap:7px;margin-top:8px}
+  .views-reply input{flex:1;min-width:0;border:1px solid var(--line);border-radius:10px;background:rgba(0,0,0,.2);color:var(--ink);padding:9px}
+  .views-reply button{border:0;border-radius:10px;background:var(--amber);color:#241706;padding:8px 11px;font-weight:900;cursor:pointer}
   .empty{text-align:center;padding:54px 24px;border-radius:28px;background:var(--glass);border:1px dashed rgba(255,255,255,.24);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
   .empty .big{font-size:44px;margin-bottom:14px;display:inline-block;filter:drop-shadow(0 10px 22px rgba(139,123,255,.6))}
   .empty h3{margin:0 0 8px;font-size:18px}
@@ -148,14 +166,215 @@
   .lightbox.open{display:flex}
   .lb-panel{position:relative;width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;border-radius:26px;background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.22);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
   .lb-close{position:absolute;top:12px;right:12px;z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(10,7,24,.55);color:#fff;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(10px)}
-  .lb-media{width:100%;background:#0d0a1f;display:flex;align-items:center;justify-content:center;min-height:200px}
+  .lb-media{position:relative;width:100%;background:#0d0a1f;display:flex;align-items:center;justify-content:center;min-height:200px}
+  .spark-watermark{position:absolute;right:9px;bottom:9px;z-index:3;padding:4px 8px;border-radius:999px;background:rgba(10,7,24,.76);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:9px;font-weight:900;letter-spacing:.06em;pointer-events:none}
+  /* ---------- WhatsApp-style text status ---------- */
+  .spark-card-text .spark-media{aspect-ratio:9/13}
+  .spark-status{display:flex;flex-direction:column;justify-content:space-between;height:100%;padding:12px 12px 13px;background:#1F2C34;color:#fff;isolation:isolate}
+  .spark-status-top{display:flex;align-items:center;gap:7px;min-width:0;flex:none}
+  .spark-status-top img,.spark-status-avatar{width:26px;height:26px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:12px;color:#fff}
+  .spark-status-name{font-size:12px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+  .spark-status-time{font-size:10px;font-weight:600;color:rgba(255,255,255,.72);flex:none;margin-left:auto;white-space:nowrap}
+  .spark-status-body{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 2px;min-height:0}
+  .spark-status-text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:clamp(19px,4.6vw,27px);font-weight:700;line-height:1.25;letter-spacing:-.01em;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.22);display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical;overflow:hidden}
+  .spark-status-foot{display:flex;align-items:center;justify-content:flex-start;flex:none}
+  .spark-status-brand{font-size:8.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+  .spark-card-text .spark-views{top:auto;bottom:9px;left:auto;right:9px}
+  .week-card{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid rgba(255,196,107,.48);border-radius:20px;background:linear-gradient(135deg,rgba(255,196,107,.14),rgba(255,255,255,.04));color:var(--ink);width:100%;text-align:left;cursor:pointer;font:inherit}
+  .week-face{width:72px;height:92px;flex:none;border-radius:12px;overflow:hidden;background:#1f2c34;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;font-size:12px;font-weight:800;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere}
+  .week-face img{width:100%;height:100%;object-fit:cover}
+  .week-logo-row{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+  .week-logo{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
+  .week-logo-fallback{display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900}
+  .week-logo-row .week-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .week-info{min-width:0;flex:1}
+  .week-badge{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
+  .week-name{font-size:16px;font-weight:800;margin-top:5px}
+  .week-caption{font-size:12px;color:var(--muted);margin-top:4px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .week-likes{font-size:12px;font-weight:800;color:#ffd98e;margin-top:7px}
+  .spark-story-list{display:flex;flex-direction:column;gap:9px}
+  .spark-story-row{width:100%;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:17px;border:1px solid var(--line);background:rgba(255,255,255,.055);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .spark-story-row:active{background:rgba(255,255,255,.11)}
+  .spark-story-face{position:relative;width:52px;height:64px;flex:none;border-radius:12px;overflow:hidden;background:#1f2c34;display:flex;align-items:center;justify-content:center;text-align:center;padding:5px;color:#fff;font-size:8.5px;font-weight:800;line-height:1.2;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 0 0 2px #0a0718,0 0 0 4px #f6c75e,0 8px 20px -10px rgba(246,199,94,.9)}
+  .spark-story-row.is-seen .spark-story-face{box-shadow:0 0 0 2px #0a0718,0 0 0 4px rgba(255,255,255,.22)}
+  .spark-story-row.is-seen .spark-story-vendor{color:rgba(244,242,255,.72)}
+  .spark-story-face img{width:100%;height:100%;object-fit:cover}
+  .spark-story-details{min-width:0;flex:1}
+  .spark-story-vendor{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spark-story-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .spark-story-recent{font-size:11px;color:var(--cyan);font-weight:700;margin-top:3px}
+  .spark-story-count{flex:none;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:11px;font-weight:800;color:var(--ink)}
+  .spark-status-text{max-height:70vh}
+  .lightbox,.hero,.stat,.live-card,.ended-card{backdrop-filter:none;-webkit-backdrop-filter:none}
+  @media(max-width:560px){.week-card{gap:10px}.week-face{width:64px;height:82px}.spark-story-row{padding:9px}.spark-story-face{width:48px;height:60px}}
+  .spark-text-art{display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;padding:clamp(18px,5vw,30px);border-radius:0;text-align:center;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:clamp(20px,5.4vw,32px);font-weight:700;line-height:1.25;letter-spacing:-.01em;white-space:pre-wrap;overflow-wrap:anywhere}
+  .lb-media{position:relative;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .lb-media-progress{position:absolute;left:0;right:0;top:0;height:3px;background:rgba(255,255,255,.28);z-index:6}
+  .lb-media-progress span{display:block;height:100%;width:0;background:#fff;border-radius:0 3px 3px 0}
+  .lb-media-controls{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:7}
+  .lb-media-controls button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.55);color:#fff;font-size:15px;line-height:1;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .lb-media-controls button:active{transform:scale(.94)}
+  .viewers-sheet{position:fixed;inset:0;z-index:100900;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .viewers-sheet.open{display:flex}
+  .viewers-sheet-panel{width:100%;max-width:520px;max-height:78dvh;display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:22px 22px 0 0;border:1px solid rgba(255,255,255,.14);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.6);padding:16px 16px 22px}
+  .viewers-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .viewers-sheet-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+  .viewers-sheet-head b{display:block;margin-top:2px;font-size:17px;font-weight:900}
+  .viewers-sheet-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:16px;line-height:1;cursor:pointer;flex:none}
+  .viewers-sheet-list{flex:1;min-height:0;overflow-y:auto;padding-top:10px;display:flex;flex-direction:column;gap:8px}
+  .viewers-sheet-row{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:13px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+  .viewers-sheet-row img,.viewers-sheet-row .vs-avatar{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-size:13px;font-weight:900;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24)}
+  .viewers-sheet-row .vs-body{min-width:0;flex:1}
+  .viewers-sheet-row .vs-name{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .viewers-sheet-row .vs-meta{font-size:10.5px;color:rgba(244,242,255,.55);margin-top:2px}
+  .viewers-sheet-row .vs-tag{font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:2px 7px;flex:none}
+  .viewers-sheet-empty{padding:26px 10px;text-align:center;font-size:12px;color:rgba(244,242,255,.55)}
+
+  /* ---------- replies pill + replies sheet (viewer side) ----------
+     Replies used to stack on top of the Spark and swallow the caption once a
+     post got busy. They now sit behind a small pill under the reply box and
+     open in a sheet shaped like the owner's audience box. */
+  .lb-view-replies{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.26);background:rgba(15,23,42,.46);color:#fff;font-size:11.5px;font-weight:800;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .16s ease,transform .16s ease}
+  .lb-view-replies:hover{background:rgba(15,23,42,.7)}
+  .lb-view-replies:active{transform:scale(.97)}
+  .lb-view-replies[hidden]{display:none}
+  .lb-status .lb-view-replies{margin:8px 0 0}
+  .lb-reply-note{margin:6px 0 0;font-size:11px;font-weight:700;color:#FCA5A5}
+  .lb-reply-note[hidden]{display:none}
+  .replies-sheet{position:fixed;inset:0;z-index:100950;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .replies-sheet.open{display:flex}
+  .replies-sheet-panel{width:100%;max-width:520px;max-height:82dvh;display:flex;flex-direction:column;background:#0f172a;color:#fff;border-radius:22px 22px 0 0;border:1px solid rgba(255,255,255,.14);border-bottom:0;box-shadow:0 -20px 60px rgba(0,0,0,.6);padding:16px 16px 0}
+  .replies-sheet-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.1)}
+  .replies-sheet-kicker{display:block;font-size:9px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;color:#f6c75e}
+  .replies-sheet-head b{display:block;margin-top:2px;font-size:17px;font-weight:900}
+  .replies-sheet-close{width:34px;height:34px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:16px;line-height:1;cursor:pointer;flex:none}
+  .replies-sheet-list{flex:1;min-height:0;overflow-y:auto;padding:12px 0 14px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+  .replies-sheet-empty{padding:30px 10px;text-align:center;font-size:12.5px;line-height:1.6;color:rgba(244,242,255,.55)}
+  .reply-item{display:flex;gap:9px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+  .reply-item.is-child{margin-left:24px;background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.07)}
+  .reply-avatar{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:900;background:linear-gradient(145deg,rgba(246,199,94,.34),rgba(246,199,94,.12));border:1px solid rgba(246,199,94,.4);color:#fde9b8}
+  .reply-body{min-width:0;flex:1}
+  .reply-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;font-weight:900;color:#fff}
+  .reply-you{font-size:8.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#241706;background:#f6c75e;border-radius:999px;padding:1px 6px}
+  .reply-text{margin-top:3px;font-size:12.5px;line-height:1.5;color:rgba(244,242,255,.86);overflow-wrap:anywhere}
+  .reply-actions{display:flex;align-items:center;gap:10px;margin-top:6px}
+  .reply-actions button{border:0;background:none;color:#f6c75e;font-size:11px;font-weight:900;cursor:pointer;padding:0}
+  .replies-sheet-compose{flex:none;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.1)}
+  .replies-sheet-target{display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:6px 10px;border-radius:999px;background:rgba(246,199,94,.14);border:1px solid rgba(246,199,94,.4);font-size:11px;font-weight:800;color:#fde9b8}
+  .replies-sheet-target[hidden]{display:none}
+  .replies-sheet-target span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .replies-sheet-target button{margin-left:auto;border:0;background:none;color:#fde9b8;font-size:13px;cursor:pointer;padding:0 2px;flex:none}
+  .replies-sheet-inputrow{display:flex;gap:8px}
+  .replies-sheet-inputrow input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(255,255,255,.08);color:#fff;padding:11px 15px;font-size:16px}
+  .replies-sheet-inputrow input::placeholder{color:rgba(255,255,255,.5)}
+  .replies-sheet-inputrow button{border:0;border-radius:999px;background:#f6c75e;color:#241706;padding:10px 18px;font-size:13px;font-weight:900;cursor:pointer;flex:none}
+  .replies-sheet-inputrow button:disabled{opacity:.6;cursor:wait}
   .lb-media img,.lb-media video{width:100%;max-height:64dvh;object-fit:contain;display:block}
+  /* full-screen WhatsApp-style status viewer */
+  .lightbox.is-status{padding:0;background:#0b141a;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .lb-panel.lb-panel-status{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;border:0;background:#0b141a;overflow:hidden;display:flex;box-shadow:none}
+  .lb-panel.lb-panel-status .lb-close{display:none}
+  .lb-panel.lb-panel-status #lbContent{flex:1;display:flex;min-height:0}
+  .lb-status{flex:1;display:flex;flex-direction:column;min-height:0;padding:14px 14px 16px;position:relative;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .lb-status-top{display:flex;align-items:center;gap:8px;flex:none;padding-top:4px}
+  .lb-status-back{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+  .lb-status-who{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+  .lb-status-who img,.lb-status-who .vf{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:16px;color:#fff}
+  .lb-status-name{font-size:14.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+  .lb-status-time{font-size:11.5px;color:rgba(255,255,255,.7);margin-top:1px}
+  .lb-status-more{font-size:20px;color:#fff;flex:none;opacity:.85;padding:0 4px}
+  .lb-status-body{flex:1;display:grid;place-items:center;width:100%;padding:18px 6px;min-height:0;overflow:hidden}
+  .lb-status-text{width:100%;max-width:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:clamp(26px,7.4vw,42px);font-weight:700;line-height:1.24;letter-spacing:-.015em;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;max-height:100%;overflow:auto;text-shadow:0 2px 6px rgba(0,0,0,.25);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .lb-status-reply{display:flex;align-items:center;gap:8px;flex:none;padding:7px 8px 7px 16px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+  .lb-status-reply{flex-wrap:wrap;border-radius:14px;padding:8px}
+  .lb-status-reply .lb-story-compose{width:100%;margin-top:0}
+  .lb-status-reply .lb-status-reactions{margin-left:auto}
+  .lb-status .lb-story-comments{flex:0 0 auto;max-height:88px;margin:6px 0;padding:5px 8px;border-radius:10px;background:rgba(0,0,0,.18)}
+  .lb-status-replybox{flex:1;color:rgba(255,255,255,.72);font-size:14px;font-weight:600;text-decoration:none;padding:6px 0;min-width:0}
+  .lb-status-reactions{display:flex;gap:1px;flex:none}
+  .lb-status-reactions button{width:34px;height:34px;border:0;background:transparent;font-size:19px;cursor:pointer;border-radius:50%;transition:transform .15s ease;padding:0;line-height:1}
+  .lb-status-reactions button:active{transform:scale(1.3)}
+  .lb-status-reactions button{position:relative}
+  .lb-status-reactions button.is-on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+  .lb-react-count{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f6c75e;color:#241706;font-size:9px;font-weight:900;line-height:15px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  .lb-status-heart{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;flex:none;display:grid;place-items:center;padding:0}
+  .spark-font-bold{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700}
+  .spark-font-elegant{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.005em}
+  .spark-font-clean{font-family:"Inter","Segoe UI",system-ui,sans-serif;font-weight:500;letter-spacing:.01em}
+  .spark-font-mono{font-family:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;font-weight:600;letter-spacing:-.02em}
+  /* ---------- immersive story shell (Snapchat / WhatsApp style) ----------
+     Every Spark - photo, video or text - opens on a full-bleed black stage.
+     The page behind is never visible, the header floats over the media, and
+     the reply bar is pinned to the bottom so a comment never needs a scroll. */
+  .lb-story{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;width:100%;background:#000;overflow:hidden}
+  .lb-story-media{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000}
+  .lb-story-media img,.lb-story-media video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+  .lb-story-scrim{position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+  .lb-story-scrim-top{top:0;height:170px;background:linear-gradient(180deg,rgba(0,0,0,.78) 0%,rgba(0,0,0,.42) 46%,rgba(0,0,0,0) 100%)}
+  .lb-story-scrim-bottom{bottom:0;height:270px;background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.58) 42%,rgba(0,0,0,0) 100%)}
+  .lb-story-top{position:relative;z-index:3;flex:none;padding:6px 10px 0}
+  .lb-story-top .lb-status-progress{padding:6px 4px 0}
+  .lb-story-top .lb-status-top{padding-top:6px}
+  .lb-story-bottom{position:relative;z-index:3;margin-top:auto;flex:none;display:flex;flex-direction:column;gap:8px;padding:0 12px calc(14px + env(safe-area-inset-bottom,0px))}
+  .lb-story-caption{margin:0;font-size:13.5px;line-height:1.5;color:rgba(255,255,255,.94);text-shadow:0 1px 3px rgba(0,0,0,.6);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .lb-story-bottom .lb-story-comments{max-height:24dvh;overflow-y:auto;margin:0;padding:6px 9px;border-radius:12px;background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .lb-story-bottom .lb-story-comments:empty{display:none}
+  .lb-story-bottom .lb-story-compose{margin-top:0}
+  .lb-story-bottom .lb-story-compose input{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.22);color:#fff;border-radius:999px;padding:11px 15px}
+  .lb-story-bottom .lb-story-compose input::placeholder{color:rgba(255,255,255,.62)}
+  .lb-story-bottom .lb-story-compose button{border-radius:999px;padding:10px 16px}
+  .lb-story-actions{display:flex;align-items:center;gap:8px}
+  .lb-story-actions .lb-status-reactions{margin-left:auto}
+  .lb-story .lb-status-float{bottom:calc(120px + env(safe-area-inset-bottom,0px))}
+  .lb-status{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  @media(max-width:560px){
+    .lb-story-bottom{padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+    .lb-story-bottom .lb-story-comments{max-height:20dvh}
+  }
+  /* Story playback affordances: a pause flag while the finger is held down,
+     and a heart burst for reactions. Both sit above the media but never
+     intercept a tap. */
+  .lb-pause-flag{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) scale(.88);z-index:9;display:grid;place-items:center;width:62px;height:62px;border-radius:50%;background:rgba(0,0,0,.46);border:1px solid rgba(255,255,255,.26);color:#fff;font-size:18px;letter-spacing:2px;opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .lightbox.is-paused .lb-pause-flag{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .lb-heart-burst{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:10;font-size:86px;opacity:0;transform:scale(.4)}
+  .lb-heart-burst.go{animation:heartBurst .9s cubic-bezier(.2,.8,.2,1) forwards}
+  @keyframes heartBurst{0%{opacity:0;transform:scale(.4)}25%{opacity:1;transform:scale(1.15)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.35)}}
+  .lb-panel{will-change:transform,opacity}
+  @media(prefers-reduced-motion:reduce){.lb-heart-burst.go{animation:none;opacity:0}}
+  .lb-status{animation:statusIn .34s cubic-bezier(.2,.8,.2,1) both}
+  .lb-status.is-in-left{animation:statusInLeft .3s cubic-bezier(.2,.8,.2,1) both}
+  .lb-status.is-in-right{animation:statusInRight .3s cubic-bezier(.2,.8,.2,1) both}
+  .lb-status-share{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.32);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+  .lb-status.is-paused .lb-status-seg.active i{opacity:.85}
+  .lb-status.is-paused::after{content:"Paused";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.55);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;z-index:5}
+  .lb-status-progress{display:flex;gap:3px;padding:9px 10px 0;flex:0 0 auto}
+  .lb-status-seg{flex:1;height:2.5px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+  .lb-status-seg i{display:block;height:100%;width:0;background:#fff;border-radius:2px}
+  .lb-status-seg.done i{width:100%}
+  .lb-status-seg.active i{width:0}
+  @keyframes statusFill{from{width:0}to{width:100%}}
+  @keyframes statusIn{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+  @keyframes statusInLeft{from{opacity:0;transform:translateX(-26%)}to{opacity:1;transform:none}}
+  @keyframes statusInRight{from{opacity:0;transform:translateX(26%)}to{opacity:1;transform:none}}
+  .lb-status-float{position:absolute;left:50%;bottom:96px;font-size:44px;pointer-events:none;animation:lbFloat 1.1s ease-out forwards;z-index:5}
+  @keyframes lbFloat{0%{opacity:0;transform:translate(-50%,12px) scale(.6)}25%{opacity:1;transform:translate(-50%,-8px) scale(1.12)}100%{opacity:0;transform:translate(-50%,-130px) scale(1.3)}}
   .lb-body{padding:16px 18px 20px}
   .lb-vendor{display:flex;align-items:center;gap:10px;margin-bottom:10px}
   .lb-vendor img{width:40px;height:40px;border-radius:13px;object-fit:cover;border:1px solid rgba(255,255,255,.3)}
   .lb-vendor .vf{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3)}
   .lb-vendor .nm{font-weight:700;font-size:15px}
   .lb-vendor .tm{font-size:12px;color:var(--muted);margin-top:2px}
+  .lb-status-store{display:block;color:rgba(255,255,255,.85);font-size:11px;font-weight:700;margin-top:2px;text-decoration:underline;text-underline-offset:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-story-social{padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.1)}
+  .lb-story-comments{max-height:120px;overflow:auto;font-size:12px;line-height:1.45;color:rgba(244,242,255,.82)}
+  .lb-story-comment{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .lb-story-comment button{margin-left:7px;border:0;background:none;color:var(--amber);font-size:11px;font-weight:800;cursor:pointer}
+  .lb-story-compose{display:flex;gap:7px;margin-top:8px}
+  .lb-story-compose input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.24);border-radius:10px;background:rgba(0,0,0,.22);color:#fff;padding:9px}
+  .lb-story-compose button{border:0;border-radius:10px;background:var(--amber);color:#241706;padding:8px 11px;font-weight:900;cursor:pointer}
+  .lb-story-text-reply{position:absolute;left:12px;right:12px;bottom:12px;z-index:5}
+  .lb-story-text-reply input{background:rgba(15,23,42,.35)}
+  .lb-status-name,.lb-status-text{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .lb-caption{margin:0 0 14px;font-size:14px;line-height:1.6;color:rgba(244,242,255,.86)}
   .lb-actions{display:flex;flex-wrap:wrap;gap:9px}
   .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 17px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;font-family:inherit}
@@ -180,6 +399,53 @@
   .footer-bottom{margin-top:24px;padding-top:16px;border-top:1px solid rgba(255,255,255,.10);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:11.5px;color:rgba(244,242,255,.40)}
   .footer-bottom .badges{display:flex;gap:8px;flex-wrap:wrap}
   .footer-bottom .badge{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);font-size:10.5px;letter-spacing:.06em}
+
+  /* ---------- phone fit ----------
+     The status header, the reply bar and the eye/viewer controls used to run
+     past the right edge on narrow screens, which made them hard to see and
+     almost impossible to tap. Everything below shrinks instead of overflowing. */
+  .lb-status-top{min-width:0}
+  .lb-status-who{min-width:0;overflow:hidden}
+  .lb-status-reply{max-width:100%;min-width:0}
+  .lb-status-reply > *{min-width:0}
+  .lb-status-like{display:inline-flex;align-items:center;gap:4px;height:34px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:15px;font-weight:800;cursor:pointer;flex:none;line-height:1}
+  .lb-status-like.is-on{background:rgba(255,77,109,.24);border-color:rgba(255,77,109,.6);color:#ffd7de}
+  .lb-like-count{font-size:11px;font-weight:900;line-height:1}
+  @media(max-width:560px){
+    .lb-status{padding:10px 10px calc(12px + env(safe-area-inset-bottom,0px))}
+    .lb-status-top{gap:4px}
+    .lb-status-back{width:30px;height:30px;font-size:20px}
+    .lb-status-who{gap:7px}
+    .lb-status-who img,.lb-status-who .vf{width:32px;height:32px;font-size:14px}
+    .lb-status-name{font-size:13px;gap:4px}
+    .lb-status-store{font-size:10px}
+    .lb-status-time{font-size:10.5px}
+    .lb-status-share{width:28px;height:28px;font-size:13px}
+    .lb-status-more{display:none}
+    .lb-status-reply{gap:6px;padding:7px;border-radius:14px}
+    .lb-status-reactions{gap:0}
+    .lb-status-reactions button{width:30px;height:30px;font-size:17px}
+    .lb-status-heart{width:34px;height:34px;font-size:17px}
+    .lb-status-like{height:32px;padding:0 9px;font-size:14px}
+    .lb-status-reply .lb-story-compose input{font-size:16px;padding:9px 12px}
+    .lb-status-reply .lb-story-compose button{padding:9px 13px}
+    .lb-status .lb-story-comments{max-height:64px}
+  }
+  @media(max-width:380px){
+    .lb-status-share{width:26px;height:26px;font-size:12px}
+    .lb-status-reactions button{width:27px;height:27px;font-size:15px}
+    .lb-status-heart{width:30px;height:30px;font-size:15px}
+    .lb-status-like{padding:0 7px;font-size:13px}
+  }
+  /* Brighter verification seals, especially the check beside store/kitchen names. */
+  .lb-status .bh-badge-check,.lb-status .bh-badge-star,
+  .spark-story-company .bh-badge-check,.spark-story-owner .bh-badge-star,
+  .sow-title .bh-badge-check{
+    width:18px!important;height:18px!important;
+    filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 5px rgba(255,214,92,.85))!important;
+  }
+  .lb-status .bh-badge-check{font-size:10.5px!important}
+  .lb-status .bh-badge-star{font-size:9.5px!important}
   @media(max-width:560px){
     .shell{padding:16px 13px 70px}
     .hero{padding:26px 20px 24px;border-radius:26px}
@@ -189,6 +455,61 @@
     .footer-cols{gap:20px;width:100%}
     .footer-col{flex:1 1 40%}
   }
+
+  /* ---------- verified Spark author badge ----------
+     A reply written by the Spark's own author carries a gold seal and an
+     AUTHOR label. It is deliberately different from the blue official seal
+     and the paid seller star, so an owner's answer is never mistaken for a
+     store badge. */
+  .spark-author-badge{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 3px;border-radius:999px;background:linear-gradient(135deg,rgba(246,199,94,.30),rgba(246,199,94,.10));border:1px solid rgba(246,199,94,.55);color:#FDE9B8;font-size:8.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;line-height:1.7;vertical-align:middle;white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .spark-author-badge .sab-seal{position:relative;display:inline-grid;place-items:center;width:13px;height:13px;flex:none;color:#3A2600;font-size:8px;font-weight:900;line-height:1}
+  .spark-author-badge .sab-seal::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 34% 22%,#FFF6D8,#F6C75E 46%,#D99A16 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+  .spark-author-badge .sab-seal b{position:relative;z-index:1;font:inherit}
+
+  /* verification badges sit tight beside a viewer's name */
+  .viewers-sheet-row .vs-name .bh-badge-star,
+  .viewers-sheet-row .vs-name .bh-badge-check,
+  .views-viewer .vv-name .bh-badge-star,
+  .views-viewer .vv-name .bh-badge-check{width:14px;height:14px;font-size:8px;flex:none;margin-left:1px}
+  .viewers-sheet-row .vs-name .verified,
+  .views-viewer .vv-name .verified{width:14px;height:14px;font-size:8px;flex:none}
+  .vs-name-text,.vv-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* ---------- iPhone typing guard ----------
+     iOS Safari zooms the page when a focused field is smaller than 16px, and
+     a composer that grows pushes the whole story box around. Every field is
+     pinned to 16px, keeps a fixed height and can never widen its parent. */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  .lb-story-compose,.replies-sheet-inputrow,.views-reply{max-width:100%;min-width:0}
+  .lb-story-compose input,.replies-sheet-inputrow input,.views-reply input{font-size:16px!important;line-height:1.25;height:44px;max-width:100%;min-width:0;box-sizing:border-box}
+  .lb-story-compose button,.replies-sheet-inputrow button,.views-reply button{flex:none;height:44px;box-sizing:border-box}
+  .lightbox.is-status{top:var(--bh-vvtop,0);height:var(--bh-vvh,100dvh);max-height:var(--bh-vvh,100dvh);overflow:hidden;overscroll-behavior:contain}
+  .lb-panel.lb-panel-status{height:100%;max-height:100%}
+  .lb-status,.lb-story{max-height:100%;overflow:hidden}
+  .lb-status-body{min-height:0}
+  .lb-status-reply{max-height:100%}
+  .viewers-sheet-panel,.replies-sheet-panel{overscroll-behavior:contain}
+
+  /* ---------- pinned author replies ----------
+     The Spark author's own answers sit above the conversation, together with
+     the Spark caption, so an answer always has its question in view. */
+  .replies-pinned{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:16px;background:linear-gradient(160deg,rgba(246,199,94,.16),rgba(246,199,94,.05));border:1px solid rgba(246,199,94,.42);margin-bottom:4px}
+  .replies-pinned-head{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#F6C75E}
+  .replies-pinned-caption{margin:0;font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.92);font-style:italic;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+  .reply-item.is-pinned{background:rgba(255,255,255,.08);border-color:rgba(246,199,94,.35)}
+
+  /* ---------- verified-only filter ---------- */
+  .viewers-sheet-actions{display:flex;align-items:center;gap:8px;flex:none}
+  .viewers-filter,.views-filter{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 11px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:rgba(255,255,255,.78);font-size:10.5px;font-weight:900;letter-spacing:.04em;cursor:pointer;transition:background .16s ease,border-color .16s ease,color .16s ease;white-space:nowrap}
+  .viewers-filter[aria-pressed="true"],.views-filter[aria-pressed="true"]{background:rgba(246,199,94,.2);border-color:rgba(246,199,94,.65);color:#FDE9B8}
+  .views-viewers-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .views-filter{height:26px;padding:0 9px;font-size:9.5px}
+
+  /* ---------- badge details tooltip ---------- */
+  .badge-tip{position:fixed;z-index:100999;max-width:min(270px,82vw);padding:8px 11px;border-radius:10px;background:#0B192C;color:#fff;font-size:11.5px;font-weight:700;line-height:1.45;border:1px solid rgba(255,255,255,.22);box-shadow:0 12px 30px rgba(0,0,0,.55);opacity:0;transform:translateY(4px);transition:opacity .16s ease,transform .16s ease;pointer-events:none}
+  .badge-tip.show{opacity:1;transform:translateY(0)}
+  .badge-tip::after{content:"";position:absolute;left:var(--tip-arrow,50%);bottom:-5px;width:9px;height:9px;background:#0B192C;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);transform:translateX(-50%) rotate(45deg)}
+  .badge-tip.is-below::after{bottom:auto;top:-5px;transform:translateX(-50%) rotate(225deg)}
 </style>
 </head>
 <body>
@@ -210,6 +531,34 @@
       <div class="stat"><span class="glass-emoji">&#127916;</span> <b>{{ sparks|length }}</b> sparks</div>
     </div>
   </header>
+
+  {% if spark_of_week %}
+  <section class="section" aria-label="Spark of the Week">
+    <div class="section-head"><h2>🏆 Spark of the Week</h2><span class="count">{{ spark_of_week.like_count }} likes</span><span class="rule"></span></div>
+    <button type="button" class="week-card" data-open="week-{{ spark_of_week.spark_id }}">
+      {% if spark_of_week.is_text %}
+      <span class="week-face spark-font-{{ spark_of_week.text_font or 'bold' }}" style="background:{{ spark_of_week.text_background }};color:{{ spark_of_week.text_color }}">{{ spark_of_week.caption }}</span>
+      {% elif spark_of_week.media_type == 'video' %}
+      <span class="week-face"><img src="{{ spark_of_week.poster_url or spark_of_week.thumb_url or spark_of_week.media_url }}" alt="" loading="lazy" decoding="async"></span>
+      {% else %}
+      <span class="week-face"><img src="{{ spark_of_week.thumb_url or spark_of_week.media_url }}" alt="" loading="lazy" decoding="async"></span>
+      {% endif %}
+      <span class="week-info">
+        <span class="week-badge">Most-liked Spark · 7-day window</span>
+        <span class="week-logo-row">
+          {% if spark_of_week.company_logo %}
+          <img class="week-logo" src="{{ media_url(spark_of_week.company_logo) }}" alt="{{ spark_of_week.company_name or spark_of_week.username }} logo" loading="lazy" decoding="async">
+          {% else %}
+          <span class="week-logo week-logo-fallback">{{ (spark_of_week.company_name or spark_of_week.username or 'B')[:1]|upper }}</span>
+          {% endif %}
+          <span class="week-name">{{ spark_of_week.company_name or spark_of_week.business_label or spark_of_week.username }}</span>
+        </span>
+        {% if spark_of_week.caption %}<span class="week-caption" style="display:block">{{ spark_of_week.caption }}</span>{% endif %}
+        <span class="week-likes" style="display:block">♥ {{ spark_of_week.like_count }} likes</span>
+      </span>
+    </button>
+  </section>
+  {% endif %}
 
   {% if live_feeds %}
   <section class="section">
@@ -253,37 +602,26 @@
   {% endif %}
 
   <section class="section">
-    <div class="section-head"><h2>All sparks</h2><span class="count">{{ sparks|length }}</span><span class="rule"></span></div>
-    {% if sparks %}
-    <div class="spark-grid">
-      {% for spark in sparks %}
-      <div class="spark-card">
-        <button type="button" class="spark-open" data-open="spark-{{ spark.id }}" aria-label="Play Spark by {{ spark.vendor_name }}">
-          <div class="spark-media">
-            <span class="ph" aria-hidden="true">&#10024;</span>
-            {% if spark.is_video %}
-              {% if spark.poster_src %}<img src="{{ spark.poster_src }}" alt="" loading="lazy" decoding="async" aria-hidden="true">{% endif %}
-              <video src="{{ spark.media_src }}"{% if spark.poster_src %} poster="{{ spark.poster_src }}"{% endif %} muted playsinline preload="metadata"></video>
-            {% else %}
-              <img src="{{ spark.thumb_src or spark.media_src }}" alt="{{ spark.caption or spark.vendor_name }}" loading="lazy" decoding="async" fetchpriority="low" onerror="if(!this.dataset.f){this.dataset.f='1';this.src='{{ spark.media_src }}';}else{this.style.display='none';}">
-            {% endif %}
-            <div class="play"><span>&#9654;</span></div>
-          </div>
-        </button>
-        {% if spark.is_owner or session.get('is_admin') %}
-        <button type="button" class="spark-views" data-views="{{ spark.id }}" data-title="{{ spark.vendor_name }}" aria-label="See views for this Spark">&#128065; {{ spark.view_count }}</button>
+    <div class="section-head"><h2>Vendor &amp; kitchen stories</h2><span class="count">{{ sparks|length }}</span><span class="rule"></span></div>
+    {% if spark_groups %}
+    <div class="spark-story-list">
+      {% for group in spark_groups %}
+      {% set face = group.sparks[0] %}
+      <button type="button" class="spark-story-row" data-open="group-{{ loop.index0 }}" data-spark-ids="{% for sp in group.sparks %}{{ sp.id }}{% if not loop.last %},{% endif %}{% endfor %}" aria-label="Open {{ group.vendor_name }} stories">
+        {% if face.text %}
+        <span class="spark-story-face spark-font-{{ face.text_font or 'bold' }}" style="background:{{ face.text_background }};color:{{ face.text_color }}">{{ face.caption }}</span>
+        {% elif face.video %}
+        <span class="spark-story-face"><img src="{{ face.poster or face.src }}" alt="" loading="lazy" decoding="async"></span>
+        {% else %}
+        <span class="spark-story-face"><img src="{{ face.src }}" alt="" loading="lazy" decoding="async"></span>
         {% endif %}
-        <div class="spark-meta">
-          <div class="spark-vendor">
-            {% if spark.company_logo %}<img src="{{ media_url(spark.company_logo) }}" alt="{{ spark.vendor_name }}">{% else %}<span class="vf">&#128172;</span>{% endif %}
-            <span class="vn">{{ spark.vendor_name }}</span>
-            {% if spark.is_official %}<span class="verified" data-tip="Official BizHub creator &mdash; verified by Tozots Enterprise" tabindex="0" role="img" aria-label="Verified official creator">&#10003;</span>{% endif %}
-          </div>
-          {% if spark.is_official %}<span class="official-pill" style="margin-top:6px">Official creator</span>{% endif %}
-          {% if spark.caption %}<div class="spark-caption">{{ spark.caption }}</div>{% endif %}
-          <div class="spark-time">{{ spark.created_label }}</div>
-        </div>
-      </div>
+        <span class="spark-story-details">
+          <span class="spark-story-vendor">{% if group.is_owner %}Your Spark{% else %}{{ group.vendor_name }}{% if group.vendor_role == 'Fast Food' %} · Kitchen{% endif %}{% endif %}{% if group.is_official %} <span class="verified" aria-label="Verified official BizHub creator">&#10003;</span>{% endif %}</span>
+          <span class="spark-story-meta">{{ group.spark_count }} Spark{% if group.spark_count != 1 %}s{% endif %}</span>
+          <span class="spark-story-recent">{{ group.recently }}</span>
+        </span>
+        <span class="spark-story-count">{{ group.spark_count }}</span>
+      </button>
       {% endfor %}
     </div>
     {% else %}
@@ -331,6 +669,39 @@
   </footer>
 </div>
 
+<div class="viewers-sheet" id="viewersSheet" role="dialog" aria-modal="true" aria-label="Story viewers">
+  <div class="viewers-sheet-panel">
+    <div class="viewers-sheet-head">
+      <div><span class="viewers-sheet-kicker">Audience</span><b id="viewersSheetTitle">Viewers</b></div>
+      <div class="viewers-sheet-actions">
+        <button type="button" class="viewers-filter" id="viewersFilter" aria-pressed="false" aria-label="Show only verified viewers"><span aria-hidden="true">&#10003;</span> Verified</button>
+        <button type="button" class="viewers-sheet-close" id="viewersSheetClose" aria-label="Close viewers">&#10005;</button>
+      </div>
+    </div>
+    <div class="viewers-sheet-list" id="viewersSheetList">Loading…</div>
+  </div>
+</div>
+
+<div class="replies-sheet" id="repliesSheet" role="dialog" aria-modal="true" aria-label="Spark replies">
+  <div class="replies-sheet-panel">
+    <div class="replies-sheet-head">
+      <div><span class="replies-sheet-kicker">Conversation</span><b id="repliesSheetTitle">Replies</b></div>
+      <button type="button" class="replies-sheet-close" id="repliesSheetClose" aria-label="Close replies">&#10005;</button>
+    </div>
+    <div class="replies-sheet-list" id="repliesSheetList">Loading…</div>
+    <form class="replies-sheet-compose" id="repliesSheetForm">
+      <div class="replies-sheet-target" id="repliesSheetTarget" hidden>
+        <span id="repliesSheetTargetText"></span>
+        <button type="button" id="repliesSheetTargetClear" aria-label="Cancel reply">&#10005;</button>
+      </div>
+      <div class="replies-sheet-inputrow">
+        <input id="repliesSheetInput" maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">
+        <button type="submit" id="repliesSheetSend">Reply</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="views-modal" id="viewsModal" role="dialog" aria-modal="true" aria-label="Spark views">
   <div class="views-panel">
     <div class="views-head">
@@ -346,9 +717,21 @@
       <div><span>Repeat views</span><b id="viewsRepeat">0</b></div>
     </div>
     <div class="views-bars" id="viewsBars"></div>
+    <div class="views-viewers-head"><span>Unique viewers</span><button type="button" class="views-filter" id="viewsFilter" aria-pressed="false" aria-label="Show only verified viewers"><span aria-hidden="true">&#10003;</span> Verified</button></div>
+    <div class="views-viewers" id="viewsViewers"></div>
+    <div style="margin-top:16px;padding-top:13px;border-top:1px solid var(--line)">
+      <strong style="font-size:12px">Spark replies</strong>
+      <div class="views-comments" id="viewsComments">Loading replies…</div>
+      <form class="views-reply" id="viewsReplyForm" style="display:none">
+        <input id="viewsReplyInput" maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">
+        <button type="submit">Reply</button>
+      </form>
+    </div>
     <p class="views-note">Every play counts toward total views; each person counts once as a unique viewer. Your own views are never counted.</p>
   </div>
 </div>
+
+<div class="badge-tip" id="badgeTip" role="tooltip" aria-hidden="true"></div>
 
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Spark player">
   <div class="lb-panel">
@@ -358,10 +741,14 @@
 </div>
 
 <script>
-  const SPARKS = {{ sparks_json|tojson }};
+  const SPARK_GROUPS = {{ spark_groups_json|tojson }};
+  const WEEK_WINNER = {{ spark_of_week|tojson }};
   const ENDED = {{ ended_json|tojson }};
+  const CSRF_TOKEN = {{ csrf_token|tojson }};
+  const CURRENT_USERNAME = {{ (session.get('username') or '')|tojson }};
   const box = document.getElementById("lightbox");
   const content = document.getElementById("lbContent");
+  let standaloneGroupIndex = -1;
 
   // Logos may be absolute Cloudinary URLs or legacy local filenames.
   function resolveLogo(logo) {
@@ -372,46 +759,638 @@
   }
 
   function logoMarkup(logo, name) {
-    return logo
-      ? '<img src="' + resolveLogo(logo) + '" alt="' + name + '">'
-      : '<div class="vf">&#128172;</div>';
+    if (logo) return '<img src="' + resolveLogo(logo) + '" alt="' + name + '">';
+    const initial = escapeHtml(String(name || "B").replace(/&[^;]+;/g, "").trim().charAt(0).toUpperCase() || "B");
+    return '<div class="vf" aria-hidden="true">' + initial + '</div>';
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];
+    });
+  }
+
+  // Spark colours come from the database, so only accept a hex value or a
+  // plain CSS colour name before it is written into a style attribute.
+  function safeColor(value, fallback) {
+    const raw = String(value == null ? "" : value).trim();
+    if (/^#[0-9a-fA-F]{3,8}$/.test(raw)) return raw;
+    if (/^[a-zA-Z]{3,20}$/.test(raw)) return raw;
+    return fallback;
   }
 
   const IS_ADMIN = {{ 'true' if session.get('is_admin') else 'false' }};
 
   function verifiedMarkup() {
-    return '<span class="verified" data-tip="Official BizHub creator &mdash; verified by Tozots Enterprise" tabindex="0" role="img" aria-label="Verified official creator">&#10003;</span>';
+    return '<span class="verified" data-tip="Official BizHub creator &mdash; verified by Tozots Enterprise" data-vtip="Official BizHub creator — identity and business verified by Tozots Enterprise." tabindex="0" role="img" aria-label="Verified official creator">&#10003;</span>';
+  }
+
+  // A reply written by the Spark's own author is marked with a gold seal and
+  // an AUTHOR label. It is intentionally different from the blue official
+  // seal and the paid seller star.
+  function isSparkAuthor(comment, ownerUsername) {
+    if (!comment) return false;
+    if (comment.is_owner === true || comment.is_author === true ||
+        comment.is_spark_author === true || comment.is_spark_owner === true) return true;
+    if (String(comment.role || "").toLowerCase() === "owner") return true;
+    const owner = String(ownerUsername || "").toLowerCase();
+    return !!owner && String(comment.username || "").toLowerCase() === owner;
+  }
+  // Viewers may arrive with a paid badge object, a bare tier, or an official
+  // flag - normalise all three so the seal always lands beside the name.
+  function viewerBadgeOf(viewer) {
+    if (!viewer) return null;
+    if (viewer.badge && viewer.badge.tier) return viewer.badge;
+    const tier = viewer.badge_tier || viewer.badgeTier || (typeof viewer.badge === "string" ? viewer.badge : "");
+    return tier ? { tier: tier } : null;
+  }
+  function viewerIsVerified(viewer) {
+    return !!viewer && (viewer.verified === true || viewer.is_verified === true || viewer.official === true);
+  }
+  function authorBadgeNode() {
+    const badge = document.createElement("span");
+    badge.className = "spark-author-badge";
+    badge.title = "Original Spark author — verified creator";
+    badge.setAttribute("aria-label", "Verified Spark author");
+    badge.setAttribute("data-vtip", "Original Spark author — this reply comes from the creator of this Spark.");
+    const seal = document.createElement("span");
+    seal.className = "sab-seal";
+    seal.setAttribute("aria-hidden", "true");
+    const tick = document.createElement("b");
+    tick.textContent = "✓";
+    seal.appendChild(tick);
+    badge.append(seal, document.createTextNode("Author"));
+    return badge;
+  }
+
+  // Paid verification badge: a star beside the seller name and a check beside
+  // the store/kitchen name. Gold for Super, blue for Premium.
+  function badgeHtml(badge, kind) {
+    if (!badge || !badge.tier) return "";
+    if (typeof window.bhBadgeHtml === "function") return window.bhBadgeHtml(badge, kind);
+    const blue = badge.tier === "blue";
+    const cls = kind === "check" ? "bh-badge-check" : "bh-badge-star";
+    const tip = kind === "check" ? (badge.check_tip || "Verified store") : (badge.star_tip || "Verified seller");
+    const detail = (kind === "check" ? "Verified store" : "Verified seller") + " · " + (blue ? "Premium" : "Super") +
+      " plan — identity and business details checked by BizHub.";
+    return '<span class="' + cls + (blue ? " is-blue" : " is-gold") + '" title="' + escapeHtml(tip) +
+      '" data-vtip="' + escapeHtml(detail) + '" aria-label="' + escapeHtml(tip) + '" role="img">' + (kind === "check" ? "&#10003;" : "&#9733;") + '</span>';
+  }
+
+  let storyGroupIndex = -1;
+  let storyIndex = 0;
+  let currentStatus = null;
+  let replyLocked = false;
+  let rafId = null, progressStart = 0, progressElapsed = 0, progressDuration = 0, paused = false;
+  let holdTimer = null, holding = false;
+  let pointerStartX = 0, pointerStartY = 0, pointerStartTime = 0;
+  const IMAGE_DURATION = 7000;
+
+  // ---- audio mute (persists across stories and reloads) ----
+  let audioMuted = false;
+  try { audioMuted = localStorage.getItem("bhSparkMuted") === "1"; } catch (e) {}
+  function applyMute() {
+    content.querySelectorAll("video").forEach(function (v) { v.muted = audioMuted; });
+    content.querySelectorAll("[data-mute-toggle]").forEach(function (b) {
+      b.innerHTML = audioMuted ? "&#128263;" : "&#128266;";
+      b.setAttribute("aria-label", audioMuted ? "Unmute audio" : "Mute audio");
+      b.title = audioMuted ? "Unmute audio" : "Mute audio";
+    });
+  }
+  function toggleMute() {
+    audioMuted = !audioMuted;
+    try { localStorage.setItem("bhSparkMuted", audioMuted ? "1" : "0"); } catch (e) {}
+    applyMute();
+  }
+
+  // ---- viewers sheet ----
+  const viewersSheet = document.getElementById("viewersSheet");
+  const viewersSheetList = document.getElementById("viewersSheetList");
+  const viewersSheetTitle = document.getElementById("viewersSheetTitle");
+  function closeViewersSheet() {
+    if (viewersSheet) viewersSheet.classList.remove("open");
+  }
+  let viewersSheetData = [];
+  let viewersVerifiedOnly = false;
+  function renderViewersSheet() {
+    if (!viewersSheetList) return;
+    const all = viewersSheetData || [];
+    const list = viewersVerifiedOnly ? all.filter(viewerIsVerified) : all;
+    if (viewersSheetTitle) {
+      viewersSheetTitle.textContent = all.length + (all.length === 1 ? " viewer" : " viewers") +
+        (viewersVerifiedOnly ? " · " + list.length + " verified" : "");
+    }
+    viewersSheetList.replaceChildren();
+    if (!list.length) {
+      const empty = document.createElement("div");
+      empty.className = "viewers-sheet-empty";
+      empty.textContent = viewersVerifiedOnly ? "No verified viewers yet." : "No one has watched this Spark yet.";
+      viewersSheetList.appendChild(empty);
+      return;
+    }
+    list.forEach(function (viewer) {
+      const row = document.createElement("div");
+      row.className = "viewers-sheet-row";
+      const avatar = document.createElement("span");
+      if (viewer.logo) {
+        const img = document.createElement("img");
+        img.src = resolveLogo(viewer.logo);
+        img.alt = viewer.name || "Viewer";
+        avatar.appendChild(img);
+      } else {
+        avatar.className = "vs-avatar";
+        avatar.textContent = String(viewer.name || "V").charAt(0).toUpperCase();
+      }
+      const body = document.createElement("div");
+      body.className = "vs-body";
+      const name = document.createElement("div");
+      name.className = "vs-name";
+      const nameText = document.createElement("span");
+      nameText.className = "vs-name-text";
+      nameText.textContent = viewer.name || "Viewer";
+      name.appendChild(nameText);
+      // Paid verification (gold Super / blue Premium) sits right beside the
+      // name, exactly as it does on the storefront.
+      const viewerBadge = viewerBadgeOf(viewer);
+      if (viewerBadge) name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "star"));
+      if (viewerIsVerified(viewer)) {
+        const mark = document.createElement("span");
+        mark.className = "verified";
+        mark.textContent = "✓";
+        mark.title = "Verified BizHub Official";
+        mark.setAttribute("data-vtip", "Official BizHub creator — identity and business verified by Tozots Enterprise.");
+        name.appendChild(mark);
+      }
+      const meta = document.createElement("div");
+      meta.className = "vs-meta";
+      meta.textContent = (viewer.label || "Viewer") + (viewer.watched_label ? " · " + viewer.watched_label : "");
+      body.append(name, meta);
+      row.append(avatar, body);
+      if (viewerIsVerified(viewer)) {
+        const tag = document.createElement("span");
+        tag.className = "vs-tag";
+        tag.textContent = "Official";
+        row.appendChild(tag);
+      }
+      viewersSheetList.appendChild(row);
+    });
+  }
+  async function openViewersSheet(sparkId) {
+    if (!viewersSheet || !viewersSheetList) return;
+    viewersSheet.classList.add("open");
+    viewersSheetList.textContent = "Loading…";
+    try {
+      const response = await fetch("/api/sparks/" + sparkId + "/views", {
+        headers: { "Accept": "application/json" }
+      });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(data.error || "Could not load viewers.");
+      viewersSheetData = data.viewers || [];
+      renderViewersSheet();
+    } catch (error) {
+      viewersSheetList.textContent = error.message;
+    }
+  }
+  const viewersFilter = document.getElementById("viewersFilter");
+  if (viewersFilter) {
+    viewersFilter.addEventListener("click", function () {
+      viewersVerifiedOnly = !viewersVerifiedOnly;
+      viewersFilter.setAttribute("aria-pressed", viewersVerifiedOnly ? "true" : "false");
+      renderViewersSheet();
+    });
+  }
+  if (viewersSheet) {
+    viewersSheet.addEventListener("click", function (event) {
+      if (event.target === viewersSheet || event.target.closest("#viewersSheetClose")) {
+        closeViewersSheet();
+      }
+    });
+  }
+  function currentStoryGroup(){ return SPARK_GROUPS[storyGroupIndex] || null; }
+  function currentStory(){ const group=currentStoryGroup(); return group && group.sparks[storyIndex] || null; }
+  function statusMarkup(s) {
+    const bg = safeColor(s.text_background, "#1F2C34");
+    const fg = safeColor(s.text_color, "#FFFFFF");
+    const group = currentStoryGroup();
+    const badge = s.badge || (group && group.badge) || null;
+    const profileHref = s.username ? "/vendor/" + encodeURIComponent(s.username) : "/sparks";
+    const profileName = s.official ? "Official BizHub creator" : s.vendor;
+    const storeType = s.official ? "Official" : (s.role === "Fast Food" ? "Kitchen" : "Store");
+    const segs = (group ? group.sparks : []).map(function (_, i) {
+      const cls = i < storyIndex ? ' done' : (i === storyIndex ? ' active' : '');
+      return '<span class="lb-status-seg' + cls + '"><i></i></span>';
+    }).join('');
+    return '<div class="lb-status" style="background:' + bg + ';color:' + fg + '">' +
+      '<div class="lb-status-progress" aria-hidden="true">' + segs + '</div>' +
+      '<div class="lb-status-top">' +
+        '<button class="lb-status-back" type="button" data-close aria-label="Close status">&#10005;</button>' +
+        '<div class="lb-status-who">' + logoMarkup(s.logo, escapeHtml(s.vendor)) +
+          '<div style="min-width:0"><div class="lb-status-name">' + escapeHtml(s.is_owner ? "Your Spark" : (s.official ? "BizHub Market" : s.vendor)) + badgeHtml(badge, "star") + (s.official ? ' ' + verifiedMarkup() : '') + '</div>' +
+          '<a class="lb-status-store" href="' + profileHref + '">' + escapeHtml(storeType + " · " + profileName) + badgeHtml(badge, "check") + '</a>' +
+          '<div class="lb-status-time">' + escapeHtml(s.time) + '</div></div>' +
+        '</div>' +
+          (s.is_owner ? '<button class="lb-status-share" type="button" data-delete-spark="' + s.id + '" aria-label="Delete your Spark" title="Delete your Spark">&#128465;</button>' : '') +
+        '<button class="lb-status-share" type="button" data-share-status aria-label="Share this status">&#8599;</button>' +
+        ((s.is_owner || IS_ADMIN) ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
+        '<button class="lb-status-share" type="button" data-mute-toggle aria-label="Mute audio" title="Mute audio">&#128266;</button>' +
+        '<span class="lb-status-more" aria-hidden="true">&#8942;</span>' +
+      '</div>' +
+      '<div class="lb-status-body"><div class="lb-status-text spark-font-' + (s.text_font || 'bold') + '">' + escapeHtml(s.caption) + '</div></div>' +
+      '<div class="lb-status-reply">' +
+        '<form class="lb-story-compose" data-spark-comment-form>' +
+          '<input data-spark-comment-input maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">' +
+          '<button data-spark-comment-send type="submit">Reply</button>' +
+        '</form>' +
+        '<div class="lb-status-reactions">' +
+          '<button type="button" data-react="&#128525;" aria-label="React with heart eyes">&#128525;</button>' +
+          '<button type="button" data-react="&#128514;" aria-label="React with tears of joy">&#128514;</button>' +
+          '<button type="button" data-react="&#128558;" aria-label="React with surprise">&#128558;</button>' +
+        '</div>' +
+        '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span><span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span></button>' +
+        '<button type="button" class="lb-status-heart" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
+        (s.is_owner ? '<button type="button" class="lb-status-share" data-views="' + s.id + '" data-title="' + escapeHtml(s.vendor) + '" data-owner="' + escapeHtml(s.username || "") + '" data-caption="' + escapeHtml(s.caption || "") + '" aria-label="See Spark views">&#128065;</button>' : '') +
+      '</div>' +
+      '<button class="lb-view-replies" type="button" data-view-replies hidden><span aria-hidden="true">&#128172;</span><span data-replies-label>View replies</span></button>' +
+      '<p class="lb-reply-note" data-spark-note hidden></p>' +
+      '<span class="lb-pause-flag" aria-hidden="true">&#10074;&#10074;</span>' +
+    '</div>';
+  }
+
+  // ---- story clock (same behaviour as the home page viewer) ----
+  function setFill(index, ratio) {
+    const clamped = Math.max(0, Math.min(1, ratio));
+    const segs = content.querySelectorAll(".lb-status-seg");
+    if (segs.length) {
+      const seg = segs[index];
+      const fill = seg && seg.querySelector("i");
+      if (fill) fill.style.width = (clamped * 100) + "%";
+      return;
+    }
+    const bar = content.querySelector(".lb-media-progress span");
+    if (bar) bar.style.width = (clamped * 100) + "%";
+  }
+  function stopClock() { if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+  function tick() {
+    if (paused) return;
+    const ratio = progressDuration ? (performance.now() - progressStart) / progressDuration : 0;
+    setFill(storyIndex, ratio);
+    if (ratio >= 1) { nextStory(); return; }
+    rafId = requestAnimationFrame(tick);
+  }
+  function startClock(ms) {
+    stopClock();
+    progressDuration = ms || IMAGE_DURATION;
+    progressElapsed = 0;
+    progressStart = performance.now();
+    paused = false;
+    box.classList.remove("is-paused");
+    rafId = requestAnimationFrame(tick);
+  }
+  function pauseStatus() {
+    if (!currentStatus || paused) return;
+    paused = true;
+    if (rafId) { progressElapsed = performance.now() - progressStart; stopClock(); }
+    content.querySelectorAll("video").forEach(function (v) {
+      try {
+        if (!v.paused) v.dataset.resumeAfterHold = "1";
+        v.pause();
+      } catch (e) {}
+    });
+    box.classList.add("is-paused");
+  }
+  function resumeStatus() {
+    if (!currentStatus || !paused) return;
+    if (replyLocked) return;
+    paused = false;
+    box.classList.remove("is-paused");
+    let hasVideo = false;
+    content.querySelectorAll("video").forEach(function (v) {
+      hasVideo = true;
+      if (v.dataset.resumeAfterHold === "1") {
+        delete v.dataset.resumeAfterHold;
+        try { v.play().catch(function () {}); } catch (e) {}
+      }
+    });
+    if (!hasVideo) {
+      progressStart = performance.now() - progressElapsed;
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+  function cleanupMedia() {
+    const v = content.querySelector("video");
+    if (!v) return;
+    v.onended = null;
+    v.ontimeupdate = null;
+    try { v.pause(); } catch (e) {}
+    v.removeAttribute("src");
+    try { v.load(); } catch (e) {}
+  }
+  function nextStory() {
+    if (replyLocked) return;
+    stopClock();
+    cleanupMedia();
+    if (storyGroupIndex === standaloneGroupIndex) { close(); return; }
+    const group = SPARK_GROUPS[storyGroupIndex];
+    if (!group) { close(); return; }
+    if (storyIndex + 1 < group.sparks.length) { openStory(storyGroupIndex, storyIndex + 1, 1); return; }
+    if (storyGroupIndex + 1 < SPARK_GROUPS.length) { openStory(storyGroupIndex + 1, 0, 1); return; }
+    close();
+  }
+  function prevStory() {
+    stopClock();
+    cleanupMedia();
+    if (storyGroupIndex === standaloneGroupIndex) { close(); return; }
+    if (storyIndex > 0) { openStory(storyGroupIndex, storyIndex - 1, -1); return; }
+    if (storyGroupIndex > 0) {
+      openStory(storyGroupIndex - 1, SPARK_GROUPS[storyGroupIndex - 1].sparks.length - 1, -1);
+      return;
+    }
+    openStory(storyGroupIndex, 0, -1);
+  }
+  function storySocialMarkup() {
+    return '<div class="lb-story-social">' +
+      '<form class="lb-story-compose" data-spark-comment-form>' +
+        '<input data-spark-comment-input maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">' +
+        '<button data-spark-comment-send type="submit">Reply</button>' +
+      '</form>' +
+      '<button class="lb-view-replies" type="button" data-view-replies hidden><span aria-hidden="true">&#128172;</span><span data-replies-label>View replies</span></button>' +
+      '<div class="lb-status-reactions" data-quick-reactions>' +
+        '<button type="button" data-react="&#128525;" aria-label="React with heart eyes">&#128525;</button>' +
+        '<button type="button" data-react="&#128514;" aria-label="React with tears of joy">&#128514;</button>' +
+        '<button type="button" data-react="&#128558;" aria-label="React with surprise">&#128558;</button>' +
+        '<button type="button" data-react="&#128077;" aria-label="React with a thumbs up">&#128077;</button>' +
+        '<button type="button" data-react="&#128293;" aria-label="React with fire">&#128293;</button>' +
+      '</div>' +
+    '</div>';
+  }
+  let replyParentId = null;
+  // Replies never render on the Spark itself any more: the count feeds the
+  // small "View replies" pill and the conversation opens in its own sheet.
+  // Owners get no pill at all - their replies live in the eye/views panel.
+  async function loadStoryComments(spark) {
+    const form = content.querySelector("[data-spark-comment-form]");
+    const repliesButton = content.querySelector("[data-view-replies]");
+    const note = content.querySelector("[data-spark-note]");
+    if (!spark || !spark.id) return;
+    try {
+      const data = await fetch("/api/sparks/" + spark.id + "/interactions", {
+        headers: { "Accept": "application/json" }
+      }).then(async function(response) {
+        const result = await response.json().catch(function(){ return {}; });
+        if (!response.ok) throw new Error(result.error || "Could not load Spark replies.");
+        return result;
+      });
+      if (!currentStatus || String(currentStatus.id) !== String(spark.id)) return;
+      replyParentId = null;
+      paintReactionCounts(data.reactions || {}, data.my_reactions || []);
+      const isOwner = !!data.is_owner;
+      const count = (data.comments || []).length;
+      if (form) {
+        form.style.display = isOwner ? "none" : "flex";
+        const input = form.querySelector("[data-spark-comment-input]");
+        if (input) input.placeholder = "Reply to this Spark…";
+      }
+      if (repliesButton) {
+        repliesButton.hidden = isOwner;
+        const label = repliesButton.querySelector("[data-replies-label]");
+        if (label) label.textContent = count ? "View replies (" + count + ")" : "View replies";
+      }
+      if (note) { note.hidden = true; note.textContent = ""; }
+    } catch (error) {
+      if (currentStatus && String(currentStatus.id) === String(spark.id) && note) {
+        note.hidden = false;
+        note.textContent = error.message;
+      }
+    }
+  }
+  // ---- seen state (the ring dims once every Spark in a group is watched) ----
+  const SEEN_KEY = "bhSeenSparks";
+  function seenSet(){
+    try { return new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || "[]")); }
+    catch (e) { return new Set(); }
+  }
+  function markSeen(id){
+    if (!id) return;
+    try {
+      const set = seenSet();
+      set.add(String(id));
+      localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(set).slice(-400)));
+    } catch (e) {}
+  }
+  function paintSeenRows(){
+    const set = seenSet();
+    document.querySelectorAll(".spark-story-row[data-spark-ids]").forEach(function(row){
+      const ids = String(row.getAttribute("data-spark-ids") || "").split(",").filter(Boolean);
+      if (ids.length && ids.every(function(id){ return set.has(id); })) row.classList.add("is-seen");
+    });
+  }
+
+  // ---- preload the next Spark so playback never stalls between stories ----
+  function preloadStory(groupIndex, index){
+    let group = SPARK_GROUPS[groupIndex];
+    let next = group && group.sparks[index];
+    if (!next) {
+      const following = SPARK_GROUPS[groupIndex + 1];
+      next = following && following.sparks[0];
+    }
+    if (!next || !next.src) return;
+    try {
+      if (next.video) {
+        const probe = document.createElement("video");
+        probe.preload = "metadata";
+        probe.src = next.src;
+      } else {
+        const img = new Image();
+        img.src = next.src;
+      }
+    } catch (e) {}
+  }
+
+  // Full-bleed story stage for photo and video Sparks. The media fills the
+  // viewport, the header floats over a scrim, and the reply bar is pinned to
+  // the bottom - the same shape as a Snapchat or WhatsApp status, so the
+  // Sparks page never shows through and a comment never needs a scroll.
+  function mediaStoryMarkup(s, group) {
+    const badge = s.badge || (group && group.badge) || null;
+    const profileHref = s.username ? "/vendor/" + encodeURIComponent(s.username) : "/sparks";
+    const profileName = s.official ? "Official BizHub creator" : ((group && group.company_name) || s.vendor);
+    const storeType = s.official ? "Official" : (s.role === "Fast Food" ? "Kitchen" : "Store");
+    const media = s.video
+      ? '<video id="sparkVideo" class="lb-story-video" src="' + s.src + '"' + (s.poster ? ' poster="' + s.poster + '"' : '') + ' autoplay playsinline preload="metadata"></video>'
+      : '<img src="' + s.src + '" alt="' + escapeHtml(s.caption || s.vendor) + '">';
+    return '<div class="lb-story">' +
+      '<div class="lb-story-media">' + media + '</div>' +
+      '<div class="lb-story-scrim lb-story-scrim-top"></div>' +
+      '<div class="lb-story-scrim lb-story-scrim-bottom"></div>' +
+      '<div class="lb-story-top">' +
+        '<div class="lb-status-progress" aria-hidden="true"><span class="lb-status-seg active"><i></i></span></div>' +
+        '<div class="lb-status-top">' +
+          '<button class="lb-status-back" type="button" data-close aria-label="Close">&#10005;</button>' +
+          '<div class="lb-status-who">' + logoMarkup(s.logo, escapeHtml(s.is_owner ? "Your Spark" : s.vendor)) +
+            '<div style="min-width:0"><div class="lb-status-name">' + escapeHtml(s.is_owner ? "Your Spark" : (s.official ? "BizHub Market" : s.vendor)) + badgeHtml(badge, "star") + (s.official ? ' ' + verifiedMarkup() : '') + '</div>' +
+            '<a class="lb-status-store" href="' + profileHref + '">' + escapeHtml(storeType + " · " + profileName) + badgeHtml(badge, "check") + '</a>' +
+            '<div class="lb-status-time">' + escapeHtml(s.time) + '</div></div>' +
+          '</div>' +
+          (s.is_owner ? '<button class="lb-status-share" type="button" data-delete-spark="' + s.id + '" aria-label="Delete your Spark" title="Delete your Spark">&#128465;</button>' : '') +
+          '<button class="lb-status-share" type="button" data-share-status aria-label="Share this status">&#8599;</button>' +
+          ((s.is_owner || IS_ADMIN) ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
+          (s.video ? '<button class="lb-status-share" type="button" data-fullscreen="sparkVideo" aria-label="Open video full screen" title="Full screen">&#9974;</button>' : '') +
+          '<button class="lb-status-share" type="button" data-mute-toggle aria-label="Mute audio" title="Mute audio">&#128266;</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="lb-story-bottom">' +
+        (s.caption ? '<p class="lb-story-caption">' + escapeHtml(s.caption) + '</p>' : '') +
+        '<form class="lb-story-compose" data-spark-comment-form>' +
+          '<input data-spark-comment-input maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">' +
+          '<button data-spark-comment-send type="submit">Reply</button>' +
+        '</form>' +
+        '<button class="lb-view-replies" type="button" data-view-replies hidden><span aria-hidden="true">&#128172;</span><span data-replies-label>View replies</span></button>' +
+        '<p class="lb-reply-note" data-spark-note hidden></p>' +
+        '<div class="lb-story-actions">' +
+          '<div class="lb-status-reactions">' +
+            '<button type="button" data-react="&#128525;" aria-label="React with heart eyes">&#128525;</button>' +
+            '<button type="button" data-react="&#128514;" aria-label="React with tears of joy">&#128514;</button>' +
+            '<button type="button" data-react="&#128558;" aria-label="React with surprise">&#128558;</button>' +
+          '</div>' +
+          '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span><span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span></button>' +
+        '<button type="button" class="lb-status-heart" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
+          (s.is_owner ? '<button type="button" class="lb-status-share" data-views="' + s.id + '" data-title="' + escapeHtml(s.vendor) + '" data-owner="' + escapeHtml(s.username || "") + '" data-caption="' + escapeHtml(s.caption || "") + '" aria-label="See Spark views">&#128065;</button>' : '') +
+        '</div>' +
+      '</div>' +
+      '<span class="lb-pause-flag" aria-hidden="true">&#10074;&#10074;</span>' +
+    '</div>';
+  }
+
+  function openStory(groupIndex, index, dir){
+    stopClock();
+    cleanupMedia();
+    if(groupIndex < 0){ close(); return; }
+    if(groupIndex >= SPARK_GROUPS.length){ close(); return; }
+    const group = SPARK_GROUPS[groupIndex];
+    if(!group || !group.sparks.length){ close(); return; }
+    if(index >= group.sparks.length){
+      if(groupIndex === standaloneGroupIndex){ close(); return; }
+      openStory(groupIndex + 1, 0, dir || 1); return;
+    }
+    if(index < 0){
+      if(groupIndex === standaloneGroupIndex){ close(); return; }
+      if(groupIndex === 0){ close(); return; }
+      openStory(groupIndex - 1, SPARK_GROUPS[groupIndex - 1].sparks.length - 1, dir || -1);
+      return;
+    }
+    storyGroupIndex = groupIndex;
+    storyIndex = index;
+    const s = currentStory();
+    if(!s) return;
+    replyLocked = false;
+    paused = false;
+    holding = false;
+    box.classList.remove("is-paused");
+    currentStatus = s;
+    const panel = document.querySelector(".lb-panel");
+    if(s.text){
+      if(panel) panel.classList.add("lb-panel-status");
+      box.classList.add("is-status");
+      content.innerHTML = statusMarkup(s);
+      startClock(IMAGE_DURATION);
+    } else {
+      // Photo and video Sparks use the same full-screen stage as text ones.
+      if(panel) panel.classList.add("lb-panel-status");
+      box.classList.add("is-status");
+      content.innerHTML = mediaStoryMarkup(s, group);
+      loadStoryComments(s);
+      if(s.video){
+        const video = content.querySelector("video");
+        const trimStart = Math.max(0, Number(s.trim_start) || 0);
+        const trimEnd = Number(s.trim_end) || 0;
+        video.addEventListener("loadedmetadata", function(){
+          if(trimStart < video.duration) video.currentTime = trimStart;
+        }, {once:true});
+        video.ontimeupdate = function(){
+          const end = trimEnd > trimStart ? trimEnd : video.duration;
+          if(video.duration) setFill(0, (video.currentTime - trimStart) / Math.max(0.1, end - trimStart));
+          if(trimEnd > trimStart && video.currentTime >= trimEnd) nextStory();
+        };
+        video.onended = nextStory;
+        video.play().catch(function(){});
+      } else {
+        startClock(IMAGE_DURATION);
+      }
+    }
+    if (s.text) loadStoryComments(s);
+    markSeen(s.id);
+    preloadStory(storyGroupIndex, storyIndex + 1);
+    applyMute();
+    const el = content.querySelector(".lb-status, .lb-story");
+    if(el && dir) el.classList.add(dir > 0 ? "is-in-right" : "is-in-left");
+    show();
   }
 
   function openSpark(id) {
-    const s = SPARKS.find(function (x) { return String(x.id) === String(id); });
-    if (!s) return;
-    const media = s.video
-      ? '<div class="lb-video-wrap"><video id="sparkVideo" class="lb-video" src="' + s.src + '"' + (s.poster ? ' poster="' + s.poster + '"' : '') + ' controls autoplay playsinline preload="metadata"></video><button type="button" class="lb-fullscreen" data-fullscreen="sparkVideo" aria-label="Open video full screen">&#9974; Full screen</button></div>'
-      : '<img src="' + s.src + '" alt="' + (s.caption || s.vendor) + '">';
-    const viewsBtn = (s.is_owner || IS_ADMIN)
-      ? '<button class="btn" type="button" data-views="' + s.id + '" data-title="' + s.vendor + '">&#128065; ' + s.views + ' views</button>'
-      : '';
-    content.innerHTML =
-      '<div class="lb-media">' + media + '</div>' +
-      '<div class="lb-body">' +
-        '<div class="lb-vendor">' + logoMarkup(s.logo, s.vendor) +
-          '<div><div class="nm">' + s.vendor + (s.official ? ' ' + verifiedMarkup() : '') + '</div><div class="tm">' + s.time + '</div></div>' +
-        '</div>' +
-        (s.official ? '<span class="official-pill" style="margin-bottom:10px">Official creator</span>' : '') +
-        (s.caption ? '<p class="lb-caption">' + s.caption + '</p>' : '') +
-        '<div class="lb-actions">' +
-          '<a class="btn primary" href="/vendor/' + s.username + '">Visit store</a>' +
-          viewsBtn +
-          '<button class="btn" type="button" data-close>Close</button>' +
-        '</div>' +
-      '</div>';
-    show();
+    for(let gi=0;gi<SPARK_GROUPS.length;gi++){
+      const si=SPARK_GROUPS[gi].sparks.findIndex(function(s){return String(s.id)===String(id);});
+      if(si>=0){openStory(gi,si,0);return;}
+    }
+  }
+
+  function openWeekSpark() {
+    if (!WEEK_WINNER) return;
+    if (box.classList.contains("open")) close();
+    const username = WEEK_WINNER.username || "";
+    let winner = null;
+    SPARK_GROUPS.some(function (group) {
+      winner = group.sparks.find(function (spark) {
+        return String(spark.id) === String(WEEK_WINNER.spark_id);
+      }) || null;
+      return Boolean(winner);
+    });
+    winner = winner ? Object.assign({}, winner) : {
+      id: WEEK_WINNER.spark_id,
+      vendor: WEEK_WINNER.company_name || WEEK_WINNER.business_label || username,
+      username: username,
+      role: WEEK_WINNER.vendor_role || "",
+      logo: WEEK_WINNER.company_logo || "",
+      caption: WEEK_WINNER.caption || "",
+      text: Boolean(WEEK_WINNER.is_text),
+      video: WEEK_WINNER.media_type === "video",
+      text_background: WEEK_WINNER.text_background,
+      text_color: WEEK_WINNER.text_color,
+      text_font: WEEK_WINNER.text_font,
+      src: WEEK_WINNER.media_url,
+      poster: WEEK_WINNER.poster_url || WEEK_WINNER.thumb_url || "",
+      time: "Spark of the Week",
+      official: Boolean(WEEK_WINNER.is_official),
+      is_owner: CURRENT_USERNAME === username,
+      views: 0,
+      trim_start: WEEK_WINNER.trim_start || 0,
+      trim_end: WEEK_WINNER.trim_end
+    };
+    winner.vendor = WEEK_WINNER.company_name || WEEK_WINNER.business_label || username;
+    winner.time = "Spark of the Week";
+    winner.is_owner = CURRENT_USERNAME === username;
+    SPARK_GROUPS.push({
+      username: username,
+      vendor_name: winner.vendor,
+      company_name: winner.vendor,
+      company_logo: WEEK_WINNER.company_logo || "",
+      vendor_role: WEEK_WINNER.vendor_role || "",
+      is_owner: winner.is_owner,
+      is_official: Boolean(WEEK_WINNER.is_official),
+      sparks: [winner]
+    });
+    standaloneGroupIndex = SPARK_GROUPS.length - 1;
+    openStory(standaloneGroupIndex, 0, 0);
   }
 
   function openEnded(id) {
     const e = ENDED.find(function (x) { return String(x.id) === String(id); });
     if (!e) return;
+    stopClock();
+    cleanupMedia();
+    currentStatus = null;
+    box.classList.remove("is-status");
+    const panel = document.querySelector(".lb-panel");
+    if (panel) panel.classList.remove("lb-panel-status");
     const heading = e.is_owner
       ? 'You were live recently'
       : e.vendor + ' was live ' + e.time;
@@ -444,15 +1423,52 @@
   }
 
   function close() {
+    stopClock();
+    paused = false;
+    holding = false;
+    clearTimeout(holdTimer);
+    resetDrag();
+    cleanupMedia();
+    closeViewersSheet();
+    closeRepliesSheet();
+    box.classList.remove('is-paused');
+    replyLocked = false;
+    currentStatus = null;
     box.classList.remove("open");
+    box.classList.remove("is-status");
+    closeViews();
+    const panel = document.querySelector(".lb-panel");
+    if (panel) panel.classList.remove("lb-panel-status");
     document.body.style.overflow = "";
     content.innerHTML = "";
+    if(standaloneGroupIndex >= 0){
+      SPARK_GROUPS.splice(standaloneGroupIndex, 1);
+      standaloneGroupIndex = -1;
+    }
     if (location.search.indexOf("open=") !== -1) {
       history.replaceState(null, "", "/sparks");
     }
   }
 
   document.addEventListener("click", function (event) {
+    const deleteTrigger = event.target.closest("[data-delete-spark]");
+    if (deleteTrigger) {
+      event.preventDefault();
+      event.stopPropagation();
+      const sparkId = deleteTrigger.getAttribute("data-delete-spark");
+      if (!confirm("Delete this Spark? This cannot be undone.")) return;
+      fetch("/api/sparks/" + encodeURIComponent(sparkId), {
+        method: "DELETE",
+        headers: { "Accept": "application/json", "X-CSRF-Token": CSRF_TOKEN }
+      }).then(async function (response) {
+        const data = await response.json().catch(function(){ return {}; });
+        if (!response.ok) throw new Error(data.error || "Could not delete this Spark.");
+        location.reload();
+      }).catch(function (error) {
+        alert(error.message || "Could not delete this Spark.");
+      });
+      return;
+    }
     const fullscreenTrigger = event.target.closest("[data-fullscreen]");
     if (fullscreenTrigger) {
       const video = document.getElementById(fullscreenTrigger.getAttribute("data-fullscreen"));
@@ -466,36 +1482,584 @@
     const trigger = event.target.closest("[data-open]");
     if (trigger) {
       const key = trigger.getAttribute("data-open");
-      if (key.indexOf("spark-") === 0) openSpark(key.slice(6));
+      if (key.indexOf("group-") === 0) openStory(Number(key.slice(6)), 0, 0);
+      else if (key.indexOf("week-") === 0) openWeekSpark();
+      else if (key.indexOf("spark-") === 0) openSpark(key.slice(6));
       else if (key.indexOf("live-") === 0) openEnded(key.slice(5));
       return;
     }
     if (event.target.closest("[data-close]") || event.target === box) close();
   });
 
+  content.addEventListener("click", function(event){
+    const muteButton = event.target.closest("[data-mute-toggle]");
+    if (muteButton) { toggleMute(); return; }
+    const viewersButton = event.target.closest("[data-viewers]");
+    if (viewersButton) { openViewersSheet(viewersButton.dataset.viewers); return; }
+    const repliesButton = event.target.closest("[data-view-replies]");
+    if (repliesButton && currentStatus) {
+      openRepliesSheet(currentStatus.id, currentStatus.vendor, currentStatus.username, currentStatus.caption);
+      return;
+    }
+  });
+
+  content.addEventListener("focusin", function(event) {
+    if(!event.target.matches("[data-spark-comment-input]")) return;
+    replyLocked = true;
+    pauseStatus();
+  });
+  content.addEventListener("focusout", function(event) {
+    if(!event.target.matches("[data-spark-comment-input]")) return;
+    setTimeout(function() {
+      if(content.contains(document.activeElement)) return;
+      replyLocked = false;
+      resumeStatus();
+    }, 0);
+  });
+  content.addEventListener("submit", async function(event) {
+    const form = event.target.closest("[data-spark-comment-form]");
+    if(!form || !currentStatus) return;
+    event.preventDefault();
+    const input = form.querySelector("[data-spark-comment-input]");
+    const send = form.querySelector("[data-spark-comment-send]");
+    const body = input.value.trim();
+    if(!body) return;
+    send.disabled = true;
+    try {
+      const response = await fetch("/api/sparks/" + currentStatus.id + "/comments", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ body: body, parent_id: replyParentId })
+      });
+      const data = await response.json().catch(function(){ return {}; });
+      if(!response.ok) throw new Error(data.error || "Could not send this reply.");
+      input.value = "";
+      input.placeholder = "Reply to this Spark…";
+      replyParentId = null;
+      replyLocked = false;
+      await loadStoryComments(currentStatus);
+      resumeStatus();
+    } catch(error) {
+      const note = content.querySelector("[data-spark-note]");
+      if(note) { note.hidden = false; note.textContent = error.message; }
+    } finally {
+      send.disabled = false;
+    }
+  });
+
+  content.addEventListener("contextmenu", function(event) {
+    if(event.target.closest(".lb-status, .lb-story, .lb-media")) event.preventDefault();
+  });
+
+  box.addEventListener("click", function(event){
+    if(event.target === box || !event.target.closest(".lb-panel")) close();
+  });
+
+  document.addEventListener("click", async function (event) {
+    const btn = event.target.closest("[data-share-status]");
+    if (!btn || !currentStatus) return;
+    event.stopPropagation();
+    const s = currentStatus;
+    const url = location.origin + "/sparks#spark-" + s.id;
+    const text = (s.caption || "Spark") + " — " + (s.vendor || "BizHub") + " on BizHub";
+    if (navigator.share) {
+      try { await navigator.share({ title: "BizHub Spark", text: text, url: url }); return; }
+      catch (err) { if (err && err.name === "AbortError") return; }
+    }
+    try {
+      await navigator.clipboard.writeText(text + " " + url);
+      btn.textContent = "✓";
+      setTimeout(function(){ btn.innerHTML = "&#8599;"; }, 1400);
+    } catch (err) {
+      window.prompt("Copy this status link", url);
+    }
+  });
+
+  // ---- tap / swipe / hold, exactly like the home page viewer ----
+  function isInteractive(target) {
+    return Boolean(target.closest("button,a,input,textarea,form,select,label"));
+  }
+  content.addEventListener("pointerdown", function(event) {
+    if (!currentStatus || isInteractive(event.target)) return;
+    pointerStartX = event.clientX;
+    pointerStartY = event.clientY;
+    pointerStartTime = Date.now();
+    holding = false;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function() { holding = true; pauseStatus(); }, 220);
+  }, { passive: true });
+
+  content.addEventListener("pointerup", function(event) {
+    clearTimeout(holdTimer);
+    if (!currentStatus || isInteractive(event.target)) {
+      if (holding) { holding = false; resumeStatus(); }
+      return;
+    }
+    const dx = event.clientX - pointerStartX;
+    const dy = event.clientY - pointerStartY;
+    if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
+      // Let the panel fall away before the lightbox unmounts, so a downward
+      // swipe reads as a dismissal instead of a snap-back.
+      const panel = document.querySelector(".lb-panel");
+      if (panel) {
+        panel.style.transition = "transform .22s ease, opacity .22s ease";
+        panel.style.transform = "translateY(110%)";
+        panel.style.opacity = "0";
+      }
+      setTimeout(function () { close(); }, 180);
+      return;
+    }
+    resetDrag();
+    if (holding) { holding = false; resumeStatus(); return; }
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) nextStory(); else prevStory();
+      return;
+    }
+    if (Date.now() - pointerStartTime > 700) return;
+    const surface = content.querySelector(".lb-status, .lb-story, .lb-media");
+    if (!surface) return;
+    const rect = surface.getBoundingClientRect();
+    const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0.5;
+    if (ratio < 0.3) prevStory();
+    else nextStory();
+  }, { passive: true });
+
+  function resetDrag(){
+    const panel = document.querySelector(".lb-panel");
+    if (!panel) return;
+    panel.style.transition = "";
+    panel.style.transform = "";
+    panel.style.opacity = "";
+  }
+  content.addEventListener("pointermove", function(event) {
+    if (!currentStatus || isInteractive(event.target)) return;
+    const dy = event.clientY - pointerStartY;
+    const dx = event.clientX - pointerStartX;
+    if (dy > 0 && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+      clearTimeout(holdTimer);
+      if (holding) { holding = false; resumeStatus(); }
+      const panel = document.querySelector(".lb-panel");
+      if (panel) {
+        panel.style.transition = "none";
+        panel.style.transform = "translateY(" + Math.min(dy, 240) + "px)";
+        panel.style.opacity = String(Math.max(0.3, 1 - dy / 420));
+      }
+    }
+  }, { passive: true });
+
+  function cancelPress() {
+    clearTimeout(holdTimer);
+    if (holding) { holding = false; resumeStatus(); }
+    resetDrag();
+  }
+  content.addEventListener("pointercancel", cancelPress, { passive: true });
+  content.addEventListener("pointerleave", cancelPress, { passive: true });
+
+  document.addEventListener("keydown", function (event) {
+    if (!box.classList.contains("is-status")) return;
+    if (event.key === "ArrowRight") nextStory();
+    if (event.key === "ArrowLeft") prevStory();
+  });
+
+  // Status reactions float up from the reply bar and are saved to the Spark.
+  function paintReactionCounts(counts, mine) {
+    const mineSet = new Set(mine || []);
+    content.querySelectorAll("[data-react]").forEach(function (button) {
+      const emoji = button.getAttribute("data-react");
+      const total = Number((counts || {})[emoji] || 0);
+      button.classList.toggle("is-on", mineSet.has(emoji));
+      let badge = button.querySelector(".lb-react-count");
+      if (!total) { if (badge) badge.remove(); return; }
+      if (!badge) {
+        badge = document.createElement("span");
+        badge.className = "lb-react-count";
+        button.appendChild(badge);
+      }
+      badge.textContent = total > 99 ? "99+" : String(total);
+    });
+  }
+
+  // Likes: one tap toggles the row in spark_likes and repaints the count.
+  document.addEventListener("click", function (event) {
+    const like = event.target.closest("[data-like]");
+    if (!like) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const id = like.getAttribute("data-like");
+    if (!id || like.dataset.busy === "1") return;
+    like.dataset.busy = "1";
+    fetch("/api/sparks/" + id + "/like", {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+      body: "{}"
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; });
+    }).then(function (data) {
+      if (!data || !data.success) throw new Error((data && data.error) || "Could not like this Spark.");
+      const liked = !!data.liked;
+      const total = Number(data.like_count) || 0;
+      like.classList.toggle("is-on", liked);
+      like.setAttribute("aria-pressed", liked ? "true" : "false");
+      const glyph = like.querySelector("span[aria-hidden]");
+      if (glyph) glyph.innerHTML = liked ? "&#9829;" : "&#9825;";
+      const count = like.querySelector(".lb-like-count");
+      if (count) count.textContent = String(total);
+      SPARK_GROUPS.forEach(function (group) {
+        (group.sparks || []).forEach(function (spark) {
+          if (String(spark.id) === String(id)) { spark.liked = liked; spark.like_count = total; }
+        });
+      });
+    }).catch(function (error) {
+      console.warn(error.message);
+    }).finally(function () {
+      delete like.dataset.busy;
+    });
+  });
+
+  document.addEventListener("click", function (event) {
+    const react = event.target.closest("[data-react]");
+    if (!react) return;
+    const status = document.querySelector(".lb-status, .lb-story");
+    if (!status) return;
+    const emoji = react.getAttribute("data-react");
+    const float = document.createElement("span");
+    float.className = "lb-status-float";
+    float.textContent = emoji;
+    status.appendChild(float);
+    setTimeout(function () { float.remove(); }, 1150);
+    if (!currentStatus) return;
+    fetch("/api/sparks/" + currentStatus.id + "/reactions", {
+      method: "POST",
+      headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+      body: JSON.stringify({ emoji: emoji })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; });
+    }).then(function (data) {
+      if (!data || !data.success) return;
+      const mine = Array.from(content.querySelectorAll("[data-react].is-on")).map(function (b) {
+        return b.getAttribute("data-react");
+      });
+      if (data.reacted && mine.indexOf(emoji) === -1) mine.push(emoji);
+      if (!data.reacted) {
+        const at = mine.indexOf(emoji);
+        if (at !== -1) mine.splice(at, 1);
+      }
+      paintReactionCounts(data.reactions || {}, mine);
+    }).catch(function () {});
+  });
+
+  // ---- replies sheet (viewer side) ----
+  // Mirrors the owner's audience box, but lists the conversation only and
+  // lets a viewer answer a specific comment without leaving the Spark.
+  const repliesSheet = document.getElementById("repliesSheet");
+  const repliesSheetList = document.getElementById("repliesSheetList");
+  const repliesSheetTitle = document.getElementById("repliesSheetTitle");
+  const repliesSheetForm = document.getElementById("repliesSheetForm");
+  const repliesSheetInput = document.getElementById("repliesSheetInput");
+  const repliesSheetSend = document.getElementById("repliesSheetSend");
+  const repliesSheetTarget = document.getElementById("repliesSheetTarget");
+  const repliesSheetTargetText = document.getElementById("repliesSheetTargetText");
+  let repliesSparkId = null;
+  let repliesParentId = null;
+  let repliesParentName = "";
+  let repliesOwnerUsername = "";
+  let repliesCaption = "";
+
+  function resetRepliesTarget() {
+    repliesParentId = null;
+    repliesParentName = "";
+    if (repliesSheetTarget) repliesSheetTarget.hidden = true;
+    if (repliesSheetInput) repliesSheetInput.placeholder = "Reply to this Spark…";
+  }
+
+  function closeRepliesSheet() {
+    if (!repliesSheet) return;
+    repliesSheet.classList.remove("open");
+    resetRepliesTarget();
+    if (repliesSheetInput) repliesSheetInput.value = "";
+    if (!box.classList.contains("open")) document.body.style.overflow = "";
+    resumeStatus();
+  }
+
+  function replyRow(comment, isChild) {
+    const row = document.createElement("div");
+    row.className = "reply-item" + (isChild ? " is-child" : "");
+    const avatar = document.createElement("span");
+    avatar.className = "reply-avatar";
+    avatar.setAttribute("aria-hidden", "true");
+    avatar.textContent = String(comment.username || "B").charAt(0).toUpperCase();
+    const body = document.createElement("div");
+    body.className = "reply-body";
+    const name = document.createElement("div");
+    name.className = "reply-name";
+    name.textContent = "@" + (comment.username || "bizhub");
+    if (isSparkAuthor(comment, repliesOwnerUsername)) name.appendChild(authorBadgeNode());
+    if (CURRENT_USERNAME && String(comment.username || "").toLowerCase() === String(CURRENT_USERNAME).toLowerCase()) {
+      const you = document.createElement("span");
+      you.className = "reply-you";
+      you.textContent = "You";
+      name.appendChild(you);
+    }
+    const text = document.createElement("div");
+    text.className = "reply-text";
+    text.textContent = comment.body || "";
+    const actions = document.createElement("div");
+    actions.className = "reply-actions";
+    const reply = document.createElement("button");
+    reply.type = "button";
+    reply.textContent = "Reply";
+    reply.dataset.replyToComment = comment.id;
+    reply.dataset.replyToName = comment.username || "";
+    actions.appendChild(reply);
+    body.append(name, text, actions);
+    row.append(avatar, body);
+    return row;
+  }
+
+  function renderRepliesSheet(comments) {
+    if (!repliesSheetList) return;
+    repliesSheetList.replaceChildren();
+    const all = comments || [];
+    if (!all.length) {
+      const empty = document.createElement("div");
+      empty.className = "replies-sheet-empty";
+      empty.textContent = "No replies yet. Be the first to reply to this Spark.";
+      repliesSheetList.appendChild(empty);
+      return;
+    }
+    const ids = new Set(all.map(function (c) { return String(c.id); }));
+    const childrenOf = {};
+    all.forEach(function (c) {
+      if (!c.parent_id) return;
+      const key = String(c.parent_id);
+      (childrenOf[key] = childrenOf[key] || []).push(c);
+    });
+    // The Spark author's own replies are pinned above the conversation, with
+    // the Spark caption so an answer always has its question in view.
+    const pinned = all.filter(function (c) { return isSparkAuthor(c, repliesOwnerUsername); });
+    const pinnedIds = new Set(pinned.map(function (c) { return String(c.id); }));
+    if (pinned.length) {
+      const block = document.createElement("div");
+      block.className = "replies-pinned";
+      const head = document.createElement("div");
+      head.className = "replies-pinned-head";
+      head.innerHTML = '<span aria-hidden="true">&#128204;</span> Pinned &middot; Spark author';
+      block.appendChild(head);
+      if (repliesCaption) {
+        const cap = document.createElement("p");
+        cap.className = "replies-pinned-caption";
+        cap.textContent = "\u201C" + repliesCaption + "\u201D";
+        block.appendChild(cap);
+      }
+      pinned.forEach(function (c) {
+        const row = replyRow(c, false);
+        row.classList.add("is-pinned");
+        block.appendChild(row);
+      });
+      repliesSheetList.appendChild(block);
+    }
+    all.forEach(function (c) {
+      if (pinnedIds.has(String(c.id))) return;
+      const isRoot = !c.parent_id || !ids.has(String(c.parent_id)) || pinnedIds.has(String(c.parent_id));
+      if (!isRoot) return;
+      repliesSheetList.appendChild(replyRow(c, false));
+      (childrenOf[String(c.id)] || []).forEach(function (child) {
+        if (pinnedIds.has(String(child.id))) return;
+        repliesSheetList.appendChild(replyRow(child, true));
+      });
+    });
+  }
+
+  async function openRepliesSheet(sparkId, title, ownerUsername, caption) {
+    if (!repliesSheet || !repliesSheetList || !sparkId) return;
+    repliesSparkId = sparkId;
+    if (ownerUsername !== undefined) repliesOwnerUsername = ownerUsername || "";
+    if (caption !== undefined) repliesCaption = caption || "";
+    resetRepliesTarget();
+    if (repliesSheetInput) repliesSheetInput.value = "";
+    if (repliesSheetTitle) repliesSheetTitle.textContent = title ? "Replies · " + title : "Replies";
+    repliesSheetList.textContent = "Loading replies…";
+    repliesSheet.classList.add("open");
+    if (currentStatus) pauseStatus();
+    try {
+      const response = await fetch("/api/sparks/" + sparkId + "/interactions", {
+        headers: { "Accept": "application/json" }
+      });
+      const data = await response.json().catch(function () { return {}; });
+      if (!response.ok) throw new Error(data.error || "Could not load replies.");
+      if (String(repliesSparkId) !== String(sparkId)) return;
+      const comments = data.comments || [];
+      if (repliesSheetTitle) {
+        repliesSheetTitle.textContent = comments.length
+          ? comments.length + (comments.length === 1 ? " reply" : " replies")
+          : "No replies yet";
+      }
+      renderRepliesSheet(comments);
+    } catch (error) {
+      repliesSheetList.textContent = error.message;
+    }
+  }
+
+  if (repliesSheetList) {
+    repliesSheetList.addEventListener("click", function (event) {
+      const button = event.target.closest("[data-reply-to-comment]");
+      if (!button) return;
+      repliesParentId = button.dataset.replyToComment;
+      repliesParentName = button.dataset.replyToName || "";
+      if (repliesSheetTargetText) repliesSheetTargetText.textContent = "Replying to @" + repliesParentName;
+      if (repliesSheetTarget) repliesSheetTarget.hidden = false;
+      if (repliesSheetInput) {
+        repliesSheetInput.placeholder = "Reply to @" + repliesParentName + "…";
+        repliesSheetInput.focus();
+      }
+    });
+  }
+  const repliesSheetTargetClear = document.getElementById("repliesSheetTargetClear");
+  if (repliesSheetTargetClear) {
+    repliesSheetTargetClear.addEventListener("click", function () {
+      resetRepliesTarget();
+      if (repliesSheetInput) repliesSheetInput.focus();
+    });
+  }
+  if (repliesSheetForm) {
+    repliesSheetForm.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const body = repliesSheetInput ? repliesSheetInput.value.trim() : "";
+      if (!repliesSparkId || !body) return;
+      if (repliesSheetSend) repliesSheetSend.disabled = true;
+      try {
+        const response = await fetch("/api/sparks/" + repliesSparkId + "/comments", {
+          method: "POST",
+          headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+          body: JSON.stringify({ body: body, parent_id: repliesParentId })
+        });
+        const data = await response.json().catch(function () { return {}; });
+        if (!response.ok) throw new Error(data.error || "Could not send this reply.");
+        if (repliesSheetInput) repliesSheetInput.value = "";
+        resetRepliesTarget();
+        await openRepliesSheet(repliesSparkId, "");
+        if (currentStatus) loadStoryComments(currentStatus);
+      } catch (error) {
+        if (repliesSheetList) repliesSheetList.textContent = error.message;
+      } finally {
+        if (repliesSheetSend) repliesSheetSend.disabled = false;
+      }
+    });
+  }
+  const repliesSheetClose = document.getElementById("repliesSheetClose");
+  if (repliesSheetClose) repliesSheetClose.addEventListener("click", closeRepliesSheet);
+  if (repliesSheet) {
+    repliesSheet.addEventListener("click", function (event) {
+      if (event.target === repliesSheet) closeRepliesSheet();
+    });
+  }
+
   // ---- views modal ----
   const viewsBox = document.getElementById("viewsModal");
   const VIEW_LABELS = { vendors: "Vendors", delivery: "Delivery services", customers: "Customers", guests: "Guests" };
   const VIEW_COLOURS = { vendors: "#60A5FA", delivery: "#34D399", customers: "#FBBF24", guests: "#A78BFA" };
+  let viewsSparkId = null;
+  let viewsReplyParentId = null;
+  let viewsOwnerUsername = "";
+  let viewsCaption = "";
+  let viewsViewersData = [];
+  let viewsVerifiedOnly = false;
+  function renderViewsViewers() {
+    const viewersBox = document.getElementById("viewsViewers");
+    if (!viewersBox) return;
+    const all = viewsViewersData || [];
+    const list = viewsVerifiedOnly ? all.filter(viewerIsVerified) : all;
+    viewersBox.replaceChildren();
+    if (!list.length) {
+      viewersBox.textContent = viewsVerifiedOnly ? "No verified viewers yet." : "No unique viewers yet.";
+      return;
+    }
+    list.forEach(function (viewer) {
+      const row = document.createElement("div");
+      row.className = "views-viewer";
+      const avatar = document.createElement("span");
+      if (viewer.logo) {
+        const img = document.createElement("img");
+        img.src = resolveLogo(viewer.logo);
+        img.alt = viewer.name || "Viewer";
+        avatar.appendChild(img);
+      } else {
+        avatar.className = "vf";
+        avatar.textContent = String(viewer.name || "V").charAt(0).toUpperCase();
+      }
+      const body = document.createElement("div");
+      body.className = "vv-body";
+      const name = document.createElement("div");
+      name.className = "vv-name";
+      const nameText = document.createElement("span");
+      nameText.className = "vv-name-text";
+      nameText.textContent = viewer.name || "Viewer";
+      name.appendChild(nameText);
+      const viewerBadge = viewerBadgeOf(viewer);
+      if (viewerBadge) name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "star"));
+      if (viewerIsVerified(viewer)) {
+        const mark = document.createElement("span");
+        mark.className = "verified";
+        mark.textContent = "✓";
+        mark.title = "Verified BizHub Official";
+        mark.setAttribute("data-vtip", "Official BizHub creator — identity and business verified by Tozots Enterprise.");
+        name.appendChild(mark);
+      }
+      const role = document.createElement("div");
+      role.className = "vv-role";
+      role.textContent = viewer.label || "Viewer";
+      body.append(name, role);
+      row.append(avatar, body);
+      if (viewerIsVerified(viewer)) {
+        const tag = document.createElement("span");
+        tag.className = "vv-tag";
+        tag.textContent = "Official";
+        row.appendChild(tag);
+      }
+      viewersBox.appendChild(row);
+    });
+  }
+  const viewsFilter = document.getElementById("viewsFilter");
+  if (viewsFilter) {
+    viewsFilter.addEventListener("click", function () {
+      viewsVerifiedOnly = !viewsVerifiedOnly;
+      viewsFilter.setAttribute("aria-pressed", viewsVerifiedOnly ? "true" : "false");
+      renderViewsViewers();
+    });
+  }
 
   function closeViews() {
     viewsBox.classList.remove("open");
     if (!box.classList.contains("open")) document.body.style.overflow = "";
+    resumeStatus();
   }
 
-  async function openViews(sparkId, title) {
+  async function openViews(sparkId, title, ownerUsername, caption) {
     if (!sparkId) return;
+    viewsSparkId = sparkId;
+    if (ownerUsername !== undefined) viewsOwnerUsername = ownerUsername || "";
+    if (caption !== undefined) viewsCaption = caption || "";
+    viewsReplyParentId = null;
+    if(currentStatus) pauseStatus();
     document.getElementById("viewsTitle").textContent = title || "Your Spark";
     document.getElementById("viewsTotal").textContent = "…";
     document.getElementById("viewsUnique").textContent = "…";
     document.getElementById("viewsRepeat").textContent = "…";
     document.getElementById("viewsBars").replaceChildren();
+    document.getElementById("viewsComments").textContent = "Loading replies…";
+    document.getElementById("viewsReplyForm").style.display = "none";
+    document.getElementById("viewsReplyInput").value = "";
     viewsBox.classList.add("open");
     document.body.style.overflow = "hidden";
     try {
-      const response = await fetch("/api/sparks/" + sparkId + "/views", { headers: { "Accept": "application/json" } });
-      const data = await response.json().catch(function () { return {}; });
-      if (!response.ok) throw new Error(data.error || "Could not load views.");
+      const responses = await Promise.all([
+        fetch("/api/sparks/" + sparkId + "/views", { headers: { "Accept": "application/json" } }),
+        fetch("/api/sparks/" + sparkId + "/interactions", { headers: { "Accept": "application/json" } })
+      ]);
+      const data = await responses[0].json().catch(function () { return {}; });
+      const interactions = await responses[1].json().catch(function () { return {}; });
+      if (!responses[0].ok) throw new Error(data.error || "Could not load views.");
+      if (!responses[1].ok) throw new Error(interactions.error || "Could not load Spark replies.");
       const stats = data.stats || {};
       const total = Number(stats.total || 0);
       const unique = Number(stats.unique || 0);
@@ -525,12 +2089,101 @@
         row.append(lbl, track, num);
         bars.appendChild(row);
       });
+      viewsViewersData = data.viewers || [];
+      renderViewsViewers();
+      const comments = document.getElementById("viewsComments");
+      comments.replaceChildren();
+      const allComments = interactions.comments || [];
+      if (!allComments.length) {
+        comments.textContent = "No replies yet.";
+      } else {
+        const pinned = allComments.filter(function (c) { return isSparkAuthor(c, viewsOwnerUsername); });
+        const pinnedIds = new Set(pinned.map(function (c) { return String(c.id); }));
+        if (pinned.length) {
+          const block = document.createElement("div");
+          block.className = "replies-pinned";
+          const head = document.createElement("div");
+          head.className = "replies-pinned-head";
+          head.innerHTML = '<span aria-hidden="true">&#128204;</span> Pinned &middot; Spark author';
+          block.appendChild(head);
+          if (viewsCaption) {
+            const cap = document.createElement("p");
+            cap.className = "replies-pinned-caption";
+            cap.textContent = "\u201C" + viewsCaption + "\u201D";
+            block.appendChild(cap);
+          }
+          pinned.forEach(function (comment) {
+            const row = document.createElement("div");
+            row.className = "views-comment";
+            const author = document.createElement("b");
+            author.textContent = "@" + comment.username + " ";
+            const body = document.createElement("span");
+            body.textContent = comment.body;
+            row.append(author, authorBadgeNode(), body);
+            block.appendChild(row);
+          });
+          comments.appendChild(block);
+        }
+        allComments.forEach(function(comment) {
+          if (pinnedIds.has(String(comment.id))) return;
+          const row = document.createElement("div");
+          row.className = "views-comment";
+          const author = document.createElement("b");
+          author.textContent = "@" + comment.username + " ";
+          const body = document.createElement("span");
+          body.textContent = comment.body;
+          row.append(author);
+          if (isSparkAuthor(comment, viewsOwnerUsername)) row.appendChild(authorBadgeNode());
+          row.append(body);
+          if (interactions.is_owner && !comment.parent_id) {
+            const reply = document.createElement("button");
+            reply.type = "button";
+            reply.textContent = "Reply";
+            reply.dataset.replyToComment = comment.id;
+            row.appendChild(reply);
+          }
+          comments.appendChild(row);
+        });
+      }
+      document.getElementById("viewsReplyForm").style.display = interactions.is_owner ? "flex" : "none";
     } catch (error) {
       document.getElementById("viewsTotal").textContent = "—";
-      document.getElementById("viewsBars").textContent = error.message;
+      document.getElementById("viewsComments").textContent = error.message;
     }
   }
 
+  document.getElementById("viewsComments").addEventListener("click", function(event) {
+    const reply = event.target.closest("[data-reply-to-comment]");
+    if (!reply) return;
+    viewsReplyParentId = reply.dataset.replyToComment;
+    const input = document.getElementById("viewsReplyInput");
+    input.placeholder = "Reply to this comment…";
+    input.focus();
+  });
+  document.getElementById("viewsReplyForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const input = document.getElementById("viewsReplyInput");
+    const body = input.value.trim();
+    if (!viewsSparkId || !body) return;
+    const button = this.querySelector("button");
+    button.disabled = true;
+    try {
+      const response = await fetch("/api/sparks/" + viewsSparkId + "/comments", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
+        body: JSON.stringify({ body: body, parent_id: viewsReplyParentId })
+      });
+      const data = await response.json().catch(function(){ return {}; });
+      if (!response.ok) throw new Error(data.error || "Could not send this reply.");
+      input.value = "";
+      input.placeholder = "Reply to this Spark…";
+      await openViews(viewsSparkId, document.getElementById("viewsTitle").textContent);
+    } catch(error) {
+      document.getElementById("viewsComments").textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
   document.getElementById("viewsClose").addEventListener("click", closeViews);
   viewsBox.addEventListener("click", function (event) { if (event.target === viewsBox) closeViews(); });
   document.addEventListener("click", function (event) {
@@ -538,17 +2191,75 @@
     if (!trigger) return;
     event.preventDefault();
     event.stopPropagation();
-    openViews(trigger.getAttribute("data-views"), trigger.getAttribute("data-title"));
+    openViews(trigger.getAttribute("data-views"), trigger.getAttribute("data-title"), trigger.getAttribute("data-owner"), trigger.getAttribute("data-caption"));
   }, true);
 
   document.getElementById("lbClose").addEventListener("click", close);
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") {
-      if (viewsBox.classList.contains("open")) closeViews();
+      if (repliesSheet && repliesSheet.classList.contains("open")) closeRepliesSheet();
+      else if (viewsBox.classList.contains("open")) closeViews();
       else close();
     }
   });
 
+  // ---- badge details tooltip (tap or click) ----
+  const badgeTip = document.getElementById("badgeTip");
+  let badgeTipTimer = null;
+  function hideBadgeTip() {
+    if (!badgeTip) return;
+    badgeTip.classList.remove("show", "is-below");
+    badgeTip.setAttribute("aria-hidden", "true");
+  }
+  function showBadgeTip(target, text) {
+    if (!badgeTip || !text) return;
+    badgeTip.textContent = text;
+    badgeTip.classList.add("show");
+    badgeTip.setAttribute("aria-hidden", "false");
+    const r = target.getBoundingClientRect();
+    const t = badgeTip.getBoundingClientRect();
+    let left = r.left + r.width / 2 - t.width / 2;
+    left = Math.max(10, Math.min(left, window.innerWidth - t.width - 10));
+    let top = r.top - t.height - 10;
+    const below = top < 8;
+    if (below) top = r.bottom + 10;
+    badgeTip.style.left = left + "px";
+    badgeTip.style.top = top + "px";
+    badgeTip.classList.toggle("is-below", below);
+    clearTimeout(badgeTipTimer);
+    badgeTipTimer = setTimeout(hideBadgeTip, 3000);
+  }
+  document.addEventListener("click", function (event) {
+    let badge = event.target.closest("[data-vtip]");
+    if (!badge) {
+      // Badges drawn by the shared helper may only carry a title.
+      const titled = event.target.closest(".bh-badge-star,.bh-badge-check,.verified,.spark-author-badge");
+      if (titled && titled.getAttribute("title")) badge = titled;
+    }
+    if (!badge) { hideBadgeTip(); return; }
+    event.preventDefault();
+    showBadgeTip(badge, badge.getAttribute("data-vtip") || badge.getAttribute("title"));
+  }, true);
+  window.addEventListener("scroll", hideBadgeTip, true);
+  window.addEventListener("resize", hideBadgeTip);
+
+  // iPhone keyboards shrink the visual viewport instead of the layout one.
+  // Pin the story stage to the visible height so typing never stretches the
+  // page or the reply box.
+  (function () {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function syncViewport() {
+      const h = Math.round(vv.height);
+      if (h > 0) document.documentElement.style.setProperty("--bh-vvh", h + "px");
+      document.documentElement.style.setProperty("--bh-vvtop", Math.round(vv.offsetTop || 0) + "px");
+    }
+    vv.addEventListener("resize", syncViewport);
+    vv.addEventListener("scroll", syncViewport);
+    syncViewport();
+  })();
+
+  paintSeenRows();
   (function autoOpen() {
     const match = new URLSearchParams(location.search).get("open");
     if (!match) return;
