@@ -22,8 +22,11 @@
 
   var MAX_FILE = 10 * 1024 * 1024;
   var MAX_VOICE_SECONDS = 60;
-  var PILL_VISIBLE_MS = 6000;
-  var PILL_CYCLE_MS = 20000;
+  // The pill stays for five seconds, steps away, then returns — until the desk
+  // is opened or the admin goes offline. The soft chime rings with each
+  // appearance, so the cycle is the chime cadence: once every 45 seconds.
+  var PILL_VISIBLE_MS = 5000;
+  var PILL_CYCLE_MS = 45000;
 
   var state = {
     csrf: cfg.csrf || "",
@@ -56,10 +59,17 @@
     pillHideTimer: null,
     toastTimer: null,
     sending: false,
-    lastToastId: 0
+    lastToastId: 0,
+    pillRemoved: false,
+    adminOnlineKnown: false,
+    audioCtx: null,
+    audioUnlocked: false
   };
 
   var ui = {};
+
+  var PILL_HIDDEN_KEY = "bhAdminDeskPillHidden";
+  var REMOVE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7"/><path d="M6.4 7l.8 11.1A1.9 1.9 0 0 0 9.1 20h5.8a1.9 1.9 0 0 0 1.9-1.9L17.6 7"/><path d="M10.2 11v5.2M13.8 11v5.2"/></svg>';
 
   /* ----------------------------- helpers ----------------------------- */
 
@@ -100,6 +110,194 @@
     if (ui.toast) ui.toast.style.top = Math.max(8, bottom + 12) + "px";
   }
 
+  /* ------------------------- pill lifecycle ------------------------- */
+
+  function injectPillStyles() {
+    if (document.getElementById("ad-pill-lifecycle-css")) return;
+    var style = document.createElement("style");
+    style.id = "ad-pill-lifecycle-css";
+    style.textContent = [
+      ".ad-pill,.ad-launcher{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}",
+      ".ad-launcher{position:relative}",
+      ".ad-pill{position:fixed;right:14px;z-index:99990;display:inline-flex;align-items:center;gap:8px;max-width:calc(100vw - 28px);padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(135deg,#0B192C,#12304A);color:#fff;font:inherit;font-size:12.5px;font-weight:800;letter-spacing:.01em;box-shadow:0 12px 30px rgba(2,6,23,.35);cursor:pointer;opacity:0;transform:translateY(8px);transition:opacity .28s ease,transform .28s ease}",
+      ".ad-pill.is-visible{opacity:1;transform:translateY(0)}",
+      ".ad-pill-dot{width:8px;height:8px;flex:0 0 8px;border-radius:50%;background:#22C55E;box-shadow:0 0 0 3px rgba(34,197,94,.22)}",
+      ".ad-pill-text{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+      ".ad-pill-badge{min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:#F6C75E;color:#3A2600;font-size:10px;font-weight:900;display:inline-flex;align-items:center;justify-content:center}",
+      ".ad-pill-badge[hidden]{display:none}",
+      "@media(max-width:420px){.ad-pill{right:10px;left:10px;justify-content:center;font-size:12px;padding:10px 12px;gap:7px}.ad-pill-text{white-space:normal;text-align:center;line-height:1.25}}",
+      ".ad-pill.is-armed,.ad-launcher.is-armed{opacity:.34!important}",
+      ".ad-remove-btn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.86);display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border:1px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(15,23,42,.94);color:#fff;font:inherit;font-size:9.5px;font-weight:800;letter-spacing:.02em;white-space:nowrap;cursor:pointer;opacity:0;pointer-events:none;z-index:6;box-shadow:0 6px 18px rgba(2,6,23,.35);transition:opacity .16s ease,transform .16s ease}",
+      ".ad-remove-btn svg{width:13px;height:13px;display:block}",
+      ".is-armed>.ad-remove-btn{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}",
+      ".ad-pill-removed{display:none!important}",
+      ".ad-pill-hidden{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:translateY(8px)!important}"
+    ].join("");
+    document.head.appendChild(style);
+  }
+
+  function pillNodes() {
+    return [ui.pill, ui.launcher].filter(Boolean);
+  }
+
+  function syncRestoreRow() {
+    var row = document.getElementById("bhAdkRestoreSection");
+    if (!row) return;
+    row.hidden = !state.pillRemoved;
+  }
+
+  function setPillRemoved(removed) {
+    state.pillRemoved = !!removed;
+    try {
+      if (state.pillRemoved) localStorage.setItem(PILL_HIDDEN_KEY, "1");
+      else localStorage.removeItem(PILL_HIDDEN_KEY);
+    } catch (e) {}
+    pillNodes().forEach(function (node) {
+      node.classList.toggle("ad-pill-removed", state.pillRemoved);
+      node.classList.remove("is-armed");
+    });
+    syncRestoreRow();
+    if (!state.pillRemoved) syncFloatingVisibility();
+  }
+
+  function restorePill() {
+    setPillRemoved(false);
+    if (state.adminOnline) showPill();
+  }
+
+  function attachRemoveControl(node) {
+    if (!node || node.dataset.adkRemove === "1") return;
+    node.dataset.adkRemove = "1";
+    var btn = document.createElement("span");
+    btn.className = "ad-remove-btn";
+    btn.setAttribute("role", "button");
+    btn.setAttribute("tabindex", "0");
+    btn.setAttribute("aria-label", "Remove the Admin Desk button from the screen");
+    btn.innerHTML = REMOVE_ICON + "<span>Remove</span>";
+    btn.addEventListener("click", function (event) {
+      event.preventDefault();
+      event.stopPropagation();
+      setPillRemoved(true);
+    });
+    btn.addEventListener("keydown", function (event) {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      event.stopPropagation();
+      setPillRemoved(true);
+    });
+    node.appendChild(btn);
+
+    var timer = null;
+    var startX = 0;
+    var startY = 0;
+    function clear() {
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+    // A long press must arm the delete control, never the browser's
+    // copy/select callout.
+    node.addEventListener("contextmenu", function (event) { event.preventDefault(); });
+    node.addEventListener("selectstart", function (event) { event.preventDefault(); });
+    node.addEventListener("pointerdown", function (event) {
+      if (event.target.closest(".ad-remove-btn")) return;
+      startX = event.clientX;
+      startY = event.clientY;
+      clear();
+      timer = setTimeout(function () {
+        node.classList.add("is-armed");
+      }, 520);
+    }, { passive: true });
+    node.addEventListener("pointermove", function (event) {
+      if (!timer) return;
+      if (Math.abs(event.clientX - startX) > 12 || Math.abs(event.clientY - startY) > 12) clear();
+    }, { passive: true });
+    ["pointerup", "pointercancel"].forEach(function (name) {
+      node.addEventListener(name, clear, { passive: true });
+    });
+    node.addEventListener("pointerleave", function (event) {
+      if (event.pointerType === "mouse") clear();
+    }, { passive: true });
+    // A long press must never also open the desk.
+    node.addEventListener("click", function (event) {
+      if (event.target.closest(".ad-remove-btn")) return;
+      if (!node.classList.contains("is-armed")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      node.classList.remove("is-armed");
+    }, true);
+    document.addEventListener("pointerdown", function (event) {
+      if (!node.contains(event.target)) node.classList.remove("is-armed");
+    }, { passive: true });
+  }
+
+  function aiBoxOpen() {
+    var panel = document.getElementById("bizhubAiSupportPanel");
+    if (panel) {
+      var cs = getComputedStyle(panel);
+      if (cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") > 0.05) return true;
+    }
+    var toggle = document.getElementById("bizhubAiSupportToggle");
+    if (toggle && toggle.getAttribute("aria-expanded") === "true") return true;
+    var active = document.activeElement;
+    return !!(active && active.closest && active.closest("#bizhubAiSupport"));
+  }
+
+  function sparkViewerOpen() {
+    var viewer = document.getElementById("sparkViewer");
+    if (!viewer || viewer.hidden) return false;
+    var cs = getComputedStyle(viewer);
+    return cs.display !== "none" && cs.visibility !== "hidden";
+  }
+
+  // The desk tab steps aside while its own box, the BizHub AI box or a Spark
+  // is open, so it never sits on top of the content being read.
+  function syncFloatingVisibility() {
+    var hide = state.open || aiBoxOpen() || sparkViewerOpen();
+    pillNodes().forEach(function (node) {
+      node.classList.toggle("ad-pill-hidden", hide);
+      node.setAttribute("aria-hidden", hide ? "true" : "false");
+    });
+  }
+
+  function unlockAudio() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!state.audioCtx) state.audioCtx = new Ctx();
+      if (state.audioCtx.state === "suspended" && state.audioCtx.resume) {
+        state.audioCtx.resume().catch(function () {});
+      }
+      state.audioUnlocked = true;
+    } catch (e) {}
+  }
+
+  function playAdminOnlineChime() {
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!state.audioCtx) state.audioCtx = new Ctx();
+      var ctx = state.audioCtx;
+      if (ctx.state === "suspended" && ctx.resume) ctx.resume().catch(function () {});
+      // Browsers block audio until the first gesture; stay silent rather than
+      // queue a chime that would ring late.
+      if (!state.audioUnlocked && ctx.state !== "running") return;
+      var now = ctx.currentTime;
+      [880, 1174.66].forEach(function (freq, index) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        var start = now + index * 0.16;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.075, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.42);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.46);
+      });
+    } catch (e) {}
+  }
+
   /* ----------------------------- build UI ----------------------------- */
 
   function buildUi() {
@@ -117,6 +315,7 @@
       document.body.appendChild(pill);
       ui.pill = pill;
       ui.pillBadge = pillBadge;
+      attachRemoveControl(pill);
     }
 
     var overlay = el("div", "ad-overlay");
@@ -223,6 +422,7 @@
       document.body.appendChild(launcher);
       ui.launcher = launcher;
       ui.launcherBadge = launcher.querySelector(".ad-launcher-badge");
+      attachRemoveControl(launcher);
     }
   }
 
@@ -239,12 +439,16 @@
   }
 
   function showPill() {
-    if (!ui.pill || !state.adminOnline) return;
+    if (!ui.pill || !state.adminOnline || state.pillRemoved) return;
+    var wasVisible = !ui.pill.hidden && ui.pill.classList.contains("is-visible");
     positionFloating();
     ui.pill.hidden = false;
     requestAnimationFrame(function () {
       ui.pill.classList.add("is-visible");
     });
+    // The pill and the soft two-note chime arrive together, once per
+    // appearance — never again while it is already on screen.
+    if (!wasVisible) playAdminOnlineChime();
     clearTimeout(state.pillHideTimer);
     state.pillHideTimer = setTimeout(function () {
       if (state.unread > 0) return;
@@ -276,9 +480,14 @@
   function setAdminOnline(online) {
     if (online === state.adminOnline) return;
     state.adminOnline = online;
+    state.adminOnlineKnown = true;
     updateHeadStatus();
-    if (online) startPillCycle();
-    else stopPillCycle();
+    if (online) {
+      // startPillCycle rings the chime with the first appearance.
+      startPillCycle();
+    } else {
+      stopPillCycle();
+    }
   }
 
   function setUnread(count) {
@@ -325,9 +534,25 @@
 
   /* ----------------------------- polling ----------------------------- */
 
+  var statusFailures = 0;
+  var presenceOnly = false;
+
+  function pollPresence() {
+    fetch("/api/admin-desk/presence", {
+      headers: { "Accept": "application/json" },
+      credentials: "same-origin"
+    }).then(function (res) {
+      return res.ok ? res.json() : null;
+    }).then(function (data) {
+      if (data && typeof data.online !== "undefined") setAdminOnline(!!data.online);
+    }).catch(function () {});
+  }
+
   function pollStatus() {
     if (document.visibilityState === "hidden") return;
+    if (presenceOnly) { pollPresence(); return; }
     apiFetch(API.status).then(function (data) {
+      statusFailures = 0;
       if (data.csrf_token) state.csrf = data.csrf_token;
       if (data.identity) state.identity = data.identity;
       setAdminOnline(!!data.admin_online);
@@ -339,7 +564,13 @@
         } catch (e) {}
         showMessageToast(data.latest);
       }
-    }).catch(function () {});
+    }).catch(function () {
+      statusFailures++;
+      // Some deployments only expose the presence endpoint. Fall back to it
+      // instead of retrying a 404 every few seconds.
+      if (statusFailures >= 2) presenceOnly = true;
+      pollPresence();
+    });
   }
 
   function heartbeat() {
@@ -767,8 +998,11 @@
   function openModal() {
     if (state.open) return;
     state.open = true;
+    // Opening the desk ends the pill cycle until it is closed again.
+    stopPillCycle();
     ui.overlay.hidden = false;
     document.body.style.overflow = "hidden";
+    syncFloatingVisibility();
     ui.notice.textContent = state.isAdmin
       ? "You are the admin. Everyone sees public replies — tick “Reply privately” to answer one person only."
       : state.identity.username
@@ -813,6 +1047,9 @@
     clearAttachment();
     clearVoice();
     clearReplyTarget();
+    syncFloatingVisibility();
+    // The desk is closed again, so the presence pill resumes its cycle.
+    if (state.adminOnline) startPillCycle();
   }
 
   function startChatPolling() {
@@ -832,6 +1069,11 @@
   /* ----------------------------- events ----------------------------- */
 
   function bindEvents() {
+    // Browsers only allow audio after a gesture. Unlock once, then every pill
+    // appearance can ring its soft chime.
+    ["pointerdown", "keydown", "touchstart"].forEach(function (name) {
+      document.addEventListener(name, unlockAudio, { once: true, passive: true });
+    });
     if (ui.pill) ui.pill.addEventListener("click", openModal);
     if (ui.launcher) ui.launcher.addEventListener("click", openModal);
     ui.close.addEventListener("click", closeModal);
@@ -900,6 +1142,35 @@
     window.addEventListener("resize", positionFloating);
     window.addEventListener("scroll", positionFloating, { passive: true });
 
+    // The BizHub AI box shares the bottom edge with the desk tab.
+    var aiToggle = document.getElementById("bizhubAiSupportToggle");
+    if (aiToggle) {
+      aiToggle.addEventListener("click", function () {
+        setTimeout(syncFloatingVisibility, 0);
+        setTimeout(syncFloatingVisibility, 160);
+      });
+    }
+    document.addEventListener("focusin", function (event) {
+      if (event.target && event.target.closest && event.target.closest("#bizhubAiSupport")) syncFloatingVisibility();
+    }, true);
+    document.addEventListener("focusout", function (event) {
+      if (event.target && event.target.closest && event.target.closest("#bizhubAiSupport")) {
+        setTimeout(syncFloatingVisibility, 140);
+      }
+    }, true);
+    setInterval(function () {
+      if (document.visibilityState === "visible") syncFloatingVisibility();
+    }, 3000);
+
+    // React the instant a Spark opens or closes instead of waiting for the poll.
+    var sparkViewer = document.getElementById("sparkViewer");
+    if (sparkViewer && "MutationObserver" in window) {
+      new MutationObserver(syncFloatingVisibility).observe(sparkViewer, {
+        attributes: true,
+        attributeFilter: ["hidden", "style", "class"]
+      });
+    }
+
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState !== "visible") return;
       pollStatus();
@@ -915,17 +1186,26 @@
 
   function boot() {
     window.BizHubAdminDesk = { open: openModal, close: closeModal };
+    window.bhRestoreAdminDeskPill = restorePill;
     try {
       state.lastToastId = parseInt(sessionStorage.getItem("bizhub_ad_toast_last") || "0", 10) || 0;
     } catch (e) {
       state.lastToastId = 0;
     }
+    try {
+      state.pillRemoved = localStorage.getItem(PILL_HIDDEN_KEY) === "1";
+    } catch (e) {
+      state.pillRemoved = false;
+    }
+    injectPillStyles();
     buildUi();
     bindEvents();
     positionFloating();
+    setPillRemoved(state.pillRemoved);
+    syncFloatingVisibility();
     if (state.isAdmin) heartbeat();
     pollStatus();
-    state.statusTimer = setInterval(pollStatus, 5000);
+    state.statusTimer = setInterval(pollStatus, 30000);
     if (state.isAdmin) setInterval(heartbeat, 20000);
     if (location.hash === "#admin-desk") setTimeout(openModal, 350);
   }

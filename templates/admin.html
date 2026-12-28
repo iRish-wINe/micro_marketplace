@@ -1,365 +1,289 @@
 <!DOCTYPE html>
-<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}"></html>
+<html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>BizHub Market - Admin Dashboard | Ghana Marketplace</title>
-<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
+<meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers, with a hub for delivery services by local dispatchers. Bizhub Market is a brand from Tozots Enterprise.">
 <link rel="canonical" href="https://bizhubmarket.shop{{ request.path }}">
-<meta name="keywords" content="bizhub market, bizhub, bizrides, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
-<meta name="google-site-verification" content="mma69ldWEzgEx7vlt4rLG0sG1GjbkX9lomerme2RGlY" />
+<meta name="keywords" content="bizhub market, bizhub, Ghana marketplace, online shopping Ghana, Tozots Enterprise, Akim Oda stores, delivery service">
 
-<!-- Open Graph for Google -->
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="BizHub Market">
-<meta property="og:title" content="BizHub Market - Admin Dashboard">
-<meta property="og:description" content="Manage your BizHub Market account and view analytics.">
-<meta property="og:url" content="https://bizhubmarket.shop">
-<meta property="og:image" content="https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png">
-<!-- Organization Schema - THIS makes Google suggest you -->
-<script type="application/ld+json">
-{
-"@context":"https://schema.org",
-"@type":"Organization",
-"name":"BizHub Market",
-"alternateName":["BizHub","bizhubmarket"],
-"url":"https://bizhubmarket.shop",
-"logo":"https://bizhubmarket.shop/static/uploads/bizhub-app-icon.png",
-"sameAs":[]
-}
-</script>
-   <meta name="theme-color" content="#0B192C">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-title" content="BizHub">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
-    <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
+<meta name="theme-color" content="#0B192C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BizHub">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+<link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='uploads/bizhub-app-icon.png') }}?v=4">
     
 <style>
 :root{
-  --navy:#0B192C;
-  --navy2:#1E293B;
-  --yellow:#F59E0B;
-  --bg:#F8FAFC;
-  --card:#FFFFFF;
-  --border:#E2E8F0;
-  --border2:#F1F5F9;
-  --text:#0F172A;
-  --muted:#64748B;
-  --lightred:#FEF2F2;
-  --lightred2:#FEE2E2;
-  --lightred3:#FFF1F2;
-  --red:#DC2626;
-  --red2:#B91C1C;
-  --success:#10B981;
-  --danger:#EF4444;
-  --primary:#2563EB;
+  --ink:#0B192C; --ink-2:#1F2C34; --paper:#F6F7F9; --card:#FFFFFF;
+  --line:#E4E9F0; --line-2:#EEF2F6; --muted:#667085; --muted-2:#98A2B3;
+  --gold:#F7CA00; --green:#059669; --green-bg:#ECFDF5; --blue:#1D9BF0;
+  --blue-bg:#EFF6FF; --amber:#B45309; --amber-bg:#FFFBEB; --red:#DC2626;
+  --red-bg:#FEF2F2; --violet:#7C3AED; --violet-bg:#F5F3FF;
+  --radius:16px; --radius-sm:12px;
+  --shadow:0 10px 30px rgba(11,25,44,.08);
+  --shadow-sm:0 2px 8px rgba(11,25,44,.04);
+  /* legacy aliases kept for older component styles */
+  --navy:#0B192C; --navy2:#1F2C34; --yellow:#F7CA00; --bg:#F6F7F9;
+  --border:#E4E9F0; --border2:#EEF2F6; --text:#0B192C;
+  --lightred:#FEF2F2; --lightred2:#FEE2E2; --lightred3:#FFF1F2;
+  --red2:#B91C1C; --success:#059669; --danger:#DC2626; --primary:#1D9BF0;
 }
-
-/* Night / Dark theme */
-:root.night-theme, .night-theme body {
-  --bg:#0F172A !important;
-  --card:#1E293B !important;
-  --text:#F8FAFC !important;
-  --muted:#94A3B8 !important;
-  --border:#334155 !important;
-  --border2:#1E293B !important;
-}
-.night-theme .card, .night-theme .sidebar, .night-theme .metric-card {
-  background-color:#1E293B !important;
-  border-color:#334155 !important;
-  color:#F8FAFC !important;
-}
-.night-theme input, .night-theme select, .night-theme textarea {
-  background-color:#0F172A !important;
-  border-color:#334155 !important;
-  color:#F8FAFC !important;
-}
-
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;overflow-x:hidden}
 body{
   margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
-  padding-top:118px !important;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  padding-top:var(--bh-header-h,104px) !important;
+  padding-bottom:calc(86px + env(safe-area-inset-bottom));
   overflow-x:hidden;
   width:100%;
   max-width:100vw;
 }
+a{color:inherit}
+img{max-width:100%}
+button{font-family:inherit}
 
-/* Header */
-.bh-global-header{
-  position:fixed;
-  top:0;left:0;right:0;
-  z-index:10000;
-  background:var(--navy);
-  box-shadow:0 4px 18px rgba(0,0,0,0.22);
-  width:100%;
-  max-width:100vw;
+/* ---------- Top bar ---------- */
+.adx-top{
+  position:fixed;top:0;left:0;right:0;z-index:10000;
+  background:linear-gradient(135deg,#0B192C 0%,#1F2C34 100%);
+  box-shadow:0 10px 30px rgba(11,25,44,.18);
 }
-.bh-topbar{
-  min-height:54px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  padding:8px 14px;
-  width:100%;
-}
-.bh-brand{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  text-decoration:none;
-  color:#fff;
-  font-weight:900;
-  flex-shrink:0;
-}
-.bh-brand strong{font-size:16px;letter-spacing:0.5px}
-.bh-brand strong span{color:var(--yellow)}
-.bh-location{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  padding:5px 9px;
-  border:1px solid rgba(255,255,255,0.2);
-  border-radius:6px;
-  color:#fff;
-  flex-shrink:0;
-}
-.bh-location small{display:block;font-size:8px;font-weight:800;text-transform:uppercase;color:#FDE68A}
-.bh-location strong{display:block;font-size:10px;font-weight:800}
+.adx-top__bar{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:10px 16px 8px}
+.adx-brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.adx-brand__mark{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.adx-brand__mark svg{width:21px;height:21px;stroke:var(--gold);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.adx-brand strong{display:block;font-size:16px;font-weight:900;letter-spacing:-.01em;color:#fff;line-height:1.1}
+.adx-brand strong em{font-style:normal;color:var(--gold)}
+.adx-brand small{display:block;margin-top:2px;font-size:9.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.adx-search{position:relative;flex:1;max-width:420px;min-width:0;display:flex;align-items:center;gap:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:9px 12px}
+.adx-search:focus-within{background:rgba(255,255,255,.12);border-color:rgba(247,202,0,.5)}
+.adx-search > svg{width:16px;height:16px;stroke:rgba(255,255,255,.6);fill:none;stroke-width:1.9;flex:none}
+.adx-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:13px}
+.adx-search input::placeholder{color:rgba(255,255,255,.45)}
+.adx-search kbd{font:inherit;font-size:10px;font-weight:800;color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;border-radius:6px;padding:1px 6px;background:rgba(255,255,255,.06)}
+.adx-search__sug{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px rgba(11,25,44,.18);overflow:hidden;z-index:60;display:none}
+.adx-search__sug.is-open{display:block}
+.adx-search__sug a{display:flex;align-items:center;gap:9px;padding:10px 13px;text-decoration:none;color:var(--ink);font-size:12.5px;font-weight:700;border-bottom:1px solid var(--line-2)}
+.adx-search__sug a:last-child{border-bottom:0}
+.adx-search__sug a:hover{background:#F8FAFC}
+.adx-search__sug svg{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:1.8}
+.adx-search__sug small{margin-left:auto;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--muted-2)}
+.adx-user{display:flex;align-items:center;gap:8px;margin-left:auto;flex:none}
+.adx-user__chip{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:11px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:11.5px;font-weight:800;white-space:nowrap}
+.adx-user__chip svg{width:15px;height:15px;stroke:var(--gold);fill:none;stroke-width:1.8}
+.adx-logout{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#fff;font-size:11.5px;font-weight:800;text-decoration:none;white-space:nowrap}
+.adx-logout:hover{background:rgba(255,255,255,.12)}
+.adx-logout svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9}
+.adx-nav{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:0 12px 9px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.adx-nav::-webkit-scrollbar{display:none}
+.adx-nav a{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:10px;border:1px solid transparent;color:rgba(255,255,255,.72);font-size:12px;font-weight:800;text-decoration:none;white-space:nowrap;transition:background .15s,color .15s}
+.adx-nav a svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.adx-nav a:hover{background:rgba(255,255,255,.08);color:#fff}
+.adx-nav a.is-active{background:rgba(247,202,0,.14);border-color:rgba(247,202,0,.35);color:var(--gold)}
+.adx-nav a.is-gold{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.adx-nav a.is-gold:hover{background:#FFD633;color:var(--ink)}
+.adx-nav__sep{width:1px;height:20px;background:rgba(255,255,255,.14);margin:0 4px;flex:none}
 
-.bh-search{
-  display:flex;
-  flex:1;
-  max-width:380px;
-  min-width:140px;
-  height:36px;
-  border-radius:8px;
-  overflow:hidden;
-  background:#fff;
-  box-shadow:0 2px 6px rgba(0,0,0,0.1);
-}
-.bh-search input{border:0;outline:0;flex:1;padding:0 10px;font-size:13px}
-.bh-search button{width:38px;border:0;background:var(--yellow);font-size:14px;cursor:pointer}
+/* ---------- Layout ---------- */
+.adx-main{max-width:1240px;margin:0 auto;padding:18px 16px calc(104px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:16px;width:100%;min-width:0}
+.adx-main > section[id],.adx-main > div[id],.card[id]{scroll-margin-top:calc(var(--bh-header-h,104px) + 14px)}
 
-.bh-subbar{
-  min-height:38px;
-  background:var(--navy2);
-  display:flex;
-  align-items:center;
-  gap:4px;
-  padding:0 10px;
-  overflow-x:auto;
-  white-space:nowrap;
-  scrollbar-width:none;
-}
-.bh-subbar a{
-  color:#CBD5E1;
-  text-decoration:none;
-  font-size:11px;
-  font-weight:700;
-  padding:8px 12px;
-  border-radius:6px;
-  transition:all .15s;
-}
-.bh-subbar a:hover{color:#fff;background:rgba(255,255,255,0.1)}
-.bh-subbar a.active{background:#F59E0B;color:#0F172A !important;font-weight:900}
+/* ---------- Cards ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm);width:100%;overflow:hidden}
+.card h3{display:flex;align-items:center;gap:10px;margin:0 0 4px;font-size:15.5px;font-weight:900;letter-spacing:-.01em;color:var(--ink);border-bottom:0;padding-bottom:0;line-height:1.3}
+.card h4{font-size:12.5px;font-weight:900;color:var(--ink);letter-spacing:-.01em}
+.adx-ico{width:34px;height:34px;border-radius:11px;background:#F8FAFC;border:1px solid var(--line-2);display:grid;place-items:center;flex:none}
+.adx-ico svg{width:19px;height:19px;stroke:var(--ink);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.adx-ico.is-green{background:var(--green-bg);border-color:#D1FAE5}.adx-ico.is-green svg{stroke:#065F46}
+.adx-ico.is-blue{background:var(--blue-bg);border-color:#DBEAFE}.adx-ico.is-blue svg{stroke:#1D4ED8}
+.adx-ico.is-amber{background:var(--amber-bg);border-color:#FDE68A}.adx-ico.is-amber svg{stroke:#92400E}
+.adx-ico.is-red{background:var(--red-bg);border-color:#FECACA}.adx-ico.is-red svg{stroke:#B91C1C}
+.adx-ico.is-violet{background:var(--violet-bg);border-color:#EDE9FE}.adx-ico.is-violet svg{stroke:#6D28D9}
+.adx-sub{margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.55;max-width:72ch}
+.adx-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.adx-count{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:#F8FAFC;border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}
+.adx-inline{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;vertical-align:-2px;margin-right:3px}
 
-/* Container */
-.container{
-  max-width:1400px;
-  margin:0 auto;
-  display:grid;
-  grid-template-columns:250px 1fr;
-  gap:16px;
-  padding:0 12px;
-  width:100%;
-}
-.sidebar{
-  background:#fff;
-  padding:16px;
-  border-radius:14px;
-  border:1.5px solid var(--border);
-  height:fit-content;
-  position:sticky;
-  top:124px;
-  box-shadow:0 4px 16px rgba(15,23,42,0.04);
-  max-height:calc(100vh - 134px);
-  overflow-y:auto;
-}
-.sidebar h3{
-  margin-top:0;
-  font-size:11px;
-  text-transform:uppercase;
-  color:#64748B;
-  letter-spacing:0.8px;
-  margin-bottom:10px;
-  font-weight:900;
-}
-.sidebar a{
-  display:flex;
-  align-items:center;
-  gap:8px;
-  padding:9px 12px;
-  color:#334155;
-  text-decoration:none;
-  font-weight:700;
-  font-size:12px;
-  border-radius:8px;
-  margin-bottom:4px;
-  transition:all .15s;
-}
-.sidebar a:hover{background:#F1F5F9;color:#0F172A}
-.sidebar a.active{background:#EFF6FF;color:#1D4ED8;font-weight:800;border-left:4px solid #2563EB}
+/* ---------- Metrics ---------- */
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.metric-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 14px;position:relative;overflow:hidden;box-shadow:none}
+.metric-card::before{display:none}
+.metric-card .label{font-size:9.5px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:.07em}
+.metric-card .val{font-size:20px;font-weight:900;color:var(--ink);margin-top:5px;letter-spacing:-.02em}
 
-.main-content{display:flex;flex-direction:column;gap:16px;width:100%;min-width:0}
+/* ---------- Tables ---------- */
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+th{background:#F8FAFC;text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-weight:900;color:var(--muted);font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tr:hover td{background:#FAFBFC}
+.table-swipe-wrap,.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:#fff;margin-top:10px;width:100%}
+.table-swipe-wrap table,.table-wrap table{min-width:700px;margin-top:0 !important}
+.swipe-hint{display:none}
 
-/* Cards */
-.card{
-  background:#fff;
-  padding:20px;
-  border-radius:16px;
-  border:1.5px solid var(--border);
-  box-shadow:0 4px 20px -2px rgba(15,23,42,0.05);
-  width:100%;
-  overflow:hidden;
+/* ---------- Badges ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:9.5px;font-weight:900;padding:4px 8px;border-radius:7px;text-transform:uppercase;letter-spacing:.05em;background:#F2F4F7;color:#475467;border:1px solid transparent}
+.badge-pending{background:var(--amber-bg);color:#92400E;border-color:#FDE68A}
+.badge-verified{background:var(--green-bg);color:#065F46;border-color:#A7F3D0}
+.badge-danger{background:var(--red-bg);color:#991B1B;border-color:#FECACA}
+
+/* ---------- Buttons ---------- */
+.btn,.action-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 12px;border-radius:10px;font-size:11.5px;font-weight:800;font-family:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;transition:background .15s,border-color .15s,transform .1s;line-height:1.2}
+.btn:hover,.action-btn:hover{background:#F8FAFC;border-color:#CBD5E1}
+.btn:active,.action-btn:active{transform:translateY(1px)}
+.btn svg,.action-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn-green,.btn-primary,.btn-approve{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn-green:hover,.btn-primary:hover,.btn-approve:hover{background:#16263D;border-color:#16263D}
+.btn-gold{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.btn-gold:hover{background:#FFD633;border-color:#FFD633}
+.btn-black{background:#fff;color:#475467;border-color:var(--line)}
+.btn-ghost{background:#fff;color:#475467;border-color:var(--line)}
+.btn-danger{background:var(--red);color:#fff;border-color:var(--red)}
+
+/* ---------- Forms ---------- */
+.form-control,input[type=text],input[type=search],input[type=number],input[type=email],input[type=password],input[type=datetime-local],select,textarea{
+  font-family:inherit;font-size:12.5px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:0;min-width:0;max-width:100%;
 }
-.card h3{
-  margin-top:0;
-  margin-bottom:14px;
-  font-size:16px;
-  font-weight:900;
-  color:#0F172A;
-  border-bottom:1.5px solid var(--border);
-  padding-bottom:10px;
+.form-control:focus,input:focus,select:focus,textarea:focus{border-color:#93C5FD;box-shadow:0 0 0 3px rgba(29,155,240,.12)}
+label{color:#344054}
+::placeholder{color:var(--muted-2)}
+
+/* ---------- Chips / tabs ---------- */
+.role-tab-btn{background:#fff;border:1px solid var(--line);color:#475467;font-size:11.5px;font-weight:800;padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.role-tab-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+.role-tab-btn:hover{background:#F8FAFC;border-color:#CBD5E1}
+.role-tab-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.search-toggle-btn,.ann-toggle-btn{background:#fff;border:1px solid var(--line);color:var(--muted);font-size:10.5px;font-weight:800;padding:5px 10px;border-radius:999px;cursor:pointer}
+.search-toggle-btn:hover,.ann-toggle-btn:hover{background:#F8FAFC;color:var(--ink)}
+.search-toggle-btn.active{background:var(--ink);border-color:var(--ink);color:#fff}
+.ann-toggle-btn.active{background:var(--green);border-color:var(--green);color:#fff}
+
+/* ---------- Sticky bottom dock ---------- */
+.adx-dock{position:fixed;left:0;right:0;bottom:0;z-index:9990;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);box-shadow:0 -10px 26px -20px rgba(16,24,40,.7)}
+.adx-dock__item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:7px 4px;border:0;background:transparent;border-radius:12px;font-family:inherit;font-size:9.5px;font-weight:900;letter-spacing:.02em;color:#475467;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.adx-dock__item svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.adx-dock__item.is-active{color:var(--ink);background:#F2F5F9}
+.adx-dock__item:active{transform:scale(.97)}
+@media(min-width:901px){
+  .adx-dock{left:50%;right:auto;transform:translateX(-50%);bottom:16px;width:min(560px,calc(100vw - 32px));border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 40px -18px rgba(11,25,44,.35);padding:6px}
 }
 
-/* Metric Cards */
-.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.metric-card{
-  background:#fff;
-  border:1.5px solid var(--border);
-  border-radius:12px;
-  padding:16px;
-  position:relative;
-  overflow:hidden;
-  box-shadow:0 2px 8px rgba(15,23,42,0.03);
-}
-.metric-card::before{
-  content:'';
-  position:absolute;
-  top:0;left:0;right:0;
-  height:4px;
-  background:#F59E0B;
-}
-.metric-card .label{font-size:11px;color:#64748B;font-weight:800;text-transform:uppercase;letter-spacing:0.5px}
-.metric-card .val{font-size:22px;font-weight:900;color:#0F172A;margin-top:6px}
+/* ---------- More sheet ---------- */
+.adx-sheet{position:fixed;inset:0;z-index:10050;display:block;visibility:hidden;opacity:0;pointer-events:none;transition:opacity .22s ease,visibility .22s ease}
+.adx-sheet.is-open{visibility:visible;opacity:1;pointer-events:auto}
+.adx-sheet__scrim{position:absolute;inset:0;background:rgba(11,25,44,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .22s ease}
+.adx-sheet.is-open .adx-sheet__scrim{opacity:1}
+.adx-sheet__panel{position:absolute;left:0;right:0;bottom:0;max-height:82vh;overflow:auto;background:#fff;border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -20px 60px rgba(11,25,44,.3);opacity:0;transform:translateY(18px);transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .22s ease}
+.adx-sheet.is-open .adx-sheet__panel{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){.adx-sheet,.adx-sheet__scrim,.adx-sheet__panel{transition:none !important}}
+.adx-sheet__grab{width:42px;height:4px;border-radius:999px;background:#E4E9F0;margin:0 auto 12px}
+.adx-sheet__head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.adx-sheet__head h2{margin:0;font-size:16px;font-weight:900;letter-spacing:-.02em}
+.adx-sheet__close{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#F8FAFC;color:#475467;cursor:pointer;display:grid;place-items:center}
+.adx-sheet__close svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+.adx-sheet__group{margin-bottom:14px}
+.adx-sheet__group h3{margin:0 0 7px;font-size:9.5px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-2)}
+.adx-sheet__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px}
+.adx-sheet__link{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid var(--line);border-radius:12px;background:#fff;text-decoration:none;color:var(--ink);font-size:12px;font-weight:800}
+.adx-sheet__link:hover{background:#F8FAFC;border-color:#CBD5E1}
+.adx-sheet__link svg{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.8;flex:none}
+@media(min-width:901px){.adx-sheet__panel{left:50%;right:auto;bottom:16px;width:min(720px,calc(100vw - 32px));border-radius:22px;transform:translate(-50%,18px)}.adx-sheet.is-open .adx-sheet__panel{transform:translate(-50%,0)}}
 
-/* Tables */
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
-th{
-  background:#F8FAFC;
-  text-align:left;
-  padding:12px 14px;
-  border-bottom:2px solid var(--border);
-  font-weight:800;
-  color:#475569;
-  font-size:11px;
-  text-transform:uppercase;
-  letter-spacing:0.5px;
-}
-td{
-  padding:12px 14px;
-  border-bottom:1px solid #F1F5F9;
-  vertical-align:middle;
-}
-tr:hover td{background:#F8FAFC}
+/* ---------- Failed listings queue ---------- */
+.fp-list{display:flex;flex-direction:column;gap:10px}
+.fp-card{border:1px solid var(--line);border-radius:14px;background:#fff;padding:13px 14px;transition:box-shadow .18s,border-color .18s}
+.fp-card:hover{border-color:#CBD5E1;box-shadow:0 10px 24px -18px rgba(15,23,42,.5)}
+.fp-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fp-logo{width:38px;height:38px;border-radius:11px;background:#F8FAFC;border:1px solid var(--line-2);display:grid;place-items:center;overflow:hidden;flex:none}
+.fp-logo img{width:100%;height:100%;object-fit:cover}
+.fp-logo svg{width:19px;height:19px;stroke:var(--muted);fill:none;stroke-width:1.7}
+.fp-who{min-width:0;flex:1}
+.fp-who b{display:block;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-who small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-time{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;color:var(--muted-2);white-space:nowrap}
+.fp-time svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.fp-body{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start;margin-top:11px}
+.fp-item{flex:1 1 260px;min-width:0}
+.fp-item b{display:block;font-size:13px;font-weight:900}
+.fp-item small{display:block;margin-top:3px;font-size:11.5px;color:var(--muted);line-height:1.5}
+.fp-facts{display:flex;gap:7px;flex-wrap:wrap}
+.fp-fact{background:#F8FAFC;border:1px solid var(--line-2);border-radius:9px;padding:6px 9px;min-width:74px}
+.fp-fact small{display:block;font-size:8.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2)}
+.fp-fact b{display:block;font-size:11.5px;font-weight:900;margin-top:2px}
+.fp-reason{display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--red-bg);border:1px solid #FECACA;color:#991B1B;font-size:11.5px;line-height:1.5}
+.fp-reason svg{width:15px;height:15px;stroke:#B91C1C;fill:none;stroke-width:1.9;flex:none;margin-top:1px}
+.fp-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
+.fp-fix{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+.fp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:9px}
+.fp-form .fp-form__wide{grid-column:1/-1}
+.fp-form label{display:grid;gap:5px;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.fp-form .form-control{font-size:12.5px;text-transform:none;letter-spacing:0}
+.adx-empty{display:grid;place-items:center;gap:4px;padding:30px 16px;text-align:center;border:1px dashed var(--line);border-radius:14px;background:#FAFBFC}
+.adx-empty__ico{width:40px;height:40px;border-radius:12px;background:var(--green-bg);border:1px solid #D1FAE5;display:grid;place-items:center;margin-bottom:4px}
+.adx-empty__ico svg{width:20px;height:20px;stroke:#065F46;fill:none;stroke-width:2}
+.adx-empty b{font-size:13px}
+.adx-empty p{margin:0;font-size:11.5px;color:var(--muted)}
+.adx-panel{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+.adx-panel>summary{display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;list-style:none}
+.adx-panel>summary::-webkit-details-marker{display:none}
+.adx-panel>summary b{display:block;font-size:12.5px;font-weight:900}
+.adx-panel>summary small{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.adx-panel__chev{width:16px;height:16px;stroke:var(--muted);fill:none;stroke-width:1.9;margin-left:auto;transition:transform .18s}
+.adx-panel[open] .adx-panel__chev{transform:rotate(90deg)}
+.adx-panel form{padding:0}
 
-/* Badges */
-.badge{
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  font-size:11px;
-  font-weight:800;
-  padding:4px 9px;
-  border-radius:20px;
-  text-transform:uppercase;
-  letter-spacing:0.4px;
-}
-.badge-pending{background:#FEF3C7;color:#92400E;border:1px solid #FDE68A}
-.badge-verified{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}
-.badge-danger{background:#FEF2F2;color:#991B1B;border:1px solid #FECACA}
 
-/* Action Buttons */
-.action-btn{
-  padding:7px 12px;
-  border-radius:8px;
-  font-size:12px;
-  font-weight:700;
-  cursor:pointer;
-  border:1px solid #CBD5E1;
-  background:#fff;
-  color:#1E293B;
-  transition:all .15s;
-}
-.action-btn:hover{background:#F8FAFC;border-color:#94A3B8}
-.btn-approve{background:#2563EB;color:#fff;border:none}
-.btn-green{background:#059669;color:#fff;border:none}
+.btn svg,.adx-inline{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.adx-panel form{padding:0}
 
-/* Search UI buttons & tabs */
-.role-tab-btn{
-  background:#FFFFFF;
-  border:1.5px solid #CBD5E1;
-  color:#475569;
-  font-size:12px;
-  font-weight:700;
-  padding:6px 13px;
-  border-radius:20px;
-  cursor:pointer;
-  white-space:nowrap;
-  transition:all .15s;
+/* ---------- Responsive ---------- */
+@media(max-width:820px){
+  body{padding-top:var(--bh-header-h,170px)}
+  .adx-top__bar{flex-wrap:wrap;padding:9px 12px 6px;gap:8px}
+  .adx-search{order:3;flex:1 1 100%;max-width:none}
+  .adx-brand small{display:none}
+  .adx-nav{padding:0 8px 8px}
+  .adx-nav a{padding:7px 10px;font-size:11.5px}
 }
-.role-tab-btn:hover{background:#F1F5F9;border-color:#94A3B8}
-.role-tab-btn.active{background:#0B192C;border-color:#0B192C;color:#FFFFFF;box-shadow:0 2px 6px rgba(11,25,44,0.2)}
-
-.search-toggle-btn, .ann-toggle-btn{
-  background:#FFFFFF;
-  border:1px solid #CBD5E1;
-  color:#64748B;
-  font-size:11px;
-  font-weight:700;
-  padding:4px 10px;
-  border-radius:14px;
-  cursor:pointer;
-  transition:all .15s;
+@media(max-width:768px){
+  .adx-main{padding:12px 10px calc(96px + env(safe-area-inset-bottom));gap:12px}
+  .card{padding:14px 12px;border-radius:14px}
+  .card h3{font-size:14.5px}
+  .adx-ico{width:30px;height:30px;border-radius:10px}
+  .adx-ico svg{width:17px;height:17px}
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .metric-card{padding:11px 12px}
+  .metric-card .val{font-size:17px}
+  .metric-card .label{font-size:9px;letter-spacing:.03em}
+  .table-wrap table,.table-swipe-wrap table{min-width:640px}
+  .table-wrap table th,.table-wrap table td{padding:9px 10px !important;font-size:11.5px !important}
+  .action-row{flex-wrap:wrap;gap:6px}
+  .action-row .btn,.action-row button{flex:1 1 auto;justify-content:center;min-height:38px}
+  form[style*="grid-template-columns"]{grid-template-columns:1fr !important}
+  input,select,textarea,.form-control{font-size:16px !important;min-height:42px}
+  .fp-body{flex-direction:column;gap:9px}
+  .fp-facts{width:100%}
+  .fp-actions .btn,.fp-actions .action-btn{flex:1 1 auto;min-height:40px}
+  .adx-panel>summary{padding:12px}
 }
-.search-toggle-btn:hover, .ann-toggle-btn:hover{background:#F1F5F9;color:#0F172A}
-.search-toggle-btn.active{background:#2563EB;border-color:#2563EB;color:#FFFFFF}
-.ann-toggle-btn.active{background:#059669;border-color:#059669;color:#FFFFFF}
-
-.table-swipe-wrap{
-  overflow-x:auto;
-  -webkit-overflow-scrolling:touch;
-  border:1.5px solid var(--border);
-  border-radius:12px;
-  background:#fff;
-  margin-top:10px;
-  width:100%;
+@media(max-width:520px){
+  .adx-user__name{display:none}
+  .adx-logout span{display:none}
+  .adx-main{padding:10px 8px calc(92px + env(safe-area-inset-bottom))}
+  .card{padding:12px 10px}
+  .metrics-grid{grid-template-columns:1fr 1fr}
+  .metric-card .val{font-size:15.5px}
+  .btn,.action-btn{font-size:11.5px;padding:9px 12px}
+  .adx-sheet__grid{grid-template-columns:1fr 1fr}
 }
-.table-swipe-wrap table{min-width:700px;margin-top:0 !important}
-
-/* ---- Header clearance: the fixed header grows on phones, so page padding is
-   driven by the measured height instead of a hard-coded 118px. ---- */
-body{padding-top:var(--bh-header-h,118px) !important}
-main.main-content > section[id],
-main.main-content > div[id],
-.card[id]{scroll-margin-top:calc(var(--bh-header-h,118px) + 14px)}
 
 /* ---- Loyalty gift payouts ---- */
 .lg-shell{border:1.5px solid #E9E3FF;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 10px 30px -22px rgba(76,29,149,.55)}
@@ -522,140 +446,223 @@ main.main-content > div[id],
   .lg-decline{width:100%}
   .lg-decline button{flex:1}
 }
+/* ===== v2 polish: tone down legacy loud components ===== */
+
+/* Loyalty gift payouts */
+.lg-shell{border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;background:#fff}
+.lg-head{background:#fff;border-bottom:1px solid var(--line);padding:16px 18px}
+.lg-title{font-size:15.5px;color:var(--ink);gap:10px;letter-spacing:-.01em}
+.lg-title .lg-ico{width:34px;height:34px;border-radius:11px;background:var(--violet-bg);border:1px solid #EDE9FE;box-shadow:none;font-size:0;display:grid;place-items:center}
+.lg-title .lg-ico svg{width:19px;height:19px;stroke:#6D28D9;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.lg-sub{color:var(--muted);font-size:12px}
+.lg-chip{font-size:10.5px;padding:6px 10px;font-weight:900}
+.lg-chip.is-wallet{background:#F8FAFC;color:#475467;border-color:var(--line)}
+.lg-chip.is-pending{background:var(--amber-bg);color:#92400E;border-color:#FDE68A}
+.lg-chip.is-paid{background:var(--green-bg);color:#065F46;border-color:#A7F3D0}
+.lg-body{padding:14px 16px 16px}
+.lg-card{border:1px solid var(--line);border-radius:14px;background:#fff}
+.lg-card.is-pending{border-color:#FDE68A;background:#FFFDF5}
+.lg-card:hover{box-shadow:0 10px 24px -18px rgba(15,23,42,.5)}
+.lg-name{font-size:13px;font-weight:900}
+.lg-handle{color:var(--muted);font-weight:700;font-size:11px}
+.lg-meta{font-size:11px;color:var(--muted)}
+.lg-status{font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:7px;background:#F2F4F7;color:#475467}
+.lg-status.is-pending{background:var(--amber-bg);color:#92400E}
+.lg-status.is-paid{background:var(--green-bg);color:#065F46}
+.lg-status.is-declined{background:var(--red-bg);color:#991B1B}
+.lg-pay{background:var(--ink);color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:11.5px;font-weight:800;cursor:pointer}
+.lg-decline input{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:11.5px}
+.lg-decline button{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:11.5px;font-weight:800;cursor:pointer;color:#475467}
+.lg-filter-chip{background:#fff;border:1px solid var(--line);color:#475467;font-size:10.5px;font-weight:800;padding:6px 10px;border-radius:999px;cursor:pointer}
+.lg-filter-chip.is-active{background:var(--ink);border-color:var(--ink);color:#fff}
+.lg-search-wrap{background:#fff;border:1px solid var(--line);border-radius:11px}
+.lg-search{font-size:12px}
+
+/* Verification */
+.verif-filters{background:#F8FAFC;border:1px solid var(--line);border-radius:14px;padding:12px}
+.verif-label{color:var(--muted);font-size:9.5px}
+.verif-count{color:var(--muted);font-size:11px}
+.verif-audit{border-top:1px dashed var(--line)}
+.verif-audit-head h4{font-size:12.5px}
+.verif-audit-sub{font-size:11px;color:var(--muted)}
+
+/* Promo / sparks / misc legacy blocks */
+.promo-swipe tbody tr:hover{background:#FAFBFC}
+.spark-thumb{border-color:var(--line);border-radius:11px}
+.rec-tile{border:1px solid var(--line);border-radius:12px;background:#fff}
+.rec-tile .rec-value{font-size:18px;font-weight:900}
+
+/* Legacy header/sidebar are gone from the markup — make sure nothing reserves space */
+.bh-global-header,.bh-subbar,.sidebar,.container{display:none !important}
+
+/* Inline-styled legacy panels: keep them quiet */
+#messaging,#vapid_diagnostics,#ai_engine{background:#fff !important;border:1px solid var(--line) !important;border-radius:var(--radius) !important;padding:18px !important}
+#messaging h3,#vapid_diagnostics h3,#ai_engine h3{color:var(--ink) !important;border-bottom:0 !important;padding-bottom:0 !important;font-size:15.5px !important}
+#messaging .metric-card,#vapid_diagnostics .metric-card,#ai_engine .metric-card{background:#fff !important}
+
+/* Night theme keeps the same structure, just darker surfaces */
+.night-theme body{background:#0F172A}
+.night-theme .card,.night-theme .lg-shell,.night-theme .fp-card,.night-theme .adx-panel{background:#1E293B;border-color:#334155;color:#F8FAFC}
+.night-theme .card h3,.night-theme .card h4,.night-theme .fp-who b,.night-theme .fp-item b{color:#F8FAFC}
+.night-theme .adx-sub,.night-theme .fp-who small,.night-theme .fp-item small{color:#94A3B8}
+.night-theme .metric-card,.night-theme .fp-fact,.night-theme .adx-count{background:#0F172A;border-color:#334155;color:#E2E8F0}
+.night-theme .metric-card .val{color:#F8FAFC}
+.night-theme th{background:#0F172A;color:#94A3B8;border-color:#334155}
+.night-theme td{border-color:#334155;color:#E2E8F0}
+.night-theme tr:hover td{background:#243247}
+.night-theme .form-control,.night-theme input,.night-theme select,.night-theme textarea{background:#0F172A;border-color:#334155;color:#F8FAFC}
+.night-theme .adx-sheet__panel{background:#1E293B;color:#F8FAFC}
+.night-theme .adx-sheet__link{background:#0F172A;border-color:#334155;color:#F8FAFC}
+.night-theme .adx-dock{background:rgba(30,41,59,.97);border-color:#334155}
+.night-theme .adx-dock__item{color:#CBD5E1}
+.night-theme .adx-dock__item.is-active{background:#0F172A;color:#fff}
+
+/* ---------- Smart admin enhancements ---------- */
+.adx-progress{position:fixed;top:0;left:0;right:0;height:2px;z-index:10001;pointer-events:none}
+.adx-progress__bar{height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:linear-gradient(90deg,var(--gold),#FFD633);transition:transform .08s linear}
+.adx-to-top{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9985;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);display:grid;place-items:center;box-shadow:0 10px 24px -14px rgba(11,25,44,.5);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .18s,transform .18s,visibility .18s;cursor:pointer}
+.adx-to-top.is-on{opacity:1;visibility:visible;transform:translateY(0)}
+.adx-to-top svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media(min-width:901px){.adx-to-top{bottom:96px}}
+.adx-sug{position:fixed;z-index:10060;min-width:180px;max-width:min(420px,calc(100vw - 24px));max-height:260px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 40px rgba(11,25,44,.18);padding:4px;display:none}
+.adx-sug.is-open{display:block}
+.adx-sug__item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.adx-sug__item.is-active,.adx-sug__item:hover{background:#F2F5F9}
+.adx-sug__empty{padding:9px 10px;font-size:11.5px;color:var(--muted)}
+.adx-search__sug .adx-sug__empty{padding:10px 13px;font-size:12px;color:var(--muted)}
+.adx-search__sug a.is-active{background:#F2F5F9}
+th.adx-sortable{cursor:pointer;user-select:none;position:relative;padding-right:20px !important}
+th.adx-sortable::after{content:'';position:absolute;right:7px;top:50%;width:0;height:0;border-left:3.5px solid transparent;border-right:3.5px solid transparent;border-top:4.5px solid #B6BFCC;transform:translateY(-50%);opacity:.7}
+th.adx-sortable[aria-sort="ascending"]::after{border-top:0;border-bottom:4.5px solid var(--ink);opacity:1}
+th.adx-sortable[aria-sort="descending"]::after{border-top:4.5px solid var(--ink);opacity:1}
+@media(prefers-reduced-motion:reduce){.adx-progress__bar,.adx-to-top{transition:none !important}}
+/* Loyalty point grants */
+.lg-grants{margin-top:16px;border-top:1px solid #E6EAF0;padding-top:14px}
+.lg-grants-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.lg-grants-head h3{margin:0;font-size:13px;font-weight:900;color:#0B192C}
+.lg-grants-head span{font-size:10.5px;font-weight:800;color:#64748B;text-transform:uppercase;letter-spacing:.05em}
+.lg-grants-scroll{overflow-x:auto;border:1px solid #E6EAF0;border-radius:12px}
+.lg-grants-table{width:100%;border-collapse:collapse;font-size:11.5px;min-width:520px}
+.lg-grants-table th{text-align:left;padding:8px 10px;background:#F8FAFC;color:#64748B;font-size:9.5px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #E6EAF0;white-space:nowrap}
+.lg-grants-table td{padding:8px 10px;border-bottom:1px solid #F1F5F9;color:#334155;vertical-align:middle}
+.lg-grants-table tr:last-child td{border-bottom:0}
+.lg-grants-table td small{display:block;color:#94A3B8;font-size:10px;font-weight:700}
+.lg-grants-table .is-plus{color:#047857;font-weight:900}
+.lg-grant-status{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.lg-grants-empty{margin:0;padding:10px 12px;border-radius:10px;background:#F8FAFC;color:#64748B;font-size:11.5px;font-weight:600}
+.adx-grant-ok{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:3px 8px;border-radius:999px;background:#ECFDF5;color:#065F46;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+/* Loyalty grant undo + success pulse */
+.lg-grant-undo{margin:0}
+.lg-grant-undo button{padding:4px 9px;border-radius:7px;border:1px solid #FCA5A5;background:#FEF2F2;color:#B91C1C;font-size:10px;font-weight:900;cursor:pointer;transition:background .15s}
+.lg-grant-undo button:hover{background:#FEE2E2}
+.lg-grant-done{color:#94A3B8;font-weight:800}
+.lg-grant-status.is-reversed{background:#F1F5F9;color:#64748B}
+.lg-grants-table tr.is-reversed td{opacity:.65}
+@keyframes adxGrantPulse{0%{transform:scale(.96);box-shadow:0 0 0 0 rgba(16,185,129,.35)}60%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(16,185,129,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(16,185,129,0)}}
+.adx-grant-ok{animation:adxGrantPulse .9s ease-out 1}
+.adx-grant-ok.is-fading{opacity:0;transform:translateY(-2px);transition:opacity .5s ease,transform .5s ease}
+@media(prefers-reduced-motion:reduce){.adx-grant-ok{animation:none}.adx-grant-ok.is-fading{transition:none}}
 </style>
 
 
-<!-- META GLASSMORPHIC EMOJI UI - ADDED WITHOUT CHANGING WORKFLOW -->
-<style id="meta-glass-emoji">
-.emoji-glass {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  min-height: 32px;
-  width: auto;
-  height: 32px;
-  padding: 0 8px;
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 12px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(0, 0, 0, 0.05);
-  font-size: 16px;
-  line-height: 1;
-  vertical-align: middle;
-  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-  cursor: default;
-  user-select: none;
-  position: relative;
-  overflow: hidden;
-}
-.emoji-glass::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0; right: 0;
-  height: 50%;
-  background: linear-gradient(180deg, rgba(255,255,255,0.35) 0%, rgba(255,255,255,0) 100%);
-  border-radius: 12px 12px 0 0;
-  pointer-events: none;
-}
-.emoji-glass:hover {
-  background: rgba(255, 255, 255, 0.32);
-  backdrop-filter: blur(20px) saturate(200%);
-  -webkit-backdrop-filter: blur(20px) saturate(200%);
-  transform: translateY(-1px) scale(1.02);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  border-color: rgba(255, 255, 255, 0.5);
-}
-.emoji-glass.emoji-sm { min-width: 26px; min-height: 26px; height: 26px; padding: 0 6px; font-size: 13px; border-radius: 10px; }
-.emoji-glass.emoji-lg { min-width: 42px; min-height: 42px; height: 42px; padding: 0 10px; font-size: 20px; border-radius: 14px; }
-.emoji-glass.emoji-circle { border-radius: 999px; min-width: 36px; width: 36px; height: 36px; padding: 0; }
-button .emoji-glass, a .emoji-glass { pointer-events: none; }
-.sidebar a .emoji-glass {
-  background: linear-gradient(135deg, rgba(255,255,255,0.25) 0%, rgba(255,255,255,0.12) 100%);
-  border-color: rgba(255,255,255,0.4);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
-}
-.badge .emoji-glass { min-width: 22px; min-height: 22px; height: 22px; padding: 0 5px; font-size: 11px; border-radius: 8px; }
-.bh-search button {
-  background: rgba(254, 189, 105, 0.85) !important;
-  backdrop-filter: blur(12px) saturate(160%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
-  border: 1px solid rgba(255,255,255,0.4) !important;
-  box-shadow: 0 4px 16px rgba(254,189,105,0.3), inset 0 1px 0 rgba(255,255,255,0.5) !important;
-}
-.night-theme .emoji-glass {
-  background: rgba(30, 39, 50, 0.6);
-  border-color: rgba(255,255,255,0.12);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.1);
-}
-.night-theme .emoji-glass::before {
-  background: linear-gradient(180deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 100%);
-}
-@keyframes glassPulse {
-  0% { box-shadow: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6); }
-  50% { box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 0 0 3px rgba(254,189,105,0.2), inset 0 1px 0 rgba(255,255,255,0.6); }
-  100% { box-shadow: 0 8px 32px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,0.6); }
-}
-.emoji-glass.emoji-pulse { animation: glassPulse 2.5s infinite; }
-</style>
-<link rel="stylesheet" href="{{ url_for('static', filename='admin_desk.css') }}">
 
 </head>
 <body>
 
-<div class="bh-global-header">
-<div class="bh-topbar">
-<a class="bh-brand" href="{{ url_for('admin_dashboard') }}"><strong>Biz<span>Hub</span> Admin</strong></a>
-<div class="bh-location"><small>Admin Command</small><strong>Verified Control</strong></div>
-<form class="bh-search"><input placeholder="Search admin..."><button>🔍</button></form>
-<div style="color:#febd69;font-size:12px;font-weight:800">👑 {{ session.get('admin_username') or 'Admin' }} | <a href="{{ url_for('admin_logout') }}" style="color:#fff;text-decoration:none">Logout</a></div>
-</div>
-<nav class="bh-subbar">
-<a href="{{ url_for('home') }}">☰ Marketplace</a>
-<a href="javascript:void(0)" onclick="if(window.BizHubAdminDesk){window.BizHubAdminDesk.open();}return false;">💬 Admin Desk</a>
-<a href="#transactions">💸 Ledgers</a>
-<a href="/admin/live/payouts">🎁 Live Gift Payouts</a>
-<a href="/admin/hive">🐝 Admin Hive</a>
-<a href="{{ wallet_nav_url('tozots') }}">🐝 Tozots Wallet</a>
-<a href="{{ wallet_nav_url('wallet') }}">👛 Wallet</a>
-<a href="#featured">⭐ Featured</a>
-<a href="#sparks">✨ Sparks</a>
-<a href="#publish-failures">🛠 Failed Publishes</a>
-<a href="#disputes">⚠ Disputes</a>
-<a href="#moderation">🚩 Moderation</a>
-<a href="#users">👥 Users</a>
-</nav>
-</div>
+<svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 11.5h6"/><path d="M9 15h3.5"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4"/><path d="M6 4.5h9.5l-1.6 3.6 1.6 3.6H6"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.5-3.2 2.7-5 5.5-5s5 1.8 5.5 5"/><path d="M16 5.6a3 3 0 0 1 0 5.8"/><path d="M17.5 14.8c1.8.5 3 2.1 3.3 4.7"/></symbol>
+<symbol id="i-tag" viewBox="0 0 24 24"><path d="M4 12.6V5.5A1.5 1.5 0 0 1 5.5 4h7.1L20 11.4 12.4 19z"/><circle cx="8.2" cy="8.2" r="1.3"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 19.5h16"/><path d="M7 19.5v-6"/><path d="M12 19.5V8"/><path d="M17 19.5v-9"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="M4.5 9.5h15l-1.2 9.2c-.1.9-.9 1.6-1.8 1.6H7.5c-.9 0-1.7-.7-1.8-1.6z"/><path d="M8.5 9.5V7a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+<symbol id="i-message" viewBox="0 0 24 24"><path d="M4 6.5h16v10H9.5L4 20.5z"/><path d="M8 10.5h8"/><path d="M8 13.5h5"/></symbol>
+<symbol id="i-mail" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="M4.5 7l7.5 6 7.5-6"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M3.5 16.5h9V8H3.5z"/><path d="M12.5 11h4l3 3v2.5h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5.2c0 4.2-2.8 7.3-7 8.8-4.2-1.5-7-4.6-7-8.8V6.5z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/></symbol>
+<symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 17.5l3.5-9 4.5 5 4.5-5 3.5 9z"/><path d="M4 17.5h16"/></symbol>
+<symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 5.5H7.5A1.5 1.5 0 0 0 6 7v10a1.5 1.5 0 0 0 1.5 1.5H14"/><path d="M17 8.5l3.5 3.5L17 15.5"/><path d="M20.5 12H11"/></symbol>
+<symbol id="i-gift" viewBox="0 0 24 24"><rect x="4" y="9.5" width="16" height="10.5" rx="1.6"/><path d="M3.5 9.5h17"/><path d="M12 9.5V20"/><path d="M12 9.5C10.5 6 8.8 5 7.5 5.8 6.2 6.6 7 9.5 12 9.5z"/><path d="M12 9.5c1.5-3.5 3.2-4.5 4.5-3.7 1.3.8.5 3.7-4.5 3.7z"/></symbol>
+<symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 4v16"/><path d="M6 20h12"/><path d="M4 8h16"/><path d="M4 8l-2 5h4z"/><path d="M20 8l-2 5h4z"/></symbol>
+<symbol id="i-history" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 4.5V9h4.5"/><path d="M12 8v4.5l3 1.8"/></symbol>
+<symbol id="i-hive" viewBox="0 0 24 24"><path d="M12 3.5l6 3.5v7l-6 3.5-6-3.5v-7z"/><path d="M12 8.5l2.5 1.5v3L12 14.5 9.5 13v-3z"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.2"/><path d="M3.5 10h17"/><circle cx="16.5" cy="14.5" r="1.2"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5l8 14H4z"/><path d="M12 9.5v4"/><circle cx="12" cy="16.2" r=".9"/></symbol>
+<symbol id="i-scroll" viewBox="0 0 24 24"><path d="M6 4.5h12v15H6z"/><path d="M9 8.5h6"/><path d="M9 12h6"/><path d="M9 15.5h4"/></symbol>
+<symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20"/><path d="M17 12v3"/><path d="M14 12v2.5"/></symbol>
+<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M10 3.5v3M14 3.5v3M10 17.5v3M14 17.5v3M3.5 10h3M3.5 14h3M17.5 10h3M17.5 14h3"/></symbol>
+<symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4.5 19.5h4l10-10-4-4-10 10z"/><path d="M13.5 6.5l4 4"/></symbol>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13.5 6.5L19 12l-5.5 5.5"/></symbol>
+<symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4.5 17l5-5 4 4 2.5-2.5 3.5 3.5"/></symbol>
+<symbol id="i-video" viewBox="0 0 24 24"><rect x="3.5" y="6" width="12" height="12" rx="2"/><path d="M15.5 10.5l5-3v9l-5-3z"/></symbol>
+<symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v8"/><path d="M14.5 9.5c-.6-.8-1.5-1.2-2.5-1.2-1.4 0-2.5.8-2.5 2s1.1 1.8 2.5 2 2.5.8 2.5 2-1.1 2-2.5 2c-1 0-1.9-.4-2.5-1.2"/></symbol>
+<symbol id="i-phone" viewBox="0 0 24 24"><path d="M7 4.5h3l1.5 4-2 1.5a10 10 0 0 0 4.5 4.5l1.5-2 4 1.5v3a2 2 0 0 1-2.2 2A15.5 15.5 0 0 1 5 6.7 2 2 0 0 1 7 4.5z"/></symbol>
+<symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 20.5s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10z"/><circle cx="12" cy="10.5" r="2.2"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 1.8"/></symbol>
+<symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4.5h5.5V10"/><path d="M19.5 4.5L11 13"/><path d="M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15"/><path d="M9 7V4.5h6V7"/><path d="M6.5 7l1 13h9l1-13"/><path d="M10 11v5M14 11v5"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M3.5 12S6.5 6.5 12 6.5 20.5 12 20.5 12 17.5 17.5 12 17.5 3.5 12 3.5 12z"/><circle cx="12" cy="12" r="2.6"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3.5L5.5 13.5H11l-1 7 7.5-10H12z"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.4"/><path d="M5.5 19.5c.6-3.4 3.2-5.2 6.5-5.2s5.9 1.8 6.5 5.2"/></symbol>
+<symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4"/><path d="M12 12v8"/></symbol>
+<symbol id="i-percent" viewBox="0 0 24 24"><path d="M6 18L18 6"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 2H5z"/><path d="M10 20.5h4"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5.5h16l-6 7v6l-4 2v-8z"/></symbol>
+<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M20 4.5V9h-4.5"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></symbol>
+<symbol id="i-car" viewBox="0 0 24 24"><path d="M4.5 15.5l1.5-5h12l1.5 5"/><path d="M3.5 15.5h17v3h-17z"/><circle cx="7.5" cy="18.5" r="1.4"/><circle cx="16.5" cy="18.5" r="1.4"/></symbol>
+<symbol id="i-food" viewBox="0 0 24 24"><path d="M5 10.5h14"/><path d="M6.5 10.5c.4-3 2.6-5 5.5-5s5.1 2 5.5 5"/><path d="M5.5 14h13"/><path d="M6.5 17.5h11"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M3.5 5h2l2.5 10h9l2-7H6.5"/><circle cx="9" cy="18.5" r="1.4"/><circle cx="16.5" cy="18.5" r="1.4"/></symbol>
+<symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+</defs>
+</svg>
 
-<div class="container">
-<aside class="sidebar">
-<h3>Admin Navigation</h3>
-<a href="#overview" class="active">📊 Overview</a>
-<a href="#transactions">💸 Transaction Ledgers</a>
-<a href="/admin/live/payouts">🎁 Live Gift Payouts</a>
-<a href="/admin/hive">🐝 Admin Hive</a>
-<a href="{{ wallet_nav_url('tozots') }}">🐝 Tozots Wallet</a>
-<a href="{{ wallet_nav_url('wallet') }}">👛 Wallet</a>
-<a href="#featured">⭐ Featured Products</a>
-<a href="#sparks">✨ Official Sparks</a>
-<a href="#publish-failures">🛠 Failed Publishes</a>
-<a href="#disputes">⚠ Disputes & Fraud Logs</a>
-<a href="#moderation">🚩 Moderation Sheets</a>
-<a href="#delivery">🚚 Delivery Network</a>
-<a href="#messaging">✉️ Messaging</a>
-<a href="#verification">🆔 Verification</a>
-<a href="#users">👥 Users Directory</a>
-<a href="#audit">📜 Audit Logs</a>
-</aside>
+<header class="adx-top" id="adxTop">
+  <div class="adx-top__bar">
+    <a class="adx-brand" href="{{ url_for('admin_dashboard') }}">
+      <span class="adx-brand__mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7.5c2.6-1.1 5.2-1.1 8 0 2.8 1.1 5.4 1.1 8 0"/><path d="M4 12c2.6-1.1 5.2-1.1 8 0 2.8 1.1 5.4 1.1 8 0"/><path d="M4 16.5c2.6-1.1 5.2-1.1 8 0 2.8 1.1 5.4 1.1 8 0"/></svg></span>
+      <span><strong>BizHub <em>Admin</em></strong><small>Control desk</small></span>
+    </a>
+    <form class="adx-search" id="adxSearchForm" role="search" autocomplete="off" onsubmit="return false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.2 4.2"/></svg>
+      <input id="adxSearchInput" type="search" placeholder="Jump to a section…" aria-label="Search admin sections" aria-controls="adxSearchSug">
+      <kbd>/</kbd>
+      <div class="adx-search__sug" id="adxSearchSug"></div>
+    </form>
+    <div class="adx-user">
+      <span class="adx-user__chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.5l3.5-9 4.5 5 4.5-5 3.5 9z"/><path d="M4 17.5h16"/></svg><span class="adx-user__name">{{ session.get('admin_username') or 'Admin' }}</span></span>
+      <a class="adx-logout" href="{{ url_for('admin_logout') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5.5H7.5A1.5 1.5 0 0 0 6 7v10a1.5 1.5 0 0 0 1.5 1.5H14"/><path d="M17 8.5l3.5 3.5L17 15.5"/><path d="M20.5 12H11"/></svg><span>Logout</span></a>
+    </div>
+  </div>
+  <nav class="adx-nav" aria-label="Admin sections">
+    <a href="#overview" data-adx-nav="overview"><svg><use href="#i-grid"/></svg>Overview</a>
+    <a href="#transactions" data-adx-nav="transactions"><svg><use href="#i-receipt"/></svg>Ledgers</a>
+    <a href="#moderation" data-adx-nav="moderation"><svg><use href="#i-flag"/></svg>Moderation</a>
+    <a href="#users" data-adx-nav="users"><svg><use href="#i-users"/></svg>Users</a>
+    <a href="#publish-failures" data-adx-nav="publish-failures"><svg><use href="#i-tag"/></svg>Failed listings</a>
+    <span class="adx-nav__sep" aria-hidden="true"></span>
+    <a href="{{ url_for('admin_order_intelligence') }}" class="is-gold"><svg><use href="#i-chart"/></svg>Order Intelligence</a>
+    <a href="/admin/hive"><svg><use href="#i-hive"/></svg>Admin Hive</a>
+    <a href="{{ url_for('home') }}"><svg><use href="#i-store"/></svg>Marketplace</a>
+  </nav>
+</header>
 
-<main class="main-content">
-<section id="loyalty-gifts" style="margin-bottom:22px">
+<main class="adx-main" id="adminMain">
+<section id="loyalty-gifts">
   <div class="lg-shell">
     <div class="lg-head">
       <div style="min-width:0">
-        <h2 class="lg-title"><span class="lg-ico" aria-hidden="true">🎁</span>Loyalty gift payouts</h2>
+        <h2 class="lg-title"><span class="lg-ico" aria-hidden="true"><svg><use href="#i-gift"/></svg></span>Loyalty gift payouts</h2>
         <p class="lg-sub">Members who reached a gift tier. Pay from the Tozots wallet straight into their wallet — the claim closes itself once the money lands.</p>
       </div>
       <div class="lg-chips">
@@ -725,15 +732,53 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
       {% else %}
       <div class="lg-empty">No loyalty gifts yet.<br>Members unlock one at <b>500</b>, <b>1,500</b> and <b>3,000</b> points.</div>
       {% endif %}
+      <div class="lg-grants">
+        <div class="lg-grants-head">
+          <h3>Recent point grants</h3>
+          <span>{{ (loyalty_point_grants or [])|length }} recorded</span>
+        </div>
+        {% if loyalty_point_grants %}
+        <div class="lg-grants-scroll">
+          <table class="lg-grants-table">
+            <thead>
+              <tr><th>Beneficiary</th><th>Granted</th><th>Balance now</th><th>Status</th><th>When</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+              {% for g in loyalty_point_grants %}
+              <tr{% if g.reversed %} class="is-reversed"{% endif %}>
+                <td><b>{{ g.company_name or g.username }}</b><small>@{{ g.username }}</small></td>
+                <td class="is-plus">{% if g.points > 0 %}+{% endif %}{{ g.points }}</td>
+                <td data-grant-balance><b>{{ g.current_points }}</b> pts</td>
+                <td><span class="lg-grant-status{% if g.reversed %} is-reversed{% endif %}">{% if g.reversed %}Reversed{% else %}Success{% endif %}</span></td>
+                <td>{{ g.created_at|bh_datetime }}</td>
+                <td>
+                  {% if g.reversed %}
+                  <span class="lg-grant-done">—</span>
+                  {% else %}
+                  <form method="POST" action="{{ url_for('admin_undo_loyalty_grant', grant_id=g.id) }}" class="lg-grant-undo" onsubmit="return confirm('Reverse this grant and adjust the member\'s balance?')">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit">Undo</button>
+                  </form>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="lg-grants-empty">No manual point grants recorded yet. Use the Points box in the Users directory — every grant appears here with an Undo button.</p>
+        {% endif %}
+      </div>
       <p class="lg-foot">Payout alerts go to {{ tozots_admin_email }} and to the admin dashboard.</p>
     </div>
   </div>
 </section>
 
-<section id="wallet-reconcile" style="margin-bottom:22px">
+<section class="card" id="wallet-reconcile">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
     <div>
-      <h2 style="margin:0;font-size:17px;font-weight:900">🧮 Wallet reconciliation</h2>
+      <h2 style="margin:0;font-size:15.5px;font-weight:900;display:flex;align-items:center;gap:10px"><span class="adx-ico is-blue"><svg><use href="#i-scale"/></svg></span>Wallet reconciliation</h2>
       <p style="margin:3px 0 0;font-size:12.5px;color:#64748B">Syncs each member's wallet balance with the double-entry ledger (account 2000). Runs automatically every 6 hours.</p>
     </div>
     <form method="POST" action="{{ url_for('admin_reconcile_wallets') }}" id="reconcileForm" style="margin:0">
@@ -774,15 +819,14 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
   {% endif %}
 </section>
 
-<section id="promotion-history" style="margin-bottom:22px">
+<section class="card" id="promotion-history">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px">
     <div>
-      <h2 style="margin:0;font-size:17px;font-weight:900">🏷️ Vendor promotion history</h2>
+      <h2 style="margin:0;font-size:15.5px;font-weight:900;display:flex;align-items:center;gap:10px"><span class="adx-ico is-amber"><svg><use href="#i-history"/></svg></span>Vendor promotion history</h2>
       <p style="margin:3px 0 0;font-size:12.5px;color:#64748B">Every promo run: featured placements, admin promo rescues, extensions, revocations and site promo ads. Tap a row to open the full vendor history.</p>
     </div>
     <a href="/admin/promotion-history" target="_blank" rel="noopener" style="padding:9px 14px;border-radius:10px;border:1px solid #E5E7EB;background:#fff;color:#0F172A;font-size:12px;font-weight:800;text-decoration:none">Open JSON feed</a>
   </div>
-  <p class="swipe-hint"><span class="swipe-dot" aria-hidden="true"></span>Swipe the table sideways to see every column</p>
   <div class="promo-swipe">
     <div class="table-swipe-wrap" id="promoHistorySwipe" style="background:#fff;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden">
       <table style="margin:0">
@@ -807,9 +851,9 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
   </div>
 </section>
 
-<!-- OVERVIEW -->
 <div class="card" id="overview">
-<h3>📊 Overview — Light Red & White + Verified Badge System</h3>
+<h3><span class="adx-ico is-blue"><svg><use href="#i-grid"/></svg></span>Overview</h3>
+<p class="adx-sub">Revenue, pending payments and open queues at a glance.</p>
 <div class="metrics-grid">
 <div class="metric-card"><div class="label">Total Verified Revenue</div><div class="val">GH₵{{ "%.2f"|format(total_revenue or 0) }}</div></div>
 <div class="metric-card"><div class="label">Pending MoMo</div><div class="val">GH₵{{ "%.2f"|format(pending_momo or 0) }}</div></div>
@@ -819,21 +863,19 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </div>
 </div>
 
-<!-- 💸 TRANSACTION LEDGERS - RESTORED WITHOUT OMISSIONS -->
-<div class="card" id="transactions" style="border-left:5px solid #10B981">
-<h3>💸 Transaction Ledgers — Full Behaviour Restored</h3>
-<p style="font-size:12px;color:var(--muted);margin-top:-6px">All MoMo references, subscription payments, ledger verification, receipts issuance. No behaviour omitted.</p>
+<div class="card" id="transactions">
+<h3><span class="adx-ico is-green"><svg><use href="#i-receipt"/></svg></span>Transaction ledgers</h3>
+<p class="adx-sub">MoMo references, subscription payments, verification and receipts.</p>
 
 <div class="metrics-grid" style="margin-bottom:14px">
-<div class="metric-card" style="background:var(--lightred)"><div class="label">Verified Revenue</div><div class="val">GH₵{{ "%.2f"|format(total_revenue or 0) }}</div></div>
-<div class="metric-card" style="background:#FFFBEB"><div class="label">Pending MoMo</div><div class="val">GH₵{{ "%.2f"|format(pending_momo or 0) }}</div></div>
-<div class="metric-card" style="background:#ECFDF5"><div class="label">Total Verified Count</div><div class="val">{{ verified_count or 0 }}</div></div>
+<div class="metric-card"><div class="label">Verified Revenue</div><div class="val">GH₵{{ "%.2f"|format(total_revenue or 0) }}</div></div>
+<div class="metric-card"><div class="label">Pending MoMo</div><div class="val">GH₵{{ "%.2f"|format(pending_momo or 0) }}</div></div>
+<div class="metric-card"><div class="label">Total Verified Count</div><div class="val">{{ verified_count or 0 }}</div></div>
 <div class="metric-card"><div class="label">All Ledger Entries</div><div class="val">{{ ledger_entries|length }}</div></div>
 </div>
 
-<!-- Create transaction form - No omission -->
 <div style="background:#F8FAFC;border:1px solid var(--border2);border-radius:8px;padding:14px;margin-bottom:14px">
-<h4 style="margin:0 0 10px 0;font-size:13px;font-weight:900">➕ Log New Payment / Create Transaction</h4>
+<h4 style="margin:0 0 10px 0;font-size:12.5px;font-weight:900">Log a payment</h4>
 <form method="POST" action="{{ url_for('log_payment') }}" style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:8px;align-items:end">
 <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 <div style="display:flex;gap:6px;min-width:0">
@@ -852,7 +894,6 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </form>
 </div>
 
-<!-- Ledger entries table - All behaviours -->
 <div style="overflow:auto;max-height:420px;border:1px solid var(--border2);border-radius:8px">
 <table>
 <thead><tr><th>ID</th><th>Type / User</th><th>Amount / Ref</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
@@ -884,9 +925,8 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </table>
 </div>
 
-<!-- Subscription receipts - No omission -->
 <div style="margin-top:18px">
-<h4 style="margin:0 0 8px 0;font-size:13px;font-weight:900">📄 Subscription Receipts (Auto-issued on Verify)</h4>
+<h4 style="margin:0 0 8px 0;font-size:12.5px;font-weight:900">Subscription receipts</h4>
 <div style="overflow:auto;max-height:280px;border:1px solid var(--border2);border-radius:8px">
 <table>
 <thead><tr><th>Receipt ID</th><th>User</th><th>Amount</th><th>Date</th><th>Action</th></tr></thead>
@@ -908,14 +948,13 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </div>
 </div>
 
-<!-- ⚠ DISPUTES & FRAUD LOGS - RESTORED WITHOUT OMISSIONS -->
-<div class="card" id="disputes" style="border-left:5px solid #F59E0B">
-<h3>⚠ Disputes & Fraud Logs — Full Behaviour Restored</h3>
-<p style="font-size:12px;color:var(--muted);margin-top:-6px">Customer fraud reports, payment disputes, order conflicts. Resolve, note, audit. No behaviour omitted.</p>
+<div class="card" id="disputes">
+<h3><span class="adx-ico is-amber"><svg><use href="#i-alert"/></svg></span>Disputes &amp; fraud logs</h3>
+<p class="adx-sub">Customer fraud reports, payment disputes and order conflicts.</p>
 
 <div class="metrics-grid" style="margin-bottom:14px">
-<div class="metric-card" style="background:#FFFBEB"><div class="label">Pending Disputes</div><div class="val">{{ disputes|selectattr('status','equalto','Pending')|list|length }}</div></div>
-<div class="metric-card" style="background:#FEF2F2"><div class="label">Fraud Type</div><div class="val" style="font-size:14px">{{ disputes|selectattr('subject','equalto','Fraud')|list|length }} Fraud</div></div>
+<div class="metric-card"><div class="label">Pending Disputes</div><div class="val">{{ disputes|selectattr('status','equalto','Pending')|list|length }}</div></div>
+<div class="metric-card"><div class="label">Fraud Type</div><div class="val" style="font-size:14px">{{ disputes|selectattr('subject','equalto','Fraud')|list|length }} Fraud</div></div>
 <div class="metric-card"><div class="label">Total Disputes</div><div class="val">{{ disputes|length }}</div></div>
 </div>
 
@@ -927,7 +966,7 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <tr>
 <td><b>#{{ dispute.id }}</b><br><small>@{{ dispute.reporter_username }}<br>ID {{ dispute.reporter_id }}</small><br><small style="color:var(--muted)">Order #{{ dispute.order_id or 'N/A' }}</small></td>
 <td><b>{{ dispute.subject }}</b><br><small style="color:var(--muted)">Created: {{ dispute.created_at[:19] if dispute.created_at else 'N/A' }}</small></td>
-<td style="max-width:260px"><div style="font-size:12px;white-space:pre-wrap">{{ dispute.details[:200] }}</div></td>
+<td style="max-width:260px"><div style="font-size:12px;white-space:pre-wrap">{{ (dispute.details or '')[:200] }}</div></td>
 <td><span class="badge {% if dispute.status=='Pending' %}badge-pending{% else %}badge-verified{% endif %}">{{ dispute.status }}</span><br>{% if dispute.reviewed_at %}<small style="font-size:10px">{{ dispute.reviewed_at[:19] }}</small>{% endif %}</td>
 <td>
 {% if dispute.status == 'Pending' %}
@@ -954,20 +993,15 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </table>
 </div>
 
-<!-- New dispute submission info (customer side) -->
-<div style="margin-top:12px;background:#FFFBEB;border:1px dashed #FDE68A;border-radius:6px;padding:10px;font-size:11px;color:#92400E">
-<b>Dispute Flow:</b> Customer submits via POST /disputes (subject, details, order_id) → Stored in disputes table with status Pending → Admin reviews here → Admin note + status change → Notification sent to reporter.
-</div>
 </div>
 
-<!-- 🚩 MODERATION SHEETS - RESTORED WITHOUT OMISSIONS -->
-<div class="card" id="moderation" style="border-left:5px solid #B91C1C">
-<h3>🚩 Moderation Sheets — Full Behaviour Restored (Reports + Enforcement)</h3>
-<p style="font-size:12px;color:var(--muted);margin-top:-6px">User reports, vendor misconduct, abusive conduct, misleading listings. Dismiss, Warn, Suspend, Terminate + audit trail. No behaviour omitted.</p>
+<div class="card" id="moderation">
+<h3><span class="adx-ico is-red"><svg><use href="#i-flag"/></svg></span>Moderation</h3>
+<p class="adx-sub">User reports and enforcement — dismiss, warn, suspend or terminate.</p>
 
 <div class="metrics-grid" style="margin-bottom:14px">
 <div class="metric-card"><div class="label">Pending Reports</div><div class="val">{{ reports|selectattr('status','equalto','Pending')|list|length }}</div></div>
-<div class="metric-card" style="background:var(--lightred2)"><div class="label">Reviewed Reports</div><div class="val">{{ reports|selectattr('status','equalto','Reviewed')|list|length }}</div></div>
+<div class="metric-card"><div class="label">Reviewed Reports</div><div class="val">{{ reports|selectattr('status','equalto','Reviewed')|list|length }}</div></div>
 <div class="metric-card"><div class="label">Total Reports</div><div class="val">{{ reports|length }}</div></div>
 <div class="metric-card"><div class="label">Audit Logs</div><div class="val">{{ admin_audit_logs|length }}</div></div>
 </div>
@@ -980,7 +1014,7 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <tr>
 <td><b>#{{ report.id }}</b><br><small>Reporter: @{{ report.reporter_username }}<br>ID {{ report.reporter_id }}</small><br><span class="badge {% if report.status=='Pending' %}badge-pending{% else %}badge-verified{% endif %}">{{ report.status }}</span></td>
 <td><b>@{{ report.target_username }}</b> • {{ report.target_role }}<br><span class="badge badge-danger">{{ report.category }}</span><br><small style="color:var(--muted)">Target ID: {{ report.target_user_id }}</small><br><small>{{ report.created_at[:19] if report.created_at else '' }}</small></td>
-<td style="max-width:240px"><div style="font-size:12px;white-space:pre-wrap">{{ report.description[:200] }}</div></td>
+<td style="max-width:240px"><div style="font-size:12px;white-space:pre-wrap">{{ (report.description or '')[:200] }}</div></td>
 <td><div style="font-size:11px"><b>Admin Action:</b> {{ report.admin_action or '—' }}<br><b>Note:</b> {{ report.admin_note or '—' }}<br>{% if report.reviewed_at %}<small>{{ report.reviewed_at[:19] }}</small>{% endif %}</div></td>
 <td>
 {% if report.status == 'Pending' %}
@@ -997,7 +1031,7 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <button type="submit" class="action-btn btn-approve" style="font-size:11px">Apply Enforcement</button>
 </form>
 {% else %}
-<div style="font-size:11px;color:#065F46;font-weight:700">✅ {{ report.admin_action }}<br><small style="color:var(--muted)">{{ report.admin_note[:60] }}</small></div>
+<div style="font-size:11px;color:#065F46;font-weight:700">✅ {{ report.admin_action }}<br><small style="color:var(--muted)">{{ (report.admin_note or '')[:60] }}</small></div>
 {% endif %}
 </td>
 </tr>
@@ -1008,9 +1042,8 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </table>
 </div>
 
-<!-- Audit logs - No omission -->
 <div style="margin-top:18px" id="audit">
-<h4 style="margin:0 0 8px 0;font-size:13px;font-weight:900">📜 Admin Audit Log — 100 Latest (All Enforcement Actions Tracked)</h4>
+<h4 style="margin:0 0 8px 0;font-size:12.5px;font-weight:900">Admin audit log</h4>
 <div style="overflow:auto;max-height:300px;border:1px solid var(--border2);border-radius:8px">
 <table>
 <thead><tr><th>ID</th><th>Admin / Action</th><th>Target</th><th>Details</th><th>Date</th></tr></thead>
@@ -1031,24 +1064,20 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 </div>
 </div>
 
-<div style="margin-top:12px;background:#FFF5F5;border:1px dashed var(--border);border-radius:6px;padding:10px;font-size:11px;color:var(--red2)">
-<b>Moderation Flow (No Omission):</b> User reports via POST /report/&lt;user_id&gt; (category, description) → Stored in reports Pending → Admin reviews here → Select Dismissed/Warned/Suspended/Terminated → Updates users.account_status + enforcement_actions + admin_audit_log + delivery_services availability if suspended → Notification sent to reporter + enforced user.
-</div>
 </div>
 
-<!-- Delivery Network (from original) -->
-<div class="card" id="delivery" style="border-left:5px solid #10B981">
-<h3>🚚 Delivery Network — Uber Theme + WhatsApp</h3>
+<div class="card" id="delivery">
+<h3><span class="adx-ico is-green"><svg><use href="#i-truck"/></svg></span>Delivery network</h3>
 <div class="metrics-grid">
 <div class="metric-card"><div class="label">Active Delivery Services</div><div class="val">{{ delivery_services_count or '—' }}</div></div>
 <div class="metric-card"><div class="label">Pending Requests</div><div class="val">{{ delivery_requests_pending or '—' }}</div></div>
 <div class="metric-card"><div class="label">WhatsApp Integration</div><div class="val" style="font-size:14px">✅ wa.me</div></div>
 </div>
-<p style="font-size:12px;color:var(--muted)">Vendor → Request → Driver gets sound + popup + WhatsApp • Hidden from customers • Role: Vendor/Fast Food only</p>
+<p class="adx-sub">Vendor request → driver alert → WhatsApp handoff. Visible to vendors and kitchens only.</p>
 </div>
 
-<div class="card" id="messaging" style="border:2px solid #1D4ED8;background:#EFF6FF">
-<h3 style="color:#1E40AF;border-bottom-color:#BFDBFE">✉️ Dispatch Communications Terminal — Riders & Drivers + Smart Search</h3>
+<div class="card" id="messaging">
+<h3><span class="adx-ico is-blue"><svg><use href="#i-message"/></svg></span>Dispatch communications</h3>
 <p style="font-size:11px;color:#6B7280;margin-top:-8px">Now includes Riders, Drivers, Delivery, Vendors with group selector + predictive search</p>
 
 <form method="POST" action="{{ url_for('admin_dispatch_message') }}" style="display:flex;flex-direction:column;gap:12px" id="commForm">
@@ -1066,7 +1095,6 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <input type="text" name="title" class="form-control" placeholder="Message title e.g. New Eastern Fares GH¢40 Asamankese..." required style="border:1.5px solid #BFDBFE">
 </div>
 
-<!-- GROUP SELECTOR - NOW WITH RIDERS & DRIVERS -->
 <div id="msgRoleGroupWrapper" style="display:none;background:#fff;border:1.5px solid #BFDBFE;border-radius:10px;padding:12px">
 <label style="font-size:11px;font-weight:900;color:#1E40AF;text-transform:uppercase">Select Group to Message</label>
 <select name="target_role" id="target_role" class="form-control" style="margin-top:6px;border:1.5px solid #1D4ED8">
@@ -1084,11 +1112,9 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
 <option value="Greater Accra Drivers">🌍 Greater Accra Drivers (Accra)</option>
 <option value="Ashanti Drivers">🌍 Ashanti Drivers (Kumasi)</option>
 </select>
-<div style="margin-top:8px;font-size:10px;color:#6B7280;background:#FFFBEB;padding:6px 8px;border-radius:6px">Messages go to matching accounts. BizRide groups filter by vehicle type or the driver's saved region.</div>
+<div class="adx-sub" style="margin-top:8px;font-size:10.5px">Messages go to matching accounts. Driver groups filter by vehicle type or saved region.</div>
 </div>
 
-<!-- INDIVIDUAL SELECTOR - WITH GROUP + PREDICTIVE SEARCH -->
-<!-- INDIVIDUAL SELECTOR - WITH GROUP + PREDICTIVE SEARCH + SEARCH TOGGLES -->
 <div id="msgIndividualWrapper" style="display:none;background:#F8FAFC;border:2px solid #06C167;border-radius:14px;padding:16px">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
     <label style="font-size:12px;font-weight:900;color:#065F46;text-transform:uppercase;margin:0">Step 1: Choose Recipient Group</label>
@@ -1109,7 +1135,6 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
   </select>
 
   <div id="individual_search_wrapper" style="display:none;margin-top:14px">
-    <!-- Search Toggles for Announcement -->
     <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
       <span style="font-size:10px;font-weight:900;text-transform:uppercase;color:#065F46">Search Toggles:</span>
       <button type="button" class="ann-toggle-btn active" data-scope="all" onclick="setAnnSearchScope('all', this)">All Fields</button>
@@ -1133,7 +1158,6 @@ button .emoji-glass, a .emoji-glass { pointer-events: none; }
       <button type="button" onclick="document.getElementById('target_username_hidden').value=document.getElementById('manual_username').value.replace(/@/g,'');document.getElementById('comm_status').style.display='block';document.getElementById('comm_status').innerHTML='✅ Target username set: @'+document.getElementById('target_username_hidden').value;" class="action-btn" style="background:#0B192C;color:#fff;border:none">Set</button>
     </div>
 
-    <!-- Selected Individual Card -->
     <div id="selected_individual_display" style="display:none;margin-top:12px;padding:12px;background:#ECFDF5;border:1.5px solid #10B981;border-radius:12px">
       <div style="display:flex;justify-content:space-between;align-items:flex-start">
         <div style="display:flex;gap:10px;align-items:center">
@@ -1234,7 +1258,7 @@ function onIndividualSearch(query){
   }
   
   suggestionsDiv.innerHTML = filtered.map(u=>`
-    <div onclick="selectIndividual('${u.username}', '${u.full_name.replace(/'/g, "\'")}', '${u.role}', '${u.phone}', '${u.plate}', '${u.business_location.replace(/'/g, "\'")}')" style="padding:10px 12px;border-bottom:1px solid #F3F4F6;cursor:pointer;display:flex;gap:10px;align-items:center;hover:background:#F9FAFB" onmouseover="this.style.background='#ECFDF5'" onmouseout="this.style.background='#fff'">
+    <div onclick="selectIndividual('${u.username}', '${u.full_name.replace(/'/g, "\\'")}', '${u.role}', '${u.phone}', '${u.plate}', '${u.business_location.replace(/'/g, "\'")}')" style="padding:10px 12px;border-bottom:1px solid #F3F4F6;cursor:pointer;display:flex;gap:10px;align-items:center;" onmouseover="this.style.background='#ECFDF5'" onmouseout="this.style.background='#fff'">
       <div style="width:36px;height:36px;background:#000;color:#FFD814;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;flex-shrink:0">${u.username.charAt(0).toUpperCase()}</div>
       <div style="flex:1;min-width:0">
         <div style="font-weight:800;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${u.full_name} <span style="color:#6B7280;font-weight:600">@${u.username}</span></div>
@@ -1283,16 +1307,10 @@ document.addEventListener('click', function(e){
 </script>
 
 
-</div>
-
-
-<!-- ======================================================================= -->
-<!-- 🔐 VAPID KEY FORMAT VALIDATION & DIAGNOSTIC PANEL -->
-<!-- ======================================================================= -->
-<div class="card" id="vapid_diagnostics" style="border:2px solid #8B5CF6;background:#FAF5FF;margin-bottom:16px;border-radius:14px;padding:18px">
+<div class="card" id="vapid_diagnostics">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">
     <div>
-      <h3 style="margin:0;color:#6D28D9;border-bottom:none;padding-bottom:0;font-size:17px;display:flex;align-items:center;gap:8px">
+      <h3>
         🔐 VAPID Push Key Validator & Format Diagnostic Engine
       </h3>
       <p style="margin:4px 0 0;font-size:12px;color:#6B7280">
@@ -1309,7 +1327,6 @@ document.addEventListener('click', function(e){
     </div>
   </div>
 
-  <!-- Active System Key Status Banner -->
   <div id="vapidActiveStatusBox" style="background:#FFFFFF;border:1.5px solid #DDD6FE;border-radius:10px;padding:12px 14px;margin-bottom:14px">
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div style="display:flex;align-items:center;gap:8px">
@@ -1327,9 +1344,8 @@ document.addEventListener('click', function(e){
     <div id="vapidActiveSource" style="margin-top:6px;font-size:10.5px;color:#6B7280"></div>
   </div>
 
-  <!-- Interactive Custom Key Validator Form -->
   <div style="background:#FFFFFF;border:1.5px solid #E9D5FF;border-radius:10px;padding:14px">
-    <h4 style="margin:0 0 10px;font-size:13px;color:#4C1D95">🔍 Test or Inspect a VAPID Key String</h4>
+    <h4 style="margin:0 0 10px;font-size:12.5px">Test a VAPID key</h4>
     <div style="display:flex;flex-direction:column;gap:10px">
       <div>
         <label style="display:block;font-size:11px;font-weight:700;color:#4B5563;margin-bottom:4px">
@@ -1353,13 +1369,11 @@ document.addEventListener('click', function(e){
       </div>
     </div>
 
-    <!-- Diagnostic Results Display Area -->
     <div id="vapidDiagResultBox" style="display:none;margin-top:12px;padding:12px;border-radius:8px;border:1.5px solid #CBD5E1;font-size:12px">
       <div id="vapidDiagHeader" style="font-weight:800;font-size:13px;margin-bottom:6px"></div>
       <div id="vapidDiagDetails" style="font-size:11.5px;line-height:1.5"></div>
     </div>
 
-    <!-- Generated .env block -->
     <div id="vapidEnvOutput" style="display:none;margin-top:12px;padding:12px;border-radius:8px;border:1.5px solid #A7F3D0;background:#F0FDF4">
       <div style="font-weight:800;font-size:12px;color:#166534;margin-bottom:6px">Paste BOTH lines into .env, then restart the app</div>
       <textarea id="vapidEnvLines" readonly rows="2" style="width:100%;font-family:monospace;font-size:10.5px;padding:8px;border-radius:6px;border:1px solid #86EFAC;background:#fff;resize:vertical"></textarea>
@@ -1580,13 +1594,10 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 
-<!-- ======================================================================= -->
-<!-- 🧠 BIZHUB BACKGROUND AI ENGINE (GROQ) -->
-<!-- ======================================================================= -->
-<div class="card" id="ai_engine" style="border:2px solid #0EA5E9;background:#F0F9FF;margin-bottom:16px;border-radius:14px;padding:18px">
+<div class="card" id="ai_engine">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:12px">
     <div>
-      <h3 style="margin:0;color:#0369A1;border-bottom:none;padding-bottom:0;font-size:17px;display:flex;align-items:center;gap:8px">
+      <h3>
         🧠 BizHub Background AI Engine — Groq
         <span id="aiEngineBuild" style="font-size:10px;font-weight:800;background:#E0F2FE;color:#0369A1;padding:3px 8px;border-radius:999px">build —</span>
       </h3>
@@ -1796,13 +1807,9 @@ document.addEventListener('DOMContentLoaded', function() {
 </style>
 
 <div class="card" id="verification">
-<h3>🆔 Identity Verification Profiles — Glowing Green Verified Badge System</h3>
-<div style="background:linear-gradient(135deg,#ECFDF5 0%,#D1FAE5 100%);border:2px solid #10B981;border-radius:10px;padding:12px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
-<div style="width:36px;height:36px;background:linear-gradient(135deg,#10B981,#059669);border-radius:50%;display:grid;place-items:center;color:#fff;animation:glowGreenVerified 2s infinite">✅</div>
-<div><div style="font-weight:900;color:#065F46;font-size:13px">When you approve, vendor gets glowing green badge</div><div style="font-size:11px;color:#047857;margin-top:2px">Vendor → Verified BizHub Store (green glow) | Fast Food → Verified BizHub Kitchen Brand (orange glow) • Shows across marketplace, top 20, vendor profile, product cards</div></div>
-</div>
+<h3><span class="adx-ico is-green"><svg><use href="#i-shield"/></svg></span>Identity verification</h3>
+<p class="adx-sub">Approve or reject identity documents, with a full audit trail.</p>
 
-<!-- KEYWORD + STATUS FILTERS -->
 <div class="verif-filters" role="search" aria-label="Filter verification requests">
   <div class="verif-field is-search">
     <label class="verif-label" for="verifSearch">🔍 Keyword</label>
@@ -1871,14 +1878,13 @@ document.addEventListener('DOMContentLoaded', function() {
 </table>
 </div>
 
-<!-- VERIFICATION AUDIT TRAIL -->
 {% set vcount = namespace(n=0) %}
 {% for log in admin_audit_logs or [] %}
   {% if (log.action or '').startswith('Verification') %}{% set vcount.n = vcount.n + 1 %}{% endif %}
 {% endfor %}
 <div class="verif-audit" id="verification-audit">
   <div class="verif-audit-head">
-    <h4>📜 Verification Audit Trail — Approvals &amp; Rejections</h4>
+    <h4>Verification audit trail</h4>
     <span class="verif-count">{{ vcount.n }} decision{{ '' if vcount.n == 1 else 's' }}</span>
   </div>
   <p class="verif-audit-sub">Every approve/reject action recorded in the admin audit log, newest first.</p>
@@ -1948,245 +1954,11 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 
-<div class="card" id="bizrides" style="border:2px solid #06C167">
-<h3>🛺 BizRides Ghana — Verification & Eastern Township Fares (Whole Ghana) 🇬🇭</h3>
-
-<!-- SEARCH BY PLATE -->
-<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
-<form method="GET" action="#bizrides" style="display:flex;gap:6px;flex:1;min-width:280px">
-<input type="text" name="plate_search" value="{{ request.args.get('plate_search','') }}" placeholder="🔍 Search by Plate e.g. GT 1234-22, Asamankese, Oda, Koforidua" class="form-control" style="flex:1">
-<button type="submit" class="action-btn" style="background:#000;color:#fff">Search Plate/Town</button>
-</form>
-<span style="font-size:10px;color:#6B7280;padding:8px">Eastern Fares: Oda→Asamankese GH¢40 > Akroso GH¢32, Achiase→Akroso = Oda→Akroso GH¢32, Oda Nkwanta→Oda GH¢28 > Swedru GH¢20</span>
-</div>
-
-<!-- EASTERN TOWNSHIP FARES MANAGEMENT -->
-<details style="margin-bottom:14px;border:1px solid #FCD34D;background:#FFFBEB;padding:12px;border-radius:10px"><summary style="font-weight:900;font-size:12px;cursor:pointer">📋 Eastern Region Township & Inter-Town Fares — Real GPRTU Original (Click to expand)</summary>
-<div style="margin-top:10px;font-size:11px;line-height:1.7;max-height:300px;overflow:auto">
-<b style="background:#000;color:#FFD814;padding:2px 6px;border-radius:4px">TOWNSHIP (within town) — Shared taxi original GH¢4-6</b><br>
-<table style="font-size:10px"><tr><th>Town</th><th>Moto Charter</th><th>Taxi Charter</th><th>Shared Original</th></tr>
-<tr><td><b>Akim Oda</b></td><td>GH¢6</td><td>GH¢10</td><td>GH¢5 (Graphic 2023)</td></tr>
-<tr><td><b>Koforidua</b></td><td>GH¢7</td><td>GH¢11</td><td>GH¢5 (GNA 2020 GH¢2→now GH¢5)</td></tr>
-<tr><td>Asamankese</td><td>GH¢6</td><td>GH¢10</td><td>GH¢5</td></tr>
-<tr><td>Suhum</td><td>GH¢6</td><td>GH¢10</td><td>GH¢5</td></tr>
-<tr><td>Nsawam</td><td>GH¢7</td><td>GH¢11</td><td>GH¢6</td></tr>
-<tr><td>Nkawkaw</td><td>GH¢6.5</td><td>GH¢11</td><td>GH¢5.5</td></tr>
-<tr><td>Akwatia</td><td>GH¢6</td><td>GH¢10</td><td>GH¢5</td></tr>
-<tr><td>Kade</td><td>GH¢6</td><td>GH¢10</td><td>GH¢5</td></tr>
-</table>
-<br>
-<b style="background:#06C167;color:#fff;padding:2px 6px;border-radius:4px">FIXED ROUTES — Priority Oda & Koforidua</b><br>
-<table style="font-size:10px"><tr><th>Route</th><th>Moto</th><th>Taxi</th><th>Note</th></tr>
-<tr style="background:#ECFDF5"><td>Oda Nkwanta → Oda</td><td>GH¢15</td><td>GH¢28</td><td><b>MORE than Swedru</b> - rough</td></tr>
-<tr><td>Oda → Swedru</td><td>GH¢12</td><td>GH¢20</td><td>Tarred, less than Nkwanta</td></tr>
-<tr><td>Oda → Achiase</td><td>GH¢14</td><td>GH¢26</td><td>~22km</td></tr>
-<tr style="background:#FEF3C7"><td>Oda → Akroso</td><td>GH¢18</td><td>GH¢32</td><td>~35km</td></tr>
-<tr style="background:#FEF3C7"><td>Achiase → Akroso</td><td>GH¢18</td><td>GH¢32</td><td><b>SAME as Oda→Akroso</b></td></tr>
-<tr style="background:#FEE2E2"><td><b>Oda → Asamankese</b></td><td><b>GH¢22</b></td><td><b>GH¢40</b></td><td><b>GREATER than Akroso (45km)</b></td></tr>
-<tr><td>Koforidua → Okorase</td><td>GH¢8</td><td>GH¢15</td><td>Shared GH¢6, GPRTU 2020 GH¢2.50</td></tr>
-<tr><td>Koforidua → Asamankese</td><td>GH¢20</td><td>GH¢38</td><td>GNA GH¢12→15 2020</td></tr>
-<tr><td>Koforidua → Oda</td><td>GH¢28</td><td>GH¢55</td><td>GH¢20→25 2020</td></tr>
-<tr><td>Koforidua → Nkawkaw</td><td>GH¢30</td><td>GH¢60</td><td>~70km</td></tr>
-</table>
-<p style="font-size:9px;color:#6B7280">Sources: GNA Koforidua 2020 fares, Graphic Oda township GH¢4→5 2023, GPRTU 20% increase 2024</p>
-</div>
-</details>
-
-<h4 style="font-size:13px;font-weight:900;margin:14px 0 8px 0">💳 Pending BizRide Subscription Payments — Verify Plate + Vehicle Type</h4>
-<div style="overflow:auto">
-<table>
-<thead><tr><th>Driver / Full Details</th><th>Plate / Vehicle / License</th><th>Region / Town</th><th>Plan / Amount</th><th>MoMo Ref</th><th>Actions — Verify Vehicle Photo</th></tr></thead>
-<tbody>
-{% for sub in pending_bizride_subs or [] %}
-<tr style="{% if request.args.get('plate_search','').lower() in (sub.plate_number or '')|lower or request.args.get('plate_search','').lower() in (sub.service_location or '')|lower or request.args.get('plate_search','').lower() in (sub.region or '')|lower %}background:#ECFDF5;border:2px solid #06C167{% endif %}">
-<td>
-<b>{{ sub.full_name or sub.username }}</b><br>
-<small>@{{ sub.username }}<br>
-📞 {{ sub.phone or sub.whatsapp_number }}<br>
-🪪 License: {{ sub.license_number or '—' }}<br>
-🆔 Ghana Card: {{ sub.ghana_card or '—' }}<br>
-⭐ Rating: {{ sub.rating or '5.0' }} • Trips: {{ sub.total_trips or 0 }}</small>
-</td>
-<td>
-<b style="background:#111;color:#fff;padding:3px 8px;border-radius:4px;font-size:12px">{{ sub.plate_number }}</b><br>
-<small>
-Vehicle: <b>{{ sub.vehicle_type }}</b><br>
-License Class: <b>{{ sub.license_class or '—' }}</b><br>
-{% if sub.vehicle_type=='Moto' and (sub.license_class or '') not in ['A','AB'] %}<span style="color:#E11900;font-weight:900">⚠️ Moto needs Class A, has {{ sub.license_class }}</span>{% endif %}
-{% if sub.vehicle_type in ['Taxi','Tricycle'] and (sub.license_class or '') not in ['B','AB'] %}<span style="color:#E11900;font-weight:900">⚠️ {{ sub.vehicle_type }} needs Class B, has {{ sub.license_class }}</span>{% endif %}
-<br>
-{% if sub.vehicle_photo %}<a href="/static/uploads/{{ sub.vehicle_photo }}" target="_blank" style="color:#1D4ED8;font-weight:800">📸 View Vehicle Photo</a>{% else %}<span style="color:#991B1B">No photo uploaded</span>{% endif %}
-</small>
-</td>
-<td>
-<small>
-Region: <b>{{ sub.region or 'Whole Ghana' }}</b><br>
-Town: <b>{{ sub.service_location or '—' }}</b><br>
-{% if 'oda' in (sub.service_location or '')|lower %}Priority Oda{% elif 'koforidua' in (sub.service_location or '')|lower %}Priority Koforidua{% endif %}
-</small>
-</td>
-<td><span class="badge badge-pending">{{ sub.plan_type }} - GH₵{{ sub.amount }}</span><br><small>{{ sub.created_at[:16] if sub.created_at else '' }}<br>Amount sent: GH₵{{ sub.amount }}</small></td>
-<td><code style="background:#FEF3C7;padding:4px 6px;border-radius:4px;font-size:12px">{{ sub.momo_reference }}</code><br><small>{{ sub.sender_phone }}</small></td>
-<td>
-<div style="display:flex;flex-direction:column;gap:6px">
-<form method="POST" action="{{ url_for('admin_approve_bizride_sub', sub_id=sub.id) }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="action-btn" style="background:#06C167;color:#fff;border:none;padding:8px 12px;border-radius:8px;font-weight:900">✅ Approve Plate {{ sub.plate_number }} — {{ sub.vehicle_type }}</button></form>
-<form method="POST" action="{{ url_for('admin_reject_bizride_sub', sub_id=sub.id) }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="text" name="reject_reason" placeholder="Reason if wrong vehicle type (e.g. Taxi photo but Moto selected)" class="form-control" style="font-size:11px;margin-bottom:4px"><button type="submit" class="action-btn" style="background:#fff;color:var(--danger);border:1.5px solid #FCA5A5;padding:6px 10px;border-radius:8px">❌ Reject — Wrong Vehicle Type</button></form>
-<div style="font-size:9px;color:#6B7280;background:#FFFBEB;padding:6px;border-radius:6px">Check: Vehicle photo matches {{ sub.vehicle_type }}? Plate {{ sub.plate_number }} matches DVLA? License Class {{ sub.license_class }} matches vehicle? If Taxi photo but Moto selected → Reject and tell driver to re-register as Taxi GH₵50.</div>
-</div>
-</td>
-</tr>
-{% else %}
-<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--muted)">No pending BizRide payments. Drivers will appear here after they click "I have paid" with Transaction ID + Plate. Search by plate or town e.g. Asamankese, Oda, Koforidua.</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-
-
-<!-- DRIVER SUBSCRIPTION UPGRADE APPROVAL - Like Vendors & Delivery -->
-<div class="card" style="border:2px solid #F59E0B;background:#FFFBEB">
-<h3 style="color:#92400E;border-bottom-color:#FCD34D">🔄 BizRide Driver Subscription Upgrade — Approve Like Vendors & Delivery</h3>
-<p style="font-size:11px;color:#6B7280">Admin can approve driver upgrades: Moto→Taxi, expired→active, vehicle type change. Same as Vendor Premium & Delivery Premium approval.</p>
-
-<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:14px">
-<div style="background:#fff;border:1.5px solid #FCD34D;border-radius:8px;padding:10px">
-<div style="font-size:10px;font-weight:800;color:#92400E;text-transform:uppercase">Moto → Taxi Upgrade</div>
-<div style="font-size:12px;margin-top:4px">Driver registered Moto GH₵30 but now has Taxi car. Admin can upgrade to Taxi GH₵50 with new plate verification.</div>
-</div>
-<div style="background:#fff;border:1.5px solid #A7F3D0;border-radius:8px;padding:10px">
-<div style="font-size:10px;font-weight:800;color:#065F46;text-transform:uppercase">Expired → Active Renewal</div>
-<div style="font-size:12px;margin-top:4px">Driver sub expired. Paid GH₵30/20/50 via MoMo. Admin approves by plate like Delivery Premium.</div>
-</div>
-<div style="background:#fff;border:1.5px solid #FECACA;border-radius:8px;padding:10px">
-<div style="font-size:10px;font-weight:800;color:#991B1B;text-transform:uppercase">Vehicle Type Change</div>
-<div style="font-size:12px;margin-top:4px">Moto→Tricycle or Tricycle→Taxi. Requires new vehicle photo + license class check.</div>
-</div>
-</div>
-
-<div style="overflow:auto">
-<table>
-<thead><tr><th>Driver / Current → Requested</th><th>Plate / Photos / License</th><th>Region / Town / Fares</th><th>Amount / MoMo Ref</th><th>Upgrade Actions — Like Vendor Premium</th></tr></thead>
-<tbody>
-{% for sub in pending_bizride_subs or [] %}
-{% if sub.is_upgrade %}
-<tr style="background:#FFFBEB;border:2px solid #F59E0B">
-<td>
-<b>{{ sub.full_name or sub.username }}</b> — Upgrade Request<br>
-<small>Current: <b>{{ sub.current_vehicle_type or sub.vehicle_type }}</b> → Requested: <b style="color:#92400E">{{ sub.requested_vehicle_type or sub.plan_type or sub.vehicle_type }}</b><br>
-@{{ sub.username }} • {{ sub.phone }}<br>
-Old Plate: {{ sub.old_plate or '—' }} → New Plate: <b>{{ sub.plate_number }}</b></small>
-</td>
-<td>
-<b style="background:#111;color:#fff;padding:2px 6px;border-radius:4px">{{ sub.plate_number }}</b> — {{ sub.requested_vehicle_type or sub.vehicle_type }}<br>
-<small>
-{% if sub.vehicle_photo %}<a href="/static/uploads/{{ sub.vehicle_photo }}" target="_blank">📸 New Vehicle Photo</a><br>{% endif %}
-License: {{ sub.license_number }} Class {{ sub.license_class }}<br>
-{% if sub.old_vehicle_photo %}<a href="/static/uploads/{{ sub.old_vehicle_photo }}" target="_blank">Old Photo</a>{% endif %}
-</small>
-</td>
-<td><small>Region: {{ sub.region }}<br>Town: {{ sub.service_location }}<br>Fare: {{ sub.region }} Moto GH₵{{ sub.moto_fare or '6' }} Taxi GH₵{{ sub.taxi_fare or '10' }}</small></td>
-<td><code style="background:#FEF3C7;padding:3px 6px;border-radius:4px">{{ sub.momo_reference }}</code><br>GH₵{{ sub.amount }}<br><small>{{ sub.created_at[:16] if sub.created_at else '' }}</small></td>
-<td>
-<div style="display:flex;flex-direction:column;gap:5px">
-<form method="POST" action="{{ url_for('admin_approve_bizride_upgrade', sub_id=sub.id) }}" style="margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<input type="hidden" name="new_vehicle_type" value="{{ sub.requested_vehicle_type or sub.plan_type or sub.vehicle_type }}">
-<input type="hidden" name="new_plate" value="{{ sub.plate_number }}">
-<button type="submit" class="action-btn" style="background:#F59E0B;color:#000;border:none;padding:8px 12px;border-radius:8px;font-weight:900">✅ Approve Upgrade {{ sub.current_vehicle_type }}→{{ sub.requested_vehicle_type or sub.vehicle_type }}</button>
-</form>
-<form method="POST" action="{{ url_for('admin_reject_bizride_sub', sub_id=sub.id) }}" style="margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<button type="submit" class="action-btn" style="background:#fff;color:#991B1B;border:1.5px solid #FCA5A5;padding:6px 10px;border-radius:6px">❌ Reject Upgrade</button>
-</form>
-</div>
-</td>
-</tr>
-{% endif %}
-{% else %}
-<tr><td colspan="5" style="text-align:center;padding:12px;color:#92400E;font-size:11px">No upgrade requests — upgrades appear when driver already has active sub but requests vehicle type change (Moto→Taxi) or new plate</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-
-<div style="margin-top:12px;padding:10px;background:#fff;border:1px dashed #FCD34D;border-radius:8px;font-size:10px;color:#92400E">
-<b>How to approve like Vendors & Delivery:</b><br>
-1. Vendor Premium: Admin checks MoMo ref + business name → Approve → Vendor gets Premium badge<br>
-2. Delivery Premium: Admin checks plate + MoMo ref → Approve → Delivery gets Premium + appears to vendors<br>
-3. <b>BizRide Driver Upgrade (New):</b> Admin checks plate + vehicle photo + license class + MoMo ref + region (Oda, Koforidua, Asamankese, Suhum, Nsawam, Nkawkaw, Akwatia) → Approve → Driver vehicle_type updated, new sub active 30 days, keeps trips/rating<br>
-4. Fixed routes auto-update: Oda→Asamankese GH₵40 > Akroso GH₵32, Achiase→Akroso = Oda→Akroso GH₵32
-</div>
-</div>
-
-
-<h4 style="font-size:13px;font-weight:900;margin:18px 0 8px 0">✅ Active BizRide Drivers — Ghana Wide + Vehicle Verification</h4>
-<div style="overflow:auto">
-<table>
-<thead><tr><th>Driver / Plate / Vehicle Photo</th><th>Full Details / License</th><th>Region / Service Town</th><th>Status / Trips / Rating</th><th>Sub Expiry / Wallet</th><th>Actions</th></tr></thead>
-<tbody>
-{% for d in bizride_drivers or [] %}
-<tr style="{% if request.args.get('plate_search','').lower() in (d.plate_number or '')|lower or request.args.get('plate_search','').lower() in (d.service_location or '')|lower %}background:#ECFDF5;border:2px solid #06C167{% endif %}">
-<td>
-<b>{{ d.full_name or d.username }}</b> • <b style="background:#111;color:#fff;padding:2px 6px;border-radius:4px">{{ d.plate_number }}</b><br>
-<small>{{ d.vehicle_type }} • Class {{ d.license_class or '—' }}<br>
-{{ d.phone or d.whatsapp_number }}<br>
-{% if d.vehicle_photo %}<a href="/static/uploads/{{ d.vehicle_photo }}" target="_blank" style="color:#1D4ED8;font-weight:800">📸 Photo</a>{% else %}No photo{% endif %}
-{% if d.license_verified %}<span class="badge badge-verified">✔ Verified</span>{% else %}<span class="badge badge-pending">Pending Verify</span>{% endif %}
-</small>
-</td>
-<td>
-<small>
-License No: {{ d.license_number or '—' }}<br>
-Ghana Card: {{ d.ghana_card or '—' }}<br>
-License Class: {{ d.license_class or '—' }}<br>
-{% if d.vehicle_type=='Moto' and (d.license_class or '') not in ['A','AB'] %}<span style="color:#E11900">⚠️ Class mismatch</span>{% endif %}
-</small>
-</td>
-<td>
-<small>
-Region: <b>{{ d.region or 'Whole Ghana' }}</b><br>
-Town: <b>{{ d.service_location or '—' }}</b><br>
-{% if 'oda' in (d.region or '')|lower or 'oda' in (d.service_location or '')|lower %}<span style="background:#06C167;color:#fff;padding:2px 6px;border-radius:10px;font-size:9px">Priority Oda</span>{% endif %}
-{% if 'koforidua' in (d.region or '')|lower or 'koforidua' in (d.service_location or '')|lower %}<span style="background:#000;color:#FFD814;padding:2px 6px;border-radius:10px;font-size:9px">Priority Kof</span>{% endif %}
-{% if d.region=='Asamankese' or d.service_location=='Asamankese' %}<span style="background:#92400E;color:#fff;padding:2px 6px;border-radius:10px;font-size:9px">Asamankese</span>{% endif %}
-</small>
-</td>
-<td>
-<span class="badge {% if d.status=='Online' %}badge-verified{% else %}badge-danger{% endif %}">{{ d.status }}</span><br>
-<small>Trips: {{ d.total_trips or 0 }}<br>Rating: ⭐ {{ d.rating or '5.0' }}<br>Last seen: {{ d.last_seen[:16] if d.last_seen else '—' }}</small>
-</td>
-<td>
-{% if d.sub_expires_at %}{{ d.sub_expires_at[:16] }}<br>{% if d.sub_is_expired %}<span class="badge badge-danger">Expired</span>{% else %}<span class="badge badge-verified">Active</span>{% endif %}{% else %}<span class="badge badge-danger">No Sub</span>{% endif %}
-<br>GH₵ {{ d.wallet_balance or '0' }}
-</td>
-<td>
-<div style="display:flex;flex-direction:column;gap:4px">
-<form method="POST" action="{{ url_for('admin_verify_bizride_driver', driver_id=d.id) }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="action-btn" style="background:#000;color:#fff;padding:6px 10px;border-radius:6px;font-size:11px">✔ Verify Vehicle & License</button></form>
-<form method="POST" action="{{ url_for('admin_toggle_driver_status', driver_id=d.id) }}" style="margin:0"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="action-btn" style="background:#FEF3C7;border:1px solid #FDE68A;padding:6px 10px;border-radius:6px;font-size:11px">Toggle Online/Offline</button></form>
-</div>
-</td>
-</tr>
-{% else %}
-<tr><td colspan="6" style="text-align:center;color:var(--muted)">No drivers yet — Drivers register at /bizrides/driver/dashboard with full name, phone, region (Asamankese, Suhum, Nsawam, Nkawkaw, Akwatia), town, plate, license, Ghana Card, vehicle photo</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-
-<h4 style="font-size:13px;font-weight:900;margin:18px 0 8px 0">🗺️ Ghana-Wide Map — Live Drivers</h4>
-<div style="background:#F3F4F6;padding:12px;border-radius:10px;font-size:11px">
-<p>Map centered on Ghana [7.5, -1.0]. Drivers: Oda [5.929,-0.985], Koforidua [6.0937,-0.2590], Accra [5.6037,-0.1870], Kumasi [6.6885,-1.6244], Takoradi [4.934,-1.762], Cape Coast [5.105,-1.246]. Region filtering: Oda drivers only see Oda rides, Accra drivers only see Accra rides.</p>
-<div id="adminMap" style="height:320px;background:#E5E7EB;border-radius:10px;border:1px solid #ddd"></div>
-</div>
-</div>
-
-
-
 <div class="card" id="users">
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:14px">
   <div>
-    <h3 style="margin:0;border-bottom:none;padding-bottom:0;font-size:18px;color:#0F172A">👥 Market Users & Partners Directory</h3>
-    <p style="margin:4px 0 0;font-size:12px;color:#64748B">Live search and instant management for Vendors, Delivery Services, Drivers, Stores, and Accounts</p>
+    <h3><span class="adx-ico is-blue"><svg><use href="#i-users"/></svg></span>Market users &amp; partners</h3>
+    <p class="adx-sub" style="margin:4px 0 0">Live search and instant management for vendors, delivery services, drivers, stores and accounts.</p>
   </div>
   <div style="display:flex;align-items:center;gap:8px">
     <span id="userSearchResultCount" style="font-size:11px;font-weight:800;color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;padding:5px 12px;border-radius:20px">
@@ -2196,7 +1968,6 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   </div>
 </div>
 
-<!-- Role filter tabs -->
 <div class="user-role-tabs" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none">
   <button type="button" class="role-tab-btn active" data-role="all" onclick="setUserRoleFilter('all', this)">All Accounts ({{ (users or [])|length }})</button>
   <button type="button" class="role-tab-btn" data-role="Vendor" onclick="setUserRoleFilter('Vendor', this)">🏪 Vendors</button>
@@ -2206,7 +1977,6 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   <button type="button" class="role-tab-btn" data-role="Customer" onclick="setUserRoleFilter('Customer', this)">🛒 Customers</button>
 </div>
 
-<!-- Search Input & Toggles -->
 <div style="background:#F8FAFC;border:1.5px solid #E2E8F0;border-radius:14px;padding:12px;margin-bottom:14px">
   <div style="position:relative">
     <div style="position:relative;display:flex;align-items:center">
@@ -2214,11 +1984,9 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
       <span style="position:absolute;left:12px;top:50%;transform:translateY(-50%);font-size:15px;color:#94A3B8">🔍</span>
       <button type="button" id="clearUserSearchBtn" onclick="clearUserSearchInput()" style="display:none;position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#94A3B8;font-size:14px;cursor:pointer">✕</button>
     </div>
-    <!-- Floating Predictive Dropdown -->
     <div id="user_predictive_dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:#fff;border:1.5px solid #CBD5E1;border-radius:0 0 12px 12px;box-shadow:0 12px 28px rgba(0,0,0,0.12);max-height:280px;overflow-y:auto;z-index:9999;margin-top:2px"></div>
   </div>
 
-  <!-- Search Scope Toggles -->
   <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px">
     <span style="font-size:10px;font-weight:900;text-transform:uppercase;color:#64748B;margin-right:2px">Search Field:</span>
     <button type="button" class="search-toggle-btn active" data-scope="all" onclick="setUserSearchScope('all', this)">All Fields</button>
@@ -2288,7 +2056,7 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
       </select>
       <button type="submit" class="action-btn" style="background:#FEF3C7;border:1px solid #FDE68A;color:#92400E">👑 Grant</button>
     </form>
-    <form method="POST" action="{{ url_for('enforce_account') }}" style="margin:0;display:inline-flex;gap:4px;align-items:center">
+    <form method="POST" action="{{ url_for('enforce_account') }}" style="margin:0;display:inline-flex;gap:4px;align-items:center" onsubmit="return !this.querySelector('input[name=purge]').checked || confirm('Terminate and erase every record for this account? This cannot be undone.')">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="user_id" value="{{ user.id }}">
       <input type="text" name="reason" class="form-control" style="padding:6px;font-size:11px;max-width:100px;border-radius:6px" placeholder="Reason..." required>
@@ -2322,10 +2090,9 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 </div>
 </div>
 
-<!-- ⭐ FEATURED PRODUCTS (SPONSORED LISTINGS) -->
 <div class="card" id="featured">
-<h3>⭐ Featured BizHub Brands — Sponsored Listings</h3>
-<p style="font-size:12px;color:#64748B;margin-bottom:10px">Every paid sponsorship, its Paystack reference and its live window. Activate, extend or revoke a placement here.</p>
+<h3><span class="adx-ico is-amber"><svg><use href="#i-star"/></svg></span>Featured brands</h3>
+<p class="adx-sub">Every paid sponsorship, its Paystack reference and its live window.</p>
 <div class="metrics-grid" style="margin-bottom:12px">
   <div class="metric-card"><div class="label">Live now</div><div class="val">{{ featured_stats.live if featured_stats else 0 }}</div></div>
   <div class="metric-card"><div class="label">Pending</div><div class="val">{{ featured_stats.pending if featured_stats else 0 }}</div></div>
@@ -2380,10 +2147,9 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 </div>
 </div>
 
-<!-- ✨ BIZHUB OFFICIAL SPARKS -->
 <div class="card" id="sparks">
-<h3>✨ BizHub Official Sparks</h3>
-<p style="font-size:12px;color:#64748B;margin-bottom:10px">Post a picture or a 30-second video as <b>BizHub official</b>. It appears in the Sparks strip on the homepage and on the Sparks page for 24 hours.</p>
+<h3><span class="adx-ico is-violet"><svg><use href="#i-sparkles"/></svg></span>Official Sparks</h3>
+<p class="adx-sub">Post a picture or a 30-second video as <b>BizHub official</b>. It appears in the Sparks strip for 24 hours.</p>
 <form method="POST" action="/admin/sparks" enctype="multipart/form-data" style="display:grid;gap:10px;max-width:640px">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <label style="font-size:11.5px;font-weight:800;color:#334155">Caption
@@ -2399,6 +2165,15 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   </div>
   <label style="font-size:11.5px;font-weight:800;color:#334155">…or paste a Cloudinary link
     <input name="media_url" placeholder="https://res.cloudinary.com/…" style="width:100%;margin-top:5px;padding:10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px">
+  </label>
+  <label style="font-size:11.5px;font-weight:800;color:#334155">Verification badge on this Spark
+    <select name="badge_tier" style="width:100%;margin-top:5px;padding:10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px;background:#fff">
+      <option value="">No badge</option>
+      <option value="blue">Blue &amp; white</option>
+      <option value="gold">Gold</option>
+      <option value="purple">Green &amp; Black</option>
+      <option value="ultra">Ultra black &amp; white</option>
+    </select>
   </label>
   <div style="border:1px dashed #CBD5E1;border-radius:12px;padding:12px;background:#F8FAFC">
     <div style="font-size:11.5px;font-weight:900;color:#334155;margin-bottom:8px">✍️ Or publish a text Spark (no media needed)</div>
@@ -2472,97 +2247,109 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
 {% endif %}
 </div>
 
-<!-- 🛠 FAILED PUBLISHES + MANUAL LISTING -->
 <div class="card" id="publish-failures">
-<h3>🛠 Failed Publishes — Approve or Publish Manually</h3>
-<p style="font-size:12px;color:#64748B;margin-bottom:10px">Every vendor publish attempt that failed is kept here with its reason. Approve it as-is, correct the fields and publish, or dismiss it. You can also create a listing for a vendor directly.</p>
-<div class="table-wrap">
-<table>
-<thead><tr><th>Vendor</th><th>Attempted item</th><th>Price</th><th>Category</th><th>Failure reason</th><th>When</th><th style="text-align:right">Actions</th></tr></thead>
-<tbody>
-{% for f in publish_failures or [] %}
-<tr>
-  <td data-label="Vendor">
-    {% if f.vendor_company_logo %}<img src="{{ media_url(f.vendor_company_logo) }}" alt="" style="width:34px;height:34px;object-fit:cover;border-radius:10px;vertical-align:middle;margin-right:6px">{% endif %}
-    <b>{{ f.vendor_company_name or f.account_username or f.vendor_username or '—' }}</b>
-    <br><small style="color:#64748B">{{ f.account_username or f.vendor_username or '' }} · {{ f.vendor_role or 'Vendor' }} · {{ f.vendor_location or 'Location not set' }}</small>
-  </td>
-  <td data-label="Item">{{ f.title or '(no title)' }}<br><small style="color:#64748B">{{ (f.description or '')[:80] }}</small></td>
-  <td data-label="Price">GH₵ {{ "%.2f"|format(f.price or 0) }}</td>
-  <td data-label="Category">{{ f.category or '—' }}<br><small style="color:#64748B">{{ f.menu_type or '' }}</small></td>
-  <td data-label="Reason"><small style="color:#991B1B">{{ f.failure_reason or '—' }}</small></td>
-  <td data-label="When"><small>{{ f.created_at|bh_datetime }}</small></td>
-  <td data-label="Actions" class="no-label">
-    <div class="action-row">
-      <form method="POST" action="/admin/publish-failures/{{ f.id }}/approve" style="margin:0">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button class="btn btn-green">✔ Approve &amp; publish</button>
-      </form>
-      <form method="POST" action="/admin/publish-failures/{{ f.id }}/dismiss" style="margin:0">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <button class="btn btn-black">✕ Dismiss</button>
-      </form>
+  <div class="adx-card-head">
+    <div>
+      <h3><span class="adx-ico is-amber"><svg><use href="#i-tag"/></svg></span>Failed listings</h3>
+      <p class="adx-sub">Every vendor publish attempt that failed is kept here with its reason. Republish it as-is, fix the fields, or dismiss it.</p>
     </div>
-    <details style="margin-top:8px">
-      <summary style="cursor:pointer;font-size:11px;font-weight:800;color:#1D4ED8">✎ Edit &amp; publish</summary>
-      <form method="POST" action="/admin/publish-failures/{{ f.id }}/publish" enctype="multipart/form-data" style="margin-top:8px;display:grid;gap:6px">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <div style="display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC">
-          {% if f.vendor_company_logo %}<img src="{{ media_url(f.vendor_company_logo) }}" alt="" style="width:38px;height:38px;object-fit:cover;border-radius:11px">{% else %}<span style="width:38px;height:38px;border-radius:11px;background:#E2E8F0;display:grid;place-items:center">🏪</span>{% endif %}
-          <span><b>{{ f.vendor_company_name or f.account_username or f.vendor_username or 'Vendor' }}</b><br><small>{{ f.account_username or f.vendor_username or '' }} · {{ f.vendor_role or 'Vendor' }} · {{ f.vendor_location or 'Location not set' }}</small></span>
-        </div>
-        <input name="title" value="{{ f.title or '' }}" placeholder="Title" class="form-control" required>
-        <input name="price" type="number" step="0.01" min="0" value="{{ f.price or 0 }}" placeholder="Price" class="form-control" required>
-        <input name="category" value="{{ f.category or '' }}" placeholder="Category" class="form-control">
-        <input name="menu_type" value="{{ f.menu_type or '' }}" placeholder="Menu type" class="form-control">
-        {% if f.vendor_role != 'Fast Food' %}<input name="stock_quantity" type="number" min="0" value="{{ f.stock_quantity or 1 }}" placeholder="Quantity available" class="form-control">{% endif %}
-        <input name="sold_days" value="{{ f.sold_days or '' }}" placeholder="Sold days" class="form-control">
-        <input name="served_with" value="{{ f.served_with or '' }}" placeholder="Served with" class="form-control">
-        <input name="location" value="{{ f.location or f.vendor_location or '' }}" placeholder="Store location" class="form-control">
-        <select name="listing_type" class="form-control">
-          <option value="general">General listing</option>
-          <option value="featured">Featured placement · GH₵ {{ "%.2f"|format(sponsor_price) }}</option>
-        </select>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800"><input type="checkbox" name="is_promo" value="1" onchange="toggleAdminPromoFields(this,'failedPromo{{ f.id }}')"> Publish as a promotion</label>
-        <div id="failedPromo{{ f.id }}" style="display:none;grid-column:1/-1;padding:10px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;gap:6px">
-          <input name="promo_title" placeholder="Promotion campaign title" class="form-control">
-          <textarea name="promo_description" placeholder="Promotion description" class="form-control" rows="2"></textarea>
-          <input name="promo_main_price" type="number" min="0" step="0.01" value="{{ f.price or 0 }}" placeholder="Original price GH₵" class="form-control">
-          <input name="promo_discount" type="number" min="0" max="100" step="0.01" placeholder="Discount percentage" class="form-control">
-          {% if f.vendor_role != 'Fast Food' %}<input name="promo_stock_quantity" type="number" min="1" value="{{ f.stock_quantity or 1 }}" placeholder="Promo quantity available" class="form-control">{% endif %}
-          <input name="promo_starts_at" type="datetime-local" class="form-control" aria-label="Promotion start date">
-          <input name="promo_ends_at" type="datetime-local" class="form-control" aria-label="Promotion end date">
-        </div>
-        <input name="image_file" value="{{ f.image_file or '' }}" placeholder="Image file or URL" class="form-control">
-        <input name="video_file" value="{{ f.video_file or '' }}" placeholder="Video file or URL" class="form-control">
-        <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700">
-          <span style="white-space:nowrap">📷 Replace image</span>
-          <input type="file" name="image_upload" accept="image/*" style="font-size:11px;min-width:0">
-        </label>
-        <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700">
-          <span style="white-space:nowrap">🎬 Replace video</span>
-          <input type="file" name="video_upload" accept="video/*" style="font-size:11px;min-width:0">
-        </label>
-        <textarea name="description" placeholder="Description" class="form-control" rows="2">{{ f.description or '' }}</textarea>
-        <button class="btn btn-gold">Publish corrected listing</button>
-      </form>
-    </details>
-  </td>
-</tr>
-{% else %}
-<tr><td colspan="7" style="text-align:center;color:#888;padding:20px">No failed publish attempts 🎉</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
+    <span class="adx-count">{{ (publish_failures or [])|length }} in queue</span>
+  </div>
 
-<h4 style="font-size:13px;font-weight:900;margin:18px 0 8px">➕ Create a listing for a vendor</h4>
-<p style="font-size:12px;color:#64748B;margin:0 0 10px">Publishes straight to the vendor's storefront. Pick a general listing or a paid featured placement — featured runs are written to the vendor's promotion history.</p>
-<style>
-#manualListingForm .admin-listing-field{display:grid;gap:6px;min-width:0;font-size:11.5px;font-weight:800;color:#334155}
-#manualListingForm .form-control{font-size:13px}
-</style>
-<form method="POST" action="/admin/manual-listing" enctype="multipart/form-data" id="manualListingForm" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;padding:16px;border:1px solid #E2E8F0;border-radius:14px;background:linear-gradient(145deg,#fff,#F8FAFC)">
+  <div class="fp-list">
+  {% for f in publish_failures or [] %}
+    <article class="fp-card">
+      <div class="fp-top">
+        <span class="fp-logo">
+          {% if f.vendor_company_logo %}<img src="{{ media_url(f.vendor_company_logo) }}" alt="">{% else %}<svg><use href="#i-store"/></svg>{% endif %}
+        </span>
+        <div class="fp-who">
+          <b>{{ f.vendor_company_name or f.account_username or f.vendor_username or 'Vendor' }}</b>
+          <small>@{{ f.account_username or f.vendor_username or '—' }} · {{ f.vendor_role or 'Vendor' }} · {{ f.vendor_location or 'Location not set' }}</small>
+        </div>
+        <span class="fp-time"><svg><use href="#i-clock"/></svg>{{ f.created_at|bh_datetime }}</span>
+      </div>
+
+      <div class="fp-body">
+        <div class="fp-item">
+          <b>{{ f.title or '(no title)' }}</b>
+          <small>{{ (f.description or '')[:140] }}</small>
+        </div>
+        <div class="fp-facts">
+          <span class="fp-fact"><small>Price</small><b>GH₵ {{ "%.2f"|format(f.price or 0) }}</b></span>
+          <span class="fp-fact"><small>Category</small><b>{{ f.category or '—' }}</b></span>
+          {% if f.menu_type %}<span class="fp-fact"><small>Menu</small><b>{{ f.menu_type }}</b></span>{% endif %}
+        </div>
+      </div>
+
+      <div class="fp-reason"><svg><use href="#i-alert"/></svg><span><b>Why it failed:</b> {{ f.failure_reason or 'No reason recorded' }}</span></div>
+
+      <div class="fp-actions">
+        <form method="POST" action="/admin/publish-failures/{{ f.id }}/approve" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-green"><svg><use href="#i-check"/></svg>Republish as-is</button>
+        </form>
+        <button type="button" class="btn" data-fp-toggle="fpFix{{ f.id }}" aria-expanded="false" aria-controls="fpFix{{ f.id }}"><svg><use href="#i-edit"/></svg>Fix &amp; publish</button>
+        <form method="POST" action="/admin/publish-failures/{{ f.id }}/dismiss" style="margin:0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-ghost"><svg><use href="#i-x"/></svg>Dismiss</button>
+        </form>
+      </div>
+
+      <div class="fp-fix" id="fpFix{{ f.id }}" hidden>
+        <form method="POST" action="/admin/publish-failures/{{ f.id }}/publish" enctype="multipart/form-data" class="fp-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label class="fp-form__wide">Title<input name="title" value="{{ f.title or '' }}" class="form-control" required></label>
+          <label>Price (GH₵)<input name="price" type="number" step="0.01" min="0" value="{{ f.price or 0 }}" class="form-control" required></label>
+          <label>Category<input name="category" value="{{ f.category or '' }}" class="form-control"></label>
+          <label>Menu type<input name="menu_type" value="{{ f.menu_type or '' }}" class="form-control"></label>
+          {% if f.vendor_role != 'Fast Food' %}<label>Quantity available<input name="stock_quantity" type="number" min="0" value="{{ f.stock_quantity or 1 }}" class="form-control"></label>{% endif %}
+          <label>Sold days<input name="sold_days" value="{{ f.sold_days or '' }}" class="form-control"></label>
+          <label>Served with<input name="served_with" value="{{ f.served_with or '' }}" class="form-control"></label>
+          <label>Store location<input name="location" value="{{ f.location or f.vendor_location or '' }}" class="form-control"></label>
+          <label>Placement<select name="listing_type" class="form-control"><option value="general">General listing</option><option value="featured">Featured · GH₵ {{ "%.2f"|format(sponsor_price) }}</option></select></label>
+          <label>Image file or URL<input name="image_file" value="{{ f.image_file or '' }}" class="form-control"></label>
+          <label>Video file or URL<input name="video_file" value="{{ f.video_file or '' }}" class="form-control"></label>
+          <label>Replace image<input type="file" name="image_upload" accept="image/*" class="form-control"></label>
+          <label>Replace video<input type="file" name="video_upload" accept="video/*" class="form-control"></label>
+          <label class="fp-form__wide">Description<textarea name="description" class="form-control" rows="2">{{ f.description or '' }}</textarea></label>
+          <label class="fp-form__wide" style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:12px;color:#344054"><input type="checkbox" name="is_promo" value="1" onchange="toggleAdminPromoFields(this,'failedPromo{{ f.id }}')"> Publish as a promotion</label>
+          <div id="failedPromo{{ f.id }}" class="fp-form__wide" style="display:none;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:9px;padding:10px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB">
+            <label>Promotion title<input name="promo_title" class="form-control"></label>
+            <label>Original price (GH₵)<input name="promo_main_price" type="number" min="0" step="0.01" value="{{ f.price or 0 }}" class="form-control"></label>
+            <label>Discount (%)<input name="promo_discount" type="number" min="0" max="100" step="0.01" class="form-control"></label>
+            {% if f.vendor_role != 'Fast Food' %}<label>Promo quantity<input name="promo_stock_quantity" type="number" min="1" value="{{ f.stock_quantity or 1 }}" class="form-control"></label>{% endif %}
+            <label>Starts<input name="promo_starts_at" type="datetime-local" class="form-control"></label>
+            <label>Ends<input name="promo_ends_at" type="datetime-local" class="form-control"></label>
+            <label class="fp-form__wide">Campaign description<textarea name="promo_description" class="form-control" rows="2"></textarea></label>
+          </div>
+          <div class="fp-form__wide" style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-gold"><svg><use href="#i-check"/></svg>Publish corrected listing</button>
+          </div>
+        </form>
+      </div>
+    </article>
+  {% else %}
+    <div class="adx-empty">
+      <span class="adx-empty__ico"><svg><use href="#i-check"/></svg></span>
+      <b>Nothing failed to publish</b>
+      <p>New failed attempts will appear here automatically.</p>
+    </div>
+  {% endfor %}
+  </div>
+
+  <details class="adx-panel" id="manualListingPanel">
+    <summary>
+      <span class="adx-ico is-blue"><svg><use href="#i-plus"/></svg></span>
+      <span><b>Create a listing for a vendor</b><small>Publish straight to a storefront — general or paid featured placement.</small></span>
+      <svg class="adx-panel__chev"><use href="#i-arrow"/></svg>
+    </summary>
+    <style>
+      #manualListingForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;padding:14px}
+      #manualListingForm .admin-listing-field{display:grid;gap:5px;min-width:0;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+      #manualListingForm .form-control{font-size:12.5px;text-transform:none;letter-spacing:0}
+    </style>
+    <form method="POST" action="/admin/manual-listing" enctype="multipart/form-data" id="manualListingForm">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   <div style="grid-column:1/-1;display:grid;gap:9px">
     <label for="vendorPickerSearch" style="font-size:12px;font-weight:900;color:#334155">Choose the store or kitchen</label>
@@ -2578,7 +2365,7 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
     </select>
     <div id="adminVendorPreview" style="display:none;align-items:center;gap:12px;padding:12px;border:1px solid #DBEAFE;border-radius:12px;background:#EFF6FF">
       <img id="adminVendorPreviewLogo" alt="" style="display:none;width:48px;height:48px;object-fit:cover;border-radius:13px;background:#fff">
-      <span id="adminVendorPreviewFallback" style="width:48px;height:48px;border-radius:13px;background:#DBEAFE;display:grid;place-items:center;font-size:22px">🏪</span>
+      <span id="adminVendorPreviewFallback" style="width:48px;height:48px;border-radius:13px;background:#DBEAFE;display:grid;place-items:center"><svg style="width:22px;height:22px;stroke:#1D4ED8;fill:none;stroke-width:1.7"><use href="#i-store"/></svg></span>
       <span style="min-width:0"><b id="adminVendorPreviewName"></b><br><small id="adminVendorPreviewMeta" style="color:#475569"></small></span>
     </div>
   </div>
@@ -2598,11 +2385,11 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   <input name="image_file" placeholder="Image file or URL (optional if uploaded)" class="form-control">
   <input name="video_file" placeholder="Video file or URL (optional if uploaded)" class="form-control">
   <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer">
-    <span style="white-space:nowrap">📷 Upload image</span>
+    <span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="adx-inline"><use href="#i-image"/></svg>Upload image</span>
     <input type="file" name="image_upload" accept="image/*" style="font-size:11px;min-width:0">
   </label>
   <label class="form-control" style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;cursor:pointer">
-    <span style="white-space:nowrap">🎬 Upload video</span>
+    <span style="white-space:nowrap;display:inline-flex;align-items:center;gap:6px"><svg class="adx-inline"><use href="#i-video"/></svg>Upload video</span>
     <input type="file" name="video_upload" accept="video/*" style="font-size:11px;min-width:0">
   </label>
   <label class="admin-listing-field" style="grid-column:1/-1">Description<textarea name="description" placeholder="Add helpful details customers need to know" class="form-control" rows="3"></textarea></label>
@@ -2618,12 +2405,259 @@ Town: <b>{{ d.service_location or '—' }}</b><br>
   </div>
   <button class="btn btn-green" style="grid-column:1/-1;justify-content:center;padding:12px">Publish listing</button>
 </form>
+  </details>
 </div>
-
 </main>
+
+<nav class="adx-dock" aria-label="Quick admin sections">
+  <a class="adx-dock__item" href="#delivery" data-adx-nav="delivery"><svg><use href="#i-truck"/></svg><span>Delivery</span></a>
+  <a class="adx-dock__item" href="#messaging" data-adx-nav="messaging"><svg><use href="#i-mail"/></svg><span>Messages</span></a>
+  <a class="adx-dock__item" href="#verification" data-adx-nav="verification"><svg><use href="#i-shield"/></svg><span>Verify</span></a>
+  <a class="adx-dock__item" href="#featured" data-adx-nav="featured"><svg><use href="#i-star"/></svg><span>Featured</span></a>
+  <button type="button" class="adx-dock__item" id="adxMoreBtn" aria-haspopup="dialog" aria-controls="adxSheet" aria-expanded="false"><svg><use href="#i-dots"/></svg><span>More</span></button>
+</nav>
+
+<div class="adx-sheet" id="adxSheet" role="dialog" aria-modal="true" aria-labelledby="adxSheetTitle" aria-hidden="true">
+  <div class="adx-sheet__scrim" data-adx-close></div>
+  <div class="adx-sheet__panel">
+    <div class="adx-sheet__grab" aria-hidden="true"></div>
+    <div class="adx-sheet__head">
+      <h2 id="adxSheetTitle">More sections</h2>
+      <button type="button" class="adx-sheet__close" data-adx-close aria-label="Close"><svg><use href="#i-x"/></svg></button>
+    </div>
+    <div class="adx-sheet__group">
+      <h3>Money &amp; payouts</h3>
+      <div class="adx-sheet__grid">
+        <a class="adx-sheet__link" href="#loyalty-gifts"><svg><use href="#i-gift"/></svg>Gift payouts</a>
+        <a class="adx-sheet__link" href="#wallet-reconcile"><svg><use href="#i-scale"/></svg>Wallet reconcile</a>
+        <a class="adx-sheet__link" href="#promotion-history"><svg><use href="#i-history"/></svg>Promotion history</a>
+        <a class="adx-sheet__link" href="/admin/live/payouts"><svg><use href="#i-wallet"/></svg>Live gift payouts</a>
+        <a class="adx-sheet__link" href="{{ wallet_nav_url('tozots') }}"><svg><use href="#i-hive"/></svg>Tozots wallet</a>
+        <a class="adx-sheet__link" href="{{ wallet_nav_url('wallet') }}"><svg><use href="#i-wallet"/></svg>Wallet</a>
+              </div>
+    </div>
+    <div class="adx-sheet__group">
+      <h3>Content &amp; trust</h3>
+      <div class="adx-sheet__grid">
+        <a class="adx-sheet__link" href="#sparks"><svg><use href="#i-sparkles"/></svg>Official Sparks</a>
+        <a class="adx-sheet__link" href="#disputes"><svg><use href="#i-alert"/></svg>Disputes</a>
+      </div>
+    </div>
+    <div class="adx-sheet__group">
+      <h3>System</h3>
+      <div class="adx-sheet__grid">
+        <a class="adx-sheet__link" href="#vapid_diagnostics"><svg><use href="#i-key"/></svg>Push diagnostics</a>
+        <a class="adx-sheet__link" href="#ai_engine"><svg><use href="#i-cpu"/></svg>AI engine</a>
+      </div>
+    </div>
+  </div>
 </div>
 
-<footer style="margin-top:40px;padding:20px 0;border-top:2px solid var(--border);text-align:center;color:var(--muted);font-size:12px;font-weight:600;background:#fff">© 2026 BizHub Admin • Verified By Faith • Tozots Enterprise</footer>
+<script id="adx-shell-js">
+(function(){
+  'use strict';
+  var top = document.getElementById('adxTop');
+  var sheet = document.getElementById('adxSheet');
+  var moreBtn = document.getElementById('adxMoreBtn');
+  var searchInput = document.getElementById('adxSearchInput');
+  var sug = document.getElementById('adxSearchSug');
+
+  function syncHeader(){
+    if(!top) return;
+    var h = Math.ceil(top.getBoundingClientRect().height);
+    if(h > 0){
+      document.documentElement.style.setProperty('--bh-header-h', h + 'px');
+      document.body.style.paddingTop = h + 'px';
+    }
+  }
+  syncHeader();
+  window.addEventListener('resize', syncHeader);
+  window.addEventListener('orientationchange', function(){ setTimeout(syncHeader, 180); });
+  if(window.ResizeObserver && top){ try{ new ResizeObserver(syncHeader).observe(top); }catch(e){} }
+
+  function openSheet(){
+    if(!sheet) return;
+    sheet.setAttribute('aria-hidden','false');
+    sheet.classList.add('is-open');
+    document.body.style.overflow = 'hidden';
+    if(moreBtn) moreBtn.setAttribute('aria-expanded','true');
+  }
+  function closeSheet(){
+    if(!sheet) return;
+    sheet.classList.remove('is-open');
+    sheet.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+    if(moreBtn) moreBtn.setAttribute('aria-expanded','false');
+  }
+  if(moreBtn) moreBtn.addEventListener('click', openSheet);
+  if(sheet){
+    sheet.addEventListener('click', function(e){
+      if(e.target.closest('[data-adx-close]')) closeSheet();
+      if(e.target.closest('a[href^="#"]')) closeSheet();
+    });
+  }
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
+
+  function setActive(id){
+    document.querySelectorAll('[data-adx-nav]').forEach(function(a){
+      a.classList.toggle('is-active', a.getAttribute('data-adx-nav') === id);
+    });
+  }
+
+  document.querySelectorAll('.adx-nav a[href^="#"], .adx-dock a[href^="#"], .adx-sheet__link[href^="#"]').forEach(function(a){
+    a.addEventListener('click', function(e){
+      var href = a.getAttribute('href');
+      if(!href || href === '#') return;
+      var target = document.querySelector(href);
+      if(!target) return;
+      e.preventDefault();
+      target.scrollIntoView({behavior:'smooth', block:'start'});
+      try{ history.replaceState(null, null, href); }catch(err){}
+      setActive(href.slice(1));
+    });
+  });
+
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.adx-main section[id], .adx-main .card[id]'));
+  if('IntersectionObserver' in window && sections.length){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(en){ if(en.isIntersecting) setActive(en.target.id); });
+    }, {rootMargin:'-45% 0px -50% 0px', threshold:0});
+    sections.forEach(function(s){ io.observe(s); });
+  }
+
+  var INDEX = [];
+  var seen = {};
+  document.querySelectorAll('.adx-nav a[href^="#"], .adx-dock a[href^="#"], .adx-sheet__link[href^="#"]').forEach(function(a){
+    var id = (a.getAttribute('href') || '').slice(1);
+    var label = (a.textContent || '').replace(/\s+/g,' ').trim();
+    if(!id || !label || seen[id]) return;
+    seen[id] = 1;
+    INDEX.push({id:id, label:label});
+  });
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var RECENT_KEY = 'adx.recentSections';
+  function recents(){
+    try{
+      var raw = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return raw.filter(function(x){ return x && x.id && x.label; }).slice(0, 5);
+    }catch(e){ return []; }
+  }
+  function remember(it){
+    try{
+      var list = recents().filter(function(x){ return x.id !== it.id; });
+      list.unshift({id: it.id, label: it.label});
+      localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 5)));
+    }catch(e){}
+  }
+  function fuzzy(label, q){
+    var l = label.toLowerCase(), s = 0, qi = 0, last = -1;
+    if(l === q) return 1000;
+    if(l.indexOf(q) === 0) s += 320;
+    else if(l.indexOf(q) !== -1) s += 170;
+    for(var i = 0; i < l.length && qi < q.length; i++){
+      if(l.charAt(i) === q.charAt(qi)){
+        s += (i === last + 1 ? 7 : 2);
+        last = i; qi++;
+      }
+    }
+    return qi === q.length ? s - l.length * 0.2 : -1;
+  }
+  function renderSug(q){
+    if(!sug) return;
+    q = (q || '').trim().toLowerCase();
+    var list;
+    if(!q){
+      list = recents().map(function(r){ return {id: r.id, label: r.label, recent: true}; });
+      if(!list.length){ sug.classList.remove('is-open'); sug.innerHTML = ''; return; }
+    }else{
+      list = INDEX.map(function(it){ return {id: it.id, label: it.label, score: fuzzy(it.label, q)}; })
+        .filter(function(it){ return it.score >= 0; })
+        .sort(function(a, b){ return b.score - a.score; })
+        .slice(0, 6);
+      if(!list.length){
+        sug.innerHTML = '<div class="adx-sug__empty">No section matches “' + esc(q) + '”</div>';
+        sug.classList.add('is-open');
+        return;
+      }
+    }
+    sug.innerHTML = list.map(function(it){
+      return '<a href="#' + it.id + '" data-adx-sug="' + it.id + '" data-label="' + esc(it.label) + '"><svg><use href="#i-arrow"/></svg>' + esc(it.label) + '<small>' + (it.recent ? 'Recent' : 'Section') + '</small></a>';
+    }).join('');
+    sug.classList.add('is-open');
+  }
+  if(searchInput){
+    searchInput.addEventListener('input', function(){ renderSug(searchInput.value); });
+    searchInput.addEventListener('focus', function(){ renderSug(searchInput.value); });
+    searchInput.addEventListener('keydown', function(e){
+      var items = sug ? Array.prototype.slice.call(sug.querySelectorAll('a[href^="#"]')) : [];
+      var active = sug ? sug.querySelector('a.is-active') : null;
+      if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+        if(!items.length) return;
+        e.preventDefault();
+        var idx = active ? items.indexOf(active) : -1;
+        idx = e.key === 'ArrowDown' ? (idx + 1) % items.length : (idx <= 0 ? items.length - 1 : idx - 1);
+        items.forEach(function(a){ a.classList.remove('is-active'); });
+        items[idx].classList.add('is-active');
+        items[idx].scrollIntoView({block: 'nearest'});
+        return;
+      }
+      if(e.key === 'Enter'){
+        e.preventDefault();
+        var pick = active || items[0];
+        if(pick){ pick.click(); searchInput.blur(); }
+      }
+      if(e.key === 'Escape'){ sug.classList.remove('is-open'); searchInput.blur(); }
+    });
+    if(sug){
+      sug.addEventListener('click', function(e){
+        var a = e.target.closest('a[data-adx-sug]');
+        if(!a) return;
+        e.preventDefault();
+        var id = a.getAttribute('data-adx-sug');
+        var target = document.getElementById(id);
+        if(target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
+        try{ history.replaceState(null, null, '#' + id); }catch(err){}
+        setActive(id);
+        remember({id: id, label: a.getAttribute('data-label') || id});
+        sug.classList.remove('is-open');
+        searchInput.blur();
+      });
+    }
+    document.addEventListener('click', function(e){
+      if(!e.target.closest('.adx-search') && sug) sug.classList.remove('is-open');
+    });
+    document.addEventListener('keydown', function(e){
+      var tag = (document.activeElement && document.activeElement.tagName) || '';
+      if((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)){
+        e.preventDefault();
+        searchInput.focus();
+        searchInput.select();
+        return;
+      }
+      if(e.key === '/' && document.activeElement !== searchInput && !/INPUT|TEXTAREA|SELECT/.test(tag)){
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-fp-toggle]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var panel = document.getElementById(btn.getAttribute('data-fp-toggle'));
+      if(!panel) return;
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open){
+        var first = panel.querySelector('input:not([type=hidden]),select,textarea');
+        if(first){ try{ first.focus({preventScroll:true}); }catch(err){} }
+      }
+    });
+  });
+})();
+</script>
+
+<footer style="margin-top:28px;padding:18px 0 8px;text-align:center;color:var(--muted-2);font-size:11px;font-weight:700">© 2026 BizHub Admin · Tozots Enterprise</footer>
 
 <script>
 function evaluateMessageTargetUI(v){
@@ -2632,40 +2666,6 @@ if(rg) rg.style.display=(v==='Group')?'block':'none';
 if(ig) ig.style.display=(v==='Individual')?'block':'none';
 }
 </script>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
-var adminMapEl=document.getElementById('adminMap');
-if(adminMapEl){
- var map=L.map('adminMap').setView([7.5,-1.0],7);
- L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
- {% for d in bizride_drivers or [] %}
-  {% if d.last_lat and d.last_lng %}
-   L.marker([{{ d.last_lat }}, {{ d.last_lng }}]).addTo(map).bindPopup("{{ d.username }} - {{ d.plate_number }} - {{ d.vehicle_type }} - {{ d.region }} - {{ d.status }}");
-  {% endif %}
- {% endfor %}
-}
-</script>
-
-<script>
-// Auto-wrap tables for swipeable on phone + add hint
-document.addEventListener('DOMContentLoaded', function(){
-  document.querySelectorAll('table').forEach(function(tbl){
-    if(tbl.closest('.table-swipe-wrap')) return;
-    // Skip small tables (metrics)
-    if(tbl.querySelectorAll('th').length < 3) return;
-    const wrap = document.createElement('div');
-    wrap.className = 'table-swipe-wrap';
-    const hint = document.createElement('div');
-    hint.className = 'swipe-hint';
-    hint.innerHTML = '👉 Swipe table left/right to see more — drag with finger';
-    tbl.parentNode.insertBefore(hint, tbl);
-    tbl.parentNode.insertBefore(wrap, tbl);
-    wrap.appendChild(tbl);
-  });
-});
-</script>
-
 
 <script>
 // Make whole admin page sizeable to phone like Identity Verification section
@@ -2685,10 +2685,6 @@ document.addEventListener('DOMContentLoaded', function(){
     if(tbl.querySelectorAll('th').length < 2) return;
     const wrap = document.createElement('div');
     wrap.className = 'table-swipe-wrap';
-    const hint = document.createElement('div');
-    hint.className = 'swipe-hint';
-    hint.innerHTML = '👉 Swipe left/right with finger to see all columns — like Identity Verification section';
-    tbl.parentNode.insertBefore(hint, tbl);
     tbl.parentNode.insertBefore(wrap, tbl);
     wrap.appendChild(tbl);
   });
@@ -2714,7 +2710,6 @@ document.addEventListener('DOMContentLoaded', function(){
 </script>
 
 
-<!-- META GLASS EMOJI AUTO-WRAPPER - NO WORKFLOW CHANGE -->
 <script id="meta-glass-emoji-js">
 (function(){
   function wrapEmojis(){
@@ -2976,7 +2971,6 @@ window.ADMIN_DESK_CONFIG = {
   launcher: true
 };
 </script>
-<script src="{{ url_for('static', filename='admin_desk.js') }}" defer></script>
 
 
 <section style="margin:24px auto;max-width:760px;padding:18px;border-radius:18px;background:rgba(255,255,255,.9);border:1px solid #E4E9F0;box-shadow:0 12px 30px -24px rgba(15,23,42,.5)">
@@ -3215,10 +3209,10 @@ window.ADMIN_DESK_CONFIG = {
 <script>
 function ehEsc(v){var d=document.createElement("div");d.textContent=v==null?"":String(v);return d.innerHTML;}
 function ehTable(title,rows,cols){
-  if(!rows||!rows.length){return '<section style="margin-bottom:16px"><h3 style="margin:0 0 6px;font-size:13px;font-weight:900">'+ehEsc(title)+'</h3><p style="margin:0;padding:10px 12px;border-radius:10px;background:#F8FAFC;color:#94A3B8;font-size:12px">No records.</p></section>';}
+  if(!rows||!rows.length){return '<section style="margin-bottom:16px"><h3>'+ehEsc(title)+'</h3><p style="margin:0;padding:10px 12px;border-radius:10px;background:#F8FAFC;color:#94A3B8;font-size:12px">No records.</p></section>';}
   var head=cols.map(function(c){return '<th style="padding:6px;text-align:left;font-size:9.5px;text-transform:uppercase;letter-spacing:.05em;color:#98A2B3">'+ehEsc(c[1])+'</th>';}).join("");
   var body=rows.map(function(r){return "<tr>"+cols.map(function(c){var v=r[c[0]];if(c[0]==="created_at"||c[0]==="starts_at"||c[0]==="ends_at"||c[0]==="issued_at"){v=(v||"").replace("T"," ").slice(0,16);}return '<td style="padding:6px;font-size:11.5px;border-top:1px solid #F1F5F9">'+ehEsc(v==null?"—":v)+"</td>";}).join("")+"</tr>";}).join("");
-  return '<section style="margin-bottom:16px"><h3 style="margin:0 0 6px;font-size:13px;font-weight:900">'+ehEsc(title)+' <span style="color:#94A3B8;font-weight:700">('+rows.length+')</span></h3><div style="overflow-x:auto;border:1px solid #E5E7EB;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#F8FAFC">'+head+"</tr></thead><tbody>"+body+"</tbody></table></div></section>";
+  return '<section style="margin-bottom:16px"><h3>'+ehEsc(title)+' <span style="color:#94A3B8;font-weight:700">('+rows.length+')</span></h3><div style="overflow-x:auto;border:1px solid #E5E7EB;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#F8FAFC">'+head+"</tr></thead><tbody>"+body+"</tbody></table></div></section>";
 }
 function openEntityHistory(username){
   var overlay=document.getElementById("entityHistoryOverlay");
@@ -3594,6 +3588,198 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeEntityH
   pollStatus();
 })();
 </script>
+<script id="adx-smart-js">
+(function(){
+  'use strict';
+  var box = null, activeInput = null, activeIdx = -1, timer = null, cache = new WeakMap(), suppress = false;
+
+  function esc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function ensureBox(){
+    if(box) return box;
+    box = document.createElement('div');
+    box.className = 'adx-sug';
+    box.setAttribute('role','listbox');
+    document.body.appendChild(box);
+    box.addEventListener('mousedown', function(e){ e.preventDefault(); });
+    box.addEventListener('click', function(e){
+      var item = e.target.closest('.adx-sug__item');
+      if(item) pick(item.getAttribute('data-val'));
+    });
+    return box;
+  }
+  function close(){ if(box){ box.classList.remove('is-open'); box.innerHTML = ''; } activeIdx = -1; }
+  function position(input){
+    var r = input.getBoundingClientRect();
+    var b = ensureBox();
+    b.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 260)) + 'px';
+    b.style.top = (r.bottom + 6) + 'px';
+    b.style.width = Math.max(180, Math.min(r.width, window.innerWidth - 24)) + 'px';
+  }
+  function tableFor(input){
+    var bar = input.closest('.adm-filter');
+    var host = bar ? bar.nextElementSibling : null;
+    if(!host) return null;
+    return host.tagName === 'TABLE' ? host : host.querySelector('table');
+  }
+  function valuesFor(input){
+    if(cache.has(input)) return cache.get(input);
+    var table = tableFor(input);
+    if(!table){ cache.set(input, []); return []; }
+    var set = {}, out = [], cells = table.querySelectorAll('tbody td');
+    for(var i = 0; i < cells.length && out.length < 120; i++){
+      var t = (cells[i].textContent || '').replace(/\s+/g,' ').trim();
+      if(!t || t.length > 48) continue;
+      var k = t.toLowerCase();
+      if(set[k]) continue;
+      set[k] = 1; out.push(t);
+    }
+    cache.set(input, out);
+    return out;
+  }
+  function render(input, q){
+    var vals = valuesFor(input);
+    q = (q || '').trim().toLowerCase();
+    var hits = [];
+    for(var i = 0; i < vals.length && hits.length < 8; i++){
+      if(!q || vals[i].toLowerCase().indexOf(q) !== -1) hits.push(vals[i]);
+    }
+    if(!hits.length){ close(); return; }
+    var b = ensureBox();
+    b.innerHTML = hits.map(function(v){
+      return '<div class="adx-sug__item" role="option" data-val="' + esc(v) + '">' + esc(v) + '</div>';
+    }).join('');
+    position(input);
+    b.classList.add('is-open');
+    activeIdx = -1;
+  }
+  function pick(v){
+    if(!activeInput) return;
+    clearTimeout(timer);
+    suppress = true;
+    activeInput.value = v;
+    activeInput.dispatchEvent(new Event('input', {bubbles: true}));
+    close();
+    setTimeout(function(){ suppress = false; }, 0);
+  }
+  function attach(){
+    var inputs = document.querySelectorAll('.adm-filter__input');
+    for(var i = 0; i < inputs.length; i++){
+      if(inputs[i].dataset.adxPred) continue;
+      inputs[i].dataset.adxPred = '1';
+      inputs[i].setAttribute('autocomplete','off');
+      inputs[i].addEventListener('focus', function(){ activeInput = this; render(this, this.value); });
+      inputs[i].addEventListener('input', function(){
+        if(suppress) return;
+        activeInput = this;
+        clearTimeout(timer);
+        var el = this;
+        timer = setTimeout(function(){ render(el, el.value); }, 90);
+      });
+      inputs[i].addEventListener('keydown', function(e){
+        if(!box || !box.classList.contains('is-open')) return;
+        var items = box.querySelectorAll('.adx-sug__item');
+        if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
+          e.preventDefault();
+          activeIdx = e.key === 'ArrowDown' ? (activeIdx + 1) % items.length : (activeIdx <= 0 ? items.length - 1 : activeIdx - 1);
+          for(var j = 0; j < items.length; j++) items[j].classList.toggle('is-active', j === activeIdx);
+          if(items[activeIdx]) items[activeIdx].scrollIntoView({block: 'nearest'});
+        }else if(e.key === 'Enter'){
+          if(activeIdx >= 0 && items[activeIdx]){ e.preventDefault(); pick(items[activeIdx].getAttribute('data-val')); }
+        }else if(e.key === 'Escape'){ close(); }
+      });
+      inputs[i].addEventListener('blur', function(){ setTimeout(close, 120); });
+    }
+    window.addEventListener('scroll', function(){ if(box && box.classList.contains('is-open')) close(); }, {passive: true});
+  }
+
+  function initSort(){
+    document.addEventListener('click', function(e){
+      var th = e.target.closest('th');
+      if(!th || th.hasAttribute('colspan') || th.querySelector('input,select,button,a')) return;
+      if(!(th.textContent || '').trim()) return;
+      var table = th.closest('table');
+      if(!table || !table.tBodies[0]) return;
+      var head = th.parentNode;
+      var idx = Array.prototype.indexOf.call(head.children, th);
+      if(idx < 0) return;
+      var tbody = table.tBodies[0];
+      var rows = Array.prototype.filter.call(tbody.rows, function(r){
+        return !r.classList.contains('adm-filter-empty') && !r.querySelector('td[colspan]');
+      });
+      if(rows.length < 2) return;
+      var dir = th.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
+      Array.prototype.forEach.call(head.children, function(h){ if(h.tagName === 'TH') h.removeAttribute('aria-sort'); });
+      th.setAttribute('aria-sort', dir);
+      var val = function(r){
+        var c = r.cells[idx];
+        return c ? (c.textContent || '').replace(/\s+/g,' ').trim() : '';
+      };
+      var sample = rows.slice(0, 8).map(val).filter(Boolean);
+      var dateish = sample.some(function(v){ return /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)\b/i.test(v) || /\d{1,2}:\d{2}/.test(v); });
+      var numeric = !dateish && sample.length > 0 && sample.every(function(v){ return /^-?[\d,]+(\.\d+)?$/.test(v.replace(/[^\d.,-]/g,'')); });
+      rows.sort(function(a, b){
+        var av = val(a), bv = val(b);
+        if(dateish){
+          var at = Date.parse(av), bt = Date.parse(bv);
+          if(!isNaN(at) && !isNaN(bt)) return dir === 'ascending' ? at - bt : bt - at;
+        }
+        if(numeric){
+          var an = parseFloat(av.replace(/[^\d.-]/g,'')) || 0;
+          var bn = parseFloat(bv.replace(/[^\d.-]/g,'')) || 0;
+          return dir === 'ascending' ? an - bn : bn - an;
+        }
+        return dir === 'ascending' ? av.localeCompare(bv, undefined, {numeric: true, sensitivity: 'base'}) : bv.localeCompare(av, undefined, {numeric: true, sensitivity: 'base'});
+      });
+      rows.forEach(function(r){ tbody.appendChild(r); });
+      var empty = tbody.querySelector('.adm-filter-empty');
+      if(empty) tbody.appendChild(empty);
+    });
+    document.querySelectorAll('table').forEach(function(t){
+      var head = t.tHead && t.tHead.rows[0];
+      if(!head) return;
+      Array.prototype.forEach.call(head.cells, function(th){
+        if(th.tagName !== 'TH' || th.hasAttribute('colspan') || th.querySelector('input,select,button,a')) return;
+        if(!(th.textContent || '').trim()) return;
+        th.classList.add('adx-sortable');
+        th.setAttribute('title','Click to sort');
+      });
+    });
+  }
+
+  function initScrollUI(){
+    var bar = document.createElement('div');
+    bar.className = 'adx-progress';
+    bar.innerHTML = '<div class="adx-progress__bar"></div>';
+    document.body.appendChild(bar);
+    var fill = bar.firstChild;
+    var top = document.createElement('button');
+    top.type = 'button';
+    top.className = 'adx-to-top';
+    top.setAttribute('aria-label','Back to top');
+    top.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>';
+    document.body.appendChild(top);
+    top.addEventListener('click', function(){ window.scrollTo({top: 0, behavior: 'smooth'}); });
+    var ticking = false;
+    function paint(){
+      ticking = false;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      fill.style.transform = 'scaleX(' + p + ')';
+      top.classList.toggle('is-on', window.scrollY > 600);
+    }
+    window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(paint); } }, {passive: true});
+    paint();
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){
+    setTimeout(attach, 0);
+    initSort();
+    initScrollUI();
+    document.querySelectorAll('img:not([loading])').forEach(function(img){ img.loading = 'lazy'; img.decoding = 'async'; });
+  });
+})();
+</script>
 </body>
 
 <script>
@@ -3902,9 +4088,6 @@ function selectIndividual(username, fullName, role, phone, plate, location) {
 </script>
 
 
-<!-- ======================================================================= -->
-<!-- 🚀 BIZHUB ADMIN AJAX ENGINE: TOASTS, TAB SWITCHING & SEAMLESS FORM SUBMITS -->
-<!-- ======================================================================= -->
 <style>
 /* Toast Notification Container & Cards */
 #admin-toast-container {
@@ -4073,7 +4256,7 @@ function highlightActiveAdminTab(targetHash) {
   if (!targetHash) targetHash = '#overview';
   
   // Highlight in sidebar
-  document.querySelectorAll('.sidebar a').forEach(a => {
+  document.querySelectorAll('.adx-nav a, .adx-dock a').forEach(a => {
     const href = a.getAttribute('href') || '';
     if (href === targetHash) {
       a.classList.add('active', 'tab-focused');
@@ -4083,7 +4266,7 @@ function highlightActiveAdminTab(targetHash) {
   });
 
   // Highlight in top subbar
-  document.querySelectorAll('.bh-subbar a').forEach(a => {
+  document.querySelectorAll('.adx-nav a, .adx-dock a').forEach(a => {
     const href = a.getAttribute('href') || '';
     if (href === targetHash) {
       a.classList.add('active');
@@ -4095,7 +4278,7 @@ function highlightActiveAdminTab(targetHash) {
 
 function setupAdminTabRouting() {
   // Listen to clicks on tab links
-  document.querySelectorAll('.sidebar a[href^="#"], .bh-subbar a[href^="#"]').forEach(link => {
+  document.querySelectorAll('.adx-nav a[href^="#"], .adx-dock a[href^="#"]').forEach(link => {
     link.addEventListener('click', function(e) {
       const hash = this.getAttribute('href');
       if (!hash || hash === '#') return;
@@ -4134,6 +4317,7 @@ function setupAdminAjaxForms() {
   document.addEventListener('submit', async function(e) {
     const form = e.target;
     if (!form || form.tagName !== 'FORM') return;
+    if (e.defaultPrevented) return;
 
     // Skip general search forms (e.g. marketplace top product search)
     if (form.classList.contains('bh-search')) return;
@@ -4369,6 +4553,40 @@ function setupAdminAjaxForms() {
             ptsInp.style.background = '#ECFDF5';
             setTimeout(() => { ptsInp.style.background = '#fff'; }, 1500);
           }
+          const wrap = form.parentElement;
+          if (wrap) {
+            let chip = wrap.querySelector('.adx-grant-ok');
+            if (!chip) {
+              chip = document.createElement('span');
+              chip.className = 'adx-grant-ok';
+              wrap.appendChild(chip);
+            }
+            chip.textContent = '✓ Success · ' + (data.points != null ? data.points : '') + ' pts';
+            chip.classList.remove('is-fading');
+            chip.style.animation = 'none';
+            void chip.offsetWidth;
+            chip.style.animation = '';
+            if (navigator.vibrate) { try { navigator.vibrate(12); } catch(e){} }
+            if (chip._fadeTimer) clearTimeout(chip._fadeTimer);
+            if (chip._removeTimer) clearTimeout(chip._removeTimer);
+            chip._fadeTimer = setTimeout(function(){ chip.classList.add('is-fading'); }, 2600);
+            chip._removeTimer = setTimeout(function(){ if (chip.parentElement) chip.remove(); }, 3300);
+          }
+        }
+
+        // 8b. Undo Loyalty Grant
+        else if (formAction.includes('undo-grant')) {
+          const row = form.closest('tr');
+          if (row) {
+            row.classList.add('is-reversed');
+            const badge = row.querySelector('.lg-grant-status');
+            if (badge) { badge.textContent = 'Reversed'; badge.classList.add('is-reversed'); }
+            const bal = row.querySelector('[data-grant-balance]');
+            if (bal && data.new_balance != null) bal.innerHTML = '<b>' + data.new_balance + '</b> pts';
+            const cell = form.parentElement;
+            if (cell) cell.innerHTML = '<span class="lg-grant-done">—</span>';
+          }
+          if (navigator.vibrate) { try { navigator.vibrate(12); } catch(e){} }
         }
 
         // 9. Approve User Premium Plan
@@ -4600,7 +4818,7 @@ function openReconcileDetail(key){
   if(key === 'last') value = (document.getElementById('recLast') || {}).textContent || '';
   body.innerHTML = '<div style="max-width:520px;width:100%;background:#fff;border-radius:18px;padding:22px 20px;text-align:left">'
     + '<div style="font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#94A3B8">Wallet reconciliation</div>'
-    + '<h3 style="margin:6px 0 2px;font-size:18px;font-weight:900;color:#0F172A">' + detail.title + '</h3>'
+    + '<h3>' + detail.title + '</h3>'
     + '<div style="font-size:26px;font-weight:900;color:#6D28D9;margin:8px 0 12px">' + value + '</div>'
     + '<p style="margin:0;font-size:13px;line-height:1.65;color:#475467">' + detail.body + '</p>'
     + '<button type="button" onclick="closeAdminMedia()" style="margin-top:18px;width:100%;padding:11px;border-radius:11px;border:none;background:#0F172A;color:#fff;font-size:13px;font-weight:900;cursor:pointer">Got it</button>'
@@ -4798,10 +5016,6 @@ function toggleAdminPromoFields(checkbox, panelId){
 }
 </script>
 
-<!-- ============================================================
-     ADMIN MOBILE PRO — responsive polish + tappable insight tiles
-     Pure presentation layer. No form, route or workflow is changed.
-     ============================================================ -->
 <style id="admin-mobile-pro">
 /* ---------- 1. Tokens ---------- */
 :root{
@@ -5559,10 +5773,6 @@ function toggleAdminPromoFields(checkbox, panelId){
 })();
 </script>
 
-<!-- ============================================================
-     ADMIN MOBILE ACTIONS — table filters, pull-to-refresh,
-     fixed quick-create bar. Presentation only.
-     ============================================================ -->
 <style id="admin-mobile-actions">
 /* ---------- Table keyword filter ---------- */
 .adm-filter{display:none}
@@ -5837,62 +6047,11 @@ function toggleAdminPromoFields(checkbox, panelId){
   }
 
   /* ==========================================================
-     3. Fixed quick-create bar
-     ========================================================== */
-  var ACTIONS = [
-    {ico:'➕', label:'Listing', target:'#manualListingForm', nav:'#publish-failures'},
-    {ico:'✨', label:'Spark',   target:'#sparks form',       nav:'#sparks'},
-    {ico:'📢', label:'Message', target:'#messaging form',    nav:'#messaging'},
-    {ico:'💸', label:'Payment', target:'#transactions form', nav:'#transactions'}
-  ];
-
-  function goTo(target, nav){
-    var el = document.querySelector(target) || document.querySelector(nav);
-    if(!el) return;
-    if(typeof window.highlightActiveAdminTab === 'function'){
-      try{ window.highlightActiveAdminTab(nav); }catch(err){}
-    }
-    el.scrollIntoView({behavior:'smooth', block:'center'});
-    var card = el.closest('.card') || el;
-    card.classList.remove('target-highlight');
-    void card.offsetWidth;
-    card.classList.add('target-highlight');
-    var focusable = el.matches('input,select,textarea') ? el : el.querySelector('input:not([type="hidden"]),select,textarea');
-    if(focusable){
-      setTimeout(function(){
-        try{ focusable.focus({preventScroll:true}); }catch(err){}
-      }, 420);
-    }
-  }
-
-  function initQuickBar(){
-    if(document.querySelector('.adm-quickbar')) return;
-    var bar = document.createElement('nav');
-    bar.className = 'adm-quickbar';
-    bar.setAttribute('aria-label','Quick create actions');
-    var html = '';
-    for(var i = 0; i < ACTIONS.length; i++){
-      html += '<button type="button" class="adm-quickbar__item" data-adm-target="' + ACTIONS[i].target + '" data-adm-nav="' + ACTIONS[i].nav + '" aria-label="Create: ' + ACTIONS[i].label + '">' +
-        '<span class="adm-quickbar__ico" aria-hidden="true">' + ACTIONS[i].ico + '</span>' +
-        '<span class="adm-quickbar__lbl">' + ACTIONS[i].label + '</span>' +
-      '</button>';
-    }
-    bar.innerHTML = html;
-    document.body.appendChild(bar);
-    bar.addEventListener('click', function(e){
-      var btn = e.target.closest('[data-adm-target]');
-      if(!btn) return;
-      goTo(btn.getAttribute('data-adm-target'), btn.getAttribute('data-adm-nav'));
-    });
-  }
-
-  /* ==========================================================
      Boot
      ========================================================== */
   function init(){
     initFilters();
     initPullToRefresh();
-    initQuickBar();
   }
 
   if(document.readyState === 'loading'){

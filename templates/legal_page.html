@@ -5,6 +5,8 @@
 'disclaimer': {'title':'Disclaimer','description':'Important marketplace information.'},
 'terms': {'title':'Terms & Conditions','description':'Terms governing BizHub Market.'},
 'privacy_act': {'title':'Privacy Act (Ghana)','description':'Information about Ghana Data Protection Act 2012.'},
+'acceptable_use': {'title':'Acceptable Use Policy','description':'What may be listed on BizHub Market and how members must behave.'},
+'shipping': {'title':'Shipping & Delivery Policy','description':'Local delivery inside Ghana only. BizHub does not ship goods.'},
 'contact': {'title':'Contact Us','description':'Contact BizHub Market support.'}
 } %}
 <!doctype html><html lang="en"><head>
@@ -45,10 +47,24 @@ h1{font-size:clamp(27px,4vw,38px);margin:0 0 8px;color:var(--navy)}.updated{font
 h2{font-size:18px;margin:25px 0 8px;color:#1e293b}p,li{font-size:14px;line-height:1.75;color:#475569}a{color:#9a5b00}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}.action{display:inline-flex;padding:11px 15px;border-radius:10px;background:var(--navy);color:#fff;text-decoration:none;font-weight:800;font-size:13px}.action.gold{background:var(--gold);color:#172033}
 .notice{padding:13px 15px;background:#fff7e6;border:1px solid #f6d48d;border-radius:12px;color:#7c4a03;font-size:13px;line-height:1.6}
+.policy-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 24px}
+.policy-nav a{font-size:11.5px;font-weight:800;color:#475569;text-decoration:none;border:1px solid #e2e8f0;border-radius:999px;padding:6px 11px;background:#fff}
+.policy-nav a:hover{border-color:var(--gold);color:#9a5b00}
+footer a{color:#9a5b00;text-decoration:none;font-weight:700}
 footer{text-align:center;padding:20px;color:#64748b;font-size:11px}@media(max-width:560px){.top-inner{align-items:flex-start;flex-direction:column}.paper{border-radius:14px}}
 </style></head><body>
 <header class="top"><div class="top-inner"><a class="brand" href="/">Biz<span>Hub</span></a><a class="back" href="/">← Back to marketplace</a></div></header>
-<main><article class="paper"><h1>{{ pages[page_key].title }}</h1><div class="updated">BizHub Market · Ghana · Last reviewed: 1 November 2026</div>
+<main><article class="paper"><h1>{{ pages[page_key].title }}</h1><div class="updated">BizHub Market · Ghana · Last reviewed: 28 December 2026</div>
+<nav class="policy-nav" aria-label="BizHub policies">
+<a href="/vendor-agreement">Vendor Agreement</a>
+<a href="/refund-policy">Refund &amp; Cancellation</a>
+<a href="/acceptable-use">Acceptable Use</a>
+<a href="/shipping-policy">Shipping &amp; Delivery</a>
+<a href="/privacy-policy">Privacy</a>
+<a href="/cookies-policy">Cookies</a>
+<a href="/terms-and-conditions">Terms</a>
+<a href="/policies">All policies</a>
+</nav>
 {% if page_key == 'about' %}
 <p>BizHub Market is a digital marketplace that brings local businesses, vendors, fast-food kitchens, customers and delivery services together in one online place.</p>
 <h2>What you can do</h2><ul><li>Discover products, vendors and food kitchens.</li><li>Browse promotions and marketplace listings.</li><li>Connect with businesses and arrange purchases or delivery.</li><li>Eligible businesses can manage listings, menus and customer activity.</li></ul>
@@ -94,7 +110,7 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:11px}@media(max-wi
 <p>These Terms &amp; Conditions govern access to and use of BizHub Market. By creating an account or using the service, you agree to comply with these terms and the separately published <a href="/rules">Rules &amp; Regulations</a>.</p>
 <h2>Accounts</h2><p>Provide information that is accurate to the best of your knowledge, keep your credentials secure and notify BizHub if you suspect unauthorised access. You are responsible for activity carried out through your account, subject to applicable law.</p>
 <h2>Marketplace users and sellers</h2><p>Customers must use the marketplace honestly. Vendors must have the right to offer their products or services and keep listings, prices, stock, menus and business details accurate. Vendors are responsible for fulfilment, customer communication and compliance with laws applying to their business.</p>
-<h2>Payments and subscriptions</h2><p>Applicable prices, fees, subscription limits, renewal conditions and payment instructions will be shown in the relevant feature or plan information. Do not treat a payment as successful until BizHub or the authorised payment provider confirms it. Refunds and cancellations are subject to the displayed policy and applicable law.</p>
+<h2>Payments and subscriptions</h2><p>BizHub does not operate a stored-value wallet and does not hold your money on account. Pay with mobile money (MTN MoMo, Telecel Cash, AirtelTigo Money), debit or credit card, or bank transfer, all processed by Paystack or another authorised payment provider. Applicable prices, fees, subscription limits, renewal conditions and payment instructions will be shown in the relevant feature or plan information. Do not treat a payment as successful until BizHub or the authorised payment provider confirms it. Refunds and cancellations are subject to the displayed policy and applicable law, and an approved refund is returned to the method used to pay.</p>
 <h2>Prohibited conduct</h2><p>You must not use BizHub for fraud, unlawful goods or services, harassment, deceptive listings, unauthorised access, malware, spam or interference with the platform.</p>
 <h2>Suspension, changes and governing law</h2><p>BizHub may restrict access where reasonably necessary for security, suspected abuse, legal compliance or breach of these terms. These terms are intended to be governed by the laws of Ghana, subject to mandatory legal protections.</p>
 <h2>How these terms differ from Rules &amp; Regulations</h2><p>These Terms &amp; Conditions set the broader contractual conditions for using the platform. Rules &amp; Regulations provide more detailed operational and conduct requirements. Both apply together; applicable law prevails where there is a conflict.</p>
@@ -104,6 +120,84 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:11px}@media(max-wi
 <h2>What this means</h2><p>Personal data should be processed lawfully and responsibly, for specified purposes, with appropriate safeguards and respect for applicable data-subject rights. Contact BizHub with questions or requests concerning your personal information.</p>
 <h2>Official information</h2><p>You may consult the <a href="https://dataprotection.org.gh/" target="_blank" rel="noopener noreferrer">Ghana Data Protection Commission</a> for official guidance.</p>
 <div class="notice">This is a plain-language overview, not a complete statement of the Act or legal advice. Read it alongside applicable Ghanaian law and BizHub's Privacy Policy.</div>
+{% elif page_key == 'acceptable_use' %}
+<p>BizHub Market is a Ghanaian marketplace for real local businesses and real customers. This policy sets out what may be listed, how members must behave, and what happens when someone breaks the rules. It applies to buyers, vendors, riders and anyone using Sparks or live sessions.</p>
+<h2>Prohibited items</h2><p>The following may never be listed, sold, advertised or delivered through BizHub:</p><ul>
+<li>Counterfeit or replica goods, and any item that infringes a trademark or copyright.</li>
+<li>Unregistered or prescription-only medicines, unapproved drugs, and any product the Ghana Food and Drugs Authority has not cleared for public sale.</li>
+<li>Weapons, ammunition, explosives and imitation firearms.</li>
+<li>Narcotics, controlled substances and drug paraphernalia.</li>
+<li>Wildlife, ivory, protected bushmeat, and any product banned under CITES.</li>
+<li>Human tissue, blood, organs, and live animals offered for slaughter or fighting.</li>
+<li>Adult content, sexual services, and any material involving minors.</li>
+<li>Gambling, betting slips, lottery products, and unlicensed financial or investment schemes.</li>
+<li>Stolen goods, and goods you cannot prove you own.</li>
+<li>Recalled products, expired food, and food prepared in an unlicensed kitchen.</li>
+<li>Personal data, account credentials, SIM cards registered to another person, and identity documents.</li>
+<li>Anything else that is illegal to sell, own or deliver in Ghana.</li>
+</ul>
+<h2>Prohibited conduct</h2><ul>
+<li><strong>Fraud and deception.</strong> No fake listings, fake stock, fake reviews, fake ratings, or taking payment for goods you do not intend to supply.</li>
+<li><strong>Off-platform diversion.</strong> Do not ask a customer to pay outside BizHub to avoid fees or to escape a dispute. Orders paid outside the platform are not protected by our refund policy.</li>
+<li><strong>Harassment.</strong> No threats, hate speech, sexual harassment, doxxing, or repeated unwanted contact.</li>
+<li><strong>Manipulation.</strong> No bots, scraping, fake accounts, review farms, or attempts to game search ranking and badges.</li>
+<li><strong>Payment abuse.</strong> No chargeback fraud, no repeated failed-payment testing, and no use of another person's card or mobile money number.</li>
+<li><strong>Impersonation.</strong> Do not pose as BizHub staff, as another vendor, or as a verified business you do not own.</li>
+<li><strong>Interference.</strong> No attempts to probe, overload or break the platform, and no unauthorised access to another member's account or data.</li>
+</ul>
+<h2>Content standards</h2><ul>
+<li>Photos and videos must be your own and must show the actual item or premises.</li>
+<li>Prices, discounts and delivery times must be true when published.</li>
+<li>Sparks and live sessions must respect other people's privacy. Do not film customers, riders or neighbours without consent.</li>
+<li>Content that sexualises minors, promotes self-harm or incites violence is removed immediately and reported.</li>
+</ul>
+<h2>Delivery and rider conduct</h2><ul>
+<li>Riders must hold a valid licence for the vehicle they use and must carry the order in a clean, safe condition.</li>
+<li>No opening, tampering with or substituting an order in transit.</li>
+<li>No demanding extra cash from a customer outside the fee shown on the order.</li>
+</ul>
+<h2>How we enforce this policy</h2><p>We investigate reports and act in proportion to the risk and the history of the account: correction, warning, restriction, suspension, then termination. Illegal goods, fraud and content involving minors are reported to the Ghana Police Service and the relevant regulator, and a settlement may be held while a report is investigated.</p>
+<h2>Reporting a problem</h2><p>Use <strong>Report</strong> on any listing, Spark or profile, open <strong>Disputes</strong> for an order problem, or WhatsApp <a href="https://wa.me/233551291358" target="_blank" rel="noopener noreferrer">+233 55 129 1358</a>. Reports are confidential; we do not tell the other member who reported them.</p>
+<div class="notice">This policy is read together with the <a href="/vendor-agreement">Vendor Agreement</a>, the <a href="/refund-policy">Refund &amp; Cancellation Policy</a> and the <a href="/shipping-policy">Shipping &amp; Delivery Policy</a>.</div>
+{% elif page_key == 'shipping' %}
+<p>BizHub Market does not ship goods. We do not run a courier network, a postal service, freight forwarding or cross-border shipping. What we do is <strong>local delivery within Ghana</strong>: a rider collects an order from a vendor and hands it to the customer at an address in the same city or town.</p>
+<h2>Where we deliver</h2><ul>
+<li>Delivery is available in Accra, Kumasi, Takoradi, Tamale, Cape Coast, Tema and the other regions shown on the vendor's store page.</li>
+<li>Coverage is set per vendor. If a vendor does not deliver to your area, the checkout says so before you pay.</li>
+<li>We do not deliver outside Ghana, and we do not forward goods to another country under any circumstances.</li>
+</ul>
+<h2>Delivery fees</h2><ul>
+<li>The delivery fee is calculated from the distance between the vendor and your delivery address, and is shown before you confirm the order.</li>
+<li>Fees are in Ghana Cedis and include everything the rider is owed. A rider may not ask you for more on arrival.</li>
+<li>Promotional free delivery applies only where the listing says so, and only inside the stated area.</li>
+</ul>
+<h2>Delivery times</h2><ul>
+<li>Food and groceries: typically 30–60 minutes after the vendor accepts.</li>
+<li>Other goods: typically same day, or the window shown on the listing.</li>
+<li>Times are estimates, not guarantees. Traffic, weather and vendor preparation can extend them.</li>
+</ul>
+<h2>Handover and proof of delivery</h2><ul>
+<li>Check the item before you accept it. Once you confirm delivery in the app, the order is closed.</li>
+<li>If nobody is at the address, the rider waits a reasonable time and then calls you. A second trip may attract a new delivery fee.</li>
+<li>If an order cannot be handed over after reasonable attempts, it is returned to the vendor and the item price is refunded to your original payment method. The delivery fee is not refunded.</li>
+</ul>
+<h2>Damaged or missing in transit</h2><ul>
+<li>Report damage or a missing item within 2 hours of delivery, with a photo.</li>
+<li>Approved claims are refunded to your original payment method under the <a href="/refund-policy">Refund &amp; Cancellation Policy</a>.</li>
+<li>Riders who damage or tamper with an order are removed from the platform.</li>
+</ul>
+<h2>Vendor self-delivery and pickup</h2><ul>
+<li>A vendor may deliver with their own rider. The vendor is then responsible for the delivery and for its condition on arrival.</li>
+<li>Where pickup is offered, you collect from the vendor's address at the time shown. Pickup orders carry no delivery fee.</li>
+<li>Bizrides, our ride-hailing service, is a passenger service and is not a shipping or freight service.</li>
+</ul>
+<h2>What we do not do</h2><ul>
+<li>We do not ship parcels, pallets, containers or bulk freight.</li>
+<li>We do not offer international, cross-border or export delivery.</li>
+<li>We do not store goods in a warehouse on your behalf.</li>
+<li>We do not deliver prohibited items listed in the <a href="/acceptable-use">Acceptable Use Policy</a>.</li>
+</ul>
+<div class="notice">Delivery question? Open the order in the app or WhatsApp <a href="https://wa.me/233551291358" target="_blank" rel="noopener noreferrer">+233 55 129 1358</a> with your order number.</div>
 {% elif page_key == 'contact' %}
 <p>Need help with an account, listing, kitchen, order, delivery or general enquiry? Contact the BizHub support team using one of the channels below.</p>
 <h2>Official support channels</h2><div class="actions">
@@ -112,4 +206,5 @@ footer{text-align:center;padding:20px;color:#64748b;font-size:11px}@media(max-wi
 <a class="action" href="tel:+233551291358">Call · +233 55 129 1358</a></div>
 <h2>When contacting support</h2><p>Include your BizHub username (never your password), a short description and any relevant order or listing reference. Do not send passwords, PINs, one-time codes or full payment-card details.</p>
 {% endif %}
-</article></main><footer>© 2026 BizHub Market · Tozots Enterprise · Ghana</footer></body></html>
+</article></main><footer>© 2026 BizHub Market · Tozots Enterprise · Ghana<br>
+<a href="/acceptable-use">Acceptable Use</a> · <a href="/shipping-policy">Shipping &amp; Delivery</a> · <a href="/refund-policy">Refunds</a> · <a href="/vendor-agreement">Vendor Agreement</a> · <a href="/policies">All policies</a></footer></body></html>

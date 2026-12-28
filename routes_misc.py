@@ -767,6 +767,10 @@ def home():
             ),
             "vendor_role": spark.get("vendor_role") or "",
             "is_official": bool(spark["is_official"]),
+            "is_owner": bool(
+                (session.get("username") and spark.get("username") == session.get("username"))
+                or spark_viewer_owns_official(spark)
+            ),
             "is_favorite": spark["is_favorite"],
             "sparks": [],
         })
@@ -789,6 +793,12 @@ def home():
             "poster_url": video_poster_url(spark["media_url"], 720) if spark["media_type"] == "video" else "",
         })
     spark_groups = list(spark_groups_by_vendor.values())
+    # BizHub Official leads, the signed-in owner follows, then everyone else.
+    spark_groups = (
+        [g for g in spark_groups if g.get("is_official")]
+        + [g for g in spark_groups if g.get("is_owner") and not g.get("is_official")]
+        + [g for g in spark_groups if not g.get("is_owner") and not g.get("is_official")]
+    )
     try:
         spark_of_week = spark_of_week_context()
     except Exception as exc:
@@ -2201,6 +2211,9 @@ def register():
                         pass
                     
             session.clear()
+            # The guest name has now been claimed by a real account; drop the
+            # prefill so a later unrelated signup does not inherit it.
+            session.pop("guest_prefill_username", None)
             session["username"] = username
             session["email"] = email
             session["role"] = role

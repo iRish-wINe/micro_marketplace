@@ -31,7 +31,7 @@
   "sameAs":[]
 }
 </script>
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#4F46E5">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="BizHub">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -41,18 +41,23 @@
     
     <style>
         :root {
-            --uber-black: #000000;
-            --uber-dark: #1F1F1F;
-            --uber-gray-light: #F6F6F6;
-            --uber-gray-border: #E2E2E2;
-            --uber-blue: #276EF1;
-            --accent: #F59E0B;
-            --success-green: #05A357;
+            --uber-black: #292744;
+            --uber-dark: #312E81;
+            --uber-gray-light: #F7F7FC;
+            --uber-gray-border: #E4E4EF;
+            --uber-blue: #4F46E5;
+            --accent: #DB2777;
+            --accent-deep: #9D174D;
+            --accent-tint: #FBCFE8;
+            --accent-line: #F472B6;
+            --indigo: #4F46E5;
+            --indigo-deep: #3730A3;
+            --success-green: #22C55E;
             --danger-red: #E11900;
-            --text-main: #333333;
-            --text-muted: #6B6B6B;
-            --border-color: #E2E2E2;
-            --radius: 12px;
+            --text-main: #292744;
+            --text-muted: #77758A;
+            --border-color: #E4E4EF;
+            --radius: 20px;
             --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
         }
 
@@ -81,16 +86,19 @@
             color: var(--text-main) !important;
         }
 
-        html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--uber-gray-light); color: var(--uber-black); margin: 0; padding-top:0 !important; padding-bottom: 60px; min-height:100%; overflow-y:auto; overflow-x:hidden; -webkit-font-smoothing: antialiased; }
-        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 20px; box-sizing: border-box; }
+        html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: var(--uber-gray-light); color: var(--text-main); margin: 0; padding-top:0 !important; padding-bottom: 60px; min-height:100%; overflow-y:auto; overflow-x:hidden; overflow-x:clip; -webkit-font-smoothing: antialiased; }
+        .container { width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px 18px 0; box-sizing: border-box; }
 
-        .bh-global-header { background: var(--uber-black); color: white; min-height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; box-sizing: border-box; position: fixed; top: 0; left:0; right:0; width:100%; z-index: 10000; box-shadow:0 2px 12px rgba(0,0,0,.4); border-bottom:2px solid #06C167; }
-        .bh-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: white; font-weight: 900; font-size: 22px; }
-        .bh-brand span { color: var(--accent); }
-        .bh-nav { display: flex; align-items: center; gap: 8px; }
-        .bh-nav a { color: #d1d5db; text-decoration: none; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 20px; transition: var(--transition); border:1px solid transparent; }
-        .bh-nav a:hover { background: rgba(255, 255, 255, 0.1); color: var(--accent); }
-        .bh-nav a.active-dashboard-btn { background: var(--accent); color: var(--uber-black) !important; font-weight: 800; }
+        .bh-global-header { background:#fff; color:var(--text-main); min-height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px; box-sizing:border-box; position:sticky; position:-webkit-sticky; top:0; left:0; right:0; width:100%; z-index:10000; box-shadow:0 4px 16px rgba(49,46,129,.08); border-bottom:1px solid #E5E7EB; }
+        .bh-brand { display:flex; align-items:center; gap:9px; text-decoration:none; color:#312E81; font-weight:900; font-size:19px; letter-spacing:-.5px; white-space:nowrap; }
+        .bh-brand .brand-mark { width:30px; height:30px; border-radius:10px; display:grid; place-items:center; font-size:15px; background:linear-gradient(150deg,var(--indigo),var(--indigo-deep)); box-shadow:0 4px 12px rgba(79,70,229,.28); }
+        .bh-brand em { font-style:normal; color:var(--accent); }
+        .bh-nav { display:flex; align-items:center; gap:6px; min-width:0; flex:1 1 auto; justify-content:flex-end; overflow-x:auto; overflow-y:hidden; white-space:nowrap; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding:4px 0; }
+        .bh-nav::-webkit-scrollbar { display:none; }
+        .bh-nav a { color:#5B5A70; text-decoration:none; font-weight:700; font-size:12px; padding:8px 13px; border-radius:999px; transition:var(--transition); border:1px solid transparent; white-space:nowrap; flex-shrink:0; }
+        .bh-nav a:hover { background:var(--accent-tint); color:var(--accent-deep); border-color:var(--accent-line); }
+        .bh-nav a.active-dashboard-btn { background:var(--indigo); color:#fff !important; border-color:var(--indigo); font-weight:800; box-shadow:none; }
+        .bh-nav a.signout { color:var(--accent); }
 
         .portal-grid { display: grid; grid-template-columns: 1fr; gap: 24px; margin-top: 30px; }
         @media(min-width: 992px) { .portal-grid { grid-template-columns: 1fr 380px; } }
@@ -110,9 +118,9 @@
         @keyframes walletStatusIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
         @media(max-width:520px){.wallet-balance-status{align-items:flex-start;flex-direction:column}.wallet-balance-action{width:100%;text-align:center}}
 
-        .uber-card { background: white; border-radius: var(--radius); border: 1px solid var(--uber-gray-border); padding: 28px; box-sizing: border-box; box-shadow: 0 4px 12px rgba(0,0,0,0.03); height: fit-content; margin-bottom: 24px; }
+        .uber-card { background:#fff; border-radius:var(--radius); border:1px solid var(--uber-gray-border); padding:24px; box-sizing:border-box; box-shadow:0 5px 18px rgba(49,46,129,.07); height:fit-content; margin-bottom:24px; }
         .uber-card:last-child { margin-bottom: 0; }
-        .uber-title { font-size: 22px; font-weight: 800; margin-top: 0; margin-bottom: 10px; letter-spacing: -0.5px; color: var(--uber-black); }
+        .uber-title { font-size: 22px; font-weight: 900; margin-top: 0; margin-bottom: 10px; letter-spacing: -0.5px; color: #292744; }
         .uber-subtitle { font-size: 14px; color: var(--text-muted); margin-top: 0; margin-bottom: 20px; line-height: 1.5; }
 
         .feature-row { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; font-size: 14px; color: var(--text-main); line-height: 1.4; }
@@ -122,42 +130,48 @@
         .price-tag span { font-size: 14px; font-weight: 600; color: var(--text-muted); letter-spacing: 0; }
 
         /* Black CTA Button Styling */
-        .btn-upgrade-action { background-color: #000000; color: white; border: 1px solid #000000; text-decoration: none; display: block; text-align: center; padding: 14px; border-radius: 8px; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: 0.3px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: var(--transition); width: 100%; box-sizing: border-box; cursor: pointer; }
-        .btn-upgrade-action:hover { background-color: #1a1a1a; border-color: #1a1a1a; opacity: 0.95; transform: translateY(-1px); }
+        .btn-upgrade-action { background-color:var(--indigo); color:#fff; border:1px solid var(--indigo); text-decoration:none; display:block; text-align:center; padding:14px; border-radius:999px; font-weight:800; font-size:13px; text-transform:uppercase; letter-spacing:.3px; box-shadow:0 5px 14px rgba(79,70,229,.2); transition:var(--transition); width:100%; box-sizing:border-box; cursor:pointer; }
+        .btn-upgrade-action:hover { background-color:#4338CA; border-color:#4338CA; opacity:.96; transform:translateY(-1px); }
         
         .alert-banner { padding: 16px; border-radius: var(--radius); margin-top: 24px; font-size: 14px; font-weight: 700; line-height: 1.5; }
-        .alert-success { background-color: rgba(5,163,87,0.08); color: #046A36; border: 1px solid rgba(5,163,87,0.2); }
-        .alert-error { background-color: #fff1f2; color: #991b1b; border: 1px solid #fca5a5; }
+        .alert-success { background-color:#ECFDF3; color:#166534; border:1px solid #86EFAC; }
+        .alert-error { background-color:var(--accent-tint); color:var(--accent-deep); border:1px solid var(--accent-line); }
 
         .info-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; }
-        .info-table td { padding: 10px 0; border-bottom: 1px solid var(--uber-gray-light); }
+        .info-table td { padding: 10px 0; border-bottom: 1px solid #EFEFF6; }
         .info-table td:first-child { color: var(--text-muted); font-weight: 500; }
         .info-table td:last-child { color: var(--uber-black); font-weight: 700; text-align: right; }
 
-        .receipt-row { padding: 12px 0; border-bottom: 1px solid var(--uber-gray-light); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .receipt-row { padding: 12px 0; border-bottom: 1px solid #EFEFF6; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
         .receipt-row:last-child { border-bottom: none; }
 
         @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .favorite-toast{position:fixed;top:72px;right:18px;z-index:99999;max-width:380px;background:#000;color:#fff;border:2px solid #06C167;border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(0,0,0,.25);font-size:13px;font-weight:800;}
+    .favorite-toast{position:fixed;top:72px;right:18px;z-index:99999;max-width:380px;background:#312E81;color:#fff;border:2px solid var(--accent);border-radius:14px;padding:15px 18px;box-shadow:0 12px 35px rgba(49,46,129,.28);font-size:13px;font-weight:800;}
         /* 📱 PHONE SCREEN FIT - Prevent right edges moving */
         * { max-width: 100%; box-sizing: border-box; }
         html { overflow-x: hidden; width: 100%; }
-        body { overflow-x: hidden; width: 100%; position: relative; margin: 0; }
-        .container { width: 100%; max-width: 100%; padding: 0 12px; overflow-x: hidden; }
+        body { overflow-x: hidden; overflow-x: clip; width: 100%; position: relative; margin: 0; }
+        .container { width: 100%; max-width: 100%; padding: 20px 12px 0; overflow-x: hidden; }
         .portal-grid { width: 100%; max-width: 100%; overflow-x: hidden; grid-template-columns: 1fr; }
         .uber-card { width: 100%; max-width: 100%; overflow-x: hidden; word-wrap: break-word; padding: 20px 16px; }
-        .bh-global-header { width: 100%; max-width: 100%; overflow-x: hidden; padding: 0 12px; }
+        .bh-global-header { width: 100%; max-width: 100%; padding: 0 12px; }
         .bh-nav { overflow-x: auto; -webkit-overflow-scrolling: touch; flex-wrap: nowrap; }
         .info-table, .info-table tr, .info-table td { word-break: break-word; max-width: 100%; }
         code { word-break: break-all; white-space: pre-wrap; max-width: 100%; display: inline-block; }
         #bizhubFleetPaymentModal, #bizhubFleetWarningModal { padding: 12px; width: 100%; max-width: 100vw; overflow-x: hidden; box-sizing: border-box; }
         #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { width: 100%; max-width: 95vw; max-width: calc(100vw - 24px); margin: 0 auto; box-sizing: border-box; overflow-x: hidden; }
         img, video, iframe { max-width: 100%; height: auto; }
+        @media (max-width: 760px) {
+            .bh-global-header { height:auto; min-height:0; flex-wrap:wrap; align-items:center; padding:8px 12px 0; gap:0; }
+            .bh-brand { font-size:16px; padding-bottom:8px; }
+            .bh-brand .brand-mark { width:26px; height:26px; font-size:13px; }
+            .bh-nav { flex:1 0 100%; width:100%; justify-content:flex-start; padding:0 0 8px; }
+            .bh-nav a { font-size:11.5px; padding:7px 11px; }
+        }
         @media (max-width: 480px) {
-            .container { padding: 0 10px; }
+            .container { padding: 16px 10px 0; }
             .uber-card { padding: 16px 12px; margin-bottom: 16px; }
-            .bh-global-header { padding: 0 10px; min-height: 56px; }
-            .bh-brand { font-size: 18px; }
+            .bh-brand { font-size: 15px; }
             .price-tag { font-size: 24px; }
             .btn-upgrade-action { font-size: 13px; padding: 12px; }
             #bizhubFleetPaymentModal > div, #bizhubFleetWarningModal > div { padding: 16px; border-radius: 12px; }
@@ -166,36 +180,36 @@
         .reference-code { word-break: break-all; white-space: pre-wrap; overflow-wrap: anywhere; }
         .delivery-membership{overflow:visible;padding:0!important;border-radius:20px}
         .delivery-plan-content{padding:22px 24px 12px}
-        .delivery-plan-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border-radius:999px;background:#f1f3f5}
-        .delivery-plan-tab{min-height:44px;border:0;border-radius:999px;background:transparent;color:#626b78;font-size:14px;font-weight:850;cursor:pointer}
-        .delivery-plan-tab[aria-selected="true"]{background:#fff;color:#111;box-shadow:0 2px 9px rgba(15,23,42,.11)}
-        .delivery-plan-tab[data-plan="super"][aria-selected="true"]{color:#7b5a09}
+        .delivery-plan-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;border-radius:999px;background:#F8F8FD;border:1px solid #E4E4EF}
+        .delivery-plan-tab{min-height:44px;border:0;border-radius:999px;background:transparent;color:#5B5A70;font-size:14px;font-weight:850;cursor:pointer}
+        .delivery-plan-tab[aria-selected="true"]{background:#fff;color:#312E81;box-shadow:0 2px 9px rgba(49,46,129,.14)}
+        .delivery-plan-tab[data-plan="super"][aria-selected="true"]{color:var(--accent-deep)}
         .delivery-plan-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:18px 0}
-        .delivery-plan-kicker{display:block;margin-bottom:5px;color:#7a5a16;font-size:11px;font-weight:900;letter-spacing:.1em}
-        .delivery-plan-heading h2{margin:0 0 5px;font-size:22px;letter-spacing:-.035em}
+        .delivery-plan-kicker{display:block;margin-bottom:5px;color:var(--accent);font-size:11px;font-weight:900;letter-spacing:.1em}
+        .delivery-plan-heading h2{margin:0 0 5px;font-size:22px;letter-spacing:-.035em;color:#292744}
         .delivery-plan-heading p{margin:0;color:var(--text-muted);font-size:13px;line-height:1.5}
-        .delivery-tier-badge{flex:none;padding:7px 10px;border:1px solid #dbe3ed;border-radius:999px;color:#475569;background:#f8fafc;font-size:10px;font-weight:900;text-transform:uppercase}
-        .delivery-tier-badge.super{border-color:#f1d98f;color:#7b5a09;background:#fff9e7}
-        .delivery-benefit-heading{padding:14px 0 10px;border-bottom:1px solid #e5e7eb;color:#667085;font-size:12px;font-weight:800}
+        .delivery-tier-badge{flex:none;padding:7px 10px;border:1px solid #C7D2FE;border-radius:999px;color:#3730A3;background:#EEF2FF;font-size:10px;font-weight:900;text-transform:uppercase}
+        .delivery-tier-badge.super{border-color:var(--accent-line);color:var(--accent-deep);background:var(--accent-tint)}
+        .delivery-benefit-heading{padding:14px 0 10px;border-bottom:1px solid #E4E4EF;color:#77758A;font-size:12px;font-weight:800}
         .delivery-benefits{display:grid;gap:0;margin:0;padding:0;list-style:none}
-        .delivery-benefits li{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #f0f2f5;color:#182230;font-size:13px;font-weight:650;line-height:1.4}
-        .delivery-benefit-check{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:#eaf8f1;color:#07834f;font-size:12px;font-weight:900}
+        .delivery-benefits li{display:flex;align-items:center;gap:11px;padding:12px 0;border-bottom:1px solid #EFEFF6;color:#292744;font-size:13px;font-weight:650;line-height:1.4}
+        .delivery-benefit-check{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:8px;background:var(--accent-tint);color:var(--accent-deep);font-size:12px;font-weight:900}
         .delivery-billing-choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 12px}
-        .delivery-billing-option{position:relative;min-height:74px;padding:11px 13px;border:1px solid #d9dde3;border-radius:16px;background:#fff;color:#172033;text-align:left;cursor:pointer}
-        .delivery-billing-option[aria-pressed="true"]{border:2px solid #111;background:linear-gradient(180deg,#fff,#f6f6f6);box-shadow:0 3px 12px rgba(15,23,42,.08)}
+        .delivery-billing-option{position:relative;min-height:74px;padding:11px 13px;border:1px solid #E4E4EF;border-radius:16px;background:#fff;color:#292744;text-align:left;cursor:pointer}
+        .delivery-billing-option[aria-pressed="true"]{border:2px solid var(--indigo);background:linear-gradient(180deg,#fff,#F5F3FF);box-shadow:0 3px 12px rgba(79,70,229,.14)}
         .delivery-billing-price{display:block;font-size:20px;font-weight:900;letter-spacing:-.025em}
-        .delivery-billing-price small{font-size:11px;color:#687385;font-weight:700;letter-spacing:0}
-        .delivery-billing-caption{display:block;margin-top:3px;color:#687385;font-size:11px;font-weight:650}
-        .delivery-checkout-sticky{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 20px calc(13px + env(safe-area-inset-bottom));border-top:1px solid rgba(220,225,232,.88);border-radius:0 0 20px 20px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+        .delivery-billing-price small{font-size:11px;color:#77758A;font-weight:700;letter-spacing:0}
+        .delivery-billing-caption{display:block;margin-top:3px;color:#77758A;font-size:11px;font-weight:650}
+        .delivery-checkout-sticky{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 20px calc(13px + env(safe-area-inset-bottom));border-top:1px solid #E4E4EF;border-radius:0 0 20px 20px;background:rgba(255,255,255,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
         .delivery-checkout-total{min-width:0}
-        .delivery-checkout-total strong{display:block;color:#111;font-size:20px;font-weight:900}
-        .delivery-checkout-total span{display:block;margin-top:2px;color:#667085;font-size:10px;line-height:1.35}
-        .delivery-checkout-button{flex:none;min-width:220px;min-height:48px;padding:12px 18px;border:0;border-radius:999px;background:#111;color:#fff;font-size:13px;font-weight:850;cursor:pointer;box-shadow:0 5px 14px rgba(16,24,40,.16)}
-        .delivery-checkout-button:hover{background:#303030}
-        .delivery-checkout-note{margin:0;padding:0 20px 17px;color:#687385;font-size:10px;line-height:1.5}
-        .delivery-basic-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:14px 16px;border:1px solid #e4e8ef;border-radius:14px;background:#f8fafc}
-        .delivery-basic-plan strong{display:block;font-size:13px;color:#172033}
-        .delivery-basic-plan span,.delivery-basic-plan p{margin:3px 0 0;color:#667085;font-size:11px}
+        .delivery-checkout-total strong{display:block;color:#292744;font-size:20px;font-weight:900}
+        .delivery-checkout-total span{display:block;margin-top:2px;color:#77758A;font-size:10px;line-height:1.35}
+        .delivery-checkout-button{flex:none;min-width:220px;min-height:48px;padding:12px 18px;border:0;border-radius:999px;background:var(--indigo);color:#fff;font-size:13px;font-weight:850;cursor:pointer;box-shadow:0 5px 14px rgba(79,70,229,.24)}
+        .delivery-checkout-button:hover{background:#4338CA}
+        .delivery-checkout-note{margin:0;padding:0 20px 17px;color:#77758A;font-size:10px;line-height:1.5}
+        .delivery-basic-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:14px 16px;border:1px solid #E4E4EF;border-radius:16px;background:#F8F8FD}
+        .delivery-basic-plan strong{display:block;font-size:13px;color:#292744}
+        .delivery-basic-plan span,.delivery-basic-plan p{margin:3px 0 0;color:#77758A;font-size:11px}
         .night-theme .delivery-plan-content,.night-theme .delivery-membership{background:var(--bg-card);color:var(--text-main)}
         .night-theme .delivery-plan-tabs,.night-theme .delivery-basic-plan{background:#15202b;border-color:var(--border-color)}
         .night-theme .delivery-plan-tab[aria-selected="true"],.night-theme .delivery-billing-option{background:#1e2732;color:var(--text-main)}
@@ -209,12 +223,13 @@
 
     <!-- 👑 UBER PREMIUM HEADER NAVIGATION MATRIX -->
     <header class="bh-global-header">
-        <a class="bh-brand" href="/delivery">
-            <span>B</span>BizHub Courier
-        </a>
+        <a class="bh-brand" href="/delivery"><span class="brand-mark">🛵</span>BizHub <em>Courier</em></a>
         <nav class="bh-nav">
             <a href="/">☰ Marketplace</a>
-            <a href="/delivery" class="active-dashboard-btn">↩ Back to Dashboard</a>
+            <a href="/delivery">🚗 Driver Terminal</a>
+            <a href="/delivery/manage-accounts" class="active-dashboard-btn">💳 Manage Account</a>
+            <a href="{{ url_for('settings') }}">⚙️ Settings</a>
+            <a href="/logout" class="signout">⤵️ Sign Out</a>
         </nav>
     </header>
 
@@ -223,8 +238,8 @@
         {% if request.args.get('payment_success') and subscription.is_premium %}
             <div class="alert-banner alert-success" role="status">
                 🎉 Thank you! Your {{ subscription.name }} subscription is active.
-                Paid access began {{ subscription.start_date or 'today' }}{% if subscription.start_time %} at {{ subscription.start_time }}{% endif %}
-                and ends {{ subscription.expires or 'the current access period' }}{% if subscription.expires_time %} at {{ subscription.expires_time }}{% endif %}.
+                Paid access began {{ subscription.start_date or 'today' }}{% if subscription.start_time %}<br>Time: {{ subscription.start_time }}{% endif %}
+                <br>Access ends {{ subscription.expires or 'the current access period' }}{% if subscription.expires_time %}<br>Time: {{ subscription.expires_time }}{% endif %}.
                 We’ve sent your subscription details by in-app notification, phone push, and email when those channels are configured.
             </div>
         {% endif %}
@@ -236,17 +251,17 @@
         {% endif %}
 
         <!-- ACCOUNT TOP HEADER OVERVIEW BLOCK -->
-        <div class="uber-card" style="background: linear-gradient(135deg, var(--uber-dark) 0%, var(--uber-black) 100%); color: white; margin-top: 24px; border: none;">
-            <span style="color: var(--accent); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 4px;">Account Management</span>
-            <h1 style="color: white; font-size: 26px; font-weight: 800; margin: 0 0 8px 0; letter-spacing: -0.5px;">Delivery Service Plans</h1>
-            <p style="color: #cbd5e1; font-size: 14px; margin: 0 0 16px 0; line-height: 1.5; max-width: 700px;">Choose Premium for up to 50 vendor requests per calendar month, or Super for unlimited requests.</p>
+        <div class="uber-card" style="background:linear-gradient(135deg,#EEF2FF 0%,#FDF2F8 100%); border:1px solid #E4E4EF; margin-top:16px; box-shadow:0 10px 30px rgba(49,46,129,.10);">
+            <span style="color:var(--accent); font-size:11px; font-weight:900; text-transform:uppercase; letter-spacing:.12em; display:block; margin-bottom:6px;">Account Management</span>
+            <h1 style="color:#312E81; font-size:26px; font-weight:900; margin:0 0 8px 0; letter-spacing:-.6px;">Delivery Service Plans</h1>
+            <p style="color:#4B4963; font-size:14px; margin:0 0 16px 0; line-height:1.5; max-width:700px;">Choose Premium for up to 50 vendor requests per calendar month, or Super for unlimited requests.</p>
             
             <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-                <span style="background: rgba(5,163,87,0.2); color: #34D399; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1px solid rgba(5,163,87,0.4);">
+                <span style="background:#DCFCE7; color:#166534; font-size:12px; font-weight:800; padding:5px 12px; border-radius:999px; border:1px solid #86EFAC;">
                     ● {{ subscription.name }}
                 </span>
                 {% if subscription.expires %}
-                    <span style="background: rgba(255,255,255,0.1); color: white; font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;">
+                    <span style="background:#fff; color:#3730A3; font-size:12px; font-weight:800; padding:5px 12px; border-radius:999px; border:1px solid #C7D2FE;">
                         Active until {{ subscription.expires }}
                     </span>
                 {% endif %}
@@ -295,7 +310,7 @@
                         </ul>
 
                         {% if subscription.is_super and subscription.trial %}
-                        <div class="delivery-basic-plan" style="margin-top:14px;margin-bottom:0;border-color:#f1d98f;background:#fff9e7">
+                        <div class="delivery-basic-plan" style="margin-top:14px;margin-bottom:0;border-color:var(--accent-line);background:var(--accent-tint)">
                             <div><strong>🎁 Your 60-day Super trial is active</strong><p>Super access is available through {{ subscription.expires }}.</p></div>
                             <span>Super</span>
                         </div>
@@ -322,19 +337,19 @@
                                 <span class="delivery-billing-caption" id="deliveryYearlySavings">Save 10% with annual billing</span>
                             </button>
                         </div>
-                        <fieldset class="payment-mode-choice" style="border:1px solid var(--uber-gray-border);border-radius:12px;padding:14px;margin:14px 24px;background:#f8fafc;color:#111">
+                        <fieldset class="payment-mode-choice" style="border:1px solid var(--uber-gray-border);border-radius:16px;padding:14px;margin:14px 24px;background:#F8F8FD;color:#292744">
                             <legend style="font-weight:800;font-size:13px;padding:0 6px">How would you like to pay?</legend>
                             <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
                                 <input type="radio" name="payment_mode" value="card_recurring" checked style="margin-top:3px">
-                                <span><b>Card — save and renew automatically</b><br><span style="color:#64748b">Paystack saves the card and charges it each billing period until you turn renewal off in settings.</span></span>
+                                <span><b>Card — save and renew automatically</b><br><span style="color:#77758A">Paystack saves the card and charges it each billing period until you turn renewal off in settings.</span></span>
                             </label>
                             <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
                                 <input type="radio" name="payment_mode" value="wallet" style="margin-top:3px" {{ 'disabled' if not wallet_pin_set|default(false) else '' }}>
-                                <span><b>BizHub Wallet — fast and fee free</b><br><span style="color:#64748b">Charged instantly from your wallet balance. If you are short, we tell you exactly how much to top up and the renewal completes the moment you do.</span>{% if not wallet_pin_set|default(false) %}<br><a href="/wallet#walletSecurity" style="color:#166534;font-weight:700">Set a wallet PIN to use this option.</a>{% endif %}</span>
+                                <span><b>BizHub Wallet — fast and fee free</b><br><span style="color:#77758A">Charged instantly from your wallet balance. If you are short, we tell you exactly how much to top up and the renewal completes the moment you do.</span>{% if not wallet_pin_set|default(false) %}<br><a href="/wallet#walletSecurity" style="color:var(--indigo);font-weight:800">Set a wallet PIN to use this option.</a>{% endif %}</span>
                             </label>
                             <label style="display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:13px;line-height:1.45;cursor:pointer">
                                 <input type="radio" name="payment_mode" value="manual" style="margin-top:3px">
-                                <span><b>Mobile Money — one-time</b><br><span style="color:#64748b">Pay once with MTN, Vodafone, AirtelTigo or a bank card. You renew manually.</span></span>
+                                <span><b>Mobile Money — one-time</b><br><span style="color:#77758A">Pay once with MTN, Vodafone, AirtelTigo or a bank card. You renew manually.</span></span>
                             </label>
                         </fieldset>
                         {% if wallet_pin_set|default(false) %}
@@ -414,7 +429,7 @@
                       update();
                     })();
                     </script>
-                </div>
+                </section>
             </div>
 
             <!-- COLUMN 2: REGISTRY PROFILE SUMMARY & HISTORY -->
@@ -427,12 +442,12 @@
                     {% if billing_subscription.paystack_subscription_code %}
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
                         <form method="POST" action="{{ url_for('toggle_auto_renew') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn-upgrade-action" style="max-width:240px">{% if billing_subscription.auto_deduct %}Turn auto-renew OFF{% else %}Turn auto-renew ON{% endif %}</button></form>
-                        <a class="btn-upgrade-action" style="max-width:240px;background:#fff;color:#111;border:1px solid #bbb" href="{{ url_for('manage_subscription_card') }}">Change saved card</a>
+                        <a class="btn-upgrade-action" style="max-width:240px;background:#fff;color:#3730A3;border:1px solid #C7D2FE" href="{{ url_for('manage_subscription_card') }}">Change saved card</a>
                     </div>
                     {% endif %}
                 </div>
                 {% endif %}
-                                    <h3 style="margin-top:0; font-size:16px; font-weight:800; color:var(--uber-black); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; border-bottom:2px solid var(--uber-gray-light); padding-bottom:8px;">
+                                    <h3 style="margin-top:0; font-size:16px; font-weight:900; color:#312E81; text-transform:uppercase; letter-spacing:0.5px; margin-bottom:14px; border-bottom:2px solid #EFEFF6; padding-bottom:8px;">
                         Account Overview
                     </h3>
                     <p style="font-size:13px; color:var(--text-muted); margin-top:0; margin-bottom:16px;">Your current BizHub Delivery Service account configuration metrics.</p>
@@ -479,7 +494,7 @@
         </div>
 
         <!-- STABLE SYSTEM FOOTER DEALS INFO -->
-        <div class="uber-card" style="margin-top:24px; padding:16px 20px; background:#f8fafc; border-style:dashed;">
+        <div class="uber-card" style="margin-top:24px; padding:16px 20px; background:#F8F8FD; border-style:dashed;">
             <p style="margin:0; font-size:13px; color:var(--text-main); line-height:1.5;">
                 <b>Need help?</b> Contact BizHub support if your Paystack payment is not reflected after verification.
             </p>
@@ -597,14 +612,14 @@
                 Choose a plan and continue to Paystack. Access is granted after payment verification.
             </p>
             
-            <div style="background: linear-gradient(135deg,#000 0%,#1A1A1A 100%); border: 2px solid #FFD814; padding: 14px; border-radius: 12px; margin-bottom: 18px; display: flex; flex-direction: column; gap: 8px;">
-                <div style="font-size: 13px;color:#FFD814"><b>🐝 Delivery subscription checkout</b></div>
-                <div style="font-size: 13px;color:#fff"><b>💸 Premium monthly:</b> <span style="color: #FFD814; font-weight: 800;">GH₵25.00</span></div>
-                <div style="font-size:11px;color:#ddd">New delivery accounts receive 60 days of Super from registration. Renewal requires a new checkout.</div>
+            <div style="background:linear-gradient(135deg,#EEF2FF 0%,#FCE7F3 100%); border:1px solid #C7D2FE; padding:14px; border-radius:14px; margin-bottom:18px; display:flex; flex-direction:column; gap:8px;">
+                <div style="font-size:13px;color:#312E81"><b>🐝 Delivery subscription checkout</b></div>
+                <div style="font-size:13px;color:#292744"><b>💸 Premium monthly:</b> <span style="color:var(--accent); font-weight:900;">GH₵25.00</span></div>
+                <div style="font-size:11px;color:#77758A">New delivery accounts receive 60 days of Super from registration. Renewal requires a new checkout.</div>
             </div>
-            <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:12px;margin-bottom:12px">
+            <div style="background:#F8F8FD;border:1px solid #E4E4EF;border-radius:12px;padding:12px;margin-bottom:12px">
                 <div style="font-size:12px;font-weight:800">💳 Secure Paystack checkout</div>
-                <div style="font-size:10px;color:#666;margin-top:6px">Available payment methods are shown by Paystack at checkout. Renewal requires a new checkout.</div>
+                <div style="font-size:10px;color:#77758A;margin-top:6px">Available payment methods are shown by Paystack at checkout. Renewal requires a new checkout.</div>
             </div>
 
             <form method="POST" action="/tozots/hive/subscribe" style="margin: 0;">
@@ -612,24 +627,24 @@
                 <input type="hidden" name="subscriber_type" value="delivery">
                 <input type="hidden" name="plan_type" value="premium">
                 <input type="hidden" name="payment_mode" value="manual">
-                <button type="submit" class="btn-upgrade-action" style="background: #000000; border-color: #000000; color: white; margin-top: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.25);">
+                <button type="submit" class="btn-upgrade-action" style="background:var(--indigo); border-color:var(--indigo); color:#fff; margin-top:10px; box-shadow:0 5px 14px rgba(79,70,229,.24);">
                     Continue to Paystack — GH₵25 monthly
                 </button>
             </form>
         <!-- 🐝 Download TOZOTS Hive - Instant Install -->
-        <div style="margin-top:16px;background:linear-gradient(135deg,#000 0%,#1A1A1A 100%);border:2px solid #FFD814;border-radius:14px;padding:14px;text-align:center">
-          <a href="/tozots/hive" id="downloadHiveBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#FFD814;color:#000;padding:12px 16px;border-radius:10px;font-weight:900;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(255,216,20,0.3)">
+        <div style="margin-top:16px;background:linear-gradient(135deg,#312E81 0%,#4F46E5 100%);border:1px solid #C7D2FE;border-radius:16px;padding:14px;text-align:center">
+          <a href="/tozots/hive" id="downloadHiveBtn" style="display:flex;align-items:center;justify-content:center;gap:8px;background:#fff;color:#312E81;padding:12px 16px;border-radius:999px;font-weight:900;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(15,23,42,.24)">
             📲 Download TOZOTS Hive — Install on Phone
           </a>
-          <div style="margin-top:10px;background:rgba(255,216,20,0.08);border:1px solid rgba(255,216,20,0.2);border-radius:8px;padding:8px 10px;text-align:left">
-            <p style="font-size:10px;color:#FFD814;margin:0 0 4px 0;font-weight:800;letter-spacing:0.3px">🛡️ HOW HIVE ENFORCES SAVING — 50% EXPENDITURE RULE:</p>
-            <p style="font-size:10px;color:#ccc;margin:0;line-height:1.6">
-              Your Hive is a personal electronic safe. You can only spend <b style="color:#FFD814">50% of your monthly income per month</b>. Income GH₵2000 → Spend GH₵1000 max. Remaining GH₵1000 stays locked.<br>
+          <div style="margin-top:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:8px 10px;text-align:left">
+            <p style="font-size:10px;color:#FBCFE8;margin:0 0 4px 0;font-weight:800;letter-spacing:0.3px">🛡️ HOW HIVE ENFORCES SAVING — 50% EXPENDITURE RULE:</p>
+            <p style="font-size:10px;color:#E0E7FF;margin:0;line-height:1.6">
+              Your Hive is a personal electronic safe. You can only spend <b style="color:#FBCFE8">50% of your monthly income per month</b>. Income GH₵2000 → Spend GH₵1000 max. Remaining GH₵1000 stays locked.<br>
               Don't touch for 1 month → 100% available next month (GH₵2000), 2 months → 150% (GH₵3000), 3 months → 200% (GH₵4000), max 300% (6 months cap). Forces saving.<br>
-              <b style="color:#FFD814">1% Charge:</b> When you deposit into YOUR OWN Hive, 1% of day's total deposits collected at 00:05 next day to TOZOTS Hive admin — cheat-proof. Full amount given immediately, fee at dawn.
+              <b style="color:#FBCFE8">1% Charge:</b> When you deposit into YOUR OWN Hive, 1% of day's total deposits collected at 00:05 next day to TOZOTS Hive admin — cheat-proof. Full amount given immediately, fee at dawn.
             </p>
           </div>
-          <p style="font-size:9px;color:#666;margin:8px 0 0 0">Tap to open TOZOTS Hive → Tap browser menu → "Add to Home Screen" or "Install App" → Instant install on phone like native app — 12-digit PIN + Face protected</p>
+          <p style="font-size:9px;color:#C7D2FE;margin:8px 0 0 0">Tap to open TOZOTS Hive → Tap browser menu → "Add to Home Screen" or "Install App" → Instant install on phone like native app — 12-digit PIN + Face protected</p>
         </div>
         <script>
         // Instant install handler for TOZOTS Hive PWA
@@ -640,7 +655,7 @@
           const btn = document.getElementById('downloadHiveBtn');
           if(btn) {
             btn.innerHTML = '📲 Install TOZOTS Hive Now — Tap to Install';
-            btn.style.background = '#06C167';
+            btn.style.background = '#DB2777';
             btn.style.color = '#fff';
           }
         });
@@ -676,7 +691,7 @@
                 </p>
             </div>
 
-            <button type="button" class="btn-upgrade-action" style="background: #000000; color: white; border-color: #000000; margin-top: 5px;" onclick="document.getElementById('bizhubFleetWarningModal').style.display='none';">
+            <button type="button" class="btn-upgrade-action" style="background:var(--indigo); color:#fff; border-color:var(--indigo); margin-top:5px;" onclick="document.getElementById('bizhubFleetWarningModal').style.display='none';">
                 👍 Understood, Back to Dashboard
             </button>
         </div>
@@ -707,11 +722,11 @@
     <form method="post" action="{{ url_for('subscription_auto_renew_choice') }}" class="ar-actions">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if wallet_subscription_method|default('')|lower == 'wallet' and wallet_pin_set|default(false) %}
-      <label style="flex:1 0 100%;text-align:left;font-size:12px;font-weight:800;color:#475569">Wallet PIN to authorize future wallet renewals
-        <input type="password" name="wallet_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #CBD5E1;border-radius:9px">
+      <label style="flex:1 0 100%;text-align:left;font-size:12px;font-weight:800;color:#4B4963">Wallet PIN to authorize future wallet renewals
+        <input type="password" name="wallet_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit PIN" style="display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #E4E4EF;border-radius:10px">
       </label>
       {% elif wallet_subscription_method|default('')|lower == 'wallet' %}
-      <p style="flex:1 0 100%;margin:0;color:#475569;font-size:12px">Set a wallet PIN before enabling automatic wallet renewals. <a href="/wallet#walletSecurity" style="color:#166534;font-weight:800">Set PIN</a></p>
+      <p style="flex:1 0 100%;margin:0;color:#4B4963;font-size:12px">Set a wallet PIN before enabling automatic wallet renewals. <a href="/wallet#walletSecurity" style="color:var(--indigo);font-weight:800">Set PIN</a></p>
       {% endif %}
       <button type="submit" name="auto_renew" value="yes" class="ar-btn ar-yes" onclick="var p=this.form.querySelector('[name=wallet_pin]');if(p)p.required=true" {{ 'disabled' if wallet_subscription_method|default('')|lower == 'wallet' and not wallet_pin_set|default(false) else '' }}>Yes, renew automatically</button>
       <button type="submit" name="auto_renew" value="no" class="ar-btn ar-no" onclick="var p=this.form.querySelector('[name=wallet_pin]');if(p)p.required=false">No, I will renew myself</button>
@@ -724,17 +739,17 @@
 .ar-card{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:26px 22px;box-shadow:0 30px 70px -20px rgba(15,23,42,.5);text-align:center;animation:arIn .2s ease-out}
 @keyframes arIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .ar-icon{font-size:30px;line-height:1;margin-bottom:8px}
-.ar-card h2{margin:0 0 6px;font-size:19px;font-weight:900;color:#0F172A;letter-spacing:-.02em}
-.ar-lead{margin:0 0 14px;font-size:13.5px;color:#475569;font-weight:700}
+.ar-card h2{margin:0 0 6px;font-size:19px;font-weight:900;color:#312E81;letter-spacing:-.02em}
+.ar-lead{margin:0 0 14px;font-size:13.5px;color:#4B4963;font-weight:700}
 .ar-list{margin:0 0 18px;padding:0;list-style:none;text-align:left;display:grid;gap:9px}
-.ar-list li{font-size:12.5px;line-height:1.55;color:#475569;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:11px;padding:10px 12px}
-.ar-list b{color:#0F172A}
+.ar-list li{font-size:12.5px;line-height:1.55;color:#4B4963;background:#F8F8FD;border:1px solid #E4E4EF;border-radius:12px;padding:10px 12px}
+.ar-list b{color:#312E81}
 .ar-actions{display:grid;gap:9px}
 .ar-btn{width:100%;padding:13px 16px;border-radius:12px;border:0;font-size:13.5px;font-weight:900;cursor:pointer;transition:transform .15s,box-shadow .15s}
 .ar-btn:hover{transform:translateY(-1px)}
-.ar-yes{background:#0F172A;color:#fff;box-shadow:0 8px 20px -8px rgba(15,23,42,.6)}
-.ar-no{background:#F1F5F9;color:#334155;border:1px solid #E2E8F0}
-.ar-fine{margin:14px 0 0;font-size:11px;color:#94A3B8;font-weight:600}
+.ar-yes{background:var(--indigo);color:#fff;box-shadow:0 8px 20px -8px rgba(79,70,229,.6)}
+.ar-no{background:#F8F8FD;color:#37354F;border:1px solid #E4E4EF}
+.ar-fine{margin:14px 0 0;font-size:11px;color:#77758A;font-weight:600}
 @media(max-width:480px){.ar-card{padding:22px 16px;border-radius:16px}.ar-card h2{font-size:17px}}
 </style>
 {% endif %}

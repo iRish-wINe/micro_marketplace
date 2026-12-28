@@ -1,4 +1,45 @@
-<html lang="en"><style>* { -webkit-text-size-adjust: 95.33333333333333% !important; }</style><head><style>
+{% set featured_groups = featured_groups if featured_groups is defined else [] %}
+{% set search_index = search_index if search_index is defined else [] %}
+{% set deal_count = deal_count if deal_count is defined else 0 %}
+{% set coupon_count = coupon_count if coupon_count is defined else 0 %}
+<html lang="en"><style>* { -webkit-text-size-adjust: 95.33333333333333% !important; }  .viewer-details{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .viewer-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16);font-size:10.5px;font-weight:800;color:#e2e8f0;letter-spacing:.02em}
+  .viewer-desc{margin-top:8px;font-size:12px;line-height:1.5;color:#cbd5e1;max-width:52ch}
+  .viewer-promo{margin-top:10px;display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border-radius:999px;border:1px solid rgba(252,211,77,.45);background:rgba(252,211,77,.14);color:#fcd34d;font:inherit;font-size:11.5px;font-weight:900;cursor:pointer}
+  .viewer-promo:hover{background:rgba(252,211,77,.24)}
+  .viewer-promo[hidden]{display:none}
+  .spot-card{position:relative}
+  .spot-own{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:2px 7px;border-radius:999px;background:rgba(252,211,77,.16);border:1px solid rgba(252,211,77,.45);color:#fcd34d;font-size:9px;font-weight:900;letter-spacing:.02em;white-space:nowrap}
+  .viewer-chip--stock{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.45);color:#6ee7b7}
+  .spot-card-media{position:relative;display:block;width:100%;aspect-ratio:1/1;overflow:hidden;border-radius:12px;background:linear-gradient(135deg,#1e293b,#0f172a)}
+  .spot-card-media img{width:100%;height:100%;object-fit:cover;display:block}
+  .spot-card-media--empty{display:grid;place-items:center;font-size:26px}
+  .spot-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(11,25,44,.66);color:#fff;font-size:13px;padding-left:2px;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}
+  .spot-see-all{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1200;border:0;border-radius:999px;padding:11px 20px;background:#fbbf24;color:#111;font:inherit;font-size:12.5px;font-weight:900;letter-spacing:.01em;box-shadow:0 12px 30px rgba(15,23,42,.28);cursor:pointer}
+  .spot-see-all[hidden]{display:none}
+  .grid .card[hidden]{display:none !important}
+  .viewer-stage{touch-action:pan-y;will-change:transform}
+  .viewer-cart{position:absolute;right:10px;bottom:10px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.32);background:rgba(11,25,44,.72);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .viewer-cart:hover{background:rgba(251,191,36,.9);color:#111;border-color:transparent}
+  .spot-dashes{display:flex;gap:3px;justify-content:center;margin-top:5px}
+  .spot-dashes i{width:12px;height:2px;border-radius:2px;background:rgba(148,163,184,.75)}
+  .spot-plus{position:absolute;top:8px;right:8px;z-index:4;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#fbbf24;color:#111;font-size:16px;font-weight:900;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.3);cursor:pointer}
+  .showcase-box{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483003;width:min(420px,calc(100vw - 28px));padding:20px 18px 18px;border-radius:20px;background:#0f172a;border:1px solid rgba(252,211,77,.35);box-shadow:0 24px 60px rgba(0,0,0,.45);color:#e2e8f0;animation:showcaseIn .24s cubic-bezier(.2,.7,.3,1)}
+  .showcase-box[hidden]{display:none}
+  @keyframes showcaseIn{from{opacity:0;transform:translate(-50%,12px) scale(.98)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+  @media(prefers-reduced-motion:reduce){.showcase-box{animation:none}}
+  .showcase-box b{display:block;font-size:14px;font-weight:900;color:#fcd34d;margin:0 0 6px;letter-spacing:-.01em}
+  .showcase-box p{margin:0 0 14px;font-size:12px;line-height:1.55;color:#cbd5e1}
+  .showcase-drop{display:flex;flex-direction:column;align-items:center;gap:3px;padding:18px 12px;margin:0 0 14px;border:1.5px dashed rgba(252,211,77,.45);border-radius:14px;background:rgba(252,211,77,.06);text-align:center;cursor:pointer;transition:border-color .18s,background .18s}
+  .showcase-drop.is-over{border-color:#fbbf24;background:rgba(252,211,77,.18)}
+  .showcase-drop-ico{font-size:22px;line-height:1}
+  .showcase-drop-text{font-size:12.5px;font-weight:800;color:#fcd34d}
+  .showcase-drop-sub{font-size:11px;color:#94a3b8}
+  .showcase-actions{display:flex;gap:9px}
+  .showcase-pick{flex:1;border:0;border-radius:11px;padding:10px;background:#fbbf24;color:#111;font:inherit;font-size:12.5px;font-weight:900;cursor:pointer}
+  .showcase-close{border:1px solid rgba(255,255,255,.22);border-radius:11px;padding:10px 14px;background:transparent;color:#e2e8f0;font:inherit;font-size:12.5px;font-weight:800;cursor:pointer}
+  .showcase-status{margin-top:9px;font-size:11.5px;font-weight:700;color:#94a3b8;min-height:14px}
+</style><head><style>
 @font-face {
   font-family: "Optimistic";
   font-style: normal;
@@ -51,6 +92,56 @@
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+/* Mobile performance: drop expensive blurs/shadows, keep motion cheap */
+@media(max-width:768px){
+  .bh-global-header,.fp-header,.topbar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(11,18,32,.98) !important}
+  .card,.spot-card,.cw-item,.bh-promo-card{box-shadow:0 1px 3px rgba(15,23,42,.08) !important}
+  .bh-orb-layer{display:none !important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+</style>
+<style>
+.spot-card-media{touch-action:pan-y;cursor:zoom-in}
+.spot-card-media:active{opacity:.92}
+</style>
+<style>
+.viewer-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.42);color:#fff;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer;z-index:3;backdrop-filter:blur(4px)}
+.viewer-nav--prev{left:10px}
+.viewer-nav--next{right:10px}
+.viewer-nav[hidden]{display:none}
+@media(max-width:767px){.viewer-nav{width:34px;height:34px;font-size:19px}}
+</style>
+<style>
+.viewer-count{position:absolute;top:10px;right:10px;z-index:3;padding:3px 9px;border-radius:999px;background:rgba(15,23,42,.55);color:#fff;font-size:10.5px;font-weight:900;letter-spacing:.04em;font-variant-numeric:tabular-nums;backdrop-filter:blur(4px)}
+.viewer-count[hidden]{display:none}
+</style>
+<style>
+/* ── Mobile performance: compositor-only animation, no stacked blurs ── */
+.lb-story,.lb-status,.lb-media,.lb-panel{transform:translateZ(0);backface-visibility:hidden}
+.lb-story-media img,.lb-story-media video,.lb-media img,.lb-media video{transform:translateZ(0)}
+.spark-heart-pop{will-change:transform,opacity}
+.lb-status-seg i{will-change:width}
+@media(max-width:767px){
+  /* Blur is the single most expensive effect on mobile GPUs. */
+  .lb-panel,.lb-story-scrim,.lb-status,.lb-media-controls button,
+  .viewers-sheet,.views-sheet,.lb-status-share{
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  }
+  .lb-panel{background:#0b0a16 !important}
+  .lb-story-scrim-top{background:linear-gradient(180deg,rgba(0,0,0,.72),transparent) !important}
+  .lb-story-scrim-bottom{background:linear-gradient(0deg,rgba(0,0,0,.78),transparent) !important}
+  /* Keep paint work inside each card. */
+  .spark-story-row,.week-card,.lb-status,.lb-story{contain:layout paint style}
+  .spark-story-row:active{transform:scale(.995)}
+}
+@media(prefers-reduced-motion:reduce){
+  .spark-heart-pop{animation:none !important}
+  .lb-story,.lb-status{transition:none !important}
+}
+</style>
 </head><body>{% if mapbox_access_token %}<link href="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css" rel="stylesheet"><script defer="" src="https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js"></script>{% endif %}
 {% if google_places_api_key %}<script>window.initBizHubPlaces=function(){window.bizhubPlacesReady=true;};</script><script async="" defer="" src="https://maps.googleapis.com/maps/api/js?key={{ google_places_api_key|urlencode }}&amp;libraries=places&amp;callback=initBizHubPlaces&amp;language=en&amp;region=GH&amp;loading=async"></script>{% endif %}
 
@@ -109,7 +200,7 @@
 
   /* ---------- Sticky glass header ---------- */
   .topbar{
-    position:sticky;top:0;z-index:900;
+    position:sticky;top:0;z-index:900;padding-top:env(safe-area-inset-top);
     background:rgba(11,18,32,.82);
     backdrop-filter:saturate(180%) blur(20px);
     -webkit-backdrop-filter:saturate(180%) blur(20px);
@@ -126,8 +217,21 @@
     background:linear-gradient(135deg,#f59e0b,#fbbf24);
     box-shadow:0 6px 18px rgba(245,158,11,.35);
   }
+  .head-search{display:none;position:relative;align-items:center;flex:1;max-width:420px;height:36px;border-radius:10px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.16)}
+  .head-search:focus-within{border-color:#fcd34d;box-shadow:0 0 0 3px rgba(252,211,77,.18)}
+  .head-cat{height:100%;border:0;border-right:1px solid rgba(255,255,255,.16);background:transparent;color:#fcd34d;font:inherit;font-size:11px;font-weight:800;padding:0 6px;border-radius:10px 0 0 10px;max-width:96px;cursor:pointer}
+  .head-cat option{color:#0f172a}
+  .head-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:0 10px}
+  .head-search input::placeholder{color:rgba(255,255,255,.55)}
+  @media(max-width:640px){
+    .head-search{display:flex;order:3;flex-basis:100%;max-width:none;height:38px;background:#fff;border-color:transparent}
+    .head-search input{color:#0f172a}
+    .head-search input::placeholder{color:#94a3b8}
+    .head-cat{color:#334155;background:#f8fafc;border-right-color:#e2e8f0;max-width:112px}
+  }
   .brand-text{display:flex;flex-direction:column;line-height:1.05}
   .brand-text b{color:#fff;font-size:14px;letter-spacing:.2px}
+  .brand-text b .hub{color:#fcd34d}
   .brand-text span{color:#fcd34d;font-size:9px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase}
   .nav{display:flex;align-items:center;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
   .nav::-webkit-scrollbar{display:none}
@@ -202,12 +306,20 @@
     box-shadow:0 10px 30px rgba(15,23,42,.08),inset 0 1px 0 rgba(255,255,255,.9);
     transition:transform .22s ease,box-shadow .22s ease;
   }
-  .card:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(15,23,42,.14)}
+  .card:hover{transform:translateY(-5px);box-shadow:0 22px 52px rgba(15,23,42,.16)}
   .media{
     position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#f1f5f9,#e2e8f0);
     overflow:hidden;border:0;padding:0;width:100%;cursor:pointer;display:block;
   }
-  .media img,.media video{width:100%;height:100%;object-fit:cover;display:block}
+  .media img,.media video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s cubic-bezier(.2,.7,.3,1)}
+  @media(hover:hover) and (pointer:fine){
+    .card:hover .media img,.card:hover .media video{transform:scale(1.07)}
+    .card:hover .title{color:#92400e}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .card,.media img,.media video{transition:none !important}
+    .card:hover{transform:none}
+  }
   .media .fallback{display:grid;place-items:center;height:100%;font-size:40px}
   .badge{
     position:absolute;top:9px;left:9px;z-index:2;padding:4px 9px;border-radius:999px;
@@ -248,6 +360,88 @@
   }
   .btn.primary:hover{filter:brightness(1.04)}
   .btn:disabled{opacity:.6;cursor:not-allowed}
+
+  /* ---------- Smart predictive search ---------- */
+  .search-wrap{position:relative;margin-top:16px;max-width:660px}
+  .search-box{display:flex;align-items:center;gap:9px;padding:11px 13px;border-radius:14px;background:rgba(255,255,255,.95);border:1px solid rgba(148,163,184,.45);box-shadow:0 8px 22px rgba(15,23,42,.08),inset 0 1px 0 #fff;transition:border-color .18s,box-shadow .18s}
+  .search-box:focus-within{border-color:#f59e0b;box-shadow:0 0 0 4px rgba(245,158,11,.16),0 10px 26px rgba(15,23,42,.10)}
+  .search-box input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:13.5px;font-weight:600;color:#0f172a}
+  .search-box input::placeholder{color:#94a3b8;font-weight:600}
+  .search-box input::-webkit-search-cancel-button{display:none}
+  .search-ico{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#111;flex:none}
+  .search-ico svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+  .search-clear{border:0;background:#f1f5f9;color:#475569;width:24px;height:24px;border-radius:50%;font-size:15px;line-height:1;cursor:pointer;flex:none}
+  .search-kbd{font-size:10px;font-weight:800;color:#94a3b8;border:1px solid #e2e8f0;border-bottom-width:2px;border-radius:6px;padding:2px 6px;background:#f8fafc}
+  .search-panel{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:60;background:#fff;border:1px solid rgba(148,163,184,.35);border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.18);max-height:min(62vh,420px);overflow-y:auto}
+  .search-panel[hidden]{display:none}
+  .sp-group{padding:6px 0}
+  .sp-group + .sp-group{border-top:1px solid #f1f5f9}
+  .sp-label{display:block;padding:6px 14px 4px;font-size:9.5px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#94a3b8}
+  .sp-item{display:flex;align-items:center;gap:10px;width:100%;padding:9px 14px;border:0;background:transparent;text-align:left;cursor:pointer;font:inherit}
+  .sp-item:hover,.sp-item.is-active{background:#fff7ed}
+  .sp-thumb{width:34px;height:34px;border-radius:9px;overflow:hidden;background:#f1f5f9;display:grid;place-items:center;font-size:15px;flex:none}
+  .sp-thumb img{width:100%;height:100%;object-fit:cover}
+  .sp-main{min-width:0;flex:1}
+  .sp-title{display:block;font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-sub{display:block;font-size:10.5px;font-weight:600;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sp-price{font-size:11.5px;font-weight:900;color:#b45309;white-space:nowrap}
+  .sp-empty{padding:18px 16px;font-size:12.5px;font-weight:600;color:#64748b;text-align:center}
+  .search-chips{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid rgba(148,163,184,.4);background:rgba(255,255,255,.82);color:#334155;font-size:11px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;font-family:inherit;transition:.16s}
+  .chip:hover{background:#fff;border-color:#f59e0b;color:#92400e}
+  .chip.is-on{background:linear-gradient(135deg,#fbbf24,#f59e0b);border-color:transparent;color:#111}
+
+  /* ---------- Sponsored spotlights ---------- */
+  .spot{margin:0 0 20px;padding:16px 0 6px;border-radius:22px;background:linear-gradient(165deg,#0b192c 0%,#131921 55%,#1b2a41 100%);box-shadow:0 18px 40px -22px rgba(11,25,44,.7);overflow:hidden;position:relative}
+  .spot::before{content:"";position:absolute;inset:-40% -10% auto;height:190px;background:radial-gradient(60% 100% at 30% 0%,rgba(255,153,0,.26),transparent 70%);pointer-events:none}
+  .spot-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 16px 12px;position:relative}
+  .spot-kicker{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#febd69}
+  .spot-head h2{margin:3px 0 0;font-size:17px;font-weight:900;letter-spacing:-.02em;color:#fff}
+  .spot-live{display:inline-flex;align-items:center;gap:6px;font-size:9.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#fde68a;background:rgba(254,189,105,.14);border:1px solid rgba(254,189,105,.35);border-radius:999px;padding:4px 9px;white-space:nowrap}
+  .spot-live i{width:6px;height:6px;border-radius:50%;background:#34d399}
+  .spot-rail{padding:0 0 12px}
+  .spot-rail[hidden]{display:none}
+  .spot-rail-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 16px 7px}
+  .spot-rail-head b{font-size:12.5px;font-weight:900;color:#fff;letter-spacing:-.01em}
+  .spot-rail-head span{font-size:10px;font-weight:700;color:#94a3b8}
+  .spot-scroll{display:flex;gap:10px;overflow-x:auto;padding:2px 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .spot-scroll::-webkit-scrollbar{display:none}
+  .spot-ad{flex:0 0 78%;max-width:300px;min-width:230px;scroll-snap-align:start;position:relative;display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:16px;background:linear-gradient(150deg,#ff9900 0%,#f59e0b 45%,#b45309 100%);color:#1b1200;overflow:hidden;box-shadow:0 10px 24px -12px rgba(245,158,11,.8)}
+  .spot-ad::after{content:"";position:absolute;top:-60%;left:-30%;width:60%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.42),transparent);transform:rotate(18deg);animation:spotShine 4.2s ease-in-out infinite}
+  @keyframes spotShine{0%{left:-60%}55%{left:130%}100%{left:130%}}
+  .spot-ad-badge{align-self:flex-start;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;background:rgba(19,25,33,.9);color:#febd69;padding:4px 8px;border-radius:999px;position:relative;z-index:1}
+  .spot-ad-headline{margin:2px 0 0;font-size:15px;line-height:1.2;font-weight:900;letter-spacing:-.02em;position:relative;z-index:1}
+  .spot-ad-sub{margin:0;font-size:11px;line-height:1.4;font-weight:600;color:#3b2500;position:relative;z-index:1}
+  .spot-ad-cta{margin-top:auto;align-self:flex-start;font-size:11px;font-weight:900;background:#131921;color:#fff;padding:7px 11px;border-radius:999px;position:relative;z-index:1;border:0;cursor:pointer;font-family:inherit}
+  .spot-card{flex:0 0 42%;max-width:170px;min-width:132px;scroll-snap-align:start;display:flex;flex-direction:column;gap:5px;padding:8px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-decoration:none;transition:transform .18s ease,background .18s ease}
+  .spot-card:hover{transform:translateY(-3px);background:rgba(255,255,255,.12)}
+  .spot-card-media img{transition:transform .45s cubic-bezier(.2,.7,.3,1)}
+  @media(hover:hover) and (pointer:fine){.spot-card:hover .spot-card-media img{transform:scale(1.08)}}
+  .spot-card[hidden]{display:none}
+  .spot-card-media{display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;background:rgba(255,255,255,.08);font-size:26px}
+  .spot-card-media img{width:100%;height:100%;object-fit:cover}
+  .spot-card-title{font-size:11px;font-weight:800;color:#f8fafc;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .spot-card-price{display:flex;align-items:baseline;gap:5px;font-size:11.5px;font-weight:900;color:#febd69}
+  .spot-card-price s{font-size:9.5px;font-weight:700;color:#94a3b8}
+  .spot-card-coupon{align-self:flex-start;font-size:9px;font-weight:900;letter-spacing:.03em;background:rgba(52,211,153,.16);color:#6ee7b7;border:1px solid rgba(52,211,153,.35);border-radius:999px;padding:2px 7px}
+  @media(min-width:768px){.spot-ad{flex-basis:34%;max-width:320px}.spot-card{flex-basis:22%;max-width:190px}}
+  @media(prefers-reduced-motion:reduce){.spot-ad::after{animation:none !important}}
+
+  /* ---------- Deal + coupon pricing ---------- */
+  .deal-flag{position:absolute;top:9px;right:9px;z-index:2;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:900;background:linear-gradient(135deg,#dc2626,#ef4444);color:#fff;box-shadow:0 4px 12px rgba(220,38,38,.35)}
+  .card[hidden]{display:none}
+  .card.is-hit{animation:hitPulse 1.5s ease}
+  @keyframes hitPulse{0%,100%{box-shadow:0 10px 30px rgba(15,23,42,.08)}30%{box-shadow:0 0 0 4px rgba(245,158,11,.45),0 18px 44px rgba(15,23,42,.16)}}
+  .save{font-size:9.5px;font-weight:900;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:999px;padding:2px 7px}
+  .coupon-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+  .coupon-chip{font-size:9.5px;font-weight:900;letter-spacing:.03em;color:#7c2d12;background:linear-gradient(135deg,#fef3c7,#fde68a);border:1px dashed #f59e0b;border-radius:7px;padding:3px 7px}
+  .coupon-code{font-size:10px;font-weight:700;color:#475569}
+  .coupon-code b{font-weight:900;color:#0f172a;letter-spacing:.04em}
+  .coupon-left{font-size:9.5px;font-weight:800;color:#9a3412;background:#fff7ed;border-radius:999px;padding:2px 6px}
+  .search-empty{display:none;text-align:center;padding:34px 20px;border-radius:18px;background:rgba(255,255,255,.82);border:1px dashed rgba(148,163,184,.55);margin-bottom:16px}
+  .search-empty.is-on{display:block}
+  .search-empty b{display:block;font-size:15px;font-weight:900;color:#0b1220;margin-bottom:6px}
+  .search-empty span{font-size:12.5px;color:#64748b}
 
   /* ---------- Empty ---------- */
   .empty{
@@ -291,6 +485,12 @@
 
   .foot{margin-top:34px;padding-top:18px;border-top:1px solid rgba(148,163,184,.35);text-align:center;font-size:11.5px;font-weight:600;color:var(--muted)}
 
+  @media(max-width:640px){
+    .topbar-inner{flex-wrap:wrap;gap:8px;padding:8px 12px 10px}
+    .brand{width:100%}
+    .nav{width:100%;margin-left:0;gap:6px;padding-bottom:2px;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+    .nav a{scroll-snap-align:start;padding:8px 11px;font-size:12px}
+  }
   @media(max-width:560px){
     .hero{padding:20px 17px;border-radius:20px}
     .grid{grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
@@ -308,8 +508,15 @@
   <div class="topbar-inner">
     <a class="brand" href="{{ url_for('home') }}">
       <span class="brand-mark"><span class="ic ic--dark-gold ic--lg"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path><path d="M9.5 11.5v2M14.5 11.5v2"></path></svg></span></span>
-      <span class="brand-text"><b>BizHub Market</b><span>Ghana</span></span>
+      <span class="brand-text"><b>Biz<span class="hub">Hub</span></b><span>Ghana</span></span>
     </a>
+    <form class="head-search" role="search" onsubmit="return false;" aria-label="Search featured products">
+      <select id="headCat" class="head-cat" aria-label="Filter by category">
+        <option value="">All</option>
+        {% for group in featured_groups %}<option value="{{ group.name|e }}">{{ group.name }}</option>{% endfor %}
+      </select>
+      <input id="headSearch" type="search" placeholder="Search featured…" aria-label="Search featured products" autocomplete="off">
+    </form>
     <nav class="nav" aria-label="Primary">
       <a href="{{ url_for('home') }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 3l9 8.5"></path><path d="M5 10v10h14V10"></path><path d="M9.5 20v-6h5v6"></path></svg></span> Home</a>
       <a href="{{ url_for('promo_marketplace') }}"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3c1 3.5-2.5 4.5-2.5 8a4.5 4.5 0 0 0 9 0c0-1.5-.7-2.6-1.5-3.5C16.5 8.5 16 10 14.5 10c.3-2.5-.5-5-2.5-7Z"></path><path d="M9.5 14.5a2.5 2.5 0 0 0 5 0c0-1-.5-1.8-1.2-2.5-.8.8-1.3 1.5-1.8 1.5.2-1.2 0-2.2-.5-3-.8 1-1.5 2.4-1.5 4Z"></path></svg></span> Today's Deals</a>
@@ -330,6 +537,23 @@
     <span class="eyebrow"><span class="ic ic--gold ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> Sponsored showcase</span>
     <h1>Featured <em>BizHub Brands</em></h1>
     <p>Hand-picked products, kitchen dishes and live deals from vendors boosting their reach. Every card here is a paid sponsorship — tap any item to view it full screen and add it straight to your cart.</p>
+    <div class="search-wrap" role="search">
+      <div class="search-box">
+        <span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"></circle><path d="m16 16 4.5 4.5"></path></svg></span>
+        <input id="featuredSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Search featured products, brands or categories…" aria-label="Search featured listings" aria-autocomplete="list" aria-controls="searchPanel" aria-expanded="false" role="combobox">
+        <button type="button" class="search-clear" id="searchClear" aria-label="Clear search" hidden>×</button>
+        <kbd class="search-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <div class="search-panel" id="searchPanel" role="listbox" aria-label="Search suggestions" hidden></div>
+      <div class="search-chips" id="searchChips">
+        <button type="button" class="chip" data-chip="deals">🔥 Live deals{% if deal_count %} · {{ deal_count }}{% endif %}</button>
+        <button type="button" class="chip" data-chip="coupons">🎟️ Coupons{% if coupon_count %} · {{ coupon_count }}{% endif %}</button>
+        {% for group in featured_groups[:4] %}
+        <button type="button" class="chip" data-chip-term="{{ group.name|e }}">{{ group.name }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
     <div class="hero-stats">
       <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l9 9-8 8Z"></path><circle cx="8" cy="9" r="1.4"></circle></svg></span> <b>{{ featured_products|length }}</b> live featured listing{% if featured_products|length != 1 %}s{% endif %}</span>
       <span class="stat"><span class="ic ic--gold ic--sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></span> <b>{{ sponsor_days|default(30) }} days</b> per sponsorship</span>
@@ -347,16 +571,94 @@
   <div class="flash warn" role="status"><span class="ic ic--amber ic--sm"><svg viewBox="0 0 24 24"><path d="M12 3 2.5 20h19Z"></path><path d="M12 9.5V14"></path><circle cx="12" cy="17" r="1" fill="currentColor" stroke="none"></circle></svg></span> <span><b>We could not find that sponsorship reference.</b> If you were charged, contact support with your Paystack receipt.</span></div>
   {% endif %}
 
+  {% if featured_groups %}
+  <section class="spot" id="spotlights" aria-label="Sponsored spotlights">
+    <div class="spot-head">
+      <div>
+        <span class="spot-kicker">✨ Sponsored spotlights</span>
+        <h2>Grouped picks, ready to scroll</h2>
+      </div>
+      <span class="spot-live"><i></i> {{ featured_groups|length }} spotlight{{ '' if featured_groups|length == 1 else 's' }}</span>
+    </div>
+    {% for group in featured_groups %}
+    <div class="spot-rail" data-rail-group="{{ group.name|e }}">
+      <div class="spot-rail-head">
+        <b>{{ group.name }}</b>
+        <span>{{ group.count }} item{{ '' if group.count == 1 else 's' }}</span>
+      </div>
+      <div class="spot-scroll">
+        <article class="spot-ad">
+          <span class="spot-ad-badge">{{ group.badge }}</span>
+          <h3 class="spot-ad-headline">{{ group.headline }}</h3>
+          <p class="spot-ad-sub">{{ group.subline }}</p>
+          <button type="button" class="spot-ad-cta" data-rail-jump="{{ group.name|e }}">{{ group.cta }} →</button>
+        </article>
+        {% for item in group.picks[:10] %}
+        <a class="spot-card" href="#item-{{ item.id }}" data-jump="{{ item.id }}"
+           data-title="{{ item.title|e }}" data-vendor="{{ item.business_label|e }}"
+           data-category="{{ (item.category or '')|e }}"
+           data-deal="{{ '1' if item.has_discount else '0' }}"
+           data-coupon="{{ '1' if item.coupon else '0' }}"
+           data-id="{{ item.id }}"
+           data-media="{{ (item.video_file|product_video_url) if item.video_file else (item.image_file|product_image_url(1000) if item.image_file else '') }}"
+           data-type="{{ 'video' if item.video_file else 'image' }}"
+           data-price="{{ '%.2f'|format(item.payable_price) }}"
+           data-list-price="{{ '%.2f'|format(item.list_price) if item.has_discount else '' }}"
+           data-coupon-code="{{ item.coupon_code|e }}"
+           data-coupon-pct="{{ item.coupon_pct|round(0)|int }}"
+           data-gallery='{{ item.showcase|tojson if item.showcase is defined else "[]" }}'>
+          {% if item.video_file %}
+          <span class="spot-card-media spot-card-media--video">
+            {% if item.image_file and item.image_file != 'fast-food-placeholder.svg' %}<img src="{{ item.image_file|product_image_url(300) }}" alt="{{ item.title|e }}" loading="lazy" decoding="async">{% endif %}
+            <span class="spot-play" aria-hidden="true">▶</span>
+          </span>
+          {% elif item.image_file and item.image_file != 'fast-food-placeholder.svg' %}
+          <span class="spot-card-media"><img src="{{ item.image_file|product_image_url(300) }}" alt="{{ item.title|e }}" loading="lazy" decoding="async"></span>
+          {% else %}
+          <span class="spot-card-media spot-card-media--empty">{% if item.is_kitchen %}🍽️{% else %}📦{% endif %}</span>
+          {% endif %}
+          <span class="spot-card-title">{{ item.title|e }}</span>
+          {% if item.is_own %}<span class="spot-own">Your featured product</span>{% endif %}
+          {% if item.media_summary and item.media_summary.total > 1 %}
+          <span class="spot-dashes" aria-label="{{ item.media_summary.total }} media items">{% for _ in range(item.media_summary.total) %}<i></i>{% endfor %}</span>
+          {% endif %}
+          {% if item.is_own %}
+          <span class="spot-plus" role="button" tabindex="0" data-showcase="{{ item.id }}"
+                data-remaining="{{ item.media_summary.remaining if item.media_summary else 4 }}"
+                data-quota="{{ item.media_summary.quota if item.media_summary else 4 }}"
+                aria-label="Add showcase images">+</span>
+          {% endif %}
+          <span class="spot-card-price">{% if item.has_discount %}<s>GH₵ {{ '%.2f'|format(item.list_price) }}</s>{% endif %}<b>GH₵ {{ '%.2f'|format(item.payable_price) }}</b></span>
+          {% if item.coupon %}<span class="spot-card-coupon">{{ item.coupon_pct|round(0)|int }}% OFF · {{ item.coupon_code }}</span>{% endif %}
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <div class="section-head">
     <h2><span class="ic ic--gold"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> All featured listings</h2>
     <span>Ranked: featured deals → Super vendors → your favourites</span>
   </div>
+  <button type="button" class="spot-see-all" id="spotSeeAll" hidden>See all listings</button>
 
   {% if featured_products %}
-  <div class="grid">
+  <div class="search-empty" id="searchEmpty" role="status">
+    <b>No featured listing matches “<span id="searchEmptyTerm"></span>”</b>
+    <span>Try a brand name, a category like “Phones”, or clear the search to see every spotlight.</span>
+  </div>
+  <div class="grid" id="featuredGrid">
     {% for item in featured_products %}
-    <article class="card">
-      <button type="button" class="media" onclick="openViewer(this)" data-id="{{ item.id }}" data-title="{{ item.title|e }}" data-price="{{ '%.2f'|format(item.display_price) }}" data-media="{{ (item.video_file|product_video_url) if item.video_file else (item.image_file|product_image_url(1000) if item.image_file else '') }}" data-type="{{ 'video' if item.video_file else 'image' }}" aria-label="View {{ item.title|e }} full screen">
+    <article class="card" id="item-{{ item.id }}"
+      data-title="{{ item.title|e }}"
+      data-vendor="{{ item.business_label|e }}"
+      data-category="{{ (item.category or '')|e }}"
+      data-keywords="{{ ((item.description or '') ~ ' ' ~ (item.menu_type or '') ~ ' ' ~ (item.vendor_location or item.location or ''))|e }}"
+      data-deal="{{ '1' if item.has_discount else '0' }}"
+      data-coupon="{{ '1' if item.coupon else '0' }}">
+      <button type="button" class="media" onclick="openViewer(this)" data-id="{{ item.id }}" data-title="{{ item.title|e }}" data-price="{{ '%.2f'|format(item.payable_price) }}" data-list-price="{{ '%.2f'|format(item.list_price) if item.has_discount else '' }}" data-coupon-code="{{ item.coupon_code|e }}" data-coupon-pct="{{ item.coupon_pct|round(0)|int }}" data-media="{{ (item.video_file|product_video_url) if item.video_file else (item.image_file|product_image_url(1000) if item.image_file else '') }}" data-type="{{ 'video' if item.video_file else 'image' }}" aria-label="View {{ item.title|e }} full screen" data-description="{{ item.description|e }}" data-category="{{ item.category|e }}" data-vendor="{{ item.business_label|e }}" data-location="{{ item.location|e }}" data-stock="{{ item.stock_quantity or 0 }}" data-promo-title="{{ (item.promo_title or '')|e }}" data-promo-video="{{ (item.promo_video or '')|e }}" data-gallery='{{ item.showcase|tojson if item.showcase is defined else "[]" }}'>
         {% if item.video_file %}
           <video src="{{ item.video_file|product_video_url }}" muted="" playsinline="" loop="" autoplay="" preload="metadata"></video>
         {% elif item.image_file and item.image_file != 'fast-food-placeholder.svg' %}
@@ -365,6 +667,7 @@
           <span class="fallback">{% if item.is_kitchen %}<span class="ic ic--gold ic--xl"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"></circle><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2"></path></svg></span>{% else %}<span class="ic ic--gold ic--xl"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6Z"></path><path d="M9 8V6a3 3 0 0 1 6 0v2"></path><path d="M9.5 11.5v2M14.5 11.5v2"></path></svg></span>{% endif %}</span>
         {% endif %}
         <span class="badge {% if item.is_own %}own{% endif %}"><span class="ic ic--sm"><svg class="fill" viewBox="0 0 24 24"><path d="M12 3.5 14.8 9l6.2.7-4.6 4.2 1.2 6.1L12 16.9 6.4 20l1.2-6.1L3 9.7 9.2 9Z"></path></svg></span> {{ item.featured_badge }}</span>
+        {% if item.has_discount %}<span class="deal-flag">-{{ item.discount_pct }}%</span>{% endif %}
         <span class="play"><span class="ic ic--dark"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l5.5 5.5M20 20l-5.5-5.5"></path></svg></span></span>
       </button>
       <div class="body">
@@ -374,11 +677,16 @@
         <div class="listing-detail"><strong>Location:</strong> {{ (item.vendor_location or item.location or 'Ghana')|e }}</div>
         {% if item.stock_quantity is not none and item.stock_quantity >= 0 %}<div class="listing-detail"><strong>Available:</strong> {{ item.stock_quantity }}</div>{% endif %}
         <div class="price-row">
-          <span class="price">GH₵ {{ "%.2f"|format(item.display_price) }}</span>
-          {% if item.is_promo and item.promo_original_price and item.promo_original_price > item.display_price %}
-          <span class="was">GH₵ {{ "%.2f"|format(item.promo_original_price) }}</span>
-          {% endif %}
+          <span class="price">GH₵ {{ "%.2f"|format(item.payable_price) }}</span>
+          {% if item.has_discount %}<span class="was">GH₵ {{ "%.2f"|format(item.list_price) }}</span><span class="save">Save {{ item.discount_pct }}%</span>{% endif %}
         </div>
+        {% if item.coupon %}
+        <div class="coupon-line">
+          <span class="coupon-chip">🎟️ {{ item.coupon_pct|round(0)|int }}% OFF</span>
+          <span class="coupon-code">Code <b>{{ item.coupon_code }}</b></span>
+          {% if item.coupon_remaining is not none %}<span class="coupon-left">{{ item.coupon_remaining }} left</span>{% endif %}
+        </div>
+        {% endif %}
         <div class="actions">
           <button type="button" class="btn" onclick="openViewer(this.closest('.card').querySelector('.media'))"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></span> View</button>
           <button type="button" class="btn primary" data-add="{{ item.id }}" onclick="addToCart({{ item.id }}, this)"><span class="ic ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span> Add</button>
@@ -399,19 +707,38 @@
   <div class="foot">© 2026 BizHub Market · Featured BizHub Brands · Tozots Enterprise</div>
 </main>
 
+<div class="showcase-box" id="showcaseBox" hidden role="dialog" aria-modal="true" aria-label="Add showcase images">
+  <b id="showcaseTitle">Add showcase images</b>
+  <p id="showcaseHint"></p>
+  <div class="showcase-drop" id="showcaseDrop" role="button" tabindex="0" aria-label="Drag and drop images, or tap to choose">
+    <span class="showcase-drop-ico" aria-hidden="true">🖼️</span>
+    <span class="showcase-drop-text">Drag &amp; drop images here</span>
+    <span class="showcase-drop-sub">or tap to choose from your gallery</span>
+  </div>
+  <input type="file" id="showcaseInput" accept="image/*" multiple hidden>
+  <div class="showcase-actions">
+    <button type="button" class="showcase-pick" id="showcasePick">Choose images</button>
+    <button type="button" class="showcase-close" id="showcaseClose">Close</button>
+  </div>
+  <div class="showcase-status" id="showcaseStatus" role="status" aria-live="polite"></div>
+</div>
 <div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="Featured item viewer" aria-hidden="true">
-  <button type="button" class="viewer-close" onclick="closeViewer()" aria-label="Close viewer"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"></path></svg></button>
   <div class="viewer-inner">
     <div class="viewer-stage">
       <img id="viewerImg" alt="" style="display:none">
       <video id="viewerVideo" controls="" playsinline="" style="display:none"></video>
+      <span class="viewer-count" id="viewerCount" hidden></span>
+      <button type="button" class="viewer-nav viewer-nav--prev" id="viewerPrev" aria-label="Previous media" hidden>‹</button>
+      <button type="button" class="viewer-nav viewer-nav--next" id="viewerNext" aria-label="Next media" hidden>›</button>
     </div>
     <div class="viewer-bar">
       <div style="min-width:0">
         <div class="viewer-title" id="viewerTitle"></div>
         <div class="viewer-price" id="viewerPrice"></div>
+        <div class="viewer-details" id="viewerDetails"></div>
+        <button type="button" class="viewer-promo" id="viewerPromo" hidden>▶ Watch promo ad</button>
       </div>
-      <button type="button" class="viewer-add" id="viewerAdd"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span> Add to cart</button>
+      <button type="button" class="viewer-add" id="viewerAdd" aria-label="Add to cart"><span class="ic ic--dark ic--sm"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.5a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.2L21 8H6"></path><circle cx="10" cy="21" r="1.2"></circle><circle cx="18" cy="21" r="1.2"></circle></svg></span></button>
     </div>
     <div class="viewer-status" id="viewerStatus" role="status" aria-live="polite"></div>
   </div>
@@ -429,7 +756,17 @@
     var video = document.getElementById('viewerVideo');
     viewerProductId = button.getAttribute('data-id');
     document.getElementById('viewerTitle').textContent = button.getAttribute('data-title') || '';
-    document.getElementById('viewerPrice').textContent = 'GH₵ ' + (button.getAttribute('data-price') || '0.00');
+    var priceHtml = 'GH₵ ' + (button.getAttribute('data-price') || '0.00');
+    var listPrice = button.getAttribute('data-list-price') || '';
+    var couponCode = button.getAttribute('data-coupon-code') || '';
+    var couponPct = button.getAttribute('data-coupon-pct') || '';
+    if(listPrice){
+      priceHtml = '<s style="color:#94a3b8;font-size:13px;font-weight:700;margin-right:7px">GH₵ ' + listPrice + '</s>' + priceHtml;
+    }
+    if(couponCode){
+      priceHtml += ' <span style="font-size:10px;font-weight:900;background:#fde68a;color:#7c2d12;border-radius:6px;padding:2px 6px;vertical-align:middle">' + couponPct + '% OFF · ' + couponCode + '</span>';
+    }
+    document.getElementById('viewerPrice').innerHTML = priceHtml;
     document.getElementById('viewerStatus').textContent = '';
     if(type === 'video' && media){
       img.style.display = 'none'; img.removeAttribute('src');
@@ -490,6 +827,865 @@
     addToCart(viewerProductId, this);
   });
 </script>
+<script>
+(function(){
+  var INDEX = {{ search_index|tojson }};
+  var input = document.getElementById('featuredSearch');
+  var panel = document.getElementById('searchPanel');
+  var clearBtn = document.getElementById('searchClear');
+  var emptyBox = document.getElementById('searchEmpty');
+  var emptyTerm = document.getElementById('searchEmptyTerm');
+  var chips = document.getElementById('searchChips');
+  if(!input || !panel) return;
+
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#featuredGrid .card'));
+  var railCards = Array.prototype.slice.call(document.querySelectorAll('.spot-card'));
+  var rails = Array.prototype.slice.call(document.querySelectorAll('.spot-rail'));
+  var RECENT_KEY = 'bizhub.featured.recent';
+  var activeIndex = -1;
+  var currentItems = [];
+  var special = '';
+
+  function norm(value){
+    return String(value || '').toLowerCase()
+      .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function score(haystack, needle){
+    if(!needle) return 0;
+    var text = norm(haystack);
+    if(!text) return 0;
+    if(text === needle) return 120;
+    if(text.indexOf(needle) === 0) return 100;
+    var words = text.split(' ');
+    for(var i = 0; i < words.length; i++){
+      if(words[i].indexOf(needle) === 0) return 88;
+    }
+    if(text.indexOf(needle) !== -1) return 70;
+    var pos = 0;
+    for(var j = 0; j < text.length && pos < needle.length; j++){
+      if(text[j] === needle[pos]) pos++;
+    }
+    return pos === needle.length ? 34 : 0;
+  }
+  function money(value){ return 'GH₵ ' + Number(value || 0).toFixed(2); }
+  function escapeHtml(value){
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(ch){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+
+  function recent(){
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]').slice(0, 5); }
+    catch(e){ return []; }
+  }
+  function remember(term){
+    var clean = String(term || '').trim();
+    if(clean.length < 2) return;
+    var list = recent().filter(function(entry){ return entry.toLowerCase() !== clean.toLowerCase(); });
+    list.unshift(clean);
+    try { localStorage.setItem(RECENT_KEY, JSON.stringify(list.slice(0, 5))); } catch(e){}
+  }
+
+  function buildSuggestions(term){
+    var q = norm(term);
+    var out = [];
+    if(!q) return out;
+    var products = INDEX.map(function(item){
+      var hay = [item.title, item.vendor, item.category, item.keywords].join(' ');
+      return {item: item, s: Math.max(score(item.title, q) + 12, score(hay, q))};
+    }).filter(function(entry){ return entry.s > 0; })
+      .sort(function(a, b){ return b.s - a.s; })
+      .slice(0, 6);
+    products.forEach(function(entry){
+      out.push({
+        type: 'product',
+        label: entry.item.title,
+        sub: entry.item.vendor + (entry.item.category ? ' · ' + entry.item.category : ''),
+        price: entry.item.price,
+        image: entry.item.image,
+        id: entry.item.id
+      });
+    });
+    var vendors = {};
+    INDEX.forEach(function(item){
+      var s = score(item.vendor, q);
+      if(s > 0 && (!vendors[item.vendor] || vendors[item.vendor] < s)) vendors[item.vendor] = s;
+    });
+    Object.keys(vendors).sort(function(a, b){ return vendors[b] - vendors[a]; }).slice(0, 3).forEach(function(name){
+      out.push({type: 'vendor', label: name, sub: 'Brand · filter featured picks', term: name});
+    });
+    var cats = {};
+    INDEX.forEach(function(item){
+      var s = score(item.category, q);
+      if(s > 0 && (!cats[item.category] || cats[item.category] < s)) cats[item.category] = s;
+    });
+    Object.keys(cats).sort(function(a, b){ return cats[b] - cats[a]; }).slice(0, 3).forEach(function(name){
+      out.push({type: 'category', label: name, sub: 'Category · filter featured picks', term: name});
+    });
+    return out;
+  }
+
+  function renderPanel(term){
+    var q = norm(term);
+    var items = buildSuggestions(term);
+    currentItems = items;
+    activeIndex = -1;
+    var html = '';
+    if(!q){
+      var saved = recent();
+      if(saved.length){
+        html += '<div class="sp-group"><span class="sp-label">Recent searches</span>';
+        saved.forEach(function(entry, i){
+          html += '<button type="button" class="sp-item" data-recent="' + i + '">' +
+            '<span class="sp-thumb">🕘</span><span class="sp-main"><span class="sp-title">' + escapeHtml(entry) + '</span>' +
+            '<span class="sp-sub">Search again</span></span></button>';
+        });
+        html += '</div>';
+      }
+      panel.innerHTML = html;
+      panel.hidden = !html;
+      input.setAttribute('aria-expanded', html ? 'true' : 'false');
+      return;
+    }
+    if(!items.length){
+      panel.innerHTML = '<div class="sp-empty">No featured match for “' + escapeHtml(term) + '”. Try a shorter word.</div>';
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      return;
+    }
+    var groups = {product: 'Products', vendor: 'Brands', category: 'Categories'};
+    ['product', 'vendor', 'category'].forEach(function(type){
+      var bucket = items.filter(function(entry){ return entry.type === type; });
+      if(!bucket.length) return;
+      html += '<div class="sp-group"><span class="sp-label">' + groups[type] + '</span>';
+      bucket.forEach(function(entry){
+        var index = items.indexOf(entry);
+        var thumb = entry.image ? '<img src="' + entry.image + '" alt="">' : (type === 'product' ? '🛍️' : (type === 'vendor' ? '🏪' : '🏷️'));
+        html += '<button type="button" class="sp-item" role="option" data-index="' + index + '">' +
+          '<span class="sp-thumb">' + thumb + '</span>' +
+          '<span class="sp-main"><span class="sp-title">' + escapeHtml(entry.label) + '</span>' +
+          '<span class="sp-sub">' + escapeHtml(entry.sub) + '</span></span>' +
+          (entry.price ? '<span class="sp-price">' + money(entry.price) + '</span>' : '') +
+          '</button>';
+      });
+      html += '</div>';
+    });
+    panel.innerHTML = html;
+    panel.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+  }
+
+  function closePanel(){
+    panel.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    activeIndex = -1;
+  }
+
+  function applyFilter(term){
+    var q = norm(term);
+    special = '';
+    var visible = 0;
+    cards.forEach(function(card){
+      var hay = [card.dataset.title, card.dataset.vendor, card.dataset.category, card.dataset.keywords].join(' ');
+      var show = !q || score(hay, q) > 0;
+      card.hidden = !show;
+      if(show) visible++;
+    });
+    railCards.forEach(function(card){
+      var hay = [card.dataset.title, card.dataset.vendor, card.dataset.category].join(' ');
+      card.hidden = !!q && score(hay, q) === 0;
+    });
+    rails.forEach(function(rail){
+      rail.hidden = !!q && rail.querySelectorAll('.spot-card:not([hidden])').length === 0;
+    });
+    if(emptyBox){
+      emptyBox.classList.toggle('is-on', !!q && visible === 0);
+      if(emptyTerm) emptyTerm.textContent = term;
+    }
+    if(clearBtn) clearBtn.hidden = !term;
+    document.querySelectorAll('.chip').forEach(function(chip){ chip.classList.remove('is-on'); });
+  }
+
+  function applySpecial(kind){
+    special = kind;
+    var visible = 0;
+    cards.forEach(function(card){
+      var show = kind === 'deals' ? card.dataset.deal === '1' : card.dataset.coupon === '1';
+      card.hidden = !show;
+      if(show) visible++;
+    });
+    railCards.forEach(function(card){
+      card.hidden = (kind === 'deals' ? card.dataset.deal : card.dataset.coupon) !== '1';
+    });
+    rails.forEach(function(rail){
+      rail.hidden = rail.querySelectorAll('.spot-card:not([hidden])').length === 0;
+    });
+    if(emptyBox){
+      emptyBox.classList.toggle('is-on', visible === 0);
+      if(emptyTerm) emptyTerm.textContent = kind === 'deals' ? 'live deals' : 'coupons';
+    }
+    if(clearBtn) clearBtn.hidden = false;
+  }
+
+  function jumpToCard(id){
+    var card = document.getElementById('item-' + id);
+    if(!card) return;
+    card.hidden = false;
+    card.scrollIntoView({behavior: 'smooth', block: 'center'});
+    card.classList.remove('is-hit');
+    void card.offsetWidth;
+    card.classList.add('is-hit');
+    setTimeout(function(){ card.classList.remove('is-hit'); }, 1600);
+  }
+
+  function choose(entry){
+    if(!entry) return;
+    if(entry.type === 'product'){
+      input.value = entry.label;
+      applyFilter(entry.label);
+      remember(entry.label);
+      closePanel();
+      jumpToCard(entry.id);
+      return;
+    }
+    input.value = entry.term;
+    applyFilter(entry.term);
+    remember(entry.term);
+    closePanel();
+    var grid = document.getElementById('featuredGrid');
+    if(grid) grid.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+
+  var searchTimer = null;
+  input.addEventListener('input', function(){
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function(){
+      renderPanel(input.value);
+      applyFilter(input.value);
+    }, 120);
+  });
+  input.addEventListener('focus', function(){ renderPanel(input.value); });
+  input.addEventListener('keydown', function(event){
+    if(event.key === 'ArrowDown' || event.key === 'ArrowUp'){
+      if(panel.hidden) renderPanel(input.value);
+      var nodes = Array.prototype.slice.call(panel.querySelectorAll('.sp-item'));
+      if(!nodes.length) return;
+      event.preventDefault();
+      activeIndex = event.key === 'ArrowDown'
+        ? (activeIndex + 1) % nodes.length
+        : (activeIndex - 1 + nodes.length) % nodes.length;
+      nodes.forEach(function(node, i){ node.classList.toggle('is-active', i === activeIndex); });
+      nodes[activeIndex].scrollIntoView({block: 'nearest'});
+      return;
+    }
+    if(event.key === 'Enter'){
+      event.preventDefault();
+      if(activeIndex >= 0 && currentItems[activeIndex]){
+        choose(currentItems[activeIndex]);
+      } else {
+        remember(input.value);
+        applyFilter(input.value);
+        closePanel();
+      }
+      return;
+    }
+    if(event.key === 'Escape'){ closePanel(); input.blur(); }
+  });
+
+  panel.addEventListener('click', function(event){
+    var target = event.target;
+    if(!target || !target.closest) return;
+    var recentBtn = target.closest('[data-recent]');
+    if(recentBtn){
+      var saved = recent();
+      var term = saved[Number(recentBtn.dataset.recent)];
+      if(term){ input.value = term; applyFilter(term); renderPanel(term); input.focus(); }
+      return;
+    }
+    var item = target.closest('[data-index]');
+    if(item) choose(currentItems[Number(item.dataset.index)]);
+  });
+
+  document.addEventListener('click', function(event){
+    if(!event.target.closest || !event.target.closest('.search-wrap')) closePanel();
+  });
+
+  if(clearBtn){
+    clearBtn.addEventListener('click', function(){
+      input.value = '';
+      applyFilter('');
+      closePanel();
+      input.focus();
+    });
+  }
+
+  if(chips){
+    chips.addEventListener('click', function(event){
+      var chip = event.target.closest ? event.target.closest('.chip') : null;
+      if(!chip) return;
+      if(chip.dataset.chip){
+        var kind = chip.dataset.chip;
+        if(special === kind){
+          input.value = '';
+          applyFilter('');
+          closePanel();
+          return;
+        }
+        input.value = '';
+        applySpecial(kind);
+        document.querySelectorAll('.chip').forEach(function(node){ node.classList.remove('is-on'); });
+        chip.classList.add('is-on');
+        closePanel();
+        return;
+      }
+      if(chip.dataset.chipTerm){
+        input.value = chip.dataset.chipTerm;
+        applyFilter(chip.dataset.chipTerm);
+        document.querySelectorAll('.chip').forEach(function(node){ node.classList.remove('is-on'); });
+        chip.classList.add('is-on');
+        closePanel();
+        var grid = document.getElementById('featuredGrid');
+        if(grid) grid.scrollIntoView({behavior: 'smooth', block: 'start'});
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-rail-jump]').forEach(function(button){
+    button.addEventListener('click', function(){
+      var term = button.dataset.railJump || '';
+      input.value = term;
+      applyFilter(term);
+      closePanel();
+      var grid = document.getElementById('featuredGrid');
+      if(grid) grid.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+  });
+
+  document.querySelectorAll('.spot-card[data-jump]').forEach(function(card){
+    card.addEventListener('click', function(event){
+      event.preventDefault();
+      jumpToCard(card.dataset.jump);
+    });
+  });
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === '/' && document.activeElement !== input){
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+})();
+</script>
+
 <script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
 
+<script>
+(function(){
+  var hero = document.getElementById('featuredSearch');
+  var head = document.getElementById('headSearch');
+  var headCat = document.getElementById('headCat');
+  function push(value){
+    if(!hero) return;
+    hero.value = value;
+    hero.dispatchEvent(new Event('input', {bubbles:true}));
+  }
+  if(head){
+    head.addEventListener('input', function(){ push(head.value); });
+    head.addEventListener('focus', function(){ if(hero) hero.scrollIntoView({behavior:'smooth', block:'center'}); });
+  }
+  if(headCat){
+    headCat.addEventListener('change', function(){
+      push(headCat.value);
+      if(head) head.value = headCat.value;
+    });
+  }
+
+  var viewer = document.getElementById('viewer');
+  var details = document.getElementById('viewerDetails');
+  var promoBtn = document.getElementById('viewerPromo');
+  var stage = document.getElementById('viewerStage');
+  var img = document.getElementById('viewerImg');
+  var video = document.getElementById('viewerVideo');
+  var promoUrl = '';
+
+  function esc(value){ return String(value || '').replace(/[<>&"]/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }); }
+
+  function fill(button){
+    if(!details || !button) return;
+    var d = button.dataset || {};
+    var chips = [];
+    if(d.category) chips.push('🏷️ ' + esc(d.category));
+    if(d.vendor) chips.push('🏪 ' + esc(d.vendor));
+    if(d.location) chips.push('📍 ' + esc(d.location));
+    if(d.stock && Number(d.stock) > 0) chips.push('📦 Only ' + esc(d.stock) + ' left');
+    if(d.promoTitle) chips.push('⚡ ' + esc(d.promoTitle));
+    details.innerHTML = chips.map(function(c){ return '<span class="viewer-chip">' + c + '</span>'; }).join('') +
+      (d.description ? '<div class="viewer-desc">' + esc(d.description) + '</div>' : '');
+    promoUrl = d.promoVideo || '';
+    if(promoBtn){
+      promoBtn.hidden = !promoUrl;
+      promoBtn.textContent = promoUrl ? '▶ Watch promo ad' : '';
+    }
+  }
+
+  if(viewer){
+    var original = window.openViewer;
+    if(typeof original === 'function'){
+      window.openViewer = function(button){
+        original(button);
+        fill(button);
+      };
+    }
+    document.querySelectorAll('.media').forEach(function(button){
+      button.addEventListener('click', function(){ fill(button); });
+    });
+  }
+
+  if(promoBtn){
+    promoBtn.addEventListener('click', function(){
+      if(!promoUrl || !video) return;
+      if(img) img.style.display = 'none';
+      video.style.display = 'block';
+      video.src = promoUrl;
+      video.muted = false;
+      video.play().catch(function(){});
+      promoBtn.textContent = '▶ Playing promo ad';
+    });
+  }
+
+})();
+</script>
+<script>
+(function(){
+  var KEY = 'bh_recent_searches';
+  var head = document.getElementById('headSearch');
+  if(!head) return;
+  var box = document.createElement('div');
+  box.className = 'recent-tags';
+  box.hidden = true;
+  head.parentNode.parentNode.insertBefore(box, head.parentNode.nextSibling);
+  function read(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]').slice(0, 6); } catch(e){ return []; } }
+  function save(value){
+    var list = read().filter(function(v){ return v.toLowerCase() !== value.toLowerCase(); });
+    list.unshift(value);
+    try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, 6))); } catch(e){}
+  }
+  function render(){
+    var list = read();
+    if(!list.length){ box.hidden = true; return; }
+    box.innerHTML = '<span class="recent-label">Recent</span>' + list.map(function(v){
+      return '<button type="button" class="recent-tag" data-q="' + v.replace(/[<>&"]/g, '') + '">' + v.replace(/[<>&"]/g, '') + '</button>';
+    }).join('');
+    box.hidden = false;
+  }
+  head.addEventListener('focus', render);
+  head.addEventListener('keydown', function(e){ if(e.key === 'Enter' && head.value.trim()) save(head.value.trim()); });
+  box.addEventListener('click', function(e){
+    var tag = e.target.closest ? e.target.closest('[data-q]') : null;
+    if(!tag) return;
+    head.value = tag.dataset.q;
+    head.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+  document.addEventListener('click', function(e){ if(!e.target.closest || !e.target.closest('.head-search')) box.hidden = true; });
+})();
+</script>
+<style>
+.recent-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 2px 0}
+.recent-tags[hidden]{display:none}
+.recent-label{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}
+.recent-tag{border:1px solid rgba(148,163,184,.4);background:rgba(255,255,255,.08);color:#e2e8f0;font:inherit;font-size:11px;font-weight:700;padding:4px 10px;border-radius:999px;cursor:pointer}
+.recent-tag:hover{background:rgba(252,211,77,.18);border-color:rgba(252,211,77,.5);color:#fcd34d}
+@media(max-width:640px){.recent-tag{background:#f1f5f9;color:#334155;border-color:#e2e8f0}}
+</style>
+<script>
+(function(){
+  /* Drag the media up or down to dismiss the viewer */
+  var stage = document.querySelector('.viewer-stage');
+  if(stage){
+    var startY = null, dy = 0;
+    stage.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1) return;
+      startY = e.touches[0].clientY; dy = 0;
+      stage.style.transition = 'none';
+    }, {passive:true});
+    stage.addEventListener('touchmove', function(e){
+      if(startY === null) return;
+      dy = e.touches[0].clientY - startY;
+      stage.style.transform = 'translateY(' + dy + 'px)';
+      stage.style.opacity = String(Math.max(0.3, 1 - Math.abs(dy) / 340));
+    }, {passive:true});
+    stage.addEventListener('touchend', function(){
+      if(startY === null) return;
+      stage.style.transition = 'transform .22s ease, opacity .22s ease';
+      if(Math.abs(dy) > 90 && typeof closeViewer === 'function'){ closeViewer(); }
+      stage.style.transform = '';
+      stage.style.opacity = '';
+      startY = null; dy = 0;
+    });
+  }
+
+  /* One filter state: the search box drives the grid, the rails and the pill.
+     "Shop the picks" simply seeds the query with the spotlight's category, so a
+     later keystroke narrows that same result set instead of fighting it. */
+  var grid = document.getElementById('featuredGrid');
+  var seeAll = document.getElementById('spotSeeAll');
+  var search = document.getElementById('featuredSearch');
+  var activeGroup = null;
+
+  function syncPill(){
+    if(!seeAll) return;
+    var value = search ? search.value.trim() : '';
+    if(!value){ seeAll.hidden = true; activeGroup = null; return; }
+    seeAll.hidden = false;
+    seeAll.textContent = 'See all listings' + (activeGroup ? ' · ' + activeGroup : '');
+  }
+
+  function clearFilters(){
+    activeGroup = null;
+    if(search){
+      search.value = '';
+      search.dispatchEvent(new Event('input', {bubbles:true}));
+    }
+    if(grid) grid.querySelectorAll('.card').forEach(function(card){ card.hidden = false; });
+    syncPill();
+  }
+
+  document.querySelectorAll('[data-rail-jump]').forEach(function(btn){
+    btn.addEventListener('click', function(event){
+      event.preventDefault();
+      if(!search) return;
+      activeGroup = btn.getAttribute('data-rail-jump') || null;
+      search.value = activeGroup || '';
+      search.dispatchEvent(new Event('input', {bubbles:true}));
+      syncPill();
+      if(grid) grid.scrollIntoView({behavior:'smooth', block:'start'});
+    });
+  });
+
+  if(seeAll) seeAll.addEventListener('click', clearFilters);
+  if(search) search.addEventListener('input', syncPill);
+
+  /* Scrolling back up to the banner search clears the combined filter */
+  var heroSearch = document.querySelector('.search-wrap');
+  if(heroSearch && 'IntersectionObserver' in window){
+    new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){ if(entry.isIntersecting) clearFilters(); });
+    }, {threshold: 0.4}).observe(heroSearch);
+  }
+
+  /* Cart lives on the media in the full-screen viewer, not on the ad cards */
+  var viewerCart = document.getElementById('viewerCart');
+  if(viewerCart){
+    viewerCart.addEventListener('click', function(){
+      if(viewerProductId && typeof addToCart === 'function') addToCart(viewerProductId, viewerCart);
+    });
+  }
+})();
+</script>
+<script>
+(function(){
+  var box = document.getElementById('showcaseBox');
+  var hint = document.getElementById('showcaseHint');
+  var input = document.getElementById('showcaseInput');
+  var status = document.getElementById('showcaseStatus');
+  var pick = document.getElementById('showcasePick');
+  var close = document.getElementById('showcaseClose');
+  var targetId = null;
+
+  function openBox(el){
+    targetId = el.getAttribute('data-showcase');
+    var remaining = Number(el.getAttribute('data-remaining') || 0);
+    var quota = Number(el.getAttribute('data-quota') || 4);
+    hint.textContent = remaining > 0
+      ? 'You can add ' + remaining + ' more image' + (remaining === 1 ? '' : 's') + ' of this item for showcase (limit ' + quota + ').'
+      : 'This listing already has all ' + quota + ' showcase images. Remove one to add another.';
+    status.textContent = '';
+    box.hidden = false;
+  }
+  function closeBox(){ box.hidden = true; targetId = null; }
+
+  document.querySelectorAll('[data-showcase]').forEach(function(el){
+    el.addEventListener('click', function(event){
+      event.preventDefault();
+      event.stopPropagation();
+      openBox(el);
+    });
+    el.addEventListener('keydown', function(event){
+      if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); openBox(el); }
+    });
+  });
+  if(close) close.addEventListener('click', closeBox);
+  if(pick) pick.addEventListener('click', function(){ if(input) input.click(); });
+
+  function uploadFiles(files){
+    if(!targetId || !files || !files.length) return;
+    var images = Array.prototype.filter.call(files, function(file){
+      return (file.type || '').indexOf('image/') === 0;
+    });
+    if(!images.length){ status.textContent = 'Please add image files only.'; return; }
+    var form = new FormData();
+    images.forEach(function(file){ form.append('media', file); });
+    status.textContent = 'Uploading ' + images.length + ' image' + (images.length === 1 ? '' : 's') + '…';
+    fetch('/vendor/listings/' + targetId + '/showcase', {
+      method: 'POST',
+      body: form,
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-Token': (typeof CSRF_TOKEN !== 'undefined' ? CSRF_TOKEN : '')
+      }
+    }).then(function(res){ return res.json(); }).then(function(data){
+      if(data && data.ok){
+        status.textContent = 'Added. Refreshing…';
+        setTimeout(function(){ window.location.reload(); }, 700);
+      } else {
+        status.textContent = (data && (data.error || (data.errors && data.errors[0]))) || 'Upload failed.';
+      }
+    }).catch(function(){ status.textContent = 'Upload failed. Please try again.'; });
+  }
+
+  if(input){
+    input.addEventListener('change', function(){ uploadFiles(input.files); });
+  }
+
+  var drop = document.getElementById('showcaseDrop');
+  if(drop){
+    ['dragenter','dragover'].forEach(function(name){
+      drop.addEventListener(name, function(event){
+        event.preventDefault();
+        drop.classList.add('is-over');
+      });
+    });
+    ['dragleave','dragend'].forEach(function(name){
+      drop.addEventListener(name, function(){ drop.classList.remove('is-over'); });
+    });
+    drop.addEventListener('drop', function(event){
+      event.preventDefault();
+      drop.classList.remove('is-over');
+      if(event.dataTransfer && event.dataTransfer.files) uploadFiles(event.dataTransfer.files);
+    });
+    drop.addEventListener('click', function(){ if(input) input.click(); });
+    drop.addEventListener('keydown', function(event){
+      if(event.key === 'Enter' || event.key === ' '){ event.preventDefault(); if(input) input.click(); }
+    });
+  }
+
+  /* Keep the browser from navigating away when a file is dropped outside the zone */
+  window.addEventListener('dragover', function(event){ if(box && !box.hidden) event.preventDefault(); });
+  window.addEventListener('drop', function(event){ if(box && !box.hidden) event.preventDefault(); });
+
+  /* Swipe the media inside the full-screen viewer: core first, then showcase. */
+  var stage = document.querySelector('.viewer-stage');
+  var img = document.getElementById('viewerImg');
+  var video = document.getElementById('viewerVideo');
+  var slides = [], slideIndex = 0, startX = null, startY = null;
+
+  function buildSlides(host){
+    slides = [];
+    if(!host) return;
+    var core = host.getAttribute('data-media') || '';
+    var coreType = host.getAttribute('data-type') || 'image';
+    if(core) slides.push({url: core, type: coreType});
+    var gallery = [];
+    try { gallery = JSON.parse(host.getAttribute('data-gallery') || '[]'); } catch(e){ gallery = []; }
+    gallery.forEach(function(entry){
+      var url = entry && (entry.media_url || entry.url || entry);
+      if(!url) return;
+      slides.push({url: url, type: (entry.media_kind || 'image')});
+    });
+    slideIndex = 0;
+    updateCount();
+  }
+
+  function updateCount(){
+    var el = document.getElementById('viewerCount');
+    if(!el) return;
+    if(slides.length < 2){ el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = (slideIndex + 1) + '/' + slides.length;
+  }
+
+  function paintSlide(){
+    var slide = slides[slideIndex];
+    if(!slide) return;
+    updateCount();
+    if(slide.type === 'video'){
+      img.style.display = 'none'; img.removeAttribute('src');
+      video.style.display = 'block'; video.src = slide.url;
+      video.play().catch(function(){});
+    } else {
+      video.style.display = 'none'; video.pause(); video.removeAttribute('src');
+      img.style.display = 'block'; img.src = slide.url;
+    }
+  }
+
+  /* Capture the trigger before openViewer runs, so the slide list is right
+     whether the viewer was opened from a card or from the ad rail. */
+  document.addEventListener('click', function(event){
+    var trigger = event.target.closest ? event.target.closest('.media, .spot-card-media') : null;
+    if(!trigger) return;
+    buildSlides(trigger.closest('.spot-card') || trigger);
+  }, true);
+
+  if(stage && img){
+    stage.addEventListener('touchstart', function(e){
+      if(e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, {passive:true});
+    stage.addEventListener('touchend', function(e){
+      if(startX === null) return;
+      var touch = e.changedTouches[0];
+      var dx = touch.clientX - startX;
+      var dy = touch.clientY - startY;
+      startX = null; startY = null;
+      if(Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy)) return;
+      if(slides.length < 2) return;
+      slideIndex = (slideIndex + (dx < 0 ? 1 : -1) + slides.length) % slides.length;
+      paintSlide();
+    });
+
+    var prevBtn = document.getElementById('viewerPrev');
+    var nextBtn = document.getElementById('viewerNext');
+    function step(direction){
+      if(slides.length < 2) return;
+      slideIndex = (slideIndex + direction + slides.length) % slides.length;
+      paintSlide();
+    }
+    if(prevBtn) prevBtn.addEventListener('click', function(){ step(-1); });
+    if(nextBtn) nextBtn.addEventListener('click', function(){ step(1); });
+
+    /* Arrows only make sense when the item actually has more than one slide. */
+    var showArrows = function(){
+      var many = slides.length > 1;
+      if(prevBtn) prevBtn.hidden = !many;
+      if(nextBtn) nextBtn.hidden = !many;
+    };
+    document.addEventListener('click', function(event){
+      if(event.target.closest && event.target.closest('.media, .spot-card-media')) setTimeout(showArrows, 0);
+    }, true);
+  }
+})();
+</script>
+<script>
+(function(){
+  var viewer = document.getElementById('viewer');
+  if(!viewer) return;
+  var stage = viewer.querySelector('.viewer-stage');
+  if(!stage) return;
+  var startY = 0, delta = 0, dragging = false;
+
+  function reset(){
+    stage.style.transition = 'transform .22s ease';
+    stage.style.transform = '';
+    setTimeout(function(){ stage.style.transition = ''; }, 240);
+  }
+
+  stage.addEventListener('touchstart', function(event){
+    if(event.touches.length !== 1) return;
+    dragging = true; startY = event.touches[0].clientY; delta = 0;
+    stage.style.transition = 'none';
+  }, {passive: true});
+
+  stage.addEventListener('touchmove', function(event){
+    if(!dragging || event.touches.length !== 1) return;
+    delta = event.touches[0].clientY - startY;
+    if(Math.abs(delta) < 4) return;
+    stage.style.transform = 'translateY(' + delta + 'px)';
+    stage.style.opacity = String(Math.max(0.35, 1 - Math.abs(delta) / 420));
+  }, {passive: true});
+
+  stage.addEventListener('touchend', function(){
+    if(!dragging) return;
+    dragging = false;
+    if(Math.abs(delta) > 90){
+      stage.style.transition = 'transform .18s ease, opacity .18s ease';
+      stage.style.transform = 'translateY(' + (delta > 0 ? 320 : -320) + 'px)';
+      stage.style.opacity = '0';
+      setTimeout(function(){
+        if(typeof closeViewer === 'function') closeViewer();
+        stage.style.transition = ''; stage.style.transform = ''; stage.style.opacity = '';
+      }, 180);
+    } else {
+      reset();
+    }
+  });
+})();
+</script>
+<script>
+(function(){
+  /* Tapping media inside an ad-rail card opens the viewer in place.
+     The card itself is an <a>; without this the tap navigates to the listing. */
+  document.addEventListener('click', function(event){
+    var media = event.target.closest ? event.target.closest('.spot-card-media') : null;
+    if(!media) return;
+    var card = media.closest('.spot-card');
+    if(!card) return;
+    if(media._swipedAt && Date.now() - media._swipedAt < 400) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if(typeof openViewer === 'function') openViewer(card);
+  }, true);
+
+  /* A horizontal swipe that starts on the media belongs to the media,
+     not to the rail behind it. */
+  document.querySelectorAll('.spot-card-media').forEach(function(el){
+    el.addEventListener('touchmove', function(event){ event.stopPropagation(); }, {passive: true});
+  });
+
+  /* Swipe the media box itself to walk the item's images without opening it. */
+  document.querySelectorAll('.spot-card').forEach(function(card){
+    var media = card.querySelector('.spot-card-media');
+    if(!media) return;
+    var slides = [];
+    var core = card.getAttribute('data-media') || '';
+    var coreType = card.getAttribute('data-type') || 'image';
+    if(core) slides.push({url: core, type: coreType});
+    var gallery = [];
+    try { gallery = JSON.parse(card.getAttribute('data-gallery') || '[]'); } catch(e){ gallery = []; }
+    gallery.forEach(function(entry){
+      var url = entry && (entry.media_url || entry.url || entry);
+      if(!url) return;
+      slides.push({url: url, type: (entry.media_kind || 'image')});
+    });
+    if(slides.length < 2) return;
+
+    var index = 0, startX = 0, startY = 0;
+    var img = media.querySelector('img');
+    var play = media.querySelector('.spot-play');
+
+    function paint(){
+      var slide = slides[index];
+      if(!img){
+        img = document.createElement('img');
+        img.alt = '';
+        img.loading = 'lazy';
+        media.insertBefore(img, media.firstChild);
+      }
+      img.src = slide.url;
+      img.style.display = '';
+      if(play) play.style.display = slide.type === 'video' ? '' : 'none';
+      media.setAttribute('data-index', String(index));
+    }
+
+    media.addEventListener('touchstart', function(event){
+      if(event.touches.length !== 1) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    }, {passive: true});
+
+    media.addEventListener('touchend', function(event){
+      var touch = event.changedTouches[0];
+      var dx = touch.clientX - startX;
+      var dy = touch.clientY - startY;
+      if(Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      index = (index + (dx < 0 ? 1 : -1) + slides.length) % slides.length;
+      paint();
+      media._swipedAt = Date.now();
+    }, {passive: true});
+  });
+})();
+</script>
 </body></html>

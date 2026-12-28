@@ -1,6 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title> BizHub Market - Sparks &amp; Live Replay ·</title>
@@ -37,18 +88,55 @@
   :root{--ink:#f4f2ff;--muted:rgba(244,242,255,.62);--glass:rgba(255,255,255,.07);--glass-strong:rgba(255,255,255,.12);--line:rgba(255,255,255,.16);--live:#ff4d6d;--amber:#ffc46b;--violet:#8b7bff;--cyan:#5ee7ff}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
-  html{overflow-x:hidden;max-width:100%}
-  body{min-height:100vh;max-width:100%;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#0a0718;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+  /* overflow-x:hidden would turn <body> into a scroll container and kill
+   the sticky topbar; clip clips without creating one. */
+html{overflow-x:clip;max-width:100%;scrollbar-gutter:stable}
+  body{min-height:100vh;max-width:100%;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);background:#0a0718;overflow-x:clip;-webkit-font-smoothing:antialiased}
   .aurora{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
   .aurora::before{content:"";position:absolute;inset:0;background:radial-gradient(46% 38% at 18% 12%,rgba(139,123,255,.28),transparent 62%),radial-gradient(42% 34% at 84% 8%,rgba(94,231,255,.18),transparent 64%),radial-gradient(50% 44% at 72% 88%,rgba(255,77,109,.14),transparent 66%),#0a0718}
   .aurora::after{display:none}
   @keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-2%,2%,0) scale(1.06)}100%{transform:translate3d(2%,-2%,0) scale(1.02)}}
-  .shell{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:22px 18px 90px;overflow-x:clip}
-  .topbar{display:flex;align-items:center;gap:12px;margin-bottom:26px}
-  .back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;transition:transform .18s ease,background .18s ease}
-  .back:hover{background:var(--glass-strong);transform:translateY(-1px)}
-  .brandmark{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .shell{position:relative;z-index:1;width:100%;max-width:1180px;margin:0 auto;padding:22px 18px 90px}
+  /* The marketplace nav, the title and the search stay pinned while the hub
+     scrolls, but the bar carries no fill of its own: the aurora runs straight
+     through it and the pill, the wordmark and the search field each bring
+     their own contrast. The bar is promoted to its own layer and every row is
+     an integer height, so a fractional scroll offset can never round it onto a
+     different pixel and make it shiver. */
+  .topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 26px;padding:10px 0;position:sticky;top:0;z-index:900;background:transparent;border-bottom:0;transform:translateZ(0);backface-visibility:hidden;transition:background .2s ease}
+  /* Solid fill once pinned: the bar itself (not just a pseudo-element) hides
+     everything scrolling underneath, in every browser. */
+  .topbar.is-scrolled{background:rgba(10,7,24,.97)}
+  /* The frost only exists once the bar is actually over content: a class is
+     written on the first scrolled frame, so the page pays nothing while the
+     bar sits at the top. The blur lives on a pseudo-element instead of on the
+     sticky box itself, which keeps the header's own layer free of a filter
+     that would otherwise be re-rasterised on every frame. */
+  .topbar::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgba(10,7,24,.96);-webkit-backdrop-filter:blur(10px) saturate(1.05);backdrop-filter:blur(10px) saturate(1.05);opacity:0;transition:opacity .2s ease}
+  .topbar.is-scrolled::before{opacity:1}
+  /* The bar's 26px bottom margin is part of the sticky band: frost it too,
+     otherwise content slides visibly through the gap under the header. */
+  .topbar::after{content:"";position:absolute;left:0;right:0;top:100%;height:26px;z-index:-1;pointer-events:none;background:rgba(10,7,24,.96);opacity:0;transition:opacity .2s ease}
+  .topbar.is-scrolled::after{opacity:1}
+  .back{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;line-height:18px;transition:transform .18s ease,background .18s ease}
+  .back:hover{background:rgba(255,255,255,.16);transform:translateY(-1px)}
+  .brandmark{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:13px;line-height:18px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);text-shadow:0 1px 10px rgba(10,7,24,.9)}
   .brandmark b{color:var(--ink);letter-spacing:.06em}
+  .brandmark b em{font-style:normal;color:var(--amber)}
+  .spark-search{position:relative;flex:1 1 100%;order:3;min-width:0}
+  .spark-search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);z-index:2;font-size:15px;color:var(--muted);pointer-events:none}
+  .spark-search input{width:100%;box-sizing:border-box;padding:10px 14px 10px 38px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:13.5px;line-height:18px;outline:none;-webkit-appearance:none;appearance:none}
+  .spark-search input::placeholder{color:var(--muted)}
+  .spark-search input:focus{border-color:rgba(255,196,107,.55);background:rgba(255,255,255,.1)}
+  .spark-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+  .spark-search-suggest{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:80;background:#151029;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -18px rgba(0,0,0,.9);max-height:280px;overflow-y:auto;overscroll-behavior:contain}
+  .spark-search-suggest button{display:flex;width:100%;align-items:center;gap:9px;padding:9px 12px;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+  .spark-search-suggest button:hover,.spark-search-suggest button.is-active{background:rgba(255,255,255,.08)}
+  .spark-search-suggest .s-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spark-search-suggest .s-user{color:var(--muted);font-size:11.5px;flex-shrink:0}
+  .spark-search-suggest .s-kind{margin-left:auto;flex-shrink:0;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .spark-search-suggest .s-empty{padding:12px;font-size:12.5px;color:var(--muted)}
+  .spark-search-empty{margin:14px 0 0;padding:16px;border-radius:14px;border:1px dashed var(--line);color:var(--muted);font-size:13px;text-align:center}
   .hero{position:relative;overflow:hidden;border-radius:34px;padding:34px 28px 30px;background:linear-gradient(150deg,rgba(255,255,255,.13),rgba(255,255,255,.04));border:1px solid var(--line);backdrop-filter:blur(26px);-webkit-backdrop-filter:blur(26px);box-shadow:0 30px 70px -30px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.22);margin-bottom:30px}
   .hero::after{content:"";position:absolute;width:320px;height:320px;right:-90px;top:-120px;border-radius:50%;background:radial-gradient(circle,rgba(139,123,255,.55),transparent 68%);filter:blur(10px);pointer-events:none}
   .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--amber);margin-bottom:14px}
@@ -57,7 +145,8 @@
   .hero-stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   .stat{display:flex;align-items:center;gap:9px;padding:9px 15px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13px;color:var(--muted)}
   .stat b{color:var(--ink);font-size:15px}
-  .glass-emoji{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:12px;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.30);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 6px 16px -8px rgba(0,0,0,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  /* Emojis are not glass: no box, no border, no blur, no shadow. */
+  .glass-emoji{display:inline-flex;align-items:center;justify-content:center;width:auto;height:auto;border-radius:0;font-size:17px;background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
   .section{margin-bottom:38px;min-width:0}
   .section-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
   .section-head h2{margin:0;font-size:19px;letter-spacing:-.01em;font-weight:700}
@@ -106,13 +195,23 @@
   .spark-caption{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .spark-time{font-size:11px;color:rgba(244,242,255,.45);margin-top:7px}
   /* verified official creator */
-  /* X-style verification seal: twelve-scallop burst, blue for the official
-     BizHub creator mark. The seal paints on ::before so the tooltip on
-     ::after is never clipped by the mask. */
-  .verified{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");position:relative;display:inline-grid;place-items:center;width:16px;height:16px;flex-shrink:0;color:#fff;font-size:9px;font-weight:900;line-height:1;text-shadow:0 1px 1px rgba(0,0,0,.32);cursor:help}
-  .verified::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.58),rgba(255,255,255,0) 46%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 42%,#0B72C4 74%,#084C86 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
-  .verified::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%) translateY(4px);white-space:nowrap;background:#0B192C;color:#fff;font-size:10.5px;font-weight:700;padding:6px 9px;border-radius:8px;border:1px solid rgba(255,255,255,.22);box-shadow:0 10px 24px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .16s ease,transform .16s ease;z-index:30}
-  .verified:hover::after,.verified:focus-visible::after{opacity:1;transform:translateX(-50%) translateY(0)}
+  /* Official BizHub account seal. The tick is a masked glyph drawn on top of
+     the seal; the old rule painted the seal over a text tick, which is why the
+     admin checkmark never appeared on this page. */
+  .verified{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M39.26 9.91A10.85 10.85 0 0 1 60.74 9.91A10.85 10.85 0 0 1 79.34 20.66A10.85 10.85 0 0 1 90.09 39.26A10.85 10.85 0 0 1 90.09 60.74A10.85 10.85 0 0 1 79.34 79.34A10.85 10.85 0 0 1 60.74 90.09A10.85 10.85 0 0 1 39.26 90.09A10.85 10.85 0 0 1 20.66 79.34A10.85 10.85 0 0 1 9.91 60.74A10.85 10.85 0 0 1 9.91 39.26A10.85 10.85 0 0 1 20.66 20.66A10.85 10.85 0 0 1 39.26 9.91Z'/%3E%3C/svg%3E");position:relative;display:inline-flex;align-items:center;justify-content:center;
+    width:16px;height:16px;min-width:16px;flex:none;margin-left:4px;vertical-align:-3px;
+    font-size:0;line-height:0;color:transparent;cursor:help;
+    background:linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 42%,#0B72C4 74%,#084C86 100%);
+    -webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-position:center;mask-position:center;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+    filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.3))}
+  .verified::after{content:"";display:block;width:9px;height:9px;background-color:#fff;
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.4 12.7l4.7 4.7L19.6 6.9' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.4 12.7l4.7 4.7L19.6 6.9' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-position:center;mask-position:center;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .official-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,rgba(96,165,250,.30),rgba(29,78,216,.20));border:1px solid rgba(96,165,250,.55);color:#BFDBFE;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}
   /* media never paints a black box */
   .spark-media .ph{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(160deg,#2a1f57,#0d0a1f);color:rgba(255,255,255,.32)}
@@ -121,7 +220,7 @@
   .spark-views{position:absolute;top:8px;left:8px;z-index:4;display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.42);background:rgba(10,7,24,.74);color:#fff;font-size:10.5px;font-weight:800;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
   .spark-views:hover{background:rgba(10,7,24,.92)}
   /* views modal */
-  .views-modal{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .views-modal{position:fixed;inset:0;z-index:100960;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .views-modal.open{display:flex}
   .views-panel{width:100%;max-width:400px;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;border-radius:24px;padding:20px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.24);box-shadow:0 40px 90px -30px rgba(0,0,0,.95)}
   .views-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
@@ -149,7 +248,7 @@
   .views-viewer .vv-body{min-width:0;flex:1}
   .views-viewer .vv-name{font-size:12px;font-weight:800;display:flex;align-items:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .views-viewer .vv-role{font-size:10px;color:var(--muted);margin-top:1px}
-  .views-viewer .vv-tag{font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:2px 7px;flex:none}
+  .views-viewer .vv-tag{font-size:8px;font-weight:900;letter-spacing:.04em;line-height:1.5;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:1px 6px;flex:none;white-space:nowrap}
   .views-comments{max-height:180px;overflow:auto;margin-top:8px;font-size:12px;color:rgba(244,242,255,.86)}
   .views-comment{padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.10);line-height:1.45}
   .views-comment button{margin-left:7px;border:0;background:none;color:var(--amber);font-size:11px;font-weight:800;cursor:pointer}
@@ -161,6 +260,7 @@
   .empty h3{margin:0 0 8px;font-size:18px}
   .empty p{margin:0 auto;max-width:42ch;color:var(--muted);font-size:14px;line-height:1.6}
   .empty a{display:inline-block;margin-top:18px;padding:11px 22px;border-radius:999px;text-decoration:none;font-weight:700;font-size:14px;color:#0a0718;background:linear-gradient(120deg,#fff,#cfc6ff)}
+  .week-role.is-market,.spark-story-role.is-market{display:inline-flex;align-items:center;gap:4px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.45);color:#86EFAC}
   /* ---------- lightbox ---------- */
   .lightbox{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(6,4,16,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .lightbox.open{display:flex}
@@ -183,10 +283,24 @@
   .week-card{display:flex;align-items:center;gap:14px;padding:12px;border:1px solid rgba(255,196,107,.48);border-radius:20px;background:linear-gradient(135deg,rgba(255,196,107,.14),rgba(255,255,255,.04));color:var(--ink);width:100%;text-align:left;cursor:pointer;font:inherit}
   .week-face{width:72px;height:92px;flex:none;border-radius:12px;overflow:hidden;background:#1f2c34;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;color:#fff;font-size:12px;font-weight:800;line-height:1.25;white-space:pre-wrap;overflow-wrap:anywhere}
   .week-face img{width:100%;height:100%;object-fit:cover}
-  .week-logo-row{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
+  .week-logo-row{display:flex;align-items:center;gap:6px;margin-top:8px;min-width:0}
+  .week-info>.week-role{margin-top:6px;align-self:flex-start}
+  .week-logo-row .bh-badge-check,.week-user-row .bh-badge-star{margin-left:0}
+  .spark-story-role-line{display:flex;align-items:center;margin-bottom:2px}
+  .spark-story-role-line .spark-story-role{font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:rgba(244,242,255,.62)}
+  .spark-story-vendor .bh-badge-check,.spark-story-meta .bh-badge-star{margin-left:2px}
+  /* The meta line runs at 11.5px, so its seal steps down to match. */
+  .spark-story-meta .bh-badge-star,.spark-story-meta .bh-badge-check{width:13px;height:13px;min-width:13px}
+  .spark-story-meta .bh-badge-star::before,.spark-story-meta .bh-badge-check::before{width:7.5px;height:7.5px}
+  .spark-story-user{font-weight:800;color:rgba(244,242,255,.72)}
   .week-logo{width:30px;height:30px;flex:none;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12)}
   .week-logo-fallback{display:grid;place-items:center;color:#fff;font-size:13px;font-weight:900}
-  .week-logo-row .week-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .week-logo-row .week-name{min-width:0;margin-top:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .week-user-row{display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0;flex-wrap:wrap}
+  .week-user{font-size:11.5px;font-weight:800;color:rgba(244,242,255,.72);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .week-role{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:999px;font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;flex:none;line-height:1.6}
+  .week-role.is-store{background:rgba(255,196,107,.16);border:1px solid rgba(255,196,107,.5);color:#FFD98E}
+  .week-role.is-kitchen{background:rgba(94,231,255,.14);border:1px solid rgba(94,231,255,.45);color:#9BEEFF}
   .week-info{min-width:0;flex:1}
   .week-badge{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--amber)}
   .week-name{font-size:16px;font-weight:800;margin-top:5px}
@@ -200,8 +314,10 @@
   .spark-story-row.is-seen .spark-story-vendor{color:rgba(244,242,255,.72)}
   .spark-story-face img{width:100%;height:100%;object-fit:cover}
   .spark-story-details{min-width:0;flex:1}
-  .spark-story-vendor{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .spark-story-meta{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .spark-story-vendor{display:flex;align-items:center;gap:0;min-width:0;font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden}
+  .spark-story-vendor-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .spark-story-meta{display:flex;align-items:center;gap:0;font-size:11.5px;color:var(--muted);margin-top:4px;min-width:0;white-space:nowrap;overflow:hidden}
+  .spark-story-role{font-weight:800;color:rgba(244,242,255,.82)}
   .spark-story-recent{font-size:11px;color:var(--cyan);font-weight:700;margin-top:3px}
   .spark-story-count{flex:none;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:11px;font-weight:800;color:var(--ink)}
   .spark-status-text{max-height:70vh}
@@ -227,7 +343,7 @@
   .viewers-sheet-row .vs-body{min-width:0;flex:1}
   .viewers-sheet-row .vs-name{display:flex;align-items:center;gap:4px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .viewers-sheet-row .vs-meta{font-size:10.5px;color:rgba(244,242,255,.55);margin-top:2px}
-  .viewers-sheet-row .vs-tag{font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:2px 7px;flex:none}
+  .viewers-sheet-row .vs-tag{font-size:8px;font-weight:900;letter-spacing:.04em;line-height:1.5;text-transform:uppercase;color:#BFDBFE;background:rgba(96,165,250,.18);border:1px solid rgba(96,165,250,.45);border-radius:999px;padding:1px 6px;flex:none;white-space:nowrap}
   .viewers-sheet-empty{padding:26px 10px;text-align:center;font-size:12px;color:rgba(244,242,255,.55)}
 
   /* ---------- replies pill + replies sheet (viewer side) ----------
@@ -257,6 +373,8 @@
   .reply-name{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:12px;font-weight:900;color:#fff}
   .reply-you{font-size:8.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#241706;background:#f6c75e;border-radius:999px;padding:1px 6px}
   .reply-text{margin-top:3px;font-size:12.5px;line-height:1.5;color:rgba(244,242,255,.86);overflow-wrap:anywhere}
+  .reply-to{font-weight:800;color:#F6C75E}
+  .reply-to-user{color:#5EE7FF;font-weight:900}
   .reply-actions{display:flex;align-items:center;gap:10px;margin-top:6px}
   .reply-actions button{border:0;background:none;color:#f6c75e;font-size:11px;font-weight:900;cursor:pointer;padding:0}
   .replies-sheet-compose{flex:none;padding:10px 0 calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(255,255,255,.1)}
@@ -280,7 +398,9 @@
   .lb-status-back{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
   .lb-status-who{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
   .lb-status-who img,.lb-status-who .vf{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:16px;color:#fff}
-  .lb-status-name{font-size:14.5px;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+  .lb-status-name{font-size:14.5px;font-weight:800;color:#fff;white-space:nowrap;display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden}
+  .lb-status-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-status-name-text.is-you{font-size:11px;font-weight:700}
   .lb-status-time{font-size:11.5px;color:rgba(255,255,255,.7);margin-top:1px}
   .lb-status-more{font-size:20px;color:#fff;flex:none;opacity:.85;padding:0 4px}
   .lb-status-body{flex:1;display:grid;place-items:center;width:100%;padding:18px 6px;min-height:0;overflow:hidden}
@@ -296,7 +416,22 @@
   .lb-status-reactions button:active{transform:scale(1.3)}
   .lb-status-reactions button{position:relative}
   .lb-status-reactions button.is-on{background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
-  .lb-react-count{position:absolute;top:-4px;right:-4px;min-width:15px;height:15px;padding:0 4px;border-radius:999px;background:#f6c75e;color:#241706;font-size:9px;font-weight:900;line-height:15px;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+  /* Reactions are a gesture, not a scoreboard: a per-emoji total is never
+     shown, on the button or anywhere else. */
+  .lb-react-count{display:none!important}
+  /* A tapped emoji gives a gentle wiggle; the owner's Spark plays the flow. */
+  @keyframes lbReactWiggle{0%{transform:scale(1) rotate(0)}30%{transform:scale(1.16) rotate(-7deg)}62%{transform:scale(1.08) rotate(6deg)}100%{transform:scale(1) rotate(0)}}
+  .lb-status-reactions button.is-tapped{animation:lbReactWiggle .34s ease-out}
+  .lb-react-ui[hidden]{display:none!important}
+  .lb-react-flow{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6;contain:strict}
+  .lb-react-flow span{position:absolute;bottom:-10%;font-size:30px;line-height:1;opacity:0;animation:lbReactFlow 3s ease-in forwards}
+  @keyframes lbReactFlow{0%{opacity:0;transform:translate3d(0,0,0) scale(.5) rotate(0)}12%{opacity:.95}72%{opacity:.9}100%{opacity:0;transform:translate3d(var(--drift,0px),-96vh,0) scale(1.3) rotate(var(--spin,18deg))}}
+  @media(prefers-reduced-motion:reduce){.lb-status-reactions button.is-tapped{animation:none}.lb-react-flow{display:none}}
+  /* The heart sits at the right edge of the row, so its count is anchored
+     inward instead of hanging off the screen. */
+  .lb-status-heart .lb-react-count{right:auto;left:-4px;top:-5px}
+  .lb-status-reactions{padding-right:10px}
+  .lb-status-heart{overflow:visible}
   .lb-status-heart{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);color:#fff;font-size:19px;cursor:pointer;flex:none;display:grid;place-items:center;padding:0}
   .spark-font-bold{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-weight:700}
   .spark-font-elegant{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:.005em}
@@ -345,6 +480,11 @@
   .lb-status.is-in-left{animation:statusInLeft .3s cubic-bezier(.2,.8,.2,1) both}
   .lb-status.is-in-right{animation:statusInRight .3s cubic-bezier(.2,.8,.2,1) both}
   .lb-status-share{width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.32);color:#fff;font-size:15px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0;flex:0 0 auto}
+  /* Viewer-facing statistics pill: the owner keeps the eye, everyone else
+     gets a stroke bar-chart that reveals the reaction total on tap. */
+  .lb-stats-pill{width:auto;min-width:32px;padding:0 9px;gap:5px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;white-space:nowrap}
+  .lb-stats-pill svg{flex:0 0 auto}
+  .lb-stats-label{display:inline-block;line-height:1}
   .lb-status.is-paused .lb-status-seg.active i{opacity:.85}
   .lb-status.is-paused::after{content:"Paused";position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:6px 14px;border-radius:999px;background:rgba(15,23,42,.55);color:#fff;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;pointer-events:none;z-index:5}
   .lb-status-progress{display:flex;gap:3px;padding:9px 10px 0;flex:0 0 auto}
@@ -364,7 +504,8 @@
   .lb-vendor .vf{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.3)}
   .lb-vendor .nm{font-weight:700;font-size:15px}
   .lb-vendor .tm{font-size:12px;color:var(--muted);margin-top:2px}
-  .lb-status-store{display:block;color:rgba(255,255,255,.85);font-size:11px;font-weight:700;margin-top:2px;text-decoration:underline;text-underline-offset:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lb-status-store{display:flex;align-items:center;gap:4px;color:rgba(255,255,255,.85);font-size:11px;font-weight:700;margin-top:2px;text-decoration:underline;text-underline-offset:2px;min-width:0;overflow:hidden;white-space:nowrap}
+  .lb-status-store-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lb-story-social{padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,.1)}
   .lb-story-comments{max-height:120px;overflow:auto;font-size:12px;line-height:1.45;color:rgba(244,242,255,.82)}
   .lb-story-comment{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
@@ -375,6 +516,12 @@
   .lb-story-text-reply{position:absolute;left:12px;right:12px;bottom:12px;z-index:5}
   .lb-story-text-reply input{background:rgba(15,23,42,.35)}
   .lb-status-name,.lb-status-text{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  /* Long-press on a media Spark only pauses it: never select the media or
+     raise the copy/share sheet. */
+  .lb-story,.lb-story-media,.lb-stage,.lb-media,
+  .lb-story img,.lb-story video,.lb-story-media img,.lb-story-media video,
+  .lb-media img,.lb-media video{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+  .lightbox{overscroll-behavior:contain;touch-action:none}
   .lb-caption{margin:0 0 14px;font-size:14px;line-height:1.6;color:rgba(244,242,255,.86)}
   .lb-actions{display:flex;flex-wrap:wrap;gap:9px}
   .btn{display:inline-flex;align-items:center;gap:8px;padding:10px 17px;border-radius:999px;font-size:13px;font-weight:700;text-decoration:none;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);cursor:pointer;font-family:inherit}
@@ -437,15 +584,18 @@
     .lb-status-heart{width:30px;height:30px;font-size:15px}
     .lb-status-like{padding:0 7px;font-size:13px}
   }
-  /* Brighter verification seals, especially the check beside store/kitchen names. */
+  /* Verification seals (.bh-badge-star / .bh-badge-check) are defined once in
+     the shared SPARK_BADGE_RUNTIME that core.py injects into every page, so a
+     seal looks identical here, on the homepage and in the live room. Only the
+     page-specific sizing below lives in this file. */
+  /* A touch larger in the story header, where the seal sits beside a name. */
+  /* One seal size for every Spark, text or media: the standard size used
+     beside usernames and store names, trimmed a touch so it never reads
+     larger than the name it sits beside. */
   .lb-status .bh-badge-check,.lb-status .bh-badge-star,
-  .spark-story-company .bh-badge-check,.spark-story-owner .bh-badge-star,
-  .sow-title .bh-badge-check{
-    width:18px!important;height:18px!important;
-    filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 5px rgba(255,214,92,.85))!important;
-  }
-  .lb-status .bh-badge-check{font-size:10.5px!important}
-  .lb-status .bh-badge-star{font-size:9.5px!important}
+  .lb-story .bh-badge-check,.lb-story .bh-badge-star{width:14px;height:14px;min-width:14px;margin-left:1px}
+  .lb-status .bh-badge-check::before,.lb-status .bh-badge-star::before,
+  .lb-story .bh-badge-check::before,.lb-story .bh-badge-star::before{width:8px;height:8px}
   @media(max-width:560px){
     .shell{padding:16px 13px 70px}
     .hero{padding:26px 20px 24px;border-radius:26px}
@@ -461,7 +611,7 @@
      AUTHOR label. It is deliberately different from the blue official seal
      and the paid seller star, so an owner's answer is never mistaken for a
      store badge. */
-  .spark-author-badge{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 3px;border-radius:999px;background:linear-gradient(135deg,rgba(246,199,94,.30),rgba(246,199,94,.10));border:1px solid rgba(246,199,94,.55);color:#FDE9B8;font-size:8.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;line-height:1.7;vertical-align:middle;white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .spark-author-badge{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M39.26 9.91A10.85 10.85 0 0 1 60.74 9.91A10.85 10.85 0 0 1 79.34 20.66A10.85 10.85 0 0 1 90.09 39.26A10.85 10.85 0 0 1 90.09 60.74A10.85 10.85 0 0 1 79.34 79.34A10.85 10.85 0 0 1 60.74 90.09A10.85 10.85 0 0 1 39.26 90.09A10.85 10.85 0 0 1 20.66 79.34A10.85 10.85 0 0 1 9.91 60.74A10.85 10.85 0 0 1 9.91 39.26A10.85 10.85 0 0 1 20.66 20.66A10.85 10.85 0 0 1 39.26 9.91Z'/%3E%3C/svg%3E");display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding:1px 7px 1px 3px;border-radius:999px;background:linear-gradient(135deg,rgba(246,199,94,.30),rgba(246,199,94,.10));border:1px solid rgba(246,199,94,.55);color:#FDE9B8;font-size:8.5px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;line-height:1.7;vertical-align:middle;white-space:nowrap;flex:none;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
   .spark-author-badge .sab-seal{position:relative;display:inline-grid;place-items:center;width:13px;height:13px;flex:none;color:#3A2600;font-size:8px;font-weight:900;line-height:1}
   .spark-author-badge .sab-seal::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 34% 22%,#FFF6D8,#F6C75E 46%,#D99A16 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
   .spark-author-badge .sab-seal b{position:relative;z-index:1;font:inherit}
@@ -472,7 +622,9 @@
   .views-viewer .vv-name .bh-badge-star,
   .views-viewer .vv-name .bh-badge-check{width:14px;height:14px;font-size:8px;flex:none;margin-left:1px}
   .viewers-sheet-row .vs-name .verified,
-  .views-viewer .vv-name .verified{width:14px;height:14px;font-size:8px;flex:none}
+  .views-viewer .vv-name .verified{width:14px;height:14px;min-width:14px;flex:none}
+  .viewers-sheet-row .vs-name .verified::after,
+  .views-viewer .vv-name .verified::after{width:8px;height:8px}
   .vs-name-text,.vv-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   /* ---------- iPhone typing guard ----------
@@ -511,6 +663,64 @@
   .badge-tip::after{content:"";position:absolute;left:var(--tip-arrow,50%);bottom:-5px;width:9px;height:9px;background:#0B192C;border-right:1px solid rgba(255,255,255,.22);border-bottom:1px solid rgba(255,255,255,.22);transform:translateX(-50%) rotate(45deg)}
   .badge-tip.is-below::after{bottom:auto;top:-5px;transform:translateX(-50%) rotate(225deg)}
 </style>
+<style id="bh-sparks-story-polish">
+/* Long-press still pauses playback, but the viewer is no longer told about it.
+   The pause badge sat on top of the story and broke the illusion. */
+.lb-pause-flag{display:none!important}
+/* Double-tap like: a heart lifts off the tap point and fades. */
+.lb-heart-burst{position:fixed;z-index:100001;font-size:34px;color:#FF3B6B;
+  pointer-events:none;transform:translate(-50%,-50%);
+  animation:bhHeartFloat .9s ease-out forwards;
+  text-shadow:0 4px 14px rgba(0,0,0,.45)}
+@keyframes bhHeartFloat{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+  25%{opacity:1;transform:translate(-50%,-62%) scale(1.15)}
+  100%{opacity:0;transform:translate(-50%,-165%) scale(.9)}}
+.lb-status.is-paused::after{content:none!important}
+/* The story must own the whole screen on a phone. z-index:80 let the site
+   header and bottom nav paint over it, which is the "background conflict". */
+.lightbox{position:fixed!important;inset:0!important;z-index:100000!important;
+  background:#000!important;padding:0!important;backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important}
+.lightbox .lb-stage,.lightbox .lb-media{max-height:100dvh!important;height:100dvh!important}
+/* Lock the page behind the story so it cannot scroll or rubber-band. */
+body.bh-story-open{overflow:hidden!important;position:fixed!important;
+  inset:0!important;width:100%!important;height:100%!important;touch-action:none}
+</style>
+<style>
+.lb-status-reactions{flex-wrap:wrap;padding-right:8px;row-gap:6px}
+.lb-like-count{flex:none;min-width:12px;text-align:center}
+.lb-status-like{flex:none;max-width:100%}
+@media(max-width:400px){.lb-status-reactions{gap:5px}.lb-status-like{padding:0 8px}}
+</style>
+<style>
+.lb-react-ic{width:18px;height:18px;display:block}
+.lb-status-reactions button,.lb-status-heart{display:grid;place-items:center;line-height:1}
+</style>
+<style>
+/* ── Mobile performance: compositor-only animation, no stacked blurs ── */
+.lb-story,.lb-status,.lb-media,.lb-panel{transform:translateZ(0);backface-visibility:hidden}
+.lb-story-media img,.lb-story-media video,.lb-media img,.lb-media video{transform:translateZ(0)}
+.spark-heart-pop{will-change:transform,opacity}
+.lb-status-seg i{will-change:width}
+@media(max-width:767px){
+  /* Blur is the single most expensive effect on mobile GPUs. */
+  .lb-panel,.lb-story-scrim,.lb-status,.lb-media-controls button,
+  .viewers-sheet,.views-sheet,.lb-status-share{
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  }
+  .lb-panel{background:#0b0a16 !important}
+  .lb-story-scrim-top{background:linear-gradient(180deg,rgba(0,0,0,.72),transparent) !important}
+  .lb-story-scrim-bottom{background:linear-gradient(0deg,rgba(0,0,0,.78),transparent) !important}
+  /* Keep paint work inside each card. */
+  .spark-story-row,.week-card,.lb-status,.lb-story{contain:layout paint style}
+  .spark-story-row:active{transform:scale(.995)}
+}
+@media(prefers-reduced-motion:reduce){
+  .spark-heart-pop{animation:none !important}
+  .lb-story,.lb-status{transition:none !important}
+}
+</style>
 </head>
 <body>
 <div class="aurora"></div>
@@ -518,7 +728,12 @@
 
   <div class="topbar">
     <a class="back" href="/">&#8592; Marketplace</a>
-    <div class="brandmark"><b>BizHub</b> Market</div>
+    <div class="brandmark"><b>Biz<em>Hub</em></b> Market</div>
+    <div class="spark-search">
+      <span class="spark-search-icon" aria-hidden="true">&#9906;</span>
+      <input id="sparkSearch" type="search" placeholder="Search sparks, stores, kitchens&hellip;" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="sparkSearchSuggest" aria-autocomplete="list" aria-label="Search sparks by username, store, kitchen or caption">
+      <div id="sparkSearchSuggest" class="spark-search-suggest" role="listbox" aria-label="Search suggestions" hidden></div>
+    </div>
   </div>
 
   <header class="hero">
@@ -533,8 +748,9 @@
   </header>
 
   {% if spark_of_week %}
+  {% set sow_is_owner = session.get('username') and session.get('username') == spark_of_week.username %}
   <section class="section" aria-label="Spark of the Week">
-    <div class="section-head"><h2>🏆 Spark of the Week</h2><span class="count">{{ spark_of_week.like_count }} likes</span><span class="rule"></span></div>
+    <div class="section-head"><h2>🏆 Spark of the Week</h2><span class="count">{% if sow_is_owner %}{{ spark_of_week.like_count }} likes{% else %}Most-liked this week{% endif %}</span><span class="rule"></span></div>
     <button type="button" class="week-card" data-open="week-{{ spark_of_week.spark_id }}">
       {% if spark_of_week.is_text %}
       <span class="week-face spark-font-{{ spark_of_week.text_font or 'bold' }}" style="background:{{ spark_of_week.text_background }};color:{{ spark_of_week.text_color }}">{{ spark_of_week.caption }}</span>
@@ -545,6 +761,8 @@
       {% endif %}
       <span class="week-info">
         <span class="week-badge">Most-liked Spark · 7-day window</span>
+        {% set sow_badge = spark_badge(spark_of_week.username) %}
+        <span class="week-role {% if spark_of_week.is_official or spark_of_week.username == 'bizhub_official' %}is-market{% elif spark_of_week.vendor_role == 'Fast Food' %}is-kitchen{% else %}is-store{% endif %}">{% if spark_of_week.is_official or spark_of_week.username == 'bizhub_official' %}<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-1px;flex:0 0 auto"><path d="M6 7h12l1.2 12.2a1.6 1.6 0 0 1-1.6 1.8H6.4a1.6 1.6 0 0 1-1.6-1.8Z"/><path d="M9 7V5.6a3 3 0 0 1 6 0V7"/></svg> BizHub Market{% elif spark_of_week.vendor_role == 'Fast Food' %}&#127859; Kitchen{% else %}&#127978; Store{% endif %}</span>
         <span class="week-logo-row">
           {% if spark_of_week.company_logo %}
           <img class="week-logo" src="{{ media_url(spark_of_week.company_logo) }}" alt="{{ spark_of_week.company_name or spark_of_week.username }} logo" loading="lazy" decoding="async">
@@ -552,9 +770,14 @@
           <span class="week-logo week-logo-fallback">{{ (spark_of_week.company_name or spark_of_week.username or 'B')[:1]|upper }}</span>
           {% endif %}
           <span class="week-name">{{ spark_of_week.company_name or spark_of_week.business_label or spark_of_week.username }}</span>
+          {% if sow_badge %}<span class="bh-badge-check{% if sow_badge.tier == 'blue' %} is-blue{% elif sow_badge.tier == 'ultra' %} is-ultra{% elif sow_badge.tier == 'purple' %} is-purple{% elif sow_badge.tier == 'violet' %} is-violet{% elif sow_badge.tier == 'official' %} is-official{% else %} is-gold{% endif %}" title="{{ sow_badge.check_tip }}" aria-label="{{ sow_badge.check_tip }}" role="img">&#10003;</span>{% endif %}
+        </span>
+        <span class="week-user-row">
+          <span class="week-user">@{{ spark_of_week.username }}</span>
+          {% if sow_badge %}<span class="bh-badge-star{% if sow_badge.tier == 'blue' %} is-blue{% elif sow_badge.tier == 'ultra' %} is-ultra{% elif sow_badge.tier == 'purple' %} is-purple{% elif sow_badge.tier == 'violet' %} is-violet{% elif sow_badge.tier == 'official' %} is-official{% else %} is-gold{% endif %}" title="{{ sow_badge.star_tip }}" aria-label="{{ sow_badge.star_tip }}" role="img">&#9733;</span>{% endif %}
         </span>
         {% if spark_of_week.caption %}<span class="week-caption" style="display:block">{{ spark_of_week.caption }}</span>{% endif %}
-        <span class="week-likes" style="display:block">♥ {{ spark_of_week.like_count }} likes</span>
+        {% if sow_is_owner %}<span class="week-likes" style="display:block">♥ {{ spark_of_week.like_count }} likes</span>{% endif %}
       </span>
     </button>
   </section>
@@ -604,6 +827,7 @@
   <section class="section">
     <div class="section-head"><h2>Vendor &amp; kitchen stories</h2><span class="count">{{ sparks|length }}</span><span class="rule"></span></div>
     {% if spark_groups %}
+    <p class="spark-search-empty" id="sparkSearchEmpty" hidden>No Spark matches that. Try a store, a kitchen or a word from the caption.</p>
     <div class="spark-story-list">
       {% for group in spark_groups %}
       {% set face = group.sparks[0] %}
@@ -615,9 +839,14 @@
         {% else %}
         <span class="spark-story-face"><img src="{{ face.src }}" alt="" loading="lazy" decoding="async"></span>
         {% endif %}
+        {% set row_badge = group.badge %}
+        {# The official account has no paid badge row, so fall back to the
+           official tier - otherwise it renders no badge at all. #}
+        {% set row_tier = row_badge.tier if row_badge else ('official' if group.is_official else '') %}
         <span class="spark-story-details">
-          <span class="spark-story-vendor">{% if group.is_owner %}Your Spark{% else %}{{ group.vendor_name }}{% if group.vendor_role == 'Fast Food' %} · Kitchen{% endif %}{% endif %}{% if group.is_official %} <span class="verified" aria-label="Verified official BizHub creator">&#10003;</span>{% endif %}</span>
-          <span class="spark-story-meta">{{ group.spark_count }} Spark{% if group.spark_count != 1 %}s{% endif %}</span>
+          <span class="spark-story-role-line"><span class="spark-story-role{% if group.is_official %} is-market{% endif %}">{% if group.is_official %}<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:inline-block;vertical-align:-1px;flex:0 0 auto"><path d="M6 7h12l1.2 12.2a1.6 1.6 0 0 1-1.6 1.8H6.4a1.6 1.6 0 0 1-1.6-1.8Z"/><path d="M9 7V5.6a3 3 0 0 1 6 0V7"/></svg> BizHub Market{% elif group.vendor_role == 'Fast Food' %}&#127859; Kitchen{% else %}&#127978; Store{% endif %}</span></span>
+          <span class="spark-story-vendor"><span class="spark-story-vendor-text">{{ group.vendor_name }}</span>{% if row_badge and not group.is_official %}<span class="bh-badge-check{% if row_badge.tier == 'blue' %} is-blue{% elif row_badge.tier == 'ultra' %} is-ultra{% elif row_badge.tier == 'purple' %} is-purple{% elif row_badge.tier == 'violet' %} is-violet{% elif row_badge.tier == 'official' %} is-official{% else %} is-gold{% endif %}" title="{{ row_badge.check_tip }}" aria-label="{{ row_badge.check_tip }}" role="img">&#10003;</span>{% endif %}</span>
+          <span class="spark-story-meta"><span class="spark-story-user">{% if group.is_owner %}You{% else %}@{{ group.username }}{% endif %}</span>{% if row_tier %}<span class="bh-badge-{% if group.is_official %}check{% else %}star{% endif %}{% if row_tier == 'blue' %} is-blue{% elif row_tier == 'ultra' %} is-ultra{% elif row_tier == 'purple' %} is-purple{% elif row_tier == 'violet' %} is-violet{% elif row_tier == 'official' %} is-official{% else %} is-gold{% endif %}" title="{{ (row_badge.check_tip if row_badge else 'Official BizHub account') if group.is_official else row_badge.star_tip }}" aria-label="{{ (row_badge.check_tip if row_badge else 'Official BizHub account') if group.is_official else row_badge.star_tip }}" role="img">{% if group.is_official %}&#10003;{% else %}&#9733;{% endif %}</span>{% endif %} · {{ group.spark_count }} Spark{% if group.spark_count != 1 %}s{% endif %}</span>
           <span class="spark-story-recent">{{ group.recently }}</span>
         </span>
         <span class="spark-story-count">{{ group.spark_count }}</span>
@@ -707,7 +936,7 @@
     <div class="views-head">
       <div style="min-width:0">
         <div class="views-eyebrow">Spark views</div>
-        <div class="views-title" id="viewsTitle">Your Spark</div>
+        <div class="views-title" id="viewsTitle">You</div>
       </div>
       <button class="views-close" type="button" id="viewsClose" aria-label="Close views">&#10005;</button>
     </div>
@@ -743,8 +972,23 @@
 <script>
   const SPARK_GROUPS = {{ spark_groups_json|tojson }};
   const WEEK_WINNER = {{ spark_of_week|tojson }};
+  const WEEK_BADGE = {{ (spark_badge(spark_of_week.username) or {})|tojson }};
   const ENDED = {{ ended_json|tojson }};
   const CSRF_TOKEN = {{ csrf_token|tojson }};
+  // Haptics must be fired synchronously inside the tap gesture: after an
+  // await the browser's user-activation window has closed and vibrate() is
+  // silently ignored. One tiny helper, called first thing in every handler.
+  function bhHaptic(ms) {
+    try {
+      if (navigator.vibrate) {
+        // 10ms is below the perceptible threshold on most Android phones;
+        // 18ms is still a light tap-back but is actually felt.
+        navigator.vibrate(Math.max(18, ms || 18));
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
   const CURRENT_USERNAME = {{ (session.get('username') or '')|tojson }};
   const box = document.getElementById("lightbox");
   const content = document.getElementById("lbContent");
@@ -805,7 +1049,15 @@
     return tier ? { tier: tier } : null;
   }
   function viewerIsVerified(viewer) {
-    return !!viewer && (viewer.verified === true || viewer.is_verified === true || viewer.official === true);
+    if(!viewer) return false;
+    if(viewer.verified === true || viewer.is_verified === true || viewer.official === true) return true;
+    // Any verification badge counts, whatever its colour: gold, blue, ultra,
+    // purple, violet or official.
+    var tier = viewer.badge_tier || viewer.badgeTier || (typeof viewer.badge === "string" ? viewer.badge : "");
+    if(tier) return true;
+    if(viewer.badge && typeof viewer.badge === "object") return true;
+    var role = String(viewer.role || "").toLowerCase();
+    return role === "admin" || role === "official";
   }
   function authorBadgeNode() {
     const badge = document.createElement("span");
@@ -825,15 +1077,27 @@
 
   // Paid verification badge: a star beside the seller name and a check beside
   // the store/kitchen name. Gold for Super, blue for Premium.
-  function badgeHtml(badge, kind) {
+  function badgeHtml(badge, kind, tierOverride) {
     if (!badge || !badge.tier) return "";
+    // An admin can pin a tier to a single Spark, so that post shows the chosen
+    // seal even when the seller's own badge is a different tier.
+    const forced = String(tierOverride || "").toLowerCase();
+    if (forced && forced !== String(badge.tier).toLowerCase()) {
+      badge = Object.assign({}, badge, { tier: forced });
+    }
     if (typeof window.bhBadgeHtml === "function") return window.bhBadgeHtml(badge, kind);
-    const blue = badge.tier === "blue";
+    const tier = String(badge.tier || "blue").toLowerCase();
+    const tierCls = tier === "gold" ? "is-gold"
+      : tier === "ultra" ? "is-ultra"
+      : tier === "purple" ? "is-purple"
+      : tier === "violet" ? "is-violet"
+      : tier === "official" ? "is-official"
+      : "is-blue";
     const cls = kind === "check" ? "bh-badge-check" : "bh-badge-star";
     const tip = kind === "check" ? (badge.check_tip || "Verified store") : (badge.star_tip || "Verified seller");
-    const detail = (kind === "check" ? "Verified store" : "Verified seller") + " · " + (blue ? "Premium" : "Super") +
-      " plan — identity and business details checked by BizHub.";
-    return '<span class="' + cls + (blue ? " is-blue" : " is-gold") + '" title="' + escapeHtml(tip) +
+    const detail = (kind === "check" ? "Verified store" : "Verified seller") + " · " + (badge.label || "Verified") +
+      " — identity and business details checked by BizHub.";
+    return '<span class="' + cls + " " + tierCls + '" title="' + escapeHtml(tip) +
       '" data-vtip="' + escapeHtml(detail) + '" aria-label="' + escapeHtml(tip) + '" role="img">' + (kind === "check" ? "&#10003;" : "&#9733;") + '</span>';
   }
 
@@ -844,6 +1108,7 @@
   let rafId = null, progressStart = 0, progressElapsed = 0, progressDuration = 0, paused = false;
   let holdTimer = null, holding = false;
   let pointerStartX = 0, pointerStartY = 0, pointerStartTime = 0;
+  let lastTapAt = 0, lastTapX = 0, lastTapY = 0;
   const IMAGE_DURATION = 7000;
 
   // ---- audio mute (persists across stories and reloads) ----
@@ -912,14 +1177,10 @@
       // Paid verification (gold Super / blue Premium) sits right beside the
       // name, exactly as it does on the storefront.
       const viewerBadge = viewerBadgeOf(viewer);
-      if (viewerBadge) name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "star"));
-      if (viewerIsVerified(viewer)) {
-        const mark = document.createElement("span");
-        mark.className = "verified";
-        mark.textContent = "✓";
-        mark.title = "Verified BizHub Official";
-        mark.setAttribute("data-vtip", "Official BizHub creator — identity and business verified by Tozots Enterprise.");
-        name.appendChild(mark);
+      if (viewerBadge) {
+        // Only the seal the viewer actually holds, and only as a checkmark:
+        // the star and the blue platform mark never stack on top of it.
+        name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "check"));
       }
       const meta = document.createElement("div");
       meta.className = "vs-meta";
@@ -929,7 +1190,7 @@
       if (viewerIsVerified(viewer)) {
         const tag = document.createElement("span");
         tag.className = "vs-tag";
-        tag.textContent = "Official";
+        tag.textContent = viewer.verified_label || "Verified";
         row.appendChild(tag);
       }
       viewersSheetList.appendChild(row);
@@ -968,13 +1229,33 @@
   }
   function currentStoryGroup(){ return SPARK_GROUPS[storyGroupIndex] || null; }
   function currentStory(){ const group=currentStoryGroup(); return group && group.sparks[storyIndex] || null; }
+  // Viewership is private to the owner, and so are like totals: a viewer
+  // gets no counter pill at all, so nothing on this page can leak a count.
+  function viewsOrStatsMarkup(s) {
+    if (!s.is_owner) return '';
+    return '<button type="button" class="lb-status-share" data-views="' + s.id + '" data-title="' + escapeHtml(s.vendor) + '" data-owner="' + escapeHtml(s.username || "") + '" data-caption="' + escapeHtml(s.caption || "") + '" aria-label="See Spark views" title="See Spark views">&#128065;</button>';
+  }
+  // The star badge sits beside the vendor's username; the check badge sits
+  // beside the store/kitchen name. The owner sees "you" in the username slot.
+  function sparkWhoMarkup(s, group) {
+    const badge = s.badge || (group && group.badge) || null;
+    const profileHref = s.username ? "/vendor/" + encodeURIComponent(s.username) : "/sparks";
+    const profileName = s.official ? "Official BizHub creator" : ((group && group.company_name) || s.vendor);
+    const username = String(s.username || "").replace(/^@+/, "");
+    const nameText = s.is_owner ? "you" : (s.official ? "BizHub Market" : (username ? "@" + username : s.vendor));
+    return '<div class="lb-status-who">' + logoMarkup(s.logo, escapeHtml(s.is_owner ? "you" : s.vendor)) +
+      '<div style="min-width:0"><div class="lb-status-name"><span class="lb-status-name-text' + (s.is_owner ? ' is-you' : '') + '">' + escapeHtml(nameText) + '</span>' + badgeHtml(badge, "star", s.badge_tier) + (s.official ? ' ' + verifiedMarkup() : '') + '</div>' +
+      '<a class="lb-status-store" href="' + profileHref + '"><span class="lb-status-store-text">' + escapeHtml(profileName) + '</span>' + badgeHtml(badge, "check", s.badge_tier) + '</a>' +
+      '<div class="lb-status-time">' + escapeHtml(s.time) + '</div></div>' +
+    '</div>';
+  }
   function statusMarkup(s) {
     const bg = safeColor(s.text_background, "#1F2C34");
     const fg = safeColor(s.text_color, "#FFFFFF");
     const group = currentStoryGroup();
     const badge = s.badge || (group && group.badge) || null;
     const profileHref = s.username ? "/vendor/" + encodeURIComponent(s.username) : "/sparks";
-    const profileName = s.official ? "Official BizHub creator" : s.vendor;
+    const profileName = s.official ? "Official BizHub creator" : ((group && group.company_name) || s.vendor);
     const storeType = s.official ? "Official" : (s.role === "Fast Food" ? "Kitchen" : "Store");
     const segs = (group ? group.sparks : []).map(function (_, i) {
       const cls = i < storyIndex ? ' done' : (i === storyIndex ? ' active' : '');
@@ -984,14 +1265,10 @@
       '<div class="lb-status-progress" aria-hidden="true">' + segs + '</div>' +
       '<div class="lb-status-top">' +
         '<button class="lb-status-back" type="button" data-close aria-label="Close status">&#10005;</button>' +
-        '<div class="lb-status-who">' + logoMarkup(s.logo, escapeHtml(s.vendor)) +
-          '<div style="min-width:0"><div class="lb-status-name">' + escapeHtml(s.is_owner ? "Your Spark" : (s.official ? "BizHub Market" : s.vendor)) + badgeHtml(badge, "star") + (s.official ? ' ' + verifiedMarkup() : '') + '</div>' +
-          '<a class="lb-status-store" href="' + profileHref + '">' + escapeHtml(storeType + " · " + profileName) + badgeHtml(badge, "check") + '</a>' +
-          '<div class="lb-status-time">' + escapeHtml(s.time) + '</div></div>' +
-        '</div>' +
+        sparkWhoMarkup(s, group) +
           (s.is_owner ? '<button class="lb-status-share" type="button" data-delete-spark="' + s.id + '" aria-label="Delete your Spark" title="Delete your Spark">&#128465;</button>' : '') +
         '<button class="lb-status-share" type="button" data-share-status aria-label="Share this status">&#8599;</button>' +
-        ((s.is_owner || IS_ADMIN) ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
+        (s.is_owner ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
         '<button class="lb-status-share" type="button" data-mute-toggle aria-label="Mute audio" title="Mute audio">&#128266;</button>' +
         '<span class="lb-status-more" aria-hidden="true">&#8942;</span>' +
       '</div>' +
@@ -1001,14 +1278,14 @@
           '<input data-spark-comment-input maxlength="500" placeholder="Reply to this Spark…" aria-label="Reply to this Spark">' +
           '<button data-spark-comment-send type="submit">Reply</button>' +
         '</form>' +
-        '<div class="lb-status-reactions">' +
+        '<div class="lb-status-reactions lb-react-ui">' +
           '<button type="button" data-react="&#128525;" aria-label="React with heart eyes">&#128525;</button>' +
           '<button type="button" data-react="&#128514;" aria-label="React with tears of joy">&#128514;</button>' +
           '<button type="button" data-react="&#128558;" aria-label="React with surprise">&#128558;</button>' +
         '</div>' +
-        '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span><span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span></button>' +
-        '<button type="button" class="lb-status-heart" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
-        (s.is_owner ? '<button type="button" class="lb-status-share" data-views="' + s.id + '" data-title="' + escapeHtml(s.vendor) + '" data-owner="' + escapeHtml(s.username || "") + '" data-caption="' + escapeHtml(s.caption || "") + '" aria-label="See Spark views">&#128065;</button>' : '') +
+        '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span>' + (!s.is_owner || s.like_count === null || s.like_count === undefined ? '' : '<span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span>') + '</button>' +
+        '<button type="button" class="lb-status-heart lb-react-ui" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
+        viewsOrStatsMarkup(s) +
       '</div>' +
       '<button class="lb-view-replies" type="button" data-view-replies hidden><span aria-hidden="true">&#128172;</span><span data-replies-label>View replies</span></button>' +
       '<p class="lb-reply-note" data-spark-note hidden></p>' +
@@ -1144,6 +1421,10 @@
       replyParentId = null;
       paintReactionCounts(data.reactions || {}, data.my_reactions || []);
       const isOwner = !!data.is_owner;
+      if (isOwner) playReactionFlow(data.reaction_emojis || []);
+      // Owners cannot react to their own Spark, so the reaction controls are
+      // hidden for them rather than shown as dead buttons.
+      content.querySelectorAll(".lb-react-ui").forEach(function (el) { el.hidden = isOwner; });
       const count = (data.comments || []).length;
       if (form) {
         form.style.display = isOwner ? "none" : "flex";
@@ -1215,6 +1496,13 @@
     const profileHref = s.username ? "/vendor/" + encodeURIComponent(s.username) : "/sparks";
     const profileName = s.official ? "Official BizHub creator" : ((group && group.company_name) || s.vendor);
     const storeType = s.official ? "Official" : (s.role === "Fast Food" ? "Kitchen" : "Store");
+    // A photo or video Spark sits in the same vendor group as the text ones,
+    // so it must show the same segmented progress. A single hard-coded bar
+    // made it look like a standalone story from a different vendor.
+    const segs = (group ? group.sparks : []).map(function (_, i) {
+      const cls = i < storyIndex ? ' done' : (i === storyIndex ? ' active' : '');
+      return '<span class="lb-status-seg' + cls + '"><i></i></span>';
+    }).join('');
     const media = s.video
       ? '<video id="sparkVideo" class="lb-story-video" src="' + s.src + '"' + (s.poster ? ' poster="' + s.poster + '"' : '') + ' autoplay playsinline preload="metadata"></video>'
       : '<img src="' + s.src + '" alt="' + escapeHtml(s.caption || s.vendor) + '">';
@@ -1223,17 +1511,13 @@
       '<div class="lb-story-scrim lb-story-scrim-top"></div>' +
       '<div class="lb-story-scrim lb-story-scrim-bottom"></div>' +
       '<div class="lb-story-top">' +
-        '<div class="lb-status-progress" aria-hidden="true"><span class="lb-status-seg active"><i></i></span></div>' +
+        '<div class="lb-status-progress" aria-hidden="true">' + segs + '</div>' +
         '<div class="lb-status-top">' +
           '<button class="lb-status-back" type="button" data-close aria-label="Close">&#10005;</button>' +
-          '<div class="lb-status-who">' + logoMarkup(s.logo, escapeHtml(s.is_owner ? "Your Spark" : s.vendor)) +
-            '<div style="min-width:0"><div class="lb-status-name">' + escapeHtml(s.is_owner ? "Your Spark" : (s.official ? "BizHub Market" : s.vendor)) + badgeHtml(badge, "star") + (s.official ? ' ' + verifiedMarkup() : '') + '</div>' +
-            '<a class="lb-status-store" href="' + profileHref + '">' + escapeHtml(storeType + " · " + profileName) + badgeHtml(badge, "check") + '</a>' +
-            '<div class="lb-status-time">' + escapeHtml(s.time) + '</div></div>' +
-          '</div>' +
+          sparkWhoMarkup(s, group) +
           (s.is_owner ? '<button class="lb-status-share" type="button" data-delete-spark="' + s.id + '" aria-label="Delete your Spark" title="Delete your Spark">&#128465;</button>' : '') +
           '<button class="lb-status-share" type="button" data-share-status aria-label="Share this status">&#8599;</button>' +
-          ((s.is_owner || IS_ADMIN) ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
+          (s.is_owner ? '<button class="lb-status-share" type="button" data-viewers="' + s.id + '" aria-label="See who watched this Spark" title="See who watched">&#128065;</button>' : '') +
           (s.video ? '<button class="lb-status-share" type="button" data-fullscreen="sparkVideo" aria-label="Open video full screen" title="Full screen">&#9974;</button>' : '') +
           '<button class="lb-status-share" type="button" data-mute-toggle aria-label="Mute audio" title="Mute audio">&#128266;</button>' +
         '</div>' +
@@ -1247,14 +1531,14 @@
         '<button class="lb-view-replies" type="button" data-view-replies hidden><span aria-hidden="true">&#128172;</span><span data-replies-label>View replies</span></button>' +
         '<p class="lb-reply-note" data-spark-note hidden></p>' +
         '<div class="lb-story-actions">' +
-          '<div class="lb-status-reactions">' +
+          '<div class="lb-status-reactions lb-react-ui">' +
             '<button type="button" data-react="&#128525;" aria-label="React with heart eyes">&#128525;</button>' +
             '<button type="button" data-react="&#128514;" aria-label="React with tears of joy">&#128514;</button>' +
             '<button type="button" data-react="&#128558;" aria-label="React with surprise">&#128558;</button>' +
           '</div>' +
-          '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span><span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span></button>' +
-        '<button type="button" class="lb-status-heart" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
-          (s.is_owner ? '<button type="button" class="lb-status-share" data-views="' + s.id + '" data-title="' + escapeHtml(s.vendor) + '" data-owner="' + escapeHtml(s.username || "") + '" data-caption="' + escapeHtml(s.caption || "") + '" aria-label="See Spark views">&#128065;</button>' : '') +
+          '<button type="button" class="lb-status-like' + (s.liked ? ' is-on' : '') + '" data-like="' + s.id + '" aria-label="Like this Spark" aria-pressed="' + (s.liked ? 'true' : 'false') + '"><span aria-hidden="true">' + (s.liked ? '&#9829;' : '&#9825;') + '</span>' + (!s.is_owner || s.like_count === null || s.like_count === undefined ? '' : '<span class="lb-like-count">' + (Number(s.like_count) || 0) + '</span>') + '</button>' +
+        '<button type="button" class="lb-status-heart lb-react-ui" data-react="&#10084;&#65039;" aria-label="Send a heart">&#9825;</button>' +
+          viewsOrStatsMarkup(s) +
         '</div>' +
       '</div>' +
       '<span class="lb-pause-flag" aria-hidden="true">&#10074;&#10074;</span>' +
@@ -1287,6 +1571,10 @@
     holding = false;
     box.classList.remove("is-paused");
     currentStatus = s;
+    // Owner opening their own Spark: the reaction flow plays once the
+    // interactions arrive, so the light haptic is fired here, synchronously
+    // inside the tap, where the browser still honours vibrate().
+    if (group.is_owner) bhHaptic(15);
     const panel = document.querySelector(".lb-panel");
     if(s.text){
       if(panel) panel.classList.add("lb-panel-status");
@@ -1308,7 +1596,7 @@
         }, {once:true});
         video.ontimeupdate = function(){
           const end = trimEnd > trimStart ? trimEnd : video.duration;
-          if(video.duration) setFill(0, (video.currentTime - trimStart) / Math.max(0.1, end - trimStart));
+          if(video.duration) setFill(storyIndex, (video.currentTime - trimStart) / Math.max(0.1, end - trimStart));
           if(trimEnd > trimStart && video.currentTime >= trimEnd) nextStory();
         };
         video.onended = nextStory;
@@ -1360,6 +1648,8 @@
       poster: WEEK_WINNER.poster_url || WEEK_WINNER.thumb_url || "",
       time: "Spark of the Week",
       official: Boolean(WEEK_WINNER.is_official),
+      badge: WEEK_BADGE.tier ? WEEK_BADGE : null,
+      badge_tier: WEEK_BADGE.tier || "",
       is_owner: CURRENT_USERNAME === username,
       views: 0,
       trim_start: WEEK_WINNER.trim_start || 0,
@@ -1376,6 +1666,8 @@
       vendor_role: WEEK_WINNER.vendor_role || "",
       is_owner: winner.is_owner,
       is_official: Boolean(WEEK_WINNER.is_official),
+      badge: WEEK_BADGE.tier ? WEEK_BADGE : null,
+      badge_tier: WEEK_BADGE.tier || "",
       sparks: [winner]
     });
     standaloneGroupIndex = SPARK_GROUPS.length - 1;
@@ -1552,7 +1844,18 @@
   });
 
   box.addEventListener("click", function(event){
-    if(event.target === box || !event.target.closest(".lb-panel")) close();
+    // Real controls keep their own behaviour.
+    if (event.target.closest("button, a, input, textarea, select, [data-share-status]")) return;
+    const rect = box.getBoundingClientRect();
+    if (!rect.width) return;
+    // Left third = previous, right third = next, middle = close. This used to
+    // close the story on ANY tap outside the panel, so the edges never worked
+    // and a video Spark felt stuck compared with a text one.
+    const x = event.clientX - rect.left;
+    const third = rect.width / 3;
+    if (x < third) { prevStory(); return; }
+    if (x > third * 2) { nextStory(); return; }
+    close();
   });
 
   document.addEventListener("click", async function (event) {
@@ -1589,6 +1892,46 @@
     holdTimer = setTimeout(function() { holding = true; pauseStatus(); }, 220);
   }, { passive: true });
 
+  function burstHeart(x, y) {
+    const heart = document.createElement("span");
+    heart.className = "lb-heart-burst";
+    heart.textContent = "\u2764";
+    // Keep the burst fully on screen even when the tap lands at the edge.
+    const safeX = Math.min(Math.max(x, 40), Math.max(40, window.innerWidth - 40));
+    heart.style.left = safeX + "px";
+    heart.style.top = y + "px";
+    document.body.appendChild(heart);
+    setTimeout(function () { heart.remove(); }, 900);
+  }
+
+  function likeCurrent() {
+    if (!currentStatus) return;
+    fetch("/api/sparks/" + currentStatus.id + "/like", {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "X-CSRF-Token": CSRF_TOKEN
+      },
+      body: JSON.stringify({ liked: true })
+    }).catch(function () {});
+    // A short tap-back so the like is felt, not just seen.
+    bhHaptic(18);
+  }
+
+  function dismissDown() {
+    // Let the panel fall away before the lightbox unmounts, so a downward
+    // swipe reads as a dismissal instead of a snap-back. Closing is purely
+    // in-page: no reload and no navigation, so the feed keeps its place.
+    const panel = document.querySelector(".lb-panel");
+    if (panel) {
+      panel.style.transition = "transform .22s ease, opacity .22s ease";
+      panel.style.transform = "translateY(110%)";
+      panel.style.opacity = "0";
+    }
+    setTimeout(function () { close(); }, 180);
+  }
+
   content.addEventListener("pointerup", function(event) {
     clearTimeout(holdTimer);
     if (!currentStatus || isInteractive(event.target)) {
@@ -1597,21 +1940,26 @@
     }
     const dx = event.clientX - pointerStartX;
     const dy = event.clientY - pointerStartY;
-    if (dy > 90 && Math.abs(dy) > Math.abs(dx)) {
-      // Let the panel fall away before the lightbox unmounts, so a downward
-      // swipe reads as a dismissal instead of a snap-back.
-      const panel = document.querySelector(".lb-panel");
-      if (panel) {
-        panel.style.transition = "transform .22s ease, opacity .22s ease";
-        panel.style.transform = "translateY(110%)";
-        panel.style.opacity = "0";
-      }
-      setTimeout(function () { close(); }, 180);
-      return;
-    }
+    if (dy > 70 && Math.abs(dy) > Math.abs(dx)) { dismissDown(); return; }
     resetDrag();
     if (holding) { holding = false; resumeStatus(); return; }
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+    // Double-tap likes the Spark instead of stepping through it.
+    const nowTap = Date.now();
+    if (nowTap - lastTapAt < 300 &&
+        Math.abs(event.clientX - lastTapX) < 44 &&
+        Math.abs(event.clientY - lastTapY) < 44) {
+      lastTapAt = 0;
+      burstHeart(event.clientX, event.clientY);
+      likeCurrent();
+      return;
+    }
+    lastTapAt = nowTap;
+    lastTapX = event.clientX;
+    lastTapY = event.clientY;
+    // Horizontal swipe steps between Sparks. A flick counts as well as a drag.
+    const dt = Math.max(1, Date.now() - pointerStartTime);
+    if (Math.abs(dx) > Math.abs(dy) &&
+        (Math.abs(dx) > 40 || (Math.abs(dx) > 22 && Math.abs(dx) / dt > 0.4))) {
       if (dx < 0) nextStory(); else prevStory();
       return;
     }
@@ -1622,6 +1970,23 @@
     const ratio = rect.width ? (event.clientX - rect.left) / rect.width : 0.5;
     if (ratio < 0.3) prevStory();
     else nextStory();
+  }, { passive: true });
+
+  // The gesture above only listened on the inner content, so a swipe on the
+  // black surround did nothing. Listen on the whole viewer as well.
+  let bgStartY = null, bgStartTime = 0;
+  box.addEventListener("pointerdown", function (event) {
+    if (content.contains(event.target)) return;
+    bgStartY = event.clientY;
+    bgStartTime = Date.now();
+  }, { passive: true });
+  box.addEventListener("pointerup", function (event) {
+    if (bgStartY === null) return;
+    const dy = event.clientY - bgStartY;
+    const dt = Math.max(1, Date.now() - bgStartTime);
+    bgStartY = null;
+    // A short flick counts as a dismissal, not just a long drag.
+    if (dy > 70 || (dy > 28 && dy / dt > 0.45)) dismissDown();
   }, { passive: true });
 
   function resetDrag(){
@@ -1636,6 +2001,8 @@
     const dy = event.clientY - pointerStartY;
     const dx = event.clientX - pointerStartX;
     if (dy > 0 && Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 12) {
+      // A downward drag is a dismissal gesture, not a page pull-to-refresh.
+      if (event.cancelable) event.preventDefault();
       clearTimeout(holdTimer);
       if (holding) { holding = false; resumeStatus(); }
       const panel = document.querySelector(".lb-panel");
@@ -1645,7 +2012,7 @@
         panel.style.opacity = String(Math.max(0.3, 1 - dy / 420));
       }
     }
-  }, { passive: true });
+  }, { passive: false });
 
   function cancelPress() {
     clearTimeout(holdTimer);
@@ -1661,22 +2028,47 @@
     if (event.key === "ArrowLeft") prevStory();
   });
 
-  // Status reactions float up from the reply bar and are saved to the Spark.
+  // Reactions are a gesture, not a scoreboard. The button only reflects
+  // whether this viewer used the emoji - a total is never painted.
   function paintReactionCounts(counts, mine) {
     const mineSet = new Set(mine || []);
     content.querySelectorAll("[data-react]").forEach(function (button) {
       const emoji = button.getAttribute("data-react");
-      const total = Number((counts || {})[emoji] || 0);
       button.classList.toggle("is-on", mineSet.has(emoji));
-      let badge = button.querySelector(".lb-react-count");
-      if (!total) { if (badge) badge.remove(); return; }
-      if (!badge) {
-        badge = document.createElement("span");
-        badge.className = "lb-react-count";
-        button.appendChild(badge);
-      }
-      badge.textContent = total > 99 ? "99+" : String(total);
+      const badge = button.querySelector(".lb-react-count");
+      if (badge) badge.remove();
     });
+  }
+
+  // The owner's Spark plays the reactions it collected: the emojis flow up
+  // across the Spark for three seconds, with one small haptic at the start.
+  // Kept light: one layer, a handful of spans, and a guard so a re-render
+  // cannot stack a second flow on top of the first.
+  function playReactionFlow(emojis) {
+    const list = (emojis || []).filter(Boolean);
+    if (!list.length) return;
+    const host = content.querySelector(".lb-status, .lb-story");
+    if (!host) return;
+    if (host.querySelector(".lb-react-flow")) return;
+    const layer = document.createElement("div");
+    layer.className = "lb-react-flow";
+    layer.setAttribute("aria-hidden", "true");
+    const total = Math.min(10, Math.max(4, list.length * 2));
+    for (let i = 0; i < total; i++) {
+      const span = document.createElement("span");
+      span.textContent = list[i % list.length];
+      span.style.left = (6 + Math.random() * 84) + "%";
+      span.style.setProperty("--drift", (Math.random() * 90 - 45).toFixed(0) + "px");
+      span.style.setProperty("--spin", (Math.random() * 50 - 25).toFixed(0) + "deg");
+      span.style.animationDelay = (Math.random() * 1.1).toFixed(2) + "s";
+      span.style.fontSize = (22 + Math.random() * 16).toFixed(0) + "px";
+      layer.appendChild(span);
+    }
+    host.appendChild(layer);
+    // The haptic for this flow is fired at the tap that opened the Spark
+    // (see openStory), because by the time this runs the fetch has already
+    // closed the browser's user-activation window and vibrate() is ignored.
+    setTimeout(function () { layer.remove(); }, 4400);
   }
 
   // Likes: one tap toggles the row in spark_likes and repaints the count.
@@ -1688,6 +2080,7 @@
     const id = like.getAttribute("data-like");
     if (!id || like.dataset.busy === "1") return;
     like.dataset.busy = "1";
+    bhHaptic(18);
     fetch("/api/sparks/" + id + "/like", {
       method: "POST",
       headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN },
@@ -1697,16 +2090,17 @@
     }).then(function (data) {
       if (!data || !data.success) throw new Error((data && data.error) || "Could not like this Spark.");
       const liked = !!data.liked;
-      const total = Number(data.like_count) || 0;
+      const hasTotal = data.like_count !== null && data.like_count !== undefined;
+      const total = hasTotal ? (Number(data.like_count) || 0) : 0;
       like.classList.toggle("is-on", liked);
       like.setAttribute("aria-pressed", liked ? "true" : "false");
       const glyph = like.querySelector("span[aria-hidden]");
       if (glyph) glyph.innerHTML = liked ? "&#9829;" : "&#9825;";
       const count = like.querySelector(".lb-like-count");
-      if (count) count.textContent = String(total);
+      if (count && data.like_count !== null && data.like_count !== undefined) count.textContent = String(total);
       SPARK_GROUPS.forEach(function (group) {
         (group.sparks || []).forEach(function (spark) {
-          if (String(spark.id) === String(id)) { spark.liked = liked; spark.like_count = total; }
+          if (String(spark.id) === String(id)) { spark.liked = liked; if (hasTotal) spark.like_count = total; }
         });
       });
     }).catch(function (error) {
@@ -1722,11 +2116,15 @@
     const status = document.querySelector(".lb-status, .lb-story");
     if (!status) return;
     const emoji = react.getAttribute("data-react");
-    const float = document.createElement("span");
-    float.className = "lb-status-float";
-    float.textContent = emoji;
-    status.appendChild(float);
-    setTimeout(function () { float.remove(); }, 1150);
+    // Owners cannot react to their own Spark.
+    if (currentStatus && currentStatus.is_owner) return;
+    // A tapped emoji only wiggles gently and gives a light haptic. The
+    // emojis flow across the Spark when its owner opens it, not on tap.
+    react.classList.remove("is-tapped");
+    void react.offsetWidth;
+    react.classList.add("is-tapped");
+    setTimeout(function () { react.classList.remove("is-tapped"); }, 380);
+    bhHaptic(18);
     if (!currentStatus) return;
     fetch("/api/sparks/" + currentStatus.id + "/reactions", {
       method: "POST",
@@ -1802,7 +2200,17 @@
     }
     const text = document.createElement("div");
     text.className = "reply-text";
-    text.textContent = comment.body || "";
+    if (comment.parent_username) {
+      const to = document.createElement("span");
+      to.className = "reply-to";
+      to.append("Replying to ");
+      const toUser = document.createElement("span");
+      toUser.className = "reply-to-user";
+      toUser.textContent = "@" + comment.parent_username;
+      to.append(toUser, " ");
+      text.appendChild(to);
+    }
+    text.appendChild(document.createTextNode(comment.body || ""));
     const actions = document.createElement("div");
     actions.className = "reply-actions";
     const reply = document.createElement("button");
@@ -1906,7 +2314,7 @@
       if (!button) return;
       repliesParentId = button.dataset.replyToComment;
       repliesParentName = button.dataset.replyToName || "";
-      if (repliesSheetTargetText) repliesSheetTargetText.textContent = "Replying to @" + repliesParentName;
+      if (repliesSheetTargetText) repliesSheetTargetText.innerHTML = 'Replying to <span class="reply-to-user">@' + escapeHtml(repliesParentName) + '</span>';
       if (repliesSheetTarget) repliesSheetTarget.hidden = false;
       if (repliesSheetInput) {
         repliesSheetInput.placeholder = "Reply to @" + repliesParentName + "…";
@@ -1996,14 +2404,10 @@
       nameText.textContent = viewer.name || "Viewer";
       name.appendChild(nameText);
       const viewerBadge = viewerBadgeOf(viewer);
-      if (viewerBadge) name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "star"));
-      if (viewerIsVerified(viewer)) {
-        const mark = document.createElement("span");
-        mark.className = "verified";
-        mark.textContent = "✓";
-        mark.title = "Verified BizHub Official";
-        mark.setAttribute("data-vtip", "Official BizHub creator — identity and business verified by Tozots Enterprise.");
-        name.appendChild(mark);
+      if (viewerBadge) {
+        // Only the seal the viewer actually holds, and only as a checkmark:
+        // the star and the blue platform mark never stack on top of it.
+        name.insertAdjacentHTML("beforeend", badgeHtml(viewerBadge, "check"));
       }
       const role = document.createElement("div");
       role.className = "vv-role";
@@ -2013,7 +2417,7 @@
       if (viewerIsVerified(viewer)) {
         const tag = document.createElement("span");
         tag.className = "vv-tag";
-        tag.textContent = "Official";
+        tag.textContent = viewer.verified_label || "Verified";
         row.appendChild(tag);
       }
       viewersBox.appendChild(row);
@@ -2041,7 +2445,7 @@
     if (caption !== undefined) viewsCaption = caption || "";
     viewsReplyParentId = null;
     if(currentStatus) pauseStatus();
-    document.getElementById("viewsTitle").textContent = title || "Your Spark";
+    document.getElementById("viewsTitle").textContent = title || "You";
     document.getElementById("viewsTotal").textContent = "…";
     document.getElementById("viewsUnique").textContent = "…";
     document.getElementById("viewsRepeat").textContent = "…";
@@ -2118,7 +2522,17 @@
             const author = document.createElement("b");
             author.textContent = "@" + comment.username + " ";
             const body = document.createElement("span");
-            body.textContent = comment.body;
+            if (comment.parent_username) {
+              const to = document.createElement("span");
+              to.className = "reply-to";
+              to.append("Replying to ");
+              const toUser = document.createElement("span");
+              toUser.className = "reply-to-user";
+              toUser.textContent = "@" + comment.parent_username;
+              to.append(toUser, " ");
+              body.appendChild(to);
+            }
+            body.appendChild(document.createTextNode(comment.body || ""));
             row.append(author, authorBadgeNode(), body);
             block.appendChild(row);
           });
@@ -2142,6 +2556,13 @@
             reply.dataset.replyToComment = comment.id;
             row.appendChild(reply);
           }
+          if (interactions.is_owner || (CURRENT_USERNAME && String(comment.username || "").toLowerCase() === String(CURRENT_USERNAME).toLowerCase())) {
+            const del = document.createElement("button");
+            del.type = "button";
+            del.textContent = "Delete";
+            del.dataset.deleteComment = comment.id;
+            row.appendChild(del);
+          }
           comments.appendChild(row);
         });
       }
@@ -2152,7 +2573,25 @@
     }
   }
 
-  document.getElementById("viewsComments").addEventListener("click", function(event) {
+  document.getElementById("viewsComments").addEventListener("click", async function(event) {
+    const del = event.target.closest("[data-delete-comment]");
+    if (del) {
+      if (!viewsSparkId) return;
+      del.disabled = true;
+      try {
+        const response = await fetch("/api/sparks/" + viewsSparkId + "/comments/" + del.dataset.deleteComment + "/delete", {
+          method: "POST",
+          headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": CSRF_TOKEN }
+        });
+        const data = await response.json().catch(function(){ return {}; });
+        if (!response.ok) throw new Error(data.error || "Could not delete this reply.");
+        await openViews(viewsSparkId, document.getElementById("viewsTitle").textContent);
+      } catch (err) {
+        del.disabled = false;
+        alert(err.message || "Could not delete this reply.");
+      }
+      return;
+    }
     const reply = event.target.closest("[data-reply-to-comment]");
     if (!reply) return;
     viewsReplyParentId = reply.dataset.replyToComment;
@@ -2243,6 +2682,28 @@
   window.addEventListener("scroll", hideBadgeTip, true);
   window.addEventListener("resize", hideBadgeTip);
 
+  // The sticky bar frosts only once it is over content. The class is written
+  // on the frame the state flips and never again, so scrolling costs one
+  // scrollY read per frame and no style recalculation.
+  (function () {
+    const bar = document.querySelector(".topbar");
+    if (!bar) return;
+    let scrolled = false, queued = false;
+    function sync() {
+      queued = false;
+      const next = window.scrollY > 4;
+      if (next === scrolled) return;
+      scrolled = next;
+      bar.classList.toggle("is-scrolled", next);
+    }
+    window.addEventListener("scroll", function () {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(sync);
+    }, { passive: true });
+    sync();
+  })();
+
   // iPhone keyboards shrink the visual viewport instead of the layout one.
   // Pin the story stage to the visible height so typing never stretches the
   // page or the reply box.
@@ -2268,6 +2729,303 @@
   })();
 
   document.getElementById("sparksYear").textContent = new Date().getFullYear();
+</script>
+<style id="bh-badge-return-style">
+  .bh-badge-return{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(14px);
+    z-index:2147483000;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 28px);
+    padding:11px 16px;border-radius:999px;font-size:13px;font-weight:800;line-height:1.3;
+    color:#fff;background:rgba(15,23,42,.94);border:1px solid rgba(255,255,255,.16);
+    box-shadow:0 18px 44px rgba(0,0,0,.42);opacity:0;pointer-events:none;
+    transition:opacity .22s ease,transform .22s ease}
+  .bh-badge-return.is-on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .bh-badge-return.is-ok{background:linear-gradient(135deg,#065F46,#047857)}
+  .bh-badge-return.is-bad{background:linear-gradient(135deg,#7F1D1D,#B91C1C)}
+</style>
+<script id="bh-badge-return">
+(function(){
+  // Paystack now returns badge buyers here with ?badge=paid|failed. Say so
+  // plainly instead of leaving them on a page that looks unchanged.
+  var params = new URLSearchParams(location.search);
+  var state = params.get("badge");
+  if (!state) return;
+  var copy = state === "paid"
+    ? "Your verification badge is live. It renews every 30 days."
+    : "That badge payment did not complete. Nothing was charged twice — try again.";
+  var el = document.createElement("div");
+  el.className = "bh-badge-return " + (state === "paid" ? "is-ok" : "is-bad");
+  el.setAttribute("role", "status");
+  el.setAttribute("aria-live", "polite");
+  el.textContent = copy;
+  document.body.appendChild(el);
+  requestAnimationFrame(function(){ el.classList.add("is-on"); });
+  setTimeout(function(){ el.classList.remove("is-on"); }, 7000);
+  params.delete("badge");
+  var clean = location.pathname + (params.toString() ? "?" + params.toString() : "");
+  try { history.replaceState(null, "", clean); } catch (e) {}
+})();
+</script>
+<script id="bh-sparks-story-lock">
+(function(){
+  var box = document.querySelector(".lightbox");
+  if (!box) return;
+  // The viewer is opened by toggling inline display, so watch the attribute
+  // rather than guessing which class name means "open".
+  function sync(){
+    var open = false;
+    try { open = getComputedStyle(box).display !== "none"; } catch (e) {}
+    document.body.classList.toggle("bh-story-open", open);
+  }
+  try {
+    new MutationObserver(sync).observe(box, { attributes: true, attributeFilter: ["style", "class"] });
+  } catch (e) {}
+  sync();
+})();
+</script>
+<style>
+@keyframes sparkHeartPop{
+  0%{opacity:0;transform:translate(-50%,0) scale(.5)}
+  18%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}
+  100%{opacity:0;transform:translate(-50%,-150px) scale(.85)}
+}
+.spark-heart-pop{position:fixed;left:50%;bottom:34%;font-size:34px;line-height:1;color:#ff4d6d;pointer-events:none;z-index:99999;text-shadow:0 4px 14px rgba(255,77,109,.45);animation:sparkHeartPop 1.6s ease-out forwards}
+@media(prefers-reduced-motion:reduce){.spark-heart-pop{animation-duration:.9s}}
+</style>
+<script>
+(function(){
+  /* When the owner opens a Spark that has at least one heart, hearts flow
+     across it for three seconds and then stop. One heart or twenty, the
+     window is the same. */
+  var flowing = false;
+  var lastSparkId = null;
+
+  function popHeart(delay){
+    setTimeout(function(){
+      var el = document.createElement('div');
+      el.className = 'spark-heart-pop';
+      el.textContent = '\u2665';
+      el.style.left = (30 + Math.random() * 40) + '%';
+      document.body.appendChild(el);
+      setTimeout(function(){ el.remove(); }, 1700);
+    }, delay);
+  }
+
+  function flowHearts(){
+    if(flowing) return;
+    flowing = true;
+    for(var i = 0; i < 12; i++) popHeart(i * 240);
+    setTimeout(function(){ flowing = false; }, 3000);
+  }
+
+  /* One check per opened Spark, no polling. The old 700ms interval kept a
+     timer and a fetch alive for as long as the viewer was open, which is
+     what made phones warm up; the reaction flow now plays from the single
+     interactions request the viewer already makes on open. */
+  function checkHearts(){
+    var btn = document.querySelector('.lb-status-like[data-like]');
+    if(!btn){ lastSparkId = null; return; }
+    var id = btn.getAttribute('data-like');
+    if(!id || id === lastSparkId) return;
+    lastSparkId = id;
+    fetch('/api/sparks/' + encodeURIComponent(id) + '/interactions', {
+      headers: {'Accept': 'application/json'}
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if(!data || !data.is_owner) return;
+      if((data.recent_hearts || []).length > 0) flowHearts();
+    }).catch(function(){});
+  }
+
+  var lb = document.getElementById('lightbox');
+  if(lb){
+    var isOpen = function(){
+      return lb.classList.contains('is-open') || lb.style.display === 'flex';
+    };
+    new MutationObserver(function(){
+      if(isOpen()) checkHearts(); else { lastSparkId = null; }
+    }).observe(lb, {attributes: true, attributeFilter: ['class', 'style']});
+    if(isOpen()) checkHearts();
+  }
+
+  /* Long-press on a media Spark pauses it quietly. No context menu, no
+     selection, no "copy image" sheet. */
+  document.addEventListener('contextmenu', function(event){
+    if(event.target.closest && event.target.closest('.lb-media, .lb-status, .lb-story')) event.preventDefault();
+  }, true);
+
+  /* Opening the viewer list pauses the Spark underneath it. */
+  document.addEventListener('click', function(event){
+    var eye = event.target.closest && event.target.closest('[data-viewers]');
+    if(!eye) return;
+    var video = document.querySelector('.lb-story video, .lb-media video');
+    if(video && !video.paused) video.pause();
+    var box = document.querySelector('.lightbox');
+    if(box) box.classList.add('is-paused');
+  }, true);
+
+  /* Press and hold anywhere on the Spark: the progress bar and any video
+     freeze, and both resume the moment the finger lifts. */
+  document.addEventListener('pointerdown', function(event){
+    var surface = event.target.closest && event.target.closest('.lb-story, .lb-status');
+    if(!surface) return;
+    var timer = setTimeout(function(){
+      var video = document.querySelector('.lb-story video');
+      if(video && !video.paused){ video.pause(); video.dataset.holdPaused = '1'; }
+      var box = document.querySelector('.lightbox');
+      if(box) box.classList.add('is-paused');
+    }, 200);
+    function release(){
+      clearTimeout(timer);
+      var video = document.querySelector('.lb-story video');
+      if(video && video.dataset.holdPaused){
+        video.play().catch(function(){});
+        delete video.dataset.holdPaused;
+      }
+      var box = document.querySelector('.lightbox');
+      if(box) box.classList.remove('is-paused');
+    }
+    document.addEventListener('pointerup', release, {once: true});
+    document.addEventListener('pointercancel', release, {once: true});
+  }, true);
+
+  document.addEventListener('pointerdown', function(event){
+    var media = event.target.closest && event.target.closest('.lb-media');
+    if(!media) return;
+    var timer = setTimeout(function(){
+      var video = media.querySelector('video');
+      if(video && !video.paused){ video.pause(); video.dataset.heldPause = '1'; }
+    }, 220);
+    var cancel = function(){ clearTimeout(timer); };
+    media.addEventListener('pointerup', cancel, {once: true});
+    media.addEventListener('pointercancel', cancel, {once: true});
+    media.addEventListener('pointerleave', cancel, {once: true});
+  }, true);
+})();
+</script>
+<script>
+/* Quick search over the Spark rail. Matches the username, the store or
+   kitchen name and every caption in the group, and predicts as you type. */
+(function(){
+  const input = document.getElementById('sparkSearch');
+  const box = document.getElementById('sparkSearchSuggest');
+  const list = document.querySelector('.spark-story-list');
+  const empty = document.getElementById('sparkSearchEmpty');
+  if (!input || !box || !list) return;
+
+  const rows = Array.prototype.slice.call(list.querySelectorAll('.spark-story-row'));
+  const index = rows.map(function(row, i){
+    const group = (typeof SPARK_GROUPS !== 'undefined' && SPARK_GROUPS[i]) || {};
+    const captions = (group.sparks || []).map(function(sp){ return sp.caption || ''; }).join(' ');
+    const name = String(group.vendor_name || '');
+    const username = String(group.username || '');
+    return {
+      row: row,
+      name: name,
+      username: username,
+      captions: captions,
+      kind: group.is_official ? 'Official' : (String(group.vendor_role || '') === 'Fast Food' ? 'Kitchen' : 'Store'),
+      haystack: (name + ' ' + username + ' ' + captions).toLowerCase()
+    };
+  });
+
+  let active = -1;
+  let matches = [];
+
+  function filter(needle){
+    let shown = 0;
+    index.forEach(function(entry){
+      const hit = !needle || entry.haystack.indexOf(needle) !== -1;
+      entry.row.style.display = hit ? '' : 'none';
+      if (hit) { shown++; }
+    });
+    if (empty) { empty.hidden = !(needle && shown === 0); }
+    return shown;
+  }
+
+  function score(entry, needle){
+    const name = entry.name.toLowerCase();
+    const user = entry.username.toLowerCase();
+    if (name.indexOf(needle) === 0) { return 5; }
+    if (user.indexOf(needle) === 0) { return 4; }
+    if (name.indexOf(needle) !== -1) { return 3; }
+    if (user.indexOf(needle) !== -1) { return 3; }
+    if (entry.captions.toLowerCase().indexOf(needle) !== -1) { return 1; }
+    return 0;
+  }
+
+  function close(){
+    box.hidden = true;
+    box.innerHTML = '';
+    input.setAttribute('aria-expanded', 'false');
+    active = -1;
+    matches = [];
+  }
+
+  function paintActive(){
+    Array.prototype.forEach.call(box.querySelectorAll('button'), function(btn, i){
+      btn.classList.toggle('is-active', i === active);
+    });
+  }
+
+  function suggest(needle){
+    if (!needle) { close(); return; }
+    matches = index
+      .map(function(entry){ return { entry: entry, score: score(entry, needle) }; })
+      .filter(function(x){ return x.score > 0; })
+      .sort(function(a, b){ return b.score - a.score; })
+      .slice(0, 6)
+      .map(function(x){ return x.entry; });
+
+    if (!matches.length) {
+      box.innerHTML = '<div class="s-empty">Nothing matches that yet</div>';
+      box.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+      active = -1;
+      return;
+    }
+
+    box.innerHTML = '';
+    matches.forEach(function(entry){
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'option');
+      btn.innerHTML = '<span class="s-name"></span><span class="s-user"></span><span class="s-kind"></span>';
+      btn.querySelector('.s-name').textContent = entry.name || entry.username;
+      btn.querySelector('.s-user').textContent = entry.username ? '@' + entry.username : '';
+      btn.querySelector('.s-kind').textContent = entry.kind;
+      btn.addEventListener('click', function(){ choose(entry); });
+      box.appendChild(btn);
+    });
+    box.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    active = -1;
+  }
+
+  function choose(entry){
+    input.value = entry.name || entry.username;
+    filter(input.value.trim().toLowerCase());
+    close();
+    entry.row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    entry.row.style.outline = '2px solid rgba(255,196,107,.7)';
+    setTimeout(function(){ entry.row.style.outline = ''; }, 1200);
+  }
+
+  input.addEventListener('input', function(){
+    const needle = input.value.trim().toLowerCase();
+    filter(needle);
+    suggest(needle);
+  });
+
+  input.addEventListener('keydown', function(e){
+    if (e.key === 'Escape') { close(); return; }
+    if (!matches.length) { return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % matches.length; paintActive(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + matches.length) % matches.length; paintActive(); }
+    else if (e.key === 'Enter') { e.preventDefault(); choose(matches[active < 0 ? 0 : active]); }
+  });
+
+  document.addEventListener('click', function(e){
+    if (!box.hidden && !box.contains(e.target) && e.target !== input) { close(); }
+  });
+})();
 </script>
 </body>
 </html>

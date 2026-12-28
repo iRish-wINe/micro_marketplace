@@ -486,6 +486,25 @@ def paystack_callback():
     return redirect(url_for("tozots_hive_home", success="Paystack deposit verified and added to your Hive."))
 
 
+@app.route("/paystack/badge-callback")
+def paystack_badge_callback():
+    """Return a card / MoMo badge buyer to Sparks with the seal already live.
+
+    Paystack used to send every badge payment to the generic callback, which
+    dropped the seller on the home page with no confirmation. This route
+    verifies the charge, activates the badge once, and lands on Sparks.
+    """
+    reference = request.args.get("reference") or request.args.get("trxref") or ""
+    ok, data = _paystack_verify_transaction(reference)
+    if not ok:
+        return redirect(url_for("sparks_page", badge="failed"))
+    settled, handled = _complete_spark_badge_payment(reference, data)
+    if not handled:
+        # Not a badge charge after all — let the shared callback finish it.
+        return redirect(url_for("paystack_callback", reference=reference))
+    return redirect(url_for("sparks_page", badge="paid" if settled else "failed"))
+
+
 @app.route("/subscription/auto-renew-choice", methods=["POST"])
 def subscription_auto_renew_choice():
     """Record the member's answer to the post-payment auto-renew question.
@@ -685,6 +704,43 @@ def _inject_wallet_auto_renew_state():
         return {}
 
 
+def _complete_spark_badge_payment(reference, data):
+    """Settle a card / mobile money Spark badge charge exactly once.
+
+    Returns ``(ok, handled)``. ``handled`` is False for every other kind of
+    payment so the webhook can fall through to gifts, orders and top-ups.
+    """
+    import json as _json
+    meta = (data or {}).get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = _json.loads(meta)
+        except Exception:
+            meta = {}
+    if str(meta.get("kind") or "") != "spark_badge":
+        return True, False
+    try:
+        vendor_id = int(meta.get("vendor_id") or 0)
+    except (TypeError, ValueError):
+        return False, True
+    if not vendor_id:
+        return False, True
+    from core import subscribe_spark_badge, spark_badge_row
+    existing = spark_badge_row(vendor_id) or {}
+    # Paystack retries a webhook until it gets a 200, so a replay must never
+    # buy a second 30-day period.
+    if str(existing.get("last_reference") or "") == str(reference):
+        return True, True
+    result = subscribe_spark_badge(
+        vendor_id, "", meta.get("plan"), tier=meta.get("tier"),
+        auto_renew=bool(int(meta.get("auto_renew") or 0)),
+        channel="wallet", paid_reference=reference,
+    )
+    if not result.get("ok"):
+        logger.warning("Spark badge webhook could not activate %s: %s", reference, result.get("error"))
+    return bool(result.get("ok")), True
+
+
 @app.route("/paystack/webhook", methods=["POST"])
 def paystack_webhook():
     signature = request.headers.get("x-paystack-signature", "")
@@ -767,6 +823,9 @@ def paystack_webhook():
     verified, verified_data = _paystack_verify_transaction(reference)
     if not verified:
         return {"error": "Paystack transaction verification failed."}, 502
+    badge_ok, badge_handled = _complete_spark_badge_payment(reference, verified_data)
+    if badge_handled:
+        return ({"status": "ok"} if badge_ok else {"error": "Spark badge payment verification mismatch."}), (200 if badge_ok else 502)
     live_gift_ok, live_gift = _complete_live_gift_payment(reference, verified_data)
     if live_gift:
         return ({"status": "ok"} if live_gift_ok else {"error": "Live gift payment verification mismatch."}), (200 if live_gift_ok else 502)

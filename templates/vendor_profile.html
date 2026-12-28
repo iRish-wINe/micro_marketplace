@@ -1,6 +1,57 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
 <meta charset="UTF-8">
 <meta name="csrf-token" content="{{ csrf_token }}">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -31,16 +82,16 @@
 </script>
 <meta name="theme-color" content="#131921">
 {% include "_glass_emoji_assets.html" %}
-<link href='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css' rel='stylesheet' />
-<script src='https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js'></script>
+
 <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
 <link rel="icon" type="image/png" href="/static/uploads/bizhub-app-icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 
 <style>
 :root{--navy:#131921;--navy2:#232f3e;--yellow:#febd69;--bg:#EAEDED;--card:#fff;--border:#EAEDED;--text:#0F1111;--muted:#565959;--radius:16px;--header-h:56px;--sub-h:40px}
-*{box-sizing:border-box} html{scroll-behavior:smooth;overflow-x:hidden} body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',system-ui,sans-serif;padding-top:96px;overflow-x:hidden;-webkit-font-smoothing:antialiased}
-.bh-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:rgba(19,25,33,0.94);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid rgba(255,255,255,0.08)}
+*{box-sizing:border-box} html{scroll-behavior:smooth;overflow-x:hidden;background:#131921} body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,'Segoe UI',system-ui,sans-serif;padding-top:calc(96px + env(safe-area-inset-top,0px));overflow-x:hidden;-webkit-font-smoothing:antialiased}
+.bh-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:rgba(19,25,33,0.94);backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);border-bottom:1px solid rgba(255,255,255,0.08);padding-top:env(safe-area-inset-top,0px)}
+@media (display-mode: standalone){ html{background:#131921} .bh-header{padding-top:env(safe-area-inset-top,0px)} body{padding-top:calc(96px + env(safe-area-inset-top,0px))} }
 .bh-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;min-height:56px}
 .bh-brand{color:#fff;text-decoration:none;font-weight:900;font-size:18px} .bh-brand span{color:var(--yellow)}
 .bh-search{display:flex;flex:1;max-width:520px;height:42px;border-radius:10px;overflow:hidden;background:#fff} .bh-search input{border:0;outline:0;flex:1;padding:0 14px;font-size:14px} .bh-search button{width:48px;border:0;background:var(--yellow);cursor:pointer;display:grid;place-items:center}
@@ -185,7 +236,7 @@
 .c-btn-fav.is-fav{background:linear-gradient(135deg,#FFE4E6,#FECDD3);border-color:rgba(244,63,94,.55);color:#881337;box-shadow:0 6px 18px rgba(244,63,94,.22)}
 .c-btn-fav.is-busy{opacity:.55;pointer-events:none}
 .c-btn-fav .fav-heart{font-size:13px;line-height:1}
-.c-btn-primary{background:#131921;color:#fff;border-color:#131921} .c-btn-yellow{background:var(--yellow);color:#131921;border-color:var(--yellow)} .c-btn-green{background:#10B981;color:#fff;border-color:#10B981}
+.c-btn-primary{background:#131921;color:#fff;border-color:#131921} .c-btn-yellow{background:var(--yellow);color:#131921;border-color:var(--yellow)} .c-btn-green{background:#10B981;color:#fff;border-color:#10B981} .c-btn-wallet{background:linear-gradient(135deg,#2563EB,#0EA5E9);color:#fff;border-color:#2563EB;font-weight:900}
 .c-btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,0.1)}
 
 /* Product Grid */
@@ -499,6 +550,8 @@
 @media (max-width:767px){
   .bh-header,.cockpit-compact,.cockpit-expanded,.vendor-profile-modal-panel,.vendor-profile-modal-head{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
   .motto-orb{animation:none !important;display:none !important}
+  .p-coupon-flag,.wws-track,.wws-chip,.promo-cute-card,.vl-live-dot,.vl-spinner,.wh-trigger-dot,.wh-live-dot,.bh-skel{animation:none !important}
+  .bh-header,.cockpit-compact,.cockpit-expanded,.vendor-profile-modal-panel,.vendor-profile-modal-head,.promo-cute-price,.bh-wallet-card,.wh-panel,.wh-overlay,.vendor-sponsor-modal,.qr-print-modal,.product-media-viewer,.promo-drawer-video .sound-hint{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
   .p-card{content-visibility:auto;contain-intrinsic-size:320px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}}
@@ -689,6 +742,77 @@ video.bh-skel{background-color:#E8EDF3}
   .product-detail-media.is-shrunk,.p-detail-media.is-shrunk{max-height:26dvh;transform:scale(.94);border-radius:14px}
 }
 </style>
+
+<style id="bh-v14-fixes">
+/* v14: header scroll + search row */
+.bh-top{overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.bh-top::-webkit-scrollbar{display:none}
+.bh-top>*{flex-shrink:0}
+.bh-brand{flex-shrink:0;white-space:nowrap}
+.bh-loc{white-space:nowrap}
+.bh-loc strong{white-space:nowrap}
+.bh-user{flex-shrink:0}
+.bh-search-row{display:flex;padding:0 12px 8px;background:transparent}
+.bh-search-row .bh-search{max-width:none;width:100%;flex:1}
+/* v14: owner compact card */
+.p-owner-toggle{display:flex;align-items:center;justify-content:center;width:100%;margin-top:2px;padding:6px;border:1px solid #E5E7EB;border-radius:999px;background:#F8FAFC;color:#334155;cursor:pointer;line-height:0}
+.p-owner-toggle svg{width:20px;height:20px;display:block}
+.p-owner-toggle .ico-up{display:none}
+.p-owner-toggle[aria-expanded="true"] .ico-down{display:none}
+.p-owner-toggle[aria-expanded="true"] .ico-up{display:block}
+.p-owner-extra[hidden]{display:none !important}
+/* v14: chat perf */
+.vendor-ai-modal{backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.vendor-ai-log{contain:content;will-change:transform}
+</style>
+
+<style id="bh-v15-fixes">
+/* v15: header horizontal scroll hardened */
+.bh-top{display:flex;align-items:center;justify-content:flex-start;gap:10px;padding:10px 12px;min-height:56px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;width:100%;max-width:100vw}
+.bh-top::-webkit-scrollbar{display:none}
+.bh-top>*{flex:0 0 auto;min-width:0}
+.bh-brand{flex:0 0 auto;white-space:nowrap}
+.bh-loc{flex:0 0 auto;white-space:nowrap}
+.bh-loc>div{flex:0 0 auto}
+.bh-loc strong{white-space:nowrap}
+.bh-user{flex:0 0 auto;white-space:nowrap}
+/* v15: bio view modal — cool, light */
+#vendorBioViewModal .vendor-profile-modal-panel{background:linear-gradient(160deg,#ffffff 0%,#f7f5ff 55%,#fff7ed 100%);border:1px solid rgba(255,255,255,.9);box-shadow:0 30px 80px -30px rgba(76,29,149,.45),inset 0 1px 0 rgba(255,255,255,.95)}
+#vendorBioViewModal .vendor-profile-modal-head{background:linear-gradient(120deg,rgba(124,58,237,.10),rgba(245,158,11,.10));border-bottom:1px solid rgba(124,58,237,.14)}
+#vendorBioViewBody{gap:10px;contain:content}
+.bio-view-hero{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:6px 0 2px}
+.bio-view-about{width:100%;text-align:left;background:linear-gradient(135deg,rgba(124,58,237,.08),rgba(14,165,233,.06));border:1px solid rgba(124,58,237,.18);border-radius:14px;padding:12px 14px}
+.bio-view-about>span{display:block;font-size:9px;font-weight:900;letter-spacing:.8px;text-transform:uppercase;color:#6D28D9;margin-bottom:5px}
+.bio-view-about p{margin:0;font-size:13.5px;line-height:1.6;color:#1f2937;white-space:pre-line;word-break:break-word}
+.bio-view-block{background:rgba(255,255,255,.72);border:1px solid rgba(148,163,184,.22);box-shadow:0 4px 14px -8px rgba(15,23,42,.18)}
+.bio-view-photo{box-shadow:0 12px 30px -10px rgba(76,29,149,.45);border-color:#fff}
+<style id="bh-v16-fixes">
+/* v16: owner cards expand only themselves — the grid must not stretch
+   every card in the row to the height of the tallest one. */
+.product-grid{align-items:start;grid-auto-rows:auto;gap:14px}
+/* v18: the collapsed card ends exactly at the down-arrow pill — no dead
+   space below it. The body has a uniform min-height so cards still line up,
+   and the pill is pinned to the bottom of the body. When expanded the card
+   grows to show every detail and the pill moves to the very bottom. */
+.product-grid .p-card{height:auto !important;align-self:start}
+.product-grid .p-card .p-body{padding-bottom:0 !important}
+.product-grid .p-card:not(.is-expanded) .p-body{min-height:196px}
+.product-grid .p-card .p-owner-toggle{margin-top:auto;margin-bottom:0}
+.product-grid .p-card.is-expanded .p-body{padding-bottom:11px !important}
+.product-grid .p-card.is-expanded .p-owner-toggle{order:99;margin-top:10px}
+@media(max-width:600px){
+  .product-grid{gap:12px}
+  .product-grid .p-card:not(.is-expanded) .p-body{min-height:184px}
+}
+.bh-sponsor-method-panel{width:min(100%,420px);margin:0 auto;background:rgba(255,255,255,.97);border:1px solid rgba(255,255,255,.7);border-radius:18px;box-shadow:0 24px 70px rgba(2,6,23,.35);padding:20px;color:#172033}
+.bh-sponsor-method-panel h3{margin:0 0 6px;font-size:17px;font-weight:900;color:#7c2d12}
+.bh-sponsor-method-panel p{margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#475569}
+.bh-sponsor-method-list{display:flex;flex-direction:column;gap:8px}
+.bh-sponsor-method-list button{width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:800;font-size:13px;cursor:pointer;text-align:left}
+.bh-sponsor-method-list button:disabled{opacity:.6;cursor:wait}
+.bh-sponsor-method-list button.primary{background:#0b192c;color:#fff;border-color:#0b192c}
+.bh-sponsor-method-status{margin-top:10px;min-height:16px;font-size:12px;font-weight:700;color:#92400E}
+</style>
 </head>
 <body>
 
@@ -699,9 +823,11 @@ video.bh-skel{background-color:#E8EDF3}
     <div class="bh-loc" style="display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,0.18);border-radius:8px;color:#fff;background:rgba(255,255,255,0.06);flex-shrink:0">
       <div><small style="display:block;font-size:7px;font-weight:800;text-transform:uppercase;color:#FECACA;line-height:1">{% if vendor.role == 'Fast Food' %}KITCHEN{% else %}STORE{% endif %} LOCATION</small><strong style="display:block;font-size:10px;font-weight:800">{{ vendor.business_location or 'Ghana'|e }}</strong></div>
     </div>
-    <form class="bh-search" method="GET" action="/"><input name="q" placeholder="Search {{ vendor.company_name or 'store'|e }}..." aria-label="Search store" value="{{ request.args.get('q','')|e }}"><button type="submit" aria-label="Search">🔍</button></form>
     <div class="bh-user" style="color:#fff;font-size:12px;font-weight:600;white-space:nowrap">{% if session.username %}👤 {{ session.username|e }} {% if vendor.role == 'Fast Food' %}KITCHEN{% endif %}{% else %}Guest{% endif %}</div>
   </div>
+<div class="bh-search-row">
+    <form class="bh-search" method="GET" action="/"><input name="q" placeholder="Search {{ vendor.company_name or 'store'|e }}..." aria-label="Search store" value="{{ request.args.get('q','')|e }}"><button type="submit" aria-label="Search">🔍</button></form>
+</div>
 <!-- UPDATED NAVBAR WITH VALID FLASK ROUTES -->
 <nav class="bh-sub" aria-label="Marketplace navigation">
   <a href="{{ url_for('home') }}" class="{% if request.endpoint == 'index' %}active{% endif %}">☰ Marketplace</a>
@@ -755,6 +881,7 @@ video.bh-skel{background-color:#E8EDF3}
         {% endif %}
         <button type="button" class="c-btn c-btn-gold" onclick="openMottoModal()">✍️ {% if vendor.store_motto %}Edit{% else %}Add{% endif %} {% if vendor.role == 'Fast Food' %}Kitchen{% else %}Store{% endif %} Motto</button>
         <a href="{{ url_for('live_studio') }}" class="c-btn c-btn-yellow">🔴 Go Live / ✨ Spark</a>
+        <a href="{{ wallet_nav_url() }}" class="c-btn c-btn-wallet" id="bhWalletBtn" aria-label="Open your BizHub wallet">💳 Wallet</a>
         <a href="https://maps.google.com/?q={% if vendor.business_lat is not none and vendor.business_lng is not none %}{{ vendor.business_lat }},{{ vendor.business_lng }}{% else %}{{ (vendor.business_location or 'Ghana')|urlencode }}{% endif %}" target="_blank" rel="noopener" class="c-btn">🗺️ Open in Maps</a>
       {% endif %}
     </div>
@@ -849,37 +976,6 @@ video.bh-skel{background-color:#E8EDF3}
             {% endif %}
           </div>
 
-          {% if is_owner %}
-          <div class="bh-wallet-card" id="bhWalletCard">
-            <a class="bh-wallet-link" href="{{ wallet_nav_url() }}" aria-label="Open your BizHub wallet"></a>
-            <span class="bh-wallet-orb" aria-hidden="true">💳</span>
-            <div class="bh-wallet-body">
-              <span class="bh-wallet-title">BizHub Wallet</span>
-              <span class="bh-wallet-tag">safe, fast and free wallet for all transactions</span>
-              <div class="bh-wallet-figures">
-                <span class="bh-wallet-fig"><b id="bhWalletBalance">GH₵0.00</b><i>Available</i></span>
-                <span class="bh-wallet-fig"><b id="bhWalletPending">GH₵0.00</b><i>Pending payout</i></span>
-              </div>
-            </div>
-            <a class="bh-wallet-cta" href="{{ wallet_nav_url() }}#withdraw">Withdraw</a>
-          </div>
-          <script>
-          (function(){
-            var card = document.getElementById('bhWalletCard');
-            if (!card) return;
-            fetch('/api/wallet/summary', { headers: { 'Accept': 'application/json' }, credentials: 'same-origin' })
-              .then(function(r){ return r.ok ? r.json() : null; })
-              .then(function(d){
-                if (!d || !d.success) return;
-                var bal = document.getElementById('bhWalletBalance');
-                var pen = document.getElementById('bhWalletPending');
-                if (bal) bal.textContent = 'GH\u20b5' + Number(d.balance || 0).toFixed(2);
-                if (pen) pen.textContent = 'GH\u20b5' + Number(d.pending || 0).toFixed(2);
-              })
-              .catch(function(){});
-          })();
-          </script>
-          {% endif %}
 
           {% if listing_error %}<div style="margin-top:12px;padding:10px;background:#FFF5F5;border:1px solid #FECACA;border-radius:10px;color:#B91C1C;font-weight:700;font-size:13px">{{ listing_error|e }}</div>{% endif %}
           {% if request.args.get('published') %}<div class="bh-publish-success" data-autohide="6000" style="margin-top:12px;padding:10px;background:#F0FDF4;border:1px solid #BBF7D0;border-radius:10px;color:#065F46;font-weight:800;font-size:13px">✅ Product published successfully!</div>{% endif %}
@@ -998,6 +1094,9 @@ video.bh-skel{background-color:#E8EDF3}
     .bh-video-trim-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800;color:#334155;margin-bottom:6px}
     .bh-video-trim label{display:block;font-size:11px;font-weight:700;color:#475569;margin-top:6px}
     .bh-video-trim input[type=range]{width:100%}
+    .bh-video-trim-actions{display:flex;justify-content:flex-end;margin-top:8px}
+    .bh-video-trim-actions .btn{height:34px;padding:0 14px;font-size:12px;border-radius:10px}
+    .bh-video-trim.is-ready{border-color:#86EFAC;background:#F0FDF4}
     @media(max-width:560px){
       .vendor-profile-modal{padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
       .vendor-profile-modal-panel{padding:18px;border-radius:16px;max-height:calc(100dvh - 24px)}
@@ -1204,6 +1303,9 @@ video.bh-skel{background-color:#E8EDF3}
               <label>Start <input type="range" id="inlineVideoStart" min="0" max="15" step="0.1" value="0"></label>
               <label>End <input type="range" id="inlineVideoEnd" min="0" max="15" step="0.1" value="15"></label>
               <video id="inlineVideoPreview" muted playsinline preload="metadata" style="width:100%;border-radius:10px;max-height:180px;background:#000"></video>
+              <div class="bh-video-trim-actions">
+                <button type="button" class="btn btn-primary" id="inlineVideoTrimDone" onclick="applyInlineVideoTrim()">✓ Done — use trimmed video</button>
+              </div>
             </div>
             <span class="bh-video-hint">Best results: 720p · H.264 · ~1.5 Mbps · 6–15 second loop · max 12 MB · large clips are compressed on your device</span>
             <span id="inlineVideoStatus" class="bh-video-status" role="status" aria-live="polite"></span>
@@ -1444,8 +1546,11 @@ video.bh-skel{background-color:#E8EDF3}
     <section class="vendor-profile-modal-panel" role="dialog" aria-modal="true" aria-labelledby="vendorBioViewTitle">
       <header class="vendor-profile-modal-head"><h2 id="vendorBioViewTitle">{% if vendor.is_super %}<span class="bio-title-lead">About the owner of</span> <span class="bio-title-name">{{ (vendor.company_name or vendor.username)|e }}</span>{% else %}About the owner of {{ (vendor.company_name or vendor.username)|e }}{% endif %}</h2><button class="vendor-profile-modal-close" type="button" aria-label="Close" onclick="closeBioView()">×</button></header>
       <div id="vendorBioViewBody" class="bio-view">
-        {% if vendor_bio.photo %}<div class="bio-view-photo" style="cursor:zoom-in" onclick="openBioLightboxFrom(this)"><img src="{{ media_url(vendor_bio.photo) }}" alt="Owner of {{ (vendor.company_name or vendor.username)|e }}"></div>{% endif %}
-        {% if vendor_bio.position %}<p class="bio-view-role">{{ vendor_bio.position|e }}</p>{% endif %}
+        <div class="bio-view-hero">
+          {% if vendor_bio.photo %}<div class="bio-view-photo" style="cursor:zoom-in" onclick="openBioLightboxFrom(this)"><img src="{{ media_url(vendor_bio.photo) }}" alt="Owner of {{ (vendor.company_name or vendor.username)|e }}"></div>{% endif %}
+          {% if vendor_bio.position %}<p class="bio-view-role">{{ vendor_bio.position|e }}</p>{% endif %}
+        </div>
+        {% if vendor_bio.about %}<div class="bio-view-about"><span>About</span><p>{{ vendor_bio.about|e }}</p></div>{% endif %}
         {% if vendor_bio.hobby %}<div class="bio-view-block"><span>Hobby</span><p>{{ vendor_bio.hobby|e }}</p></div>{% endif %}
         {% set social_rows = [] %}
         {% for key, label in bio_platforms %}{% if vendor_bio.socials.get(key) %}{% set _ = social_rows.append((key, label, vendor_bio.socials.get(key))) %}{% endif %}{% endfor %}
@@ -1584,12 +1689,13 @@ video.bh-skel{background-color:#E8EDF3}
       <div class="p-card{% if is_promo_item %} p-card-promo{% endif %}{% if product.is_featured %} p-card-featured{% endif %}" data-title="{{ product.title|e }}" data-category="{{ product.category|e }}" data-menu="{{ product.menu_type|e }}" style="background:#fff;border-radius:16px;border:1px solid #EAEDED;overflow:hidden;display:flex;flex-direction:column;transition:0.25s;position:relative;height:100%">
         <div class="p-media" role="button" tabindex="0" aria-label="Open {{ product.title|e }} media" style="position:relative;aspect-ratio:4/3;background:#f8f8f8;overflow:hidden;display:grid;place-items:center;cursor:pointer" onclick="openFullscreenMediaFromProduct('{{ loop.index0 }}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openFullscreenMediaFromProduct('{{ loop.index0 }}')}">
           {% if product.video_file %}
-            {% if is_owner %}
-            <video id="productVideo-{{ loop.index0 }}" data-bh-full-video="1" data-product-autoplay data-bh-4s="1" src="{{ product.video_file|product_video_url }}" muted playsinline preload="metadata" poster="{{ (product.image_file|product_image_url(600)) or (product.video_file|video_poster_url(600)) }}" style="width:100%;height:100%;object-fit:cover;background:transparent"></video>
-            <span class="p-media-kind" aria-hidden="true">▶ Video</span>
+            {% set product_video_poster = (product.image_file|product_image_url(600)) or (product.video_file|video_poster_url(600)) %}
+            {% if product_video_poster %}
+            <img id="productImg-{{ loop.index0 }}" class="p-media-poster" src="{{ product_video_poster }}" data-video-src="{{ product.video_file|product_video_url }}" alt="{{ product.title|e }}" loading="lazy" width="300" height="300" decoding="async" style="width:100%;height:100%;object-fit:cover">
             {% else %}
-            <video id="productVideo-{{ loop.index0 }}" data-product-autoplay data-bh-4s="1" src="{{ product.video_file|product_video_url }}" muted playsinline preload="metadata" poster="{{ (product.image_file|product_image_url(600)) or (product.video_file|video_poster_url(600)) }}" style="width:100%;height:100%;object-fit:cover;background:transparent"></video>
+            <video id="productVideo-{{ loop.index0 }}" data-product-autoplay data-bh-4s="1" src="{{ product.video_file|product_video_url }}" muted playsinline preload="none" style="width:100%;height:100%;object-fit:cover;background:transparent"></video>
             {% endif %}
+            <span class="p-media-kind" aria-hidden="true">▶ Video</span>
           {% elif product.image_file and product.image_file != 'fast-food-placeholder.svg' and product.image_file %}
             <img id="productImg-{{ loop.index0 }}" src="{{ product.image_file|product_image_url(600) }}" alt="{{ product.title|e }}" loading="lazy" width="300" height="300" decoding="async" fetchpriority="low" style="width:100%;height:100%;object-fit:cover">
           {% else %}
@@ -1619,6 +1725,9 @@ video.bh-skel{background-color:#E8EDF3}
           <a class="p-promo-ad-btn" href="{{ (promo_match[0].video_file|product_video_url) if promo_match[0].video_file else (promo_match[0].image_file|product_image_url(900)) }}" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶ View promo ad</a>
           {% endif %}
           {% if product.is_featured %}<div style="font-size:10px;font-weight:900;color:#B45309">⭐ {% if is_owner %}Your featured product{% elif vendor.role == 'Fast Food' %}Featured Dish{% else %}Featured Item{% endif %}</div>{% endif %}
+          <div style="font-size:11px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;word-break:break-word">{{ product.description|e }}</div>
+          {% if is_owner %}<button type="button" class="p-owner-toggle" aria-expanded="false" aria-label="Show full listing details" onclick="toggleOwnerCard(this)"><svg class="ico-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><svg class="ico-up" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>{% endif %}
+          {% if is_owner %}<div class="p-owner-extra" hidden>{% endif %}
           {% if product.category == 'Fast Food' %}
             <div style="font-size:10px;color:#888">♾ Static Menu • Buyer Qty</div>
           {% else %}
@@ -1627,7 +1736,6 @@ video.bh-skel{background-color:#E8EDF3}
           {% if product.status == 'Sold' %}<div style="font-size:10px;color:#DC2626;font-weight:800">SOLD</div>{% endif %}
           {% if product.served_with %}<div class="p-served" style="font-size:11px;color:var(--muted);word-break:break-word">Served with: {{ product.served_with|e }}</div>{% endif %}
           {% if product.accompaniments %}<div class="p-served" style="font-size:11px;color:var(--muted);word-break:break-word">Served with: {{ product.accompaniments|e }}</div>{% endif %}
-          <div style="font-size:11px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;word-break:break-word">{{ product.description|e }}</div>
           <div style="font-size:10px;color:#888;display:flex;gap:4px;flex-wrap:wrap">{{ product.category|e }} {% if product.menu_type %}• {{ product.menu_type|e }}{% endif %} • 📍 {{ product.location|e }}</div>
 
           {% if product.status == 'Sold' or (product.stock_quantity|int <=0 and product.category != 'Fast Food') %}
@@ -1653,14 +1761,15 @@ video.bh-skel{background-color:#E8EDF3}
             {% else %}
               <div style="margin-top:auto;padding-top:8px;display:flex;gap:8px">
                 <button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#EFF6FF;border-color:#BFDBFE;color:#1D4ED8" onclick='openVendorEditModal({{ {"id": product.id, "title": product.title, "price": product.price, "description": product.description, "category": product.category, "menu_type": product.menu_type, "stock_quantity": product.stock_quantity, "location": product.location, "served_with": product.served_with or product.accompaniments or "", "sold_days": product.sold_days or "Everyday", "image_file": product.image_file or "", "video_file": product.video_file or ""}|tojson }})'>✏️ Edit</button>
-                <button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#FFF5F5;border-color:#FECACA;color:#DC2626" onclick="deleteVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)">🗑 Delete</button>
+                <button type="button" class="btn" style="flex:1;height:38px;font-size:12px;border-radius:999px;background:#FFF5F5;border-color:#FECACA;color:#DC2626" onclick='deleteVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)'>🗑 Delete</button>
               </div>
               {% if not product.is_featured %}
-              <button type="button" class="p-sponsor-btn" onclick="sponsorVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)">Sponsor item — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
+              <button type="button" class="p-sponsor-btn" onclick='sponsorVendorProduct({{ product.id|tojson }}, {{ product.title|tojson }}, this)'>Sponsor item — GH₵{{ "%.0f"|format(sponsor_price|default(40)) }}</button>
               {% endif %}
               <div style="font-size:10px;color:var(--muted)">Owner preview • Customer sees {% if vendor.role == 'Fast Food' %}Uber{% else %}Amazon{% endif %} Add</div>
             {% endif %}
           {% endif %}
+          {% if is_owner %}</div>{% endif %}
         </div>
       </div>
       {% else %}
@@ -1695,6 +1804,7 @@ video.bh-skel{background-color:#E8EDF3}
     .promo-cute-card:hover{transform:translateY(-4px) scale(1.02); box-shadow:0 16px 40px rgba(0,0,0,0.12)}
     .promo-cute-media{position:relative; aspect-ratio:4/3; background:#f8f8f8; overflow:hidden; display:grid; place-items:center}
     .promo-cute-media img,.promo-cute-media video{width:100%;height:100%;object-fit:cover}
+    .promo-play-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:rgba(19,25,33,.72);color:#fff;display:grid;place-items:center;font-size:16px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3)}
     .promo-cute-price{position:absolute; bottom:8px; left:8px; max-width:calc(100% - 16px); background:rgba(19,25,33,0.92); backdrop-filter:blur(12px); color:#fff; padding:6px 10px; border-radius:12px; font-size:12px; font-weight:900; display:flex; align-items:center; gap:6px; flex-wrap:wrap; border:1px solid rgba(255,255,255,0.18); box-shadow:0 4px 12px rgba(0,0,0,0.2)}
     .promo-cute-price .promo-was{font-size:10px;color:#CBD5E1;text-decoration:line-through}
     .promo-cute-price .promo-now{color:#FDE68A}
@@ -1720,14 +1830,29 @@ video.bh-skel{background-color:#E8EDF3}
       <div class="promo-cute-card" data-promo-id="{{ loop.index0 }}" onclick="togglePromoDrawer({{ loop.index0 }})">
         <!-- RESTORED: Keep all original promo fields, but card shows only media + promo price -->
         <div class="promo-cute-media">
-          {% if promo.video_file %}
-            <video src="{{ media_url(promo.video_file)|e }}" muted loop playsinline preload="metadata" poster="{% if promo.image_file %}{{ media_url(promo.image_file)|e }}{% elif promo.product and promo.product.image_file %}{{ media_url(promo.product.image_file)|e }}{% endif %}" loading="lazy"></video>
+          {# v15: the card shows the CORE item media. A play badge only appears when the
+             core item media is actually a video. A picture stays a picture. #}
+          {% set core_is_video = promo.product and promo.product.video_file and not promo.product.image_file %}
+          {% if promo.product and promo.product.image_file %}
+            <img src="{{ media_url(promo.product.image_file)|e }}" alt="{{ promo.product.title|e }}" loading="lazy" width="280" height="210" decoding="async">
+          {% elif core_is_video %}
+            {% set promo_product_poster = promo.product.video_file|video_poster_url(600) %}
+            {% if promo_product_poster %}
+            <img src="{{ promo_product_poster|e }}" alt="{{ promo.product.title|e }}" loading="lazy" width="280" height="210" decoding="async">
+            {% else %}
+            <video src="{{ media_url(promo.product.video_file)|e }}" muted loop playsinline preload="none" loading="lazy"></video>
+            {% endif %}
+            <span class="promo-play-badge" aria-hidden="true">▶</span>
           {% elif promo.image_file %}
             <img src="{{ media_url(promo.image_file)|e }}" alt="{{ promo.title or 'Promo'|e }}" loading="lazy" width="280" height="210" decoding="async">
-          {% elif promo.product and promo.product.image_file %}
-            <img src="{{ media_url(promo.product.image_file)|e }}" alt="{{ promo.product.title|e }}" loading="lazy" width="280" height="210" decoding="async">
-          {% elif promo.product and promo.product.video_file %}
-            <video src="{{ media_url(promo.product.video_file)|e }}" muted loop playsinline preload="metadata" loading="lazy"></video>
+          {% elif promo.video_file %}
+            {% set promo_poster = promo.video_file|video_poster_url(600) %}
+            {% if promo_poster %}
+            <img src="{{ promo_poster|e }}" alt="{{ promo.title or 'Promo'|e }}" loading="lazy" width="280" height="210" decoding="async">
+            {% else %}
+            <video src="{{ media_url(promo.video_file)|e }}" muted loop playsinline preload="none" loading="lazy"></video>
+            {% endif %}
+            <span class="promo-play-badge" aria-hidden="true">▶</span>
           {% else %}
             <span style="font-size:36px">⚡</span>
           {% endif %}
@@ -1761,8 +1886,10 @@ video.bh-skel{background-color:#E8EDF3}
       <div class="promo-drawer" id="promoDrawer-{{ loop.index0 }}">
         <!-- Promo ad video auto plays muted, tap for fullscreen with sound -->
         <div class="promo-drawer-video" onclick="openFullscreenMedia('{{ loop.index0 }}', 'promo')">
+          {# v15: the drawer always plays the PROMO AD VIDEO when one exists — never the
+             same core picture the card already showed. #}
           {% if promo.video_file %}
-            <video id="drawerVideo-{{ loop.index0 }}" src="{{ media_url(promo.video_file)|e }}" muted loop playsinline preload="metadata" poster="{% if promo.image_file %}{{ media_url(promo.image_file)|e }}{% endif %}" autoplay></video>
+            <video id="drawerVideo-{{ loop.index0 }}" src="{{ media_url(promo.video_file)|e }}" muted loop playsinline preload="metadata" autoplay></video>
             <div class="sound-hint">🔊 Tap for sound + fullscreen</div>
           {% elif promo.product and promo.product.video_file %}
             <video id="drawerVideo-{{ loop.index0 }}" src="{{ media_url(promo.product.video_file)|e }}" muted loop playsinline preload="metadata" autoplay></video>
@@ -1817,7 +1944,7 @@ video.bh-skel{background-color:#E8EDF3}
 
           <div style="display:flex;gap:8px;margin-top:8px">
             {% if not is_owner %}
-              {% if promo.product %}<button type="button" class="btn btn-primary" style="flex:1;height:44px" onclick="addPromoToCart(this, {{ promo.product.id|tojson }}, {{ (promo.product.title or promo.title)|tojson }}, {{ promo_sale_price }})">🛒 Add to Cart — GH₵ {{ "%.2f"|format(promo_sale_price) }}</button>{% endif %}
+              {% if promo.product %}<button type="button" class="btn btn-primary" style="flex:1;height:44px" onclick='addPromoToCart(this, {{ promo.product.id|tojson }}, {{ (promo.product.title or promo.title)|tojson }}, {{ promo_sale_price }})'>🛒 Add to Cart — GH₵ {{ "%.2f"|format(promo_sale_price) }}</button>{% endif %}
               <a href="https://wa.me/{{ vendor.whatsapp_number|e }}?text=Hi%20I%20want%20promo%20{{ promo.title or 'Promo'|e|urlencode }}%20GH₵{{ "%.2f"|format(promo_sale_price) }}" target="_blank" rel="noopener" class="btn btn-yellow" style="height:44px">💬 Chat</a>
             {% else %}
               <button class="btn" style="flex:1;height:44px">✏️ Edit Promo</button>
@@ -1940,6 +2067,27 @@ video.bh-skel{background-color:#E8EDF3}
         v.play().catch(()=>{});
       }
     }
+    function playPromoDrawerVideo(id){
+      const poster = document.getElementById('drawerPoster-'+id);
+      if(!poster) return;
+      const src = poster.getAttribute('data-video-src');
+      if(!src) return;
+      const v = document.createElement('video');
+      v.id = 'drawerVideo-'+id;
+      v.src = src;
+      v.muted = true;
+      v.loop = true;
+      v.playsInline = true;
+      v.setAttribute('playsinline','');
+      v.preload = 'metadata';
+      v.style.width = '100%';
+      v.style.height = '100%';
+      v.style.objectFit = 'cover';
+      poster.replaceWith(v);
+      v.play().catch(()=>{});
+      const hint = v.parentElement && v.parentElement.querySelector('.sound-hint');
+      if(hint) hint.textContent = '🔊 Tap for sound + fullscreen';
+    }
     function stopAutoPlay(id){
       const v = document.getElementById('drawerVideo-'+id);
       if(v) v.pause();
@@ -1956,9 +2104,22 @@ video.bh-skel{background-color:#E8EDF3}
       // Get video or image from drawer
       const video = drawer.querySelector('video');
       const img = drawer.querySelector('img');
+      const poster = drawer.querySelector('img[data-video-src]');
 
       content.innerHTML = '';
-      if(video && video.src){
+      if(!video && poster && poster.getAttribute('data-video-src')){
+        const newVideo = document.createElement('video');
+        newVideo.src = poster.getAttribute('data-video-src');
+        newVideo.controls = true;
+        newVideo.autoplay = true;
+        newVideo.playsInline = true;
+        newVideo.muted = false;
+        newVideo.volume = 1;
+        newVideo.style.maxWidth = '100%';
+        newVideo.style.maxHeight = '90vh';
+        newVideo.style.borderRadius = '16px';
+        content.appendChild(newVideo);
+      } else if(video && video.src){
         const newVideo = document.createElement('video');
         newVideo.src = video.src;
         newVideo.controls = true;
@@ -2002,6 +2163,7 @@ video.bh-skel{background-color:#E8EDF3}
       if(cards.length <=1) return;
 
       autoFlashInterval = setInterval(()=>{
+        if(document.hidden) return;
         idx = (idx+1) % cards.length;
         const card = cards[idx];
         if(card){
@@ -2926,6 +3088,7 @@ function showCartError(message){
     document.body.style.overflow = 'hidden';
     var closeBtn = el.querySelector('.wh-close');
     if(closeBtn) setTimeout(function(){ try{ closeBtn.focus(); }catch(e){} }, 80);
+    if(typeof window.__initVendorProfileMap === 'function') window.__initVendorProfileMap();
     if(window.__vendorProfileMap && typeof window.__vendorProfileMap.resize === 'function'){
       setTimeout(function(){ try{ window.__vendorProfileMap.resize(); }catch(e){} }, 340);
     }
@@ -4097,13 +4260,15 @@ if(inlinePublishForm){
     const m = document.getElementById('vendorBioViewModal');
     const body = document.getElementById('vendorBioViewBody');
     if(!m || !body) return;
-    let html = '';
+    let html = '<div class="bio-view-hero">';
     if(BIO.photo){
       html += '<div class="bio-view-photo" onclick="openBioLightboxFrom(this)">'
             + '<img alt="' + bioEsc(VENDOR_NAME) + ' profile photo" src="' + bioEsc(mediaUrl(BIO.photo)) + '"></div>';
     }
     html += '<p class="bio-view-name">' + bioEsc(VENDOR_NAME) + '</p>';
     if(BIO.position) html += '<p class="bio-view-role">' + bioEsc(BIO.position) + '</p>';
+    html += '</div>';
+    if(BIO.about) html += '<div class="bio-view-about"><span>About</span><p>' + bioEsc(BIO.about) + '</p></div>';
     if(BIO.hobby) html += '<div class="bio-view-block"><h4>Hobby</h4><p>' + bioEsc(BIO.hobby) + '</p></div>';
     const links = Object.keys(BIO.socials || {}).map(function(k){
       const href = socialHref(k, BIO.socials[k]);
@@ -4116,7 +4281,7 @@ if(inlinePublishForm){
     if(VENDOR_DETAILS.whatsapp) detailRows.push('<p>\uD83D\uDCAC ' + bioEsc(VENDOR_DETAILS.whatsapp) + '</p>');
     if(VENDOR_DETAILS.email) detailRows.push('<p>\u2709\uFE0F ' + bioEsc(VENDOR_DETAILS.email) + '</p>');
     if(detailRows.length) html += '<div class="bio-view-block"><h4>Business details</h4>' + detailRows.join('') + '</div>';
-    if(!BIO.position && !BIO.hobby && !links.length && !BIO.photo){
+    if(!BIO.position && !BIO.hobby && !BIO.about && !links.length && !BIO.photo){
       html += '<div class="bio-view-block"><p>This vendor has not added a bio yet.</p></div>';
     }
     if(IS_OWNER && CAN_USE_BIO){
@@ -4394,20 +4559,39 @@ if(inlinePublishForm){
                     <a href="https://maps.google.com/?q={{ vendor.business_lat }},{{ vendor.business_lng }}" target="_blank" rel="noopener">Open in Google Maps</a>
                   </div>
                   <script>
-                  document.addEventListener('DOMContentLoaded', function(){
-                    try{
-                      mapboxgl.accessToken = 'pk.eyJ1IjoiZGVsdGEtc3RhcHBzIiwiYSI6ImNtdmt4MHdmOTAwdHIyd3NhajRydmhkMXcifQ.wQMJYKmPTtd5hOA9dq_2yg';
-                      var map = new mapboxgl.Map({
-                        container: 'vendorProfileMap',
-                        style: 'mapbox://styles/mapbox/streets-v11',
-                        center: [{{ vendor.business_lng }}, {{ vendor.business_lat }}],
-                        zoom: 14
-                      });
-                      new mapboxgl.Marker({color:'#131921'}).setLngLat([{{ vendor.business_lng }}, {{ vendor.business_lat }}]).addTo(map);
-                      map.addControl(new mapboxgl.NavigationControl({showCompass:false}), 'top-right');
-                      window.__vendorProfileMap = map;
-                    }catch(e){ console.log('Map failed', e); }
-                  });
+                  // Mapbox is loaded on demand (only when the working-hours drawer
+                  // is opened) so the store page does not download a 200 KB map
+                  // library and WebGL context on every visit.
+                  window.__initVendorProfileMap = function(){
+                    if(window.__vendorProfileMap || window.__vendorProfileMapLoading) return;
+                    var container = document.getElementById('vendorProfileMap');
+                    if(!container) return;
+                    window.__vendorProfileMapLoading = true;
+                    function boot(){
+                      try{
+                        mapboxgl.accessToken = 'pk.eyJ1IjoiZGVsdGEtc3RhcHBzIiwiYSI6ImNtdmt4MHdmOTAwdHIyd3NhajRydmhkMXcifQ.wQMJYKmPTtd5hOA9dq_2yg';
+                        var map = new mapboxgl.Map({
+                          container: 'vendorProfileMap',
+                          style: 'mapbox://styles/mapbox/streets-v11',
+                          center: [{{ vendor.business_lng }}, {{ vendor.business_lat }}],
+                          zoom: 14
+                        });
+                        new mapboxgl.Marker({color:'#131921'}).setLngLat([{{ vendor.business_lng }}, {{ vendor.business_lat }}]).addTo(map);
+                        map.addControl(new mapboxgl.NavigationControl({showCompass:false}), 'top-right');
+                        window.__vendorProfileMap = map;
+                      }catch(e){ console.log('Map failed', e); }
+                    }
+                    if(window.mapboxgl){ boot(); return; }
+                    var css = document.createElement('link');
+                    css.rel = 'stylesheet';
+                    css.href = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.css';
+                    document.head.appendChild(css);
+                    var s = document.createElement('script');
+                    s.src = 'https://api.mapbox.com/mapbox-gl-js/v2.15.0/mapbox-gl.js';
+                    s.onload = boot;
+                    s.onerror = function(){ window.__vendorProfileMapLoading = false; };
+                    document.head.appendChild(s);
+                  };
                   </script>
                   {% else %}
                   <div class="wh-map-empty">📍 {{ vendor.business_location or 'Ghana'|e }} — no exact pin yet (vendor will add it in Settings)</div>
@@ -4629,12 +4813,28 @@ if(inlinePublishForm){
   var input = document.getElementById('vendorAiInput');
   var sendBtn = document.getElementById('vendorAiSend');
 
+  var MAX_RENDERED = 60;
+  var scrollQueued = false;
+  function scrollToBottom(){
+    if(scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(function(){
+      scrollQueued = false;
+      log.scrollTop = log.scrollHeight;
+    });
+  }
+  function trimLog(){
+    while(log.children.length > MAX_RENDERED){
+      log.removeChild(log.firstElementChild);
+    }
+  }
   function bubble(role, text){
     var el = document.createElement('div');
     el.className = 'vai-msg ' + role;
     el.textContent = text;
     log.appendChild(el);
-    log.scrollTop = log.scrollHeight;
+    trimLog();
+    scrollToBottom();
     return el;
   }
 
@@ -4648,6 +4848,7 @@ if(inlinePublishForm){
       });
       var data = await res.json().catch(function(){ return {}; });
       typing.remove();
+      scrollToBottom();
       if (!res.ok || data.error){
         bubble('bot', data.error || 'BizHub AI could not answer just now. Please contact BizHub support.');
         return;
@@ -4667,6 +4868,7 @@ if(inlinePublishForm){
     modal.setAttribute('aria-hidden','false');
     document.body.style.overflow = 'hidden';
     if (!greeted){ greeted = true; ask('Hi'); }
+    scrollToBottom();
     setTimeout(function(){ input.focus(); }, 120);
   };
   window.closeVendorAiChat = function(){
@@ -4771,9 +4973,12 @@ if(inlinePublishForm){
 <script id="bh-vendor-delete-js">
 (function(){
   if(window.deleteVendorProduct) return;
-  window.deleteVendorProduct = function(id, title, btn){
+  window.deleteVendorProduct = async function(id, title, btn){
     if(!id) return;
-    if(!window.confirm('Delete "' + (title || 'this item') + '"? It will be removed from your store.')) return;
+    var ok = window.bhConfirm
+      ? await window.bhConfirm('Delete "' + (title || 'this item') + '"? It will be removed from your store.', 'Delete')
+      : window.confirm('Delete "' + (title || 'this item') + '"? It will be removed from your store.');
+    if(!ok) return;
     var card = btn ? btn.closest('.p-card') : null;
     var tokenInput = document.querySelector('input[name="csrf_token"]');
     var token = tokenInput ? tokenInput.value : '';
@@ -4796,45 +5001,121 @@ if(inlinePublishForm){
   };
 })();
 </script>
+<div id="bhSponsorMethodModal" style="display:none;position:fixed;inset:0;z-index:2147483550;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.62)" onclick="if(event.target===this)window.closeBhSponsorMethod()">
+  <div class="bh-sponsor-method-panel" role="dialog" aria-modal="true" aria-label="Choose how to pay for this sponsorship">
+    <h3 id="bhSponsorMethodTitle">⭐ Sponsor this item</h3>
+    <p id="bhSponsorMethodText" style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:#475569"></p>
+    <div class="bh-sponsor-method-list">
+      <button type="button" class="primary" data-sponsor-method="wallet" onclick="window.paySponsorWith('wallet', this)">Pay from BizHub Wallet</button>
+      <button type="button" data-sponsor-method="momo" onclick="window.paySponsorWith('momo', this)">Mobile Money (MoMo) — Paystack</button>
+      <button type="button" data-sponsor-method="card" onclick="window.paySponsorWith('card', this)">Card — Paystack</button>
+      <button type="button" data-sponsor-method="bank_transfer" onclick="window.paySponsorWith('bank_transfer', this)">Bank transfer — Paystack</button>
+      <button type="button" onclick="window.closeBhSponsorMethod()">Cancel</button>
+    </div>
+    <div class="bh-sponsor-method-status" id="bhSponsorMethodStatus" role="status" aria-live="polite"></div>
+  </div>
+</div>
 <script id="bh-vendor-sponsor-js">
 (function(){
-  if(window.sponsorVendorProduct) return;
   var SPONSOR_PRICE = {{ sponsor_price|default(40)|tojson }};
   var SPONSOR_DAYS = {{ sponsor_days|default(7)|tojson }};
   var WALLET_URL = {{ wallet_nav_url()|tojson }};
+  var SPONSOR_STATUS = {{ (sponsor_status or '')|tojson }};
+  var pendingSponsor = {id: null, title: '', btn: null};
+
+  function sponsorToken(){
+    var input = document.querySelector('input[name="csrf_token"]');
+    return input ? input.value : '';
+  }
+  function sponsorModal(){ return document.getElementById('bhSponsorMethodModal'); }
+  function sponsorStatusEl(){ return document.getElementById('bhSponsorMethodStatus'); }
+  function setSponsorStatus(msg){ var el = sponsorStatusEl(); if(el) el.textContent = msg || ''; }
+  function setSponsorButtonsBusy(busy){
+    var modal = sponsorModal();
+    if(!modal) return;
+    modal.querySelectorAll('[data-sponsor-method]').forEach(function(b){ b.disabled = !!busy; });
+  }
+  function closeSponsorMethod(){
+    var modal = sponsorModal();
+    if(!modal) return;
+    modal.style.display = 'none';
+    setSponsorStatus('');
+    setSponsorButtonsBusy(false);
+  }
+  window.closeBhSponsorMethod = closeSponsorMethod;
+
   window.sponsorVendorProduct = function(id, title, btn){
     if(!id) return;
+    pendingSponsor = {id: id, title: title || 'this item', btn: btn || null};
+    var modal = sponsorModal();
+    if(!modal){
+      // Fallback if the chooser markup is missing: go straight to wallet.
+      window.paySponsorWith('wallet');
+      return;
+    }
     var price = Number(SPONSOR_PRICE || 0);
     var days = Number(SPONSOR_DAYS || 0);
-    if(!window.confirm('Sponsor "' + (title || 'this item') + '" for GH₵' + price.toFixed(0) + ' (' + days + ' days)?\n\nThe fee is paid from your BizHub wallet.')) return;
-    var tokenInput = document.querySelector('input[name="csrf_token"]');
-    var token = tokenInput ? tokenInput.value : '';
-    var original = btn ? btn.innerHTML : '';
-    if(btn){ btn.disabled = true; btn.innerHTML = '⏳ Sponsoring…'; }
-    fetch('/vendor/sponsor-product/' + encodeURIComponent(id), {
-      method:'POST', credentials:'same-origin',
-      headers:{'Content-Type':'application/json','X-CSRF-Token':token,'Accept':'application/json'},
-      body: JSON.stringify({csrf_token: token})
-    }).then(function(r){
-      return r.json().catch(function(){ return {}; }).then(function(d){ return {ok:r.ok, status:r.status, data:d}; });
-    }).then(function(res){
-      if(res.status === 402 && res.data.needs_topup){
-        if(window.confirm((res.data.error || 'Top up your wallet to sponsor this item.') + '\n\nOpen your wallet now?')){
-          window.location.href = WALLET_URL;
-        }
-        if(btn){ btn.disabled = false; btn.innerHTML = original; }
+    var titleEl = document.getElementById('bhSponsorMethodTitle');
+    var textEl = document.getElementById('bhSponsorMethodText');
+    if(titleEl) titleEl.textContent = '⭐ Sponsor ' + pendingSponsor.title;
+    if(textEl) textEl.textContent = 'GH₵' + price.toFixed(0) + ' for ' + days + ' days. Choose how you want to pay:';
+    setSponsorStatus('');
+    setSponsorButtonsBusy(false);
+    modal.style.display = 'flex';
+  };
+
+  window.paySponsorWith = async function(method, btn){
+    if(!pendingSponsor.id) return;
+    method = method || 'wallet';
+    var token = sponsorToken();
+    var original = pendingSponsor.btn ? pendingSponsor.btn.innerHTML : '';
+    setSponsorButtonsBusy(true);
+    setSponsorStatus(method === 'wallet' ? 'Paying from your wallet…' : 'Opening secure Paystack checkout…');
+    try{
+      var response = await fetch('/vendor/sponsor-product/' + encodeURIComponent(pendingSponsor.id), {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRF-Token': token, 'Accept': 'application/json'},
+        body: JSON.stringify({csrf_token: token, payment_method: method})
+      });
+      var data = await response.json().catch(function(){ return {}; });
+      if(response.status === 402 && data.needs_topup){
+        setSponsorButtonsBusy(false);
+        setSponsorStatus(data.error || 'Top up your wallet to sponsor this item.');
+        var goWallet = window.bhConfirm
+          ? await window.bhConfirm((data.error || 'Top up your wallet to sponsor this item.') + '\n\nOpen your wallet now?', 'Open wallet')
+          : window.confirm((data.error || 'Top up your wallet to sponsor this item.') + '\n\nOpen your wallet now?');
+        if(goWallet) window.location.href = WALLET_URL;
         return;
       }
-      if(!res.ok || res.data.success === false) throw new Error(res.data.error || 'Could not sponsor this item.');
-      if(btn){ btn.innerHTML = '✅ Sponsored'; }
+      if(!response.ok || data.success === false){
+        throw new Error(data.error || 'Could not sponsor this item.');
+      }
+      if(data.authorization_url){
+        // MoMo / card / bank transfer: hand off to Paystack. It returns to
+        // /vendor/sponsor-callback, which verifies and switches the listing on.
+        window.location.href = data.authorization_url;
+        return;
+      }
+      // Wallet payment completed immediately.
+      if(pendingSponsor.btn){ pendingSponsor.btn.innerHTML = '✅ Sponsored'; }
+      closeSponsorMethod();
       if(window.showVendorToast) window.showVendorToast('🥭 Item sponsored — it is now featured');
       setTimeout(function(){ window.location.reload(); }, 700);
-    }).catch(function(err){
-      if(btn){ btn.disabled = false; btn.innerHTML = original; }
-      if(window.showVendorToast) window.showVendorToast(err.message || 'Could not sponsor this item.');
-      else window.alert(err.message || 'Could not sponsor this item.');
-    });
+    }catch(err){
+      setSponsorButtonsBusy(false);
+      setSponsorStatus('⚠ ' + (err.message || 'Could not sponsor this item.'));
+      if(pendingSponsor.btn){ pendingSponsor.btn.disabled = false; pendingSponsor.btn.innerHTML = original; }
+    }
   };
+
+  // Callback outcome: /vendor/sponsor-callback redirects back with ?sponsor=...
+  if(SPONSOR_STATUS === 'success'){
+    if(window.showVendorToast) window.showVendorToast('✅ Payment confirmed — your listing is now featured');
+  }else if(SPONSOR_STATUS === 'pending'){
+    if(window.showVendorToast) window.showVendorToast('⏳ Payment not confirmed yet — refresh in a moment');
+  }else if(SPONSOR_STATUS === 'failed'){
+    if(window.showVendorToast) window.showVendorToast('⚠ Sponsorship payment did not complete');
+  }
 })();
 </script>
 <div id="bhCropModal" style="position:fixed;inset:0;z-index:2147483600;display:none;place-items:center;padding:16px;background:rgba(15,23,42,.72);backdrop-filter:blur(8px)">
@@ -4993,10 +5274,43 @@ if(inlinePublishForm){
     };
     probe.src = objectUrl;
   }
+  window.applyInlineVideoTrim = function(){
+    if(!videoInput || !videoInput.files || !videoInput.files.length){
+      if(window.showVendorToast) window.showVendorToast('Choose a video first.');
+      return;
+    }
+    syncTrim();
+    var start = parseFloat(startEl && startEl.value) || 0;
+    var end = parseFloat(endEl && endEl.value) || 0;
+    if(!(end > start)){
+      if(window.showVendorToast) window.showVendorToast('Set an end time after the start time.');
+      return;
+    }
+    if(end - start > MAX + 0.05){
+      if(window.showVendorToast) window.showVendorToast('Trim the clip to 15 seconds or less.');
+      return;
+    }
+    if(trimStartEl) trimStartEl.value = start.toFixed(2);
+    if(trimEndEl) trimEndEl.value = end.toFixed(2);
+    if(durationEl) durationEl.value = (end - start).toFixed(2);
+    if(panel) panel.classList.add('is-ready');
+    var status = document.getElementById('inlineVideoStatus');
+    if(status){
+      status.textContent = '✓ Trimmed video ready (' + fmt(end - start) + ') — publish to save';
+      status.className = 'bh-video-status is-ok';
+    }
+    if(window.showVendorToast) window.showVendorToast('Trimmed video ready — publish to save');
+  };
   if(imageInput) imageInput.addEventListener('change', function(){ syncTools('inlineProductImage'); });
-  if(videoInput) videoInput.addEventListener('change', function(){ syncTools('inlineProductVideo'); setupTrim(); });
-  if(startEl) startEl.addEventListener('input', syncTrim);
-  if(endEl) endEl.addEventListener('input', syncTrim);
+  if(videoInput) videoInput.addEventListener('change', function(){
+    syncTools('inlineProductVideo');
+    if(panel) panel.classList.remove('is-ready');
+    var status = document.getElementById('inlineVideoStatus');
+    if(status){ status.textContent = ''; status.className = 'bh-video-status'; }
+    setupTrim();
+  });
+  if(startEl) startEl.addEventListener('input', function(){ if(panel) panel.classList.remove('is-ready'); syncTrim(); });
+  if(endEl) endEl.addEventListener('input', function(){ if(panel) panel.classList.remove('is-ready'); syncTrim(); });
   window.syncInlineMediaTools();
 })();
 </script>
@@ -5020,6 +5334,55 @@ if(inlinePublishForm){
   function watch(){ document.querySelectorAll('.p-media video').forEach(function(v){ io.observe(v); }); }
   if(document.readyState === 'loading'){ document.addEventListener('DOMContentLoaded', watch); } else { watch(); }
   setTimeout(watch, 1500);
+})();
+</script>
+<script id="bh-owner-card-toggle-js">
+function toggleOwnerCard(btn){
+  var card = btn ? btn.closest('.p-card') : null;
+  if(!card) return;
+  var open = btn.getAttribute('aria-expanded') === 'true';
+  var next = !open;
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+  btn.setAttribute('aria-label', next ? 'Hide full listing details' : 'Show full listing details');
+  card.classList.toggle('is-expanded', next);
+  card.querySelectorAll('.p-owner-extra').forEach(function(el){ el.hidden = !next; });
+}
+</script>
+<div id="bhConfirmModal" style="display:none;position:fixed;inset:0;z-index:2147483600;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.6)">
+  <div role="dialog" aria-modal="true" style="width:100%;max-width:380px;background:#fff;border-radius:18px;padding:18px;box-shadow:0 30px 80px -30px rgba(15,23,42,.8)">
+    <p id="bhConfirmText" style="margin:0 0 14px;font-size:13.5px;line-height:1.5;color:#0f172a;white-space:pre-line"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button type="button" id="bhConfirmNo" style="flex:1;height:40px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:#334155;font-weight:800;font-size:13px;cursor:pointer">Cancel</button>
+      <button type="button" id="bhConfirmYes" style="flex:1;height:40px;border-radius:999px;border:0;background:#131921;color:#fff;font-weight:800;font-size:13px;cursor:pointer">Confirm</button>
+    </div>
+  </div>
+</div>
+<script id="bh-confirm-js">
+(function(){
+  if(window.bhConfirm) return;
+  var box = document.getElementById('bhConfirmModal');
+  var txt = document.getElementById('bhConfirmText');
+  var yes = document.getElementById('bhConfirmYes');
+  var no = document.getElementById('bhConfirmNo');
+  var resolver = null;
+  function close(v){
+    box.style.display = 'none';
+    var r = resolver; resolver = null;
+    if(r) r(v);
+  }
+  window.bhConfirm = function(message, okLabel){
+    return new Promise(function(resolve){
+      resolver = resolve;
+      txt.textContent = message || '';
+      yes.textContent = okLabel || 'Confirm';
+      box.style.display = 'flex';
+      yes.focus();
+    });
+  };
+  yes.addEventListener('click', function(){ close(true); });
+  no.addEventListener('click', function(){ close(false); });
+  box.addEventListener('click', function(e){ if(e.target === box) close(false); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && box.style.display === 'flex') close(false); });
 })();
 </script>
 </body>

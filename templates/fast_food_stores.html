@@ -38,8 +38,8 @@
 <style>
 :root{--nav:#000000;--nav2:#0A0A0A;--uber-green:#06C167;--uber-green-dark:#05944F;--yellow:#06C167;--bg:#050505;--bg-card:rgba(18,18,18,.72);--text-main:#F8FAFC;--text-muted:#A3A3A3;--border:rgba(255,255,255,.12);--uber-black:#000000;--uber-black-soft:#121212;--glass-shadow:0 18px 50px rgba(0,0,0,.45)}
 :root.night-theme{--bg:#050505 !important;--bg-card:rgba(18,18,18,.72) !important;--text-main:#F8FAFC !important;--text-muted:#A3A3A3 !important;--border:rgba(255,255,255,.12) !important;--nav:#000 !important}
-*{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
-body{margin:0;color:var(--text-main);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:90px !important;min-height:100%;overflow-y:auto;overflow-x:hidden;background:radial-gradient(circle at 12% 8%,rgba(6,193,103,.18),transparent 32%),radial-gradient(circle at 88% 12%,rgba(6,193,103,.12),transparent 30%),radial-gradient(circle at 50% 92%,rgba(6,193,103,.1),transparent 36%),var(--bg)}
+*{box-sizing:border-box}html{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+body{margin:0;color:var(--text-main);font-family:'Segoe UI',system-ui,-apple-system,sans-serif;padding-top:calc(90px + env(safe-area-inset-top,0px)) !important;min-height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;background:radial-gradient(circle at 12% 8%,rgba(6,193,103,.18),transparent 32%),radial-gradient(circle at 88% 12%,rgba(6,193,103,.12),transparent 30%),radial-gradient(circle at 50% 92%,rgba(6,193,103,.1),transparent 36%),var(--bg)}
 a{text-decoration:none}
 .page-orbs{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .page-orb{position:absolute;border-radius:50%;filter:blur(2px);opacity:.45;animation:orbFloat 18s ease-in-out infinite;transition:opacity .8s ease,filter .8s ease;will-change:transform}
@@ -51,7 +51,7 @@ a{text-decoration:none}
 .po-1{animation-duration:19s}.po-2{animation-duration:23s}.po-3{animation-duration:21s}.po-4{animation-duration:25s}.po-5{animation-duration:17s}
 @keyframes orbFloat{0%,100%{transform:translate3d(0,0,0) scale(1)}25%{transform:translate3d(14px,-18px,0) scale(1.06)}50%{transform:translate3d(-10px,-30px,0) scale(1.1)}75%{transform:translate3d(-18px,-12px,0) scale(1.04)}}
 @keyframes cardOrb{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-12px,14px,0) scale(1.14)}}
-.bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;background:#000;box-shadow:0 2px 12px rgba(0,0,0,.4);border-bottom:3px solid var(--uber-green)}
+.bh-sticky-wrap{position:fixed;top:0;left:0;right:0;z-index:10000;width:100%;background:#000;padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 12px rgba(0,0,0,.4);border-bottom:3px solid var(--uber-green)}
 .top{background:var(--uber-black);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;height:48px}
 .brand{font-size:22px;font-weight:900;color:#fff}.brand span{color:var(--uber-green)}
 .nav{background:var(--uber-black-soft);display:flex;gap:4px;overflow:auto;white-space:nowrap;padding:0 10px;height:42px;align-items:center;scrollbar-width:none;border-top:1px solid #222}
@@ -163,8 +163,9 @@ a{text-decoration:none}
     <p>Browse Fast Food kitchens only. Each kitchen shows its location, rating and what it sells.</p>
     <div class="store-search" role="search">
       <span class="store-search-icon" aria-hidden="true">🔍</span>
-      <input id="storeSearch" class="store-search-input" type="search" placeholder="Search kitchens or dishes…" autocomplete="off" aria-label="Search kitchens" data-label="kitchens">
+      <input id="storeSearch" class="store-search-input" type="search" placeholder="Search kitchens, dishes, meal types or locations…" autocomplete="off" aria-label="Search kitchens" data-label="kitchens" data-smart-search="fastfood" data-viewer-location="{{ session.get('business_location') or '' }}" role="combobox" aria-autocomplete="list" aria-controls="storeSuggest" aria-expanded="false">
       <button type="button" class="store-search-clear" id="storeSearchClear" aria-label="Clear search" hidden>✕</button>
+      <div class="bh-suggest" id="storeSuggest" role="listbox" aria-label="Search suggestions" hidden></div>
     </div>
     <div class="store-search-meta" id="storeSearchMeta" aria-live="polite"></div>
   </section>
@@ -180,7 +181,7 @@ a{text-decoration:none}
 </div>
 <div class="flash-track" id="kitchenFlashTrack">
 {% for brand in top_kitchens_quarter %}
-<div class="top-card" data-search="{{ brand.business_label }} {{ brand.business_location or '' }}">
+<div class="top-card" data-username="{{ brand.username }}" data-search="{{ brand.business_label }} {{ brand.username }} {{ brand.business_location or '' }}">
 <div class="top-card-logo">
 {% if brand.company_logo %}<img src="{{ media_url(brand.company_logo) }}" alt="{{ brand.business_label }} logo" loading="lazy">{% else %}<span>🍔</span>{% endif %}
 </div>
@@ -198,7 +199,7 @@ a{text-decoration:none}
 
 <div class="grid" id="storeGrid">
     {% for kitchen in kitchens %}
-    <article class="store-card" data-search="{{ kitchen.business_label }} {{ kitchen.business_location or '' }} {{ kitchen.what_we_sell_list|join(' ') }}">
+    <article class="store-card" data-username="{{ kitchen.username }}" data-search="{{ kitchen.business_label }} {{ kitchen.username }} {{ kitchen.business_location or '' }} {{ kitchen.what_we_sell_list|join(' ') }}">
       <div class="store-card-head">
         <div class="store-card-logo">
           {% if kitchen.company_logo %}<img src="{{ media_url(kitchen.company_logo) }}" alt="{{ kitchen.business_label }} logo" loading="lazy">{% else %}🍔{% endif %}
@@ -234,7 +235,7 @@ a{text-decoration:none}
     {% else %}
     <div class="store-card" style="grid-column:1/-1;align-items:center;text-align:center"><strong>No Fast Food kitchens are available yet.</strong></div>
     {% endfor %}
-    <div class="store-search-empty" id="storeSearchEmpty" hidden>No matching kitchens. Try another name, dish or location.</div>
+    <div class="store-search-empty" id="storeSearchEmpty" hidden>No matching kitchens. Try another name, dish, meal type or location.</div>
 </div>
 </main>
 {% include "_vendor_profile_sheet.html" %}
@@ -285,46 +286,6 @@ setInterval(()=>{
 </script>
 
 <script>
-(function(){
-  const input = document.getElementById('storeSearch');
-  if(!input) return;
-  const clearBtn = document.getElementById('storeSearchClear');
-  const meta = document.getElementById('storeSearchMeta');
-  const grid = document.getElementById('storeGrid');
-  const empty = document.getElementById('storeSearchEmpty');
-  const cards = grid ? Array.from(grid.querySelectorAll('.store-card[data-search]')) : [];
-  const topCards = Array.from(document.querySelectorAll('.top-card[data-search]'));
-  const topSection = document.querySelector('.top-flash-section');
-  const label = input.dataset.label || 'kitchens';
-  const total = cards.length;
-  const normalize = function(value){
-    return (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-  };
-  function apply(){
-    const query = normalize(input.value);
-    let shown = 0;
-    cards.forEach(function(card){
-      const hit = !query || normalize(card.dataset.search).includes(query);
-      card.hidden = !hit;
-      if(hit) shown++;
-    });
-    topCards.forEach(function(card){
-      card.hidden = !!query && !normalize(card.dataset.search).includes(query);
-    });
-    if(topSection) topSection.hidden = !!query && !topCards.some(function(card){ return !card.hidden; });
-    if(empty) empty.hidden = !query || shown !== 0;
-    if(meta){
-      if(!query) meta.textContent = '';
-      else if(shown) meta.textContent = shown + ' of ' + total + ' ' + label + ' match “' + input.value.trim() + '”';
-      else meta.textContent = 'No ' + label + ' match “' + input.value.trim() + '”';
-    }
-    if(clearBtn) clearBtn.hidden = !input.value;
-  }
-  input.addEventListener('input', apply);
-  input.addEventListener('search', apply);
-  if(clearBtn) clearBtn.addEventListener('click', function(){ input.value = ''; input.focus(); apply(); });
-  apply();
-})();
 (function(){
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cards = document.querySelectorAll('.store-card, .top-card');

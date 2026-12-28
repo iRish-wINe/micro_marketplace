@@ -1404,11 +1404,33 @@ def spark_interactions(spark_id):
         FROM spark_comments c WHERE c.spark_id=? ORDER BY c.id ASC LIMIT 60""",
         (viewer["id"] if viewer else -1,spark_id)) or []
     like_total = int(stats.get("count") or 0)
-    # Every alias a card or viewer might read, so a like never renders as
-    # "undefined" when the frontend expects a different key name.
-    return {"like_count": like_total, "likes": like_total, "count": like_total,
-            "total": like_total, "liked": bool(stats.get("liked")),
-            "comments": comments, "is_owner": bool(viewer and int(viewer["id"]) == int(spark["vendor_id"]))}
+    is_owner = bool(viewer and int(viewer["id"]) == int(spark["vendor_id"]))
+    # Only the Spark's owner may see how many likes it has. Everyone else can
+    # react, but the number stays private to the vendor.
+    visible = like_total if is_owner else None
+
+    # Hearts that landed in the last three seconds, so the owner's open Spark
+    # can pop them on screen. Non-owners never receive this list.
+    recent_hearts = []
+    if is_owner:
+        from datetime import timedelta
+        cutoff = (datetime.now(timezone.utc) - timedelta(seconds=3)).isoformat()
+        try:
+            recent_hearts = query_db(
+                "SELECT l.created_at, u.username FROM spark_likes l "
+                "LEFT JOIN users u ON u.id = l.user_id "
+                "WHERE l.spark_id = ? AND l.created_at >= ? "
+                "ORDER BY l.id DESC LIMIT 20",
+                (spark_id, cutoff),
+            ) or []
+        except Exception:
+            recent_hearts = []
+
+    return {"like_count": visible, "likes": visible, "count": visible,
+            "total": visible, "liked": bool(stats.get("liked")),
+            "comments": comments, "is_owner": is_owner,
+            "can_see_count": is_owner,
+            "recent_hearts": [dict(r) for r in recent_hearts]}
 
 
 @app.route("/api/sparks/<int:spark_id>/like", methods=["POST"])
@@ -1419,6 +1441,8 @@ def toggle_spark_like(spark_id):
     viewer = query_db("SELECT id,username FROM users WHERE username=?", (session["username"],), one=True)
     if not spark or not viewer:
         return {"error": "Spark not found."}, 404
+    if int(viewer["id"]) == int(spark["vendor_id"]):
+        return {"error": "You can't like your own Spark.", "is_owner": True}, 403
     if (parse_subscription_expiry(spark.get("expires_at")) or datetime.min.replace(tzinfo=timezone.utc)) <= datetime.now(timezone.utc):
         return {"error": "This Spark has expired."}, 410
     existing = query_db("SELECT id FROM spark_likes WHERE spark_id=? AND user_id=?", (spark_id,viewer["id"]), one=True)
@@ -1430,12 +1454,11 @@ def toggle_spark_like(spark_id):
         liked = True
         if int(viewer["id"]) != int(spark["vendor_id"]):
             create_notification(spark["vendor_id"], "live", "Someone liked your Spark", f"@{viewer['username']} liked your Spark.", url_for("home", _anchor="bizhubSparksSection"))
-    count = query_db("SELECT COUNT(*) AS count FROM spark_likes WHERE spark_id=?", (spark_id,), one=True)
-    like_total = int((count or {}).get("count") or 0)
-    # Return the real total under every key the UI may read. The old payload
-    # only had like_count, so a card reading data.count printed "undefined".
-    return {"success": True, "liked": liked, "like_count": like_total,
-            "likes": like_total, "count": like_total, "total": like_total}
+    # The liker is never the owner (owners are blocked above), so the total
+    # stays hidden here too. Only the owner's own view reveals it.
+    return {"success": True, "liked": liked, "like_count": None,
+            "likes": None, "count": None, "total": None,
+            "can_see_count": False}
 
 
 @app.route("/api/sparks/<int:spark_id>/comments", methods=["POST"])
@@ -1554,11 +1577,14 @@ def sparks_api():
             """SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background,
             s.text_color, s.created_at, s.expires_at,
             s.trim_start, s.trim_end,
-            u.username, u.company_name, u.company_logo, u.role AS vendor_role
+            u.username, u.company_name, u.company_logo, u.role AS vendor_role,
+            CASE WHEN u.username = ? THEN
+                (SELECT COUNT(*) FROM spark_likes l WHERE l.spark_id = s.id)
+            ELSE NULL END AS like_count
             FROM sparks s JOIN users u ON u.id=s.vendor_id
             WHERE s.expires_at>? AND COALESCE(u.account_status,'Active') NOT IN ('Suspended','Terminated')
             ORDER BY s.created_at DESC LIMIT 100""",
-            (now_iso,),
+            (session.get("username") or "", now_iso),
         ) or []
         return {"sparks": sparks}
     vendor = _current_vendor_for_ai()
@@ -1586,18 +1612,20 @@ def sparks_api():
     if trim_end is not None and trim_end <= trim_start:
         trim_end = None
     if media_type == "video" and is_cloudinary_media:
+        # The browser already measured the clip, so trust that first. Asking
+        # Cloudinary costs a blocking round-trip and frequently returns nothing
+        # while the upload is still being processed, which stalled publishing.
         duration_seconds = None
         try:
-            duration_seconds = _cloudinary_video_duration(media_url)
-        except Exception:
-            logger.warning("Could not verify uploaded Spark video duration for vendor %s", vendor["id"])
+            reported = data.get("duration")
+            duration_seconds = float(reported) if reported is not None else None
+        except (TypeError, ValueError):
+            duration_seconds = None
         if duration_seconds is None:
-            # Fall back to the length the browser measured before uploading.
             try:
-                reported = data.get("duration")
-                duration_seconds = float(reported) if reported is not None else None
-            except (TypeError, ValueError):
-                duration_seconds = None
+                duration_seconds = _cloudinary_video_duration(media_url)
+            except Exception:
+                logger.warning("Could not verify uploaded Spark video duration for vendor %s", vendor["id"])
         if (duration_seconds is not None and
                 (trim_start >= duration_seconds + 0.5 or
                  (trim_end is not None and trim_end > duration_seconds + 0.5))):
@@ -1630,9 +1658,12 @@ def sparks_api():
     if caption:
         try:
             moderation = _ai_review_moderation(caption)
-        except RuntimeError as exc:
-            return {"error": str(exc)}, 503
-        if not moderation["approved"]:
+        except Exception:
+            # A moderation outage must never stop a seller publishing. The
+            # caption still lands in the normal report/review queue.
+            logger.warning("Spark caption moderation unavailable; publishing unreviewed", exc_info=True)
+            moderation = {"approved": True}
+        if not moderation.get("approved"):
             return {"error": moderation.get("reason") or "This Spark needs changes before publishing."}, 400
     created_at = datetime.now(timezone.utc)
     expires_at = created_at + timedelta(hours=SPARK_LIFETIME_HOURS)
@@ -2395,3 +2426,123 @@ def payment_alternatives():
         "tozots_hive_recommendation": "Use Flutterwave + MTN MoMo Direct - Both free to integrate, no monthly fee, works like Paystack, supports MoMo, cards, bank wallets. This is what TOZOTS Hive uses for auto-deduct subscriptions (Meta AI style).",
         "fix_paystack": "Paystack register button unresponsive fix: Clear cache, try incognito, or use https://dashboard.paystack.com/#/signup directly, or use Paystack API keys without dashboard register"
     }
+
+# ── Showcase media + universal listing edit ───────────────────────────────
+from showcase_media import ensure_schema as _ensure_showcase_schema
+from showcase_media import register_routes as _register_showcase_routes
+
+
+def _showcase_vendor_id():
+    username = session.get("username")
+    if not username:
+        return None
+    row = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+    return row["id"] if row else None
+
+
+def _showcase_save_upload(storage, product_id):
+    import os
+    import uuid
+    from werkzeug.utils import secure_filename
+
+    ext = os.path.splitext(secure_filename(storage.filename or ""))[1].lower() or ".jpg"
+    if ext not in {".jpg", ".jpeg", ".png", ".webp", ".gif"}:
+        raise ValueError("Unsupported image type")
+    name = f"showcase_{int(product_id)}_{uuid.uuid4().hex[:12]}{ext}"
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    storage.save(os.path.join(app.config["UPLOAD_FOLDER"], name))
+    return f"/static/uploads/{name}"
+
+
+def _showcase_login_required(view):
+    """This build has no login_required helper — check the session directly."""
+    from functools import wraps
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        from flask import jsonify
+
+        if not session.get("username"):
+            return jsonify({"ok": False, "error": "Please sign in."}), 401
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+try:
+    _ensure_showcase_schema(open_db())
+except Exception as _showcase_exc:  # pragma: no cover
+    app.logger.warning("showcase schema not created: %s", _showcase_exc)
+
+try:
+    # query_db() commits non-SELECT statements in this build, so it serves as
+    # both the reader and the writer.
+    _register_showcase_routes(
+        app,
+        query_db,
+        query_db,
+        login_required=_showcase_login_required,
+        vendor_id_for=_showcase_vendor_id,
+        save_upload=_showcase_save_upload,
+    )
+except Exception:  # pragma: no cover
+    # A silent warning here means every showcase upload 404s with no clue why.
+    app.logger.exception("showcase routes FAILED to register — uploads will 404")
+
+# ── Promo section analytics (views + clicks) ──────────────────────────────
+from promo_tracking import ensure_schema as _ensure_promo_schema
+from promo_tracking import register_routes as _register_promo_routes
+
+try:
+    _ensure_promo_schema(open_db())
+except Exception as _promo_exc:  # pragma: no cover
+    app.logger.warning("promo_events schema not created: %s", _promo_exc)
+
+try:
+    _register_promo_routes(app, query_db)
+except Exception as _promo_exc:  # pragma: no cover
+    app.logger.warning("promo tracking routes not registered: %s", _promo_exc)
+
+
+# ── Live vendors (homepage LIVE pill) ─────────────────────────────────────
+@app.route("/api/live/vendors")
+def api_live_vendors():
+    """Vendors currently broadcasting, for the homepage LIVE pill drawer."""
+    from datetime import datetime, timedelta, timezone
+    # A viewer counts as present if it checked in within the last two minutes.
+    cutoff = (datetime.now(timezone.utc) - timedelta(minutes=2)).isoformat()
+    try:
+        rows = query_db(
+            "SELECT l.id AS live_id, l.title, l.channel_name, l.started_at, "
+            "u.username, u.company_name, u.company_logo, "
+            "(SELECT COUNT(*) FROM live_viewers v "
+            " WHERE v.live_session_id = l.id AND v.last_seen >= ?) AS viewers "
+            "FROM live_sessions l LEFT JOIN users u ON u.id = l.vendor_id "
+            "WHERE l.status = 'live' ORDER BY l.id DESC LIMIT 20",
+            (cutoff,),
+        ) or []
+    except Exception:
+        app.logger.exception("live vendor lookup failed")
+        rows = []
+
+    vendors = []
+    for row in rows:
+        row = dict(row)
+        logo = str(row.get("company_logo") or "").strip()
+        if logo and not logo.startswith(("http://", "https://", "/")):
+            logo = "/static/uploads/" + logo
+        live_id = row.get("live_id")
+        try:
+            url = url_for("live_room", live_id=live_id)
+        except Exception:
+            url = "/live/" + str(live_id or "")
+        vendors.append({
+            "id": live_id,
+            "username": row.get("username") or "",
+            "name": row.get("company_name") or row.get("username") or "Vendor",
+            "logo": logo,
+            "title": row.get("title") or "",
+            "viewers": int(row.get("viewers") or 0),
+            "url": url,
+        })
+    return jsonify({"count": len(vendors), "vendors": vendors})

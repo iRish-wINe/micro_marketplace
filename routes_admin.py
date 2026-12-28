@@ -1197,6 +1197,9 @@ def admin_post_spark():
     caption = (request.form.get("caption") or "").strip()[:280]
     spark_text = (request.form.get("spark_text") or "").strip()[:280]
     spark_text_bg = (request.form.get("spark_text_bg") or "").strip()[:32]
+    badge_tier = (request.form.get("badge_tier") or "").strip().lower()[:16]
+    if badge_tier not in ("blue", "gold", "purple", "ultra"):
+        badge_tier = ""
     allowed_text_backgrounds = {
         "#1F2C34", "#0B192C", "#4A1D6A", "#7A1F4B", "#0B4F3F", "#8A5A00",
     }
@@ -1286,10 +1289,12 @@ def admin_post_spark():
     now = datetime.now(timezone.utc)
     query_db(
         "INSERT INTO sparks (vendor_id, media_url, media_type, caption, created_at, expires_at, "
-        "text_background, text_color, text_font, is_official) VALUES (?,?,?,?,?,?,?,?,?,1)",
+        "text_background, text_color, text_font, is_official, badge_tier) "
+        "VALUES (?,?,?,?,?,?,?,?,?,1,?)",
         (vendor_id, stored_url, media_type, caption, now.isoformat(),
          (now + timedelta(hours=24)).isoformat(),
-         spark_text_bg if media_type == "text" else "#1F2C34", "#FFFFFF", "bold"),
+         spark_text_bg if media_type == "text" else "#1F2C34", "#FFFFFF", "bold",
+         badge_tier or None),
     )
     return _admin_action_response(
         True,
@@ -1492,6 +1497,171 @@ def tozots_wallet_reconcile():
     return redirect(url_for("tozots_wallet_page"))
 
 
+@app.route("/admin/order-intelligence")
+def admin_order_intelligence():
+    """Every order, every user, one searchable page.
+
+    The whole index is built in three queries and shipped once as JSON, so
+    typing in the search box never touches the network and the phone stays cool.
+    """
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    users = query_db("SELECT * FROM users ORDER BY role, username") or []
+    orders = query_db("SELECT * FROM orders ORDER BY id DESC LIMIT 1500") or []
+    items = query_db(
+        "SELECT order_id, seller, title, quantity, price FROM order_items "
+        "WHERE order_id IN (SELECT id FROM orders ORDER BY id DESC LIMIT 1500) "
+        "ORDER BY id ASC"
+    ) or []
+    items_by_order = {}
+    for item in items:
+        bucket = items_by_order.setdefault(int(item["order_id"]), [])
+        if len(bucket) >= 8:
+            continue
+        bucket.append({
+            "t": item.get("title") or "",
+            "q": int(item.get("quantity") or 1),
+            "p": round(float(item.get("price") or 0), 2),
+            "s": item.get("seller") or "",
+        })
+    order_index = {}
+    buyer_map = {}
+    seller_map = {}
+    for order in orders:
+        oid = int(order["id"])
+        buyer = order.get("customer_username") or ""
+        seller = order.get("vendor_username") or ""
+        lines = items_by_order.get(oid, [])
+        if not seller and lines:
+            seller = lines[0]["s"]
+        order_index[str(oid)] = {
+            "id": oid,
+            "buyer": buyer,
+            "seller": seller,
+            "total": round(float(order.get("total") or 0), 2),
+            "status": order.get("status") or "Pending",
+            "payment": order.get("payment_status") or "Unpaid",
+            "approval": order.get("approval_status") or "Awaiting vendor approval",
+            "stage": order_stage_key(order),
+            "created": order.get("created_at") or "",
+            "paid_at": order.get("paystack_paid_at") or "",
+            "delivered_at": order.get("seller_delivered_at") or "",
+            "confirmed_at": order.get("buyer_confirmed_at") or "",
+            "source": payment_source_label(order),
+            "channel": order.get("payment_channel") or "",
+            "coupon": order.get("coupon_code") or "",
+            "region": order.get("delivery_region") or "",
+            "town": order.get("delivery_town") or "",
+            "address": order.get("delivery_address") or "",
+            "items": lines,
+        }
+        if buyer:
+            buyer_map.setdefault(buyer, []).append(oid)
+        if seller:
+            seller_map.setdefault(seller, []).append(oid)
+    people = []
+    role_counts = {}
+    for user in users:
+        username = user.get("username") or ""
+        bought = buyer_map.get(username, [])
+        sold = seller_map.get(username, [])
+        spent = sum(order_index[str(i)]["total"] for i in bought)
+        earned = sum(order_index[str(i)]["total"] for i in sold)
+        role = user.get("role") or "Customer"
+        role_counts[role] = role_counts.get(role, 0) + 1
+        people.append({
+            "id": user.get("id"),
+            "u": username,
+            "role": role,
+            "name": user.get("company_name") or username,
+            "email": user.get("email") or "",
+            "phone": user.get("whatsapp_number") or user.get("phone") or user.get("phone_number") or "",
+            "joined": user.get("registered_at") or "",
+            "bought": bought,
+            "sold": sold,
+            "spent": round(spent, 2),
+            "earned": round(earned, 2),
+        })
+    flags = {}
+    try:
+        for row in query_db(
+            "SELECT username, note, created_at FROM admin_order_flags ORDER BY id DESC LIMIT 500"
+        ) or []:
+            flags.setdefault(row["username"], []).append({
+                "note": row["note"], "at": row["created_at"],
+            })
+    except Exception:
+        pass
+    return render_template(
+        "admin_order_intel.html",
+        payload={"people": people, "orders": order_index, "flags": flags},
+        people_count=len(people),
+        order_count=len(order_index),
+        role_counts=role_counts,
+    )
+
+
+@app.route("/admin/order-intelligence/flag", methods=["POST"])
+def admin_order_intelligence_flag():
+    if not is_admin():
+        return jsonify({"ok": False, "error": "forbidden"}), 403
+    username = (request.form.get("username") or "").strip()
+    note = (request.form.get("note") or "").strip()[:500]
+    if not username or not note:
+        return jsonify({"ok": False, "error": "missing"}), 400
+    try:
+        query_db(
+            "CREATE TABLE IF NOT EXISTS admin_order_flags ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, note TEXT, created_at TEXT)"
+        )
+        query_db(
+            "INSERT INTO admin_order_flags (username, note, created_at) VALUES (?, ?, ?)",
+            (username, note, datetime.now(timezone.utc).isoformat()),
+        )
+    except Exception:
+        logger.exception("Could not save the admin order flag")
+        return jsonify({"ok": False, "error": "save_failed"}), 500
+    return jsonify({"ok": True})
+
+
+@app.route("/admin/order-intelligence/export")
+def admin_order_intelligence_export():
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    from flask import Response
+    username = (request.args.get("username") or "").strip()
+    if not username:
+        return redirect(url_for("admin_order_intelligence"))
+    rows = query_db(
+        "SELECT * FROM orders WHERE customer_username = ? OR vendor_username = ? "
+        "ORDER BY id DESC",
+        (username, username),
+    ) or []
+    lines = ["order_id,buyer,seller,amount,status,payment,approval,stage,created,paid_at,delivered_at,confirmed_at,payment_source,coupon"]
+    for order in rows:
+        lines.append(",".join([
+            str(order.get("id") or ""),
+            (order.get("customer_username") or "").replace(",", " "),
+            (order.get("vendor_username") or "").replace(",", " "),
+            "%.2f" % float(order.get("total") or 0),
+            (order.get("status") or "").replace(",", " "),
+            (order.get("payment_status") or "").replace(",", " "),
+            (order.get("approval_status") or "").replace(",", " "),
+            order_stage_key(order),
+            order.get("created_at") or "",
+            order.get("paystack_paid_at") or "",
+            order.get("seller_delivered_at") or "",
+            order.get("buyer_confirmed_at") or "",
+            payment_source_label(order).replace(",", " "),
+            (order.get("coupon_code") or "").replace(",", " "),
+        ]))
+    return Response(
+        "\n".join(lines),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=orders-%s.csv" % username},
+    )
+
+
 @app.route("/admin")
 def admin_dashboard():
     if not is_admin():
@@ -1636,6 +1806,27 @@ def admin_dashboard():
         ORDER BY CASE WHEN c.status = 'Pending' THEN 0 ELSE 1 END, c.id DESC
         LIMIT 100
     """)
+    loyalty_point_grants = _safe_rows("""
+        SELECT t.id, t.user_id, t.points, t.created_at, u.username, u.company_name,
+               COALESCE(la.points, 0) AS current_points
+        FROM loyalty_transactions t
+        JOIN users u ON u.id = t.user_id
+        LEFT JOIN loyalty_accounts la ON la.user_id = t.user_id
+        WHERE t.transaction_type = 'Admin grant'
+        ORDER BY t.id DESC
+        LIMIT 50
+    """)
+    try:
+        reversed_ids = {
+            row["order_id"]
+            for row in _safe_rows(
+                "SELECT order_id FROM loyalty_transactions WHERE transaction_type = 'Admin grant reversal'"
+            )
+        }
+    except Exception:
+        reversed_ids = set()
+    for grant in loyalty_point_grants:
+        grant["reversed"] = 1 if grant["id"] in reversed_ids else 0
     tozots_admin = _admin_account()
     official_sparks = _safe_rows(
         "SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background, s.text_color, "
@@ -1646,7 +1837,7 @@ def admin_dashboard():
     )
     for spark in official_sparks:
         spark["caption"] = normalize_spark_caption(spark.get("caption"), spark)
-    return render_template("admin.html", official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, sponsor_price=SPONSOR_PRICE_GHS, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
+    return render_template("admin.html", official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, sponsor_price=SPONSOR_PRICE_GHS, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, loyalty_point_grants=loyalty_point_grants, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
 
 
 @app.route("/admin/support-reset", methods=["GET","POST"])
@@ -1720,19 +1911,87 @@ def admin_adjust_points():
         if is_ajax_request():
             return jsonify({"success": False, "error": "That user no longer exists."}), 404
         return redirect(url_for("admin_dashboard"))
-    existing = query_db("SELECT user_id FROM loyalty_accounts WHERE user_id = ?", (user_id,), one=True)
+    existing = query_db("SELECT points FROM loyalty_accounts WHERE user_id = ?", (user_id,), one=True)
+    previous_points = int(existing["points"] or 0) if existing else 0
     if existing:
         query_db("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?", (points, now, user_id))
     else:
         query_db("INSERT INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, ?, ?)", (user_id, points, now))
+    delta = points - previous_points
+    if delta:
+        try:
+            import time as _time
+            grant_ref = -int(_time.time() * 1000)
+            query_db(
+                "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+                "VALUES (?, ?, ?, 'Admin grant', ?)",
+                (user_id, grant_ref, delta, now),
+            )
+        except Exception:
+            logger.warning("Could not record loyalty grant for user %s", user_id, exc_info=True)
     _admin_notify_user(
         target["id"],
         "Loyalty points updated",
         f"Your BizHub loyalty points balance is now {points}.",
     )
     if is_ajax_request():
-        return jsonify({"success": True, "message": f"Loyalty points updated to {points} for @{target['username']}.", "user_id": user_id, "points": points})
+        return jsonify({
+            "success": True,
+            "message": f"Loyalty points updated to {points} for @{target['username']}.",
+            "user_id": user_id,
+            "points": points,
+            "previous_points": previous_points,
+            "delta": delta,
+        })
     return redirect(url_for("admin_dashboard", points_updated="1"))
+
+
+@app.route("/admin/loyalty-grants/<int:grant_id>/undo", methods=["POST"])
+def admin_undo_loyalty_grant(grant_id):
+    """Reverse a manual loyalty point grant and restore the previous balance."""
+    if not is_admin():
+        if is_ajax_request():
+            return jsonify({"success": False, "error": "Unauthorized"}), 401
+        return redirect(url_for("admin_login"))
+    grant = query_db(
+        "SELECT * FROM loyalty_transactions WHERE id = ? AND transaction_type = 'Admin grant'",
+        (grant_id,), one=True,
+    )
+    if not grant:
+        return _admin_action_response(False, "That point grant was not found.", 404)
+    already = query_db(
+        "SELECT id FROM loyalty_transactions WHERE transaction_type = 'Admin grant reversal' AND order_id = ?",
+        (grant_id,), one=True,
+    )
+    if already:
+        return _admin_action_response(False, "That grant was already reversed.", 400)
+    user = query_db("SELECT id, username FROM users WHERE id = ?", (grant["user_id"],), one=True)
+    if not user:
+        return _admin_action_response(False, "The beneficiary account no longer exists.", 404)
+    account = query_db("SELECT points FROM loyalty_accounts WHERE user_id = ?", (grant["user_id"],), one=True)
+    current = int(account["points"] or 0) if account else 0
+    new_balance = max(0, current - int(grant["points"] or 0))
+    reversal = new_balance - current
+    now = datetime.now(timezone.utc).isoformat()
+    query_db("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?", (new_balance, now, grant["user_id"]))
+    try:
+        query_db(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+            "VALUES (?, ?, ?, 'Admin grant reversal', ?)",
+            (grant["user_id"], grant_id, reversal, now),
+        )
+    except Exception:
+        logger.debug("Could not record loyalty grant reversal for grant %s", grant_id, exc_info=True)
+    _admin_notify_user(
+        user["id"],
+        "Loyalty grant reversed",
+        f"A loyalty point grant was reversed. Your balance is now {new_balance}.",
+    )
+    message = f"Grant #{grant_id} reversed. @{user['username']} now has {new_balance} points."
+    if is_ajax_request():
+        return jsonify({"success": True, "message": message, "grant_id": grant_id, "new_balance": new_balance, "reversed": True})
+    flash(message, "success")
+    return redirect(url_for("admin_dashboard") + "#loyalty-gifts")
 
 
 @app.route("/admin/delete-coupon/<int:coupon_id>", methods=["POST"])

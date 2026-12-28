@@ -83,6 +83,9 @@ import gzip
 import base64
 
 
+import io
+
+
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 
@@ -219,7 +222,10 @@ def _tolerant_add_url_rule(self, rule, endpoint=None, view_func=None, **options)
                 for registered in self.url_map.iter_rules()
             )
             if repeats_rule:
-                logging.getLogger("bizhub").warning(
+                # Same path, same endpoint: the first handler already serves it.
+                # This is a harmless re-registration, not a problem worth a
+                # warning on every boot.
+                logging.getLogger("bizhub").debug(
                     "Duplicate route %s for endpoint %r ignored; the first handler stays in place.",
                     rule, endpoint,
                 )
@@ -229,7 +235,10 @@ def _tolerant_add_url_rule(self, rule, endpoint=None, view_func=None, **options)
             while unique in self.view_functions:
                 unique = "%s_%d" % (endpoint, suffix)
                 suffix += 1
-            logging.getLogger("bizhub").warning(
+            # A second path for an endpoint that already exists (the push
+            # aliases do this on purpose). Both URLs work, so this is routine
+            # bookkeeping rather than a warning.
+            logging.getLogger("bizhub").debug(
                 "Endpoint %r is already registered; adding %s as %r instead of aborting.",
                 endpoint, rule, unique,
             )
@@ -536,10 +545,16 @@ SPONSOR_DURATION_DAYS = int(os.environ.get("SPONSOR_DURATION_DAYS", "7") or 7)
 
 
 def _paystack_headers():
-    if not PAYSTACK_SECRET:
+    # Read the active-mode key at request time so a local/test run (test key)
+    # and production (live key) never use a stale import-time value.
+    try:
+        secret = (active_paystack_secret_key() or PAYSTACK_SECRET or "").strip()
+    except Exception:
+        secret = (PAYSTACK_SECRET or "").strip()
+    if not secret:
         raise RuntimeError("Paystack is not configured. Check PAYSTACK_MODE and its matching secret key.")
     return {
-        "Authorization": f"Bearer {PAYSTACK_SECRET}",
+        "Authorization": f"Bearer {secret}",
         "Content-Type": "application/json",
     }
 
@@ -641,7 +656,57 @@ def _paystack_get_or_create_plan(plan_name, amount_ghs, interval):
     return created["plan_code"]
 
 
+def _paystack_callback_url(path="paystack/callback"):
+    """Return the callback for the host the buyer is actually using.
+
+    The old code always sent Paystack to https://bizhubmarket.shop, so a badge
+    bought on localhost (or any preview host) was charged but never activated:
+    the browser was thrown to production, which had no matching session.
+    """
+    try:
+        host = (request.host_url or "").rstrip("/")
+    except RuntimeError:
+        host = ""
+    host_name = ""
+    try:
+        host_name = (request.host or "").split(":")[0].strip().lower()
+    except RuntimeError:
+        host_name = ""
+    local_host = (
+        host_name in ("localhost", "127.0.0.1", "0.0.0.0", "::1")
+        or host_name.startswith("192.168.")
+        or host_name.startswith("10.")
+        or host_name.startswith("172.")
+    )
+    secret = ""
+    try:
+        secret = active_paystack_secret_key() or ""
+    except Exception:
+        secret = ""
+    test_mode = str(secret).startswith("sk_test_") or str(os.environ.get("PAYSTACK_MODE", "")).strip().lower() == "test"
+    if host and (local_host or test_mode):
+        return f"{host}/{str(path).lstrip('/')}"
+    base = (PAYSTACK_CALLBACK_URL or "").rstrip("/")
+    if base:
+        # PAYSTACK_CALLBACK_URL is often the full production callback
+        # (https://host/paystack/callback). Appending another path to it used
+        # to produce .../paystack/callback/paystack/badge-callback, which 404s.
+        for suffix in ("/paystack/callback", "/paystack/badge-callback", "/vendor/sponsor-callback"):
+            if base.endswith(suffix):
+                base = base[: -len(suffix)]
+                break
+        return f"{base}/{str(path).lstrip('/')}"
+    if host:
+        return f"{host}/{str(path).lstrip('/')}"
+    return f"https://bizhubmarket.shop/{str(path).lstrip('/')}"
+
+
 def _paystack_initialize_transaction(email, amount_ghs, reference, metadata=None, plan=None, channels=None, callback_url=None):
+    if not callback_url:
+        kind = str((metadata or {}).get("kind") or "")
+        callback_url = _paystack_callback_url(
+            "paystack/badge-callback" if kind == "spark_badge" else "paystack/callback"
+        )
     callback = callback_url or PAYSTACK_CALLBACK_URL or f"{request.host_url.rstrip('/')}/paystack/callback"
     amount_kobo = int(round(float(amount_ghs) * 100))
     if amount_kobo < 1:
@@ -1068,22 +1133,46 @@ def _cloudinary_upload_file(upload, folder, resource_type="image", private=False
         return None
     try:
         import cloudinary.uploader
-        upload.stream.seek(0)
-        result = cloudinary.uploader.upload(
-            upload.stream,
-            folder=folder,
-            resource_type=resource_type,
-            type="private" if private else "upload",
-            unique_filename=True,
-            overwrite=False,
-            timeout=90,
-        )
-        if private:
-            return (result or {}).get("public_id")
-        return (result or {}).get("secure_url")
-    except Exception:
-        logger.exception("Cloudinary upload failed for folder %s", folder)
+    except ImportError:
+        logger.warning("Cloudinary SDK is unavailable; falling back to local storage")
         return None
+    # A FileStorage stream can be left at EOF by an earlier size probe. Always
+    # rewind, and copy into memory when the stream cannot seek: uploading an
+    # empty body is what made logos, Sparks and listings look "broken" with no
+    # error shown to the seller.
+    try:
+        upload.stream.seek(0)
+        source = upload.stream
+    except Exception:
+        try:
+            source = io.BytesIO(upload.read())
+        except Exception:
+            logger.warning("Could not read the uploaded file for %s", folder, exc_info=True)
+            return None
+    for attempt in range(2):
+        try:
+            result = cloudinary.uploader.upload(
+                source,
+                folder=folder,
+                resource_type=resource_type,
+                type="private" if private else "upload",
+                unique_filename=True,
+                overwrite=False,
+                timeout=90,
+            )
+            if private:
+                return (result or {}).get("public_id")
+            return (result or {}).get("secure_url")
+        except Exception:
+            logger.warning(
+                "Cloudinary upload failed for folder %s (attempt %s/2)",
+                folder, attempt + 1, exc_info=True,
+            )
+            try:
+                source.seek(0)
+            except Exception:
+                break
+    return None
 
 
 def _is_cloudinary_image_url(value):
@@ -1301,6 +1390,128 @@ def promo_ad_url():
     return "/static/uploads/bizhub-promo.mp4"
 
 
+# ==========================================================================
+# Seasonal greeting — one admin choice, painted for every visitor
+# ==========================================================================
+SEASON_THEMES = ("christmas", "newyear", "valentine", "ghana", "easter", "halloween")
+_season_cache = {"at": 0.0, "value": "", "version": ""}
+
+
+_site_settings_ready = False
+
+
+def _ensure_site_settings_table():
+    """The key/value table the promo spot already relies on."""
+    global _site_settings_ready
+    if _site_settings_ready:
+        return
+    try:
+        query_db(
+            "CREATE TABLE IF NOT EXISTS site_settings ("
+            "key TEXT PRIMARY KEY, value TEXT, updated_at TEXT)"
+        )
+        _site_settings_ready = True
+    except Exception:
+        logger.warning("Could not prepare site_settings", exc_info=True)
+
+
+def season_theme_state():
+    """Return ``(theme, version)`` for the season the admin published.
+
+    ``version`` is the row's ``updated_at`` stamp. The browser keeps it beside
+    the dismissal flag, so publishing a season again produces a new stamp and
+    the greeting reappears instead of staying hidden behind an old dismissal.
+
+    Cached for a minute so a page that renders many blocks still runs at most
+    one tiny query, and so a busy marketplace never hammers the settings table.
+    """
+    now_ts = time.time()
+    if now_ts - _season_cache["at"] < 60:
+        return _season_cache["value"], _season_cache["version"]
+    value, version = "", ""
+    try:
+        _ensure_site_settings_table()
+        row = query_db(
+            "SELECT value, updated_at FROM site_settings WHERE key = 'season_theme'",
+            one=True,
+        )
+        stored = str((row or {}).get("value") or "").strip().lower()
+        if stored in SEASON_THEMES or stored == "off":
+            value = stored
+            version = str((row or {}).get("updated_at") or "")
+    except Exception:
+        logger.warning("Season theme unavailable", exc_info=True)
+    _season_cache["at"] = now_ts
+    _season_cache["value"] = value
+    _season_cache["version"] = version
+    return value, version
+
+
+def season_theme_setting():
+    """The season the admin published, or '' when the calendar decides."""
+    return season_theme_state()[0]
+
+
+def set_season_theme(value):
+    """Publish (or clear) the seasonal greeting for every visitor."""
+    value = str(value or "").strip().lower()
+    if value not in SEASON_THEMES and value not in ("", "auto", "off"):
+        raise ValueError("Choose a season from the list.")
+    stored = "" if value in ("", "auto") else value
+    _ensure_site_settings_table()
+    stamp = datetime.now(timezone.utc).isoformat()
+    query_db("DELETE FROM site_settings WHERE key = 'season_theme'")
+    query_db(
+        "INSERT INTO site_settings (key, value, updated_at) VALUES ('season_theme', ?, ?)",
+        (stored, stamp),
+    )
+    _season_cache["at"] = time.time()
+    _season_cache["value"] = stored
+    _season_cache["version"] = stamp
+    return stored
+
+
+@app.context_processor
+def _inject_season_theme():
+    """Every template can read the published season without a route change."""
+    theme, version = season_theme_state()
+    return {"season_theme": theme, "season_theme_version": version}
+
+
+@app.route("/api/season-theme", methods=["GET"], endpoint="api_season_theme_state")
+def api_season_theme_state():
+    """Public, tiny: lets an open home page notice a new publication.
+
+    Returns the published season and its publish stamp. The browser only
+    re-renders when the stamp changes, so a page that nobody is editing costs
+    one small JSON read a minute.
+    """
+    theme, version = season_theme_state()
+    response = jsonify({"theme": theme, "version": version})
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    return response
+
+
+@app.route("/api/admin/season-theme", methods=["POST"], endpoint="api_admin_season_theme")
+def api_admin_season_theme():
+    """Admin Desk: publish the seasonal greeting to the whole marketplace."""
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admins only."}), 403
+    payload = request.get_json(silent=True) or request.form or {}
+    try:
+        stored = set_season_theme(payload.get("theme"))
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+    except Exception:
+        logger.exception("Could not publish the season theme")
+        return jsonify({"success": False, "error": "Could not save the season. Try again."}), 500
+    return jsonify({
+        "success": True,
+        "theme": stored,
+        "version": _season_cache.get("version", ""),
+    })
+
+
 def product_image_url(value, width=800, watermark=True):
     if not value or value == "fast-food-placeholder.svg":
         return ""
@@ -1370,9 +1581,11 @@ def spark_thumb_url(media_url, media_type="image", width=400):
     if not value:
         return ""
     if "video" in (media_type or "").lower():
-        return video_poster_url(value, width)
+        return _cloudinary_watermark(video_poster_url(value, width), "video")
     if _is_cloudinary_delivery_url(value, "image"):
-        return product_image_url(value, width)
+        # The bold 18px product mark is too heavy for a Spark card, so the
+        # small plain Spark overlay is applied instead.
+        return _cloudinary_watermark(product_image_url(value, width, watermark=False), "image")
     if value.startswith("/static/uploads/"):
         return "/media/thumb/" + quote(value[len("/static/uploads/"):]) + f"?w={int(width)}"
     return value
@@ -1507,8 +1720,12 @@ def order_payment_badge(order):
         return {"label": "Confirmed", "css": "badge-paid", "live": False}
     if stage == "delivered":
         return {"label": "Delivered", "css": "badge-paid", "live": False}
-    if stage in ("paid", "marked_paid"):
-        return {"label": "Confirmed", "css": "badge-paid", "live": False}
+    if stage == "paid":
+        return {"label": "Paid", "css": "badge-paid", "live": False}
+    if stage == "marked_paid":
+        return {"label": "Marked paid", "css": "badge-marked", "live": False}
+    if stage == "awaiting_payment":
+        return {"label": "Awaiting payment", "css": "badge-pending", "live": True}
     return {"label": "Pending", "css": "badge-pending", "live": True}
 
 
@@ -1665,6 +1882,47 @@ def notify_admins(title, message, link=None, channels=("inapp",)):
             create_notification(row["id"], "order", title, message, link, channels=channels)
         except Exception:
             logger.debug("Admin notification failed for %s", row.get("id"), exc_info=True)
+
+
+def admin_whatsapp_number():
+    """The admin WhatsApp number configured for BizHub, digits only."""
+    raw = (os.environ.get("ADMIN_WHATSAPP") or "").strip()
+    if not raw:
+        return ""
+    return normalize_whatsapp_number(raw)
+
+
+def notify_admin_whatsapp(subject, message):
+    """Send a dispute/refund alert to the admin's WhatsApp.
+
+    Tries the Twilio WhatsApp sender when it is configured, and always returns
+    a wa.me click-to-chat link so the caller can hand it to the client when no
+    server-side sender is available.
+    """
+    number = admin_whatsapp_number()
+    body = "%s\n\n%s" % (subject, message)
+    sent = False
+    if number:
+        try:
+            sent = bool(_send_whatsapp_message(number, body))
+        except Exception:
+            logger.debug("Admin WhatsApp send failed", exc_info=True)
+    link = build_whatsapp_chat_url(number, body) if number else ""
+    return {"sent": sent, "link": link, "number": number}
+
+
+def clear_cart_readd_lock(user_id, product_ids):
+    """A paid order unlocks the re-add button for those products again."""
+    if not user_id or not product_ids:
+        return
+    try:
+        for pid in product_ids:
+            query_db(
+                "DELETE FROM cart_readd_events WHERE user_id = ? AND product_id = ?",
+                (int(user_id), int(pid)),
+            )
+    except Exception:
+        logger.debug("Could not clear re-add lock", exc_info=True)
 
 
 app.jinja_env.globals["order_stage_key"] = order_stage_key
@@ -3033,6 +3291,14 @@ def csrf_protect():
         or request.headers.get("X-CSRFToken")
     )
     expected = session.get("_csrf_token")
+    if not supplied and expected and request.path in {"/referral/source"}:
+        # The referral-source beacon is posted by a small inline script that
+        # has no form to carry the token. It only records where a visitor came
+        # from, so a same-origin Origin/Referer is proof enough — and it stops
+        # the log filling with "CSRF rejected POST /referral/source" 400s.
+        origin = request.headers.get("Origin") or request.headers.get("Referer") or ""
+        if origin and request.host in origin:
+            return None
     if not supplied and session.get("is_admin"):
         # Several admin templates never render a form token. A same-origin
         # admin POST is still protected by the session cookie + Origin check.
@@ -3361,7 +3627,7 @@ def enforce_device_standards():
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Incompatible Device | Biz Hub</title>
+                <title>Incompatible Device | BizHub</title>
                 <style>
                     body { font-family: system-ui, -apple-system, sans-serif; text-align: center; padding: 50px 20px; background: #f4f6f8; color: #2d3748; }
                     .card { max-width: 480px; margin: 40px auto; background: white; padding: 40px 30px; border-radius: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05), 0 4px 6px -2px rgba(0,0,0,0.05); border-top: 5px solid #e53e3e; }
@@ -3373,9 +3639,9 @@ def enforce_device_standards():
             <body>
                 <div class="card">
                     <h1>Browser Upgrade Required</h1>
-                    <p>To preserve data session encryption, secure vendor verification pipelines, and modern layout alignment, Biz Hub no longer supports devices running Android 7.0 or below.</p>
+                    <p>To preserve data session encryption, secure vendor verification pipelines, and modern layout alignment, BizHub no longer supports devices running Android 7.0 or below.</p>
                     <p>Please upgrade your browser application or system software to restore full commercial privileges.</p>
-                    <div class="footer-note">Biz Hub Operations • Secure Marketplace Infrastructure</div>
+                    <div class="footer-note">BizHub Operations • Secure Marketplace Infrastructure</div>
                 </div>
             </body>
             </html>
@@ -3849,6 +4115,7 @@ def init_db():
         "ALTER TABLE users ADD COLUMN bio_position TEXT",
         "ALTER TABLE users ADD COLUMN bio_socials TEXT",
         "ALTER TABLE users ADD COLUMN bio_hobby TEXT",
+        "ALTER TABLE users ADD COLUMN bio_about TEXT",
         "ALTER TABLE users ADD COLUMN store_motto TEXT",
         "ALTER TABLE users ADD COLUMN bio_updated_at TEXT",
         "ALTER TABLE users ADD COLUMN order_coverage TEXT NOT NULL DEFAULT 'all_ghana'",
@@ -3871,6 +4138,11 @@ def init_db():
         "ALTER TABLE users ADD COLUMN wallet_pin_locked_until TEXT",
         "ALTER TABLE users ADD COLUMN wallet_pin_unlock_notified INTEGER NOT NULL DEFAULT 1",
         "ALTER TABLE users ADD COLUMN wallet_pin_unlock_claimed_at TEXT",
+        # The homepage live-shopping strip reads users.live_url. The column was
+        # never created, so /api/live-vendors died on
+        # 'column "live_url" does not exist' (Postgres) every time the strip
+        # refreshed. Additive and idempotent like the rest of this block.
+        "ALTER TABLE users ADD COLUMN live_url TEXT",
     ):
         try:
             cursor.execute(statement)
@@ -4070,6 +4342,14 @@ def init_db():
             cart_quantity_after INTEGER NOT NULL DEFAULT 1,
             added_at TEXT NOT NULL,
             FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS cart_readd_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL,
+            product_id INTEGER NOT NULL,
+            readded_at TEXT NOT NULL
         )
     """)
     cursor.execute("""
@@ -4273,6 +4553,23 @@ def init_db():
             is_read INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             FOREIGN KEY(recipient_id) REFERENCES users(id) ON DELETE CASCADE
+        )
+    """)
+    # Undo bin for the notification centre. Deleting a message copies it here
+    # first, so the Undo button can put the exact row back (same id, same
+    # timestamp, same read state) without every list query needing to learn
+    # about a deleted_at column.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS notification_trash (
+            notification_id INTEGER PRIMARY KEY,
+            recipient_id INTEGER NOT NULL,
+            notification_type TEXT,
+            title TEXT,
+            message TEXT,
+            link TEXT,
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT,
+            deleted_at TEXT NOT NULL
         )
     """)
     cursor.execute("""
@@ -4618,6 +4915,7 @@ def init_db():
         )
     """)
     for statement in (
+        "ALTER TABLE sparks ADD COLUMN badge_tier TEXT",
         "ALTER TABLE sparks ADD COLUMN trim_start REAL",
         "ALTER TABLE sparks ADD COLUMN trim_end REAL",
         "ALTER TABLE sparks ADD COLUMN is_official INTEGER NOT NULL DEFAULT 0",
@@ -6568,6 +6866,642 @@ def _enrich_vendor_order_notification(recipient_id, message, link):
     return body, ORDER_APPROVAL_LINK
 
 
+# ===========================================================================
+# Live in-app notification bus — powers the X-style top banners.
+#
+# Every in-app alert already funnels through create_notification(), so
+# publishing from there means a banner fires for every event the app can
+# raise: Admin Desk messages, new listings from favourited vendors, product
+# hearts, public coupons, order stages and announcements.
+#
+# Transport is Server-Sent Events. EventSource ships with every browser and
+# Flask can stream a response natively, so there is nothing to install: no
+# WebSocket server, no extra package, no build step.
+# ===========================================================================
+_LIVE_SUBSCRIBERS = {}
+_LIVE_SUBSCRIBERS_LOCK = threading.Lock()
+_LIVE_QUEUE_SIZE = 50
+_LIVE_STREAM_SECONDS = 540
+
+
+def _live_subscribe(user_id):
+    """Open one banner channel for a user and return it."""
+    channel = queue.Queue(maxsize=_LIVE_QUEUE_SIZE)
+    with _LIVE_SUBSCRIBERS_LOCK:
+        _LIVE_SUBSCRIBERS.setdefault(int(user_id), set()).add(channel)
+    return channel
+
+
+def _live_unsubscribe(user_id, channel):
+    with _LIVE_SUBSCRIBERS_LOCK:
+        bucket = _LIVE_SUBSCRIBERS.get(int(user_id))
+        if not bucket:
+            return
+        bucket.discard(channel)
+        if not bucket:
+            _LIVE_SUBSCRIBERS.pop(int(user_id), None)
+
+
+def _live_publish(user_id, payload):
+    """Push one banner to every open stream this user has."""
+    with _LIVE_SUBSCRIBERS_LOCK:
+        bucket = list(_LIVE_SUBSCRIBERS.get(int(user_id)) or ())
+    for channel in bucket:
+        try:
+            channel.put_nowait(payload)
+        except queue.Full:
+            # A tab that stopped reading must not block the writer. Drop the
+            # oldest banner and keep the newest, which is what the reader wants.
+            try:
+                channel.get_nowait()
+                channel.put_nowait(payload)
+            except Exception:
+                pass
+
+
+def _live_payload(row):
+    """Shape one notification row into the banner payload the client expects."""
+    ntype = (row.get("notification_type") or "announcement").strip().lower()
+    title = (row.get("title") or "BizHub alert").strip()
+    message = (row.get("message") or "").strip()
+    link = (row.get("link") or "").strip()
+    try:
+        label = NOTIFICATION_TYPES.get(ntype, "")
+    except Exception:
+        label = ""
+    return {
+        "id": row.get("id"),
+        "type": ntype,
+        "title": title,
+        "message": message[:220],
+        "link": link or "/notifications",
+        "label": label,
+        "key": "n:%s" % row.get("id"),
+        "order_id": _order_id_from_notification(message, link) or "",
+        "created_at": row.get("created_at"),
+    }
+
+
+def _live_has_subscribers(user_id):
+    with _LIVE_SUBSCRIBERS_LOCK:
+        return bool(_LIVE_SUBSCRIBERS.get(int(user_id)))
+
+
+def _live_publish_row(recipient_id, created_at):
+    """Publish the row that was just inserted so open tabs flash immediately.
+
+    The subscriber check comes first: a coupon launch can fan out to thousands
+    of recipients, and none of them should cost an extra SELECT when they have
+    no tab open.
+    """
+    if not _live_has_subscribers(recipient_id):
+        return
+    try:
+        row = query_db(
+            "SELECT id, notification_type, title, message, link, created_at "
+            "FROM notifications WHERE recipient_id = ? AND created_at = ? "
+            "ORDER BY id DESC LIMIT 1",
+            (recipient_id, created_at),
+            one=True,
+        )
+        if row:
+            _live_publish(recipient_id, _live_payload(row))
+    except Exception:
+        logger.debug("Live banner publish skipped", exc_info=True)
+
+
+def _live_publish_vendor_row(vendor_id, created_at):
+    """Publish a vendor_notifications row to the seller's open tabs.
+
+    New orders and settled payments are written to ``vendor_notifications``,
+    not ``notifications``, so they never reached the live banner. The seller
+    now sees the same toast the buyer gets, with a link straight to the order.
+    """
+    if not vendor_id or not _live_has_subscribers(vendor_id):
+        return
+    try:
+        row = query_db(
+            "SELECT id, order_id, item_name, message, created_at FROM vendor_notifications "
+            "WHERE vendor_id = ? AND created_at = ? ORDER BY id DESC LIMIT 1",
+            (vendor_id, created_at), one=True,
+        )
+        if not row:
+            return
+        order_id = row.get("order_id") or ""
+        _live_publish(vendor_id, {
+            "id": "v%s" % row.get("id"),
+            "type": "order",
+            "title": row.get("item_name") or "Order update",
+            "message": (row.get("message") or "")[:220],
+            "link": url_for("order_history") + "?tab=vendor&open_order=" + str(order_id),
+            "label": "Order update",
+            "key": "v:%s" % row.get("id"),
+            "order_id": order_id,
+            "created_at": row.get("created_at"),
+        })
+    except Exception:
+        logger.debug("Vendor live banner publish skipped", exc_info=True)
+
+
+def _live_latest_id(user_id):
+    try:
+        row = query_db(
+            "SELECT MAX(id) AS max_id FROM notifications WHERE recipient_id = ?",
+            (user_id,), one=True,
+        ) or {}
+        return int(row.get("max_id") or 0)
+    except Exception:
+        return 0
+
+
+def _live_rows_after(user_id, after_id, limit=20):
+    """Catch-up read so alerts written by another worker still arrive."""
+    try:
+        return query_db(
+            "SELECT id, notification_type, title, message, link, created_at "
+            "FROM notifications WHERE recipient_id = ? AND id > ? "
+            "ORDER BY id ASC LIMIT ?",
+            (user_id, int(after_id), int(limit)),
+        ) or []
+    except Exception:
+        return []
+
+
+def _live_unread(user):
+    try:
+        return _notification_unread_count(user)
+    except Exception:
+        return 0
+
+
+def _live_sse_headers():
+    return {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-store, must-revalidate",
+        "Pragma": "no-cache",
+        "X-Accel-Buffering": "no",
+        "Connection": "keep-alive",
+    }
+
+
+# --- Admin Desk ------------------------------------------------------------
+# The Admin Desk is a chat table, not a notification source, so an admin
+# message never reached the notification feed. This watcher runs from the open
+# streams (so it costs nothing when nobody is online) and turns each new
+# public admin message into one notification per vendor.
+_DESK_WATCH_LOCK = threading.Lock()
+_DESK_WATCH_LAST_ID = None
+_DESK_WATCH_AT = 0.0
+
+
+def _admin_desk_link():
+    for endpoint in ("admin_desk", "admin_desk_page", "desk", "admin_hive_desk"):
+        try:
+            if endpoint in app.view_functions:
+                return url_for(endpoint)
+        except Exception:
+            continue
+    return "/admin-desk"
+
+
+def _live_watch_admin_desk():
+    global _DESK_WATCH_LAST_ID, _DESK_WATCH_AT
+    now = time.time()
+    if now - _DESK_WATCH_AT < 5:
+        return
+    with _DESK_WATCH_LOCK:
+        if now - _DESK_WATCH_AT < 5:
+            return
+        _DESK_WATCH_AT = now
+        try:
+            row = query_db("SELECT MAX(id) AS max_id FROM admin_desk_messages", one=True) or {}
+            latest = int(row.get("max_id") or 0)
+        except Exception:
+            return
+        if _DESK_WATCH_LAST_ID is None:
+            # First run: adopt the current head so history is never replayed.
+            _DESK_WATCH_LAST_ID = latest
+            return
+        if latest <= _DESK_WATCH_LAST_ID:
+            return
+        floor = _DESK_WATCH_LAST_ID
+        _DESK_WATCH_LAST_ID = latest
+        try:
+            messages = query_db(
+                "SELECT id, author_username, author_role, body, media_type "
+                "FROM admin_desk_messages "
+                "WHERE id > ? AND is_deleted = 0 AND is_private = 0 "
+                "ORDER BY id ASC LIMIT 10",
+                (floor,),
+            ) or []
+        except Exception:
+            return
+    for message in messages:
+        if (message.get("author_role") or "").strip().lower() != "admin":
+            continue
+        body = (message.get("body") or "").strip()
+        if not body and not message.get("media_type"):
+            continue
+        preview = body[:180] if body else "Sent an attachment."
+        try:
+            vendors = query_db(
+                "SELECT id FROM users WHERE role IN ('Vendor', 'Fast Food')"
+            ) or []
+        except Exception:
+            vendors = []
+        for vendor in vendors:
+            try:
+                create_notification(
+                    vendor["id"], "announcement",
+                    "New message from Admin Desk",
+                    preview,
+                    _admin_desk_link(),
+                    channels=("inapp",),
+                )
+            except Exception:
+                logger.debug(
+                    "Admin Desk banner skipped for vendor %s",
+                    vendor.get("id"), exc_info=True,
+                )
+
+
+if "notifications_stream" not in app.view_functions:
+
+    @app.route("/notifications/stream", methods=["GET"], endpoint="notifications_stream")
+    def notifications_stream():
+        """Server-Sent Events feed for the in-app banners.
+
+        One long-lived response per open tab. It carries three things:
+          * instant pushes from the in-process bus (same worker),
+          * a database catch-up so alerts written by another worker or a
+            background job still arrive,
+          * new public Admin Desk messages, which are chat rows rather than
+            notifications, turned into banners for vendors.
+
+        The stream closes itself after nine minutes and EventSource reconnects,
+        so a sync worker is never pinned by an idle tab.
+        """
+        from flask import stream_with_context
+
+        username = (session.get("username") or "").strip()
+        user = None
+        if username:
+            try:
+                user = query_db(
+                    "SELECT id, role FROM users WHERE username = ?",
+                    (username,), one=True,
+                )
+            except Exception:
+                user = None
+
+        if not user:
+            def _guest():
+                yield "retry: 15000\n\n"
+                yield "event: ready\ndata: %s\n\n" % json.dumps({"unread": 0, "guest": True})
+            return Response(_guest(), mimetype="text/event-stream", headers=_live_sse_headers())
+
+        user_id = int(user["id"])
+        viewer = {"id": user_id, "role": user.get("role") or "Customer"}
+
+        def _stream():
+            channel = _live_subscribe(user_id)
+            started = time.time()
+            try:
+                last_id = _live_latest_id(user_id)
+                yield "retry: 4000\n\n"
+                yield "event: ready\ndata: %s\n\n" % json.dumps({"unread": _live_unread(viewer)})
+                ticks = 0
+                while True:
+                    if time.time() - started > _LIVE_STREAM_SECONDS:
+                        yield "event: bye\ndata: {}\n\n"
+                        return
+                    pushed = None
+                    try:
+                        pushed = channel.get(timeout=2.0)
+                    except queue.Empty:
+                        pushed = None
+                    if pushed:
+                        try:
+                            last_id = max(last_id, int(pushed.get("id") or 0))
+                        except Exception:
+                            pass
+                        yield "event: notification\ndata: %s\n\n" % json.dumps(pushed)
+                    for row in _live_rows_after(user_id, last_id):
+                        try:
+                            last_id = max(last_id, int(row.get("id") or 0))
+                        except Exception:
+                            pass
+                        yield "event: notification\ndata: %s\n\n" % json.dumps(_live_payload(row))
+                    _live_watch_admin_desk()
+                    ticks += 1
+                    if ticks % 8 == 0:
+                        yield "event: unread\ndata: %s\n\n" % json.dumps({"unread": _live_unread(viewer)})
+                    yield ": keep-alive\n\n"
+            except GeneratorExit:
+                raise
+            except Exception:
+                logger.warning("Notification stream ended unexpectedly", exc_info=True)
+            finally:
+                _live_unsubscribe(user_id, channel)
+
+        return Response(
+            stream_with_context(_stream()),
+            mimetype="text/event-stream",
+            headers=_live_sse_headers(),
+        )
+
+
+if "notifications_live_read" not in app.view_functions:
+
+    @app.route("/notifications/live/read", methods=["POST"], endpoint="notifications_live_read")
+    def notifications_live_read():
+        """Mark one notification read when its banner is tapped."""
+        username = (session.get("username") or "").strip()
+        if not username:
+            return jsonify({"success": False, "unread": 0}), 401
+        user = query_db(
+            "SELECT id, role FROM users WHERE username = ?", (username,), one=True
+        )
+        if not user:
+            return jsonify({"success": False, "unread": 0}), 401
+        payload = request.get_json(silent=True) or {}
+        try:
+            notification_id = int(payload.get("id") or 0)
+        except (TypeError, ValueError):
+            notification_id = 0
+        source = str(payload.get("source") or "").strip().lower()
+        if notification_id:
+            try:
+                if source == "vendor":
+                    query_db(
+                        "UPDATE vendor_notifications SET is_read = 1 WHERE id = ? AND vendor_id = ?",
+                        (notification_id, user["id"]),
+                    )
+                else:
+                    query_db(
+                        "UPDATE notifications SET is_read = 1 WHERE id = ? AND recipient_id = ?",
+                        (notification_id, user["id"]),
+                    )
+            except Exception:
+                logger.debug("Could not mark notification %s read", notification_id, exc_info=True)
+        return jsonify({
+            "success": True,
+            "unread": _live_unread({"id": user["id"], "role": user.get("role") or "Customer"}),
+        })
+
+
+# --- Notification centre actions ------------------------------------------
+# The notification page posts to these endpoints. They are registered here,
+# guarded by an endpoint check, so a build whose routes module never defined
+# them still gets working buttons instead of a 404 on every tap.
+def _notification_owner():
+    """Signed-in user row for the notification action endpoints."""
+    username = (session.get("username") or "").strip()
+    if not username:
+        return None
+    try:
+        return query_db(
+            "SELECT id, role FROM users WHERE username = ?", (username,), one=True
+        )
+    except Exception:
+        logger.exception("Notification owner lookup failed")
+        return None
+
+
+def _notification_unread_for(user):
+    try:
+        return _notification_unread_count(user)
+    except Exception:
+        return 0
+
+
+def _notification_reply(user, **extra):
+    payload = {"success": True, "unread_count": _notification_unread_for(user)}
+    payload.update(extra)
+    return jsonify(payload)
+
+
+def _notification_move_to_trash(row, recipient_id):
+    """Copy one notification into the undo bin before it leaves the feed.
+
+    A hard DELETE cannot be undone: the row is gone before the reader can
+    change their mind, and a refresh silently loses the message. Keeping a
+    copy means Undo restores the exact row - same id, same timestamp, same
+    read state - and every existing query keeps working untouched.
+    """
+    stamp = datetime.now(timezone.utc).isoformat()
+    query_db("DELETE FROM notification_trash WHERE notification_id = ?", (row["id"],))
+    query_db(
+        "INSERT INTO notification_trash (notification_id, recipient_id, notification_type, "
+        "title, message, link, is_read, created_at, deleted_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            row["id"],
+            recipient_id,
+            row.get("notification_type") or "announcement",
+            row.get("title") or "",
+            row.get("message") or "",
+            row.get("link") or "",
+            1 if row.get("is_read") else 0,
+            row.get("created_at") or stamp,
+            stamp,
+        ),
+    )
+    return stamp
+
+
+def _notification_restore_row(row):
+    """Put a trashed notification back exactly where it was."""
+    query_db("DELETE FROM notifications WHERE id = ?", (row["notification_id"],))
+    query_db(
+        "INSERT INTO notifications (id, recipient_id, notification_type, title, message, "
+        "link, is_read, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            row["notification_id"],
+            row["recipient_id"],
+            row.get("notification_type") or "announcement",
+            row.get("title") or "",
+            row.get("message") or "",
+            row.get("link") or "",
+            1 if row.get("is_read") else 0,
+            row.get("created_at") or datetime.now(timezone.utc).isoformat(),
+        ),
+    )
+    query_db(
+        "DELETE FROM notification_trash WHERE notification_id = ?",
+        (row["notification_id"],),
+    )
+
+
+if "notifications_delete" not in app.view_functions:
+
+    @app.route(
+        "/notifications/<int:notification_id>/delete",
+        methods=["POST"],
+        endpoint="notifications_delete",
+    )
+    def notifications_delete(notification_id):
+        """Move one notification to the undo bin."""
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        row = query_db(
+            "SELECT * FROM notifications WHERE id = ? AND recipient_id = ?",
+            (notification_id, user["id"]), one=True,
+        )
+        if not row:
+            return _notification_reply(user, id=notification_id, missing=True)
+        try:
+            _notification_move_to_trash(row, user["id"])
+            query_db(
+                "DELETE FROM notifications WHERE id = ? AND recipient_id = ?",
+                (notification_id, user["id"]),
+            )
+        except Exception:
+            logger.exception("Could not delete notification %s", notification_id)
+            return jsonify({
+                "success": False,
+                "unread_count": _notification_unread_for(user),
+            }), 500
+        return _notification_reply(user, id=notification_id)
+
+
+if "notifications_restore" not in app.view_functions:
+
+    @app.route(
+        "/notifications/<int:notification_id>/restore",
+        methods=["POST"],
+        endpoint="notifications_restore",
+    )
+    def notifications_restore(notification_id):
+        """Undo a delete by putting the trashed row back."""
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        row = query_db(
+            "SELECT * FROM notification_trash WHERE notification_id = ? AND recipient_id = ?",
+            (notification_id, user["id"]), one=True,
+        )
+        if not row:
+            return _notification_reply(user, id=notification_id, missing=True)
+        try:
+            _notification_restore_row(row)
+        except Exception:
+            logger.exception("Could not restore notification %s", notification_id)
+            return jsonify({
+                "success": False,
+                "unread_count": _notification_unread_for(user),
+            }), 500
+        return _notification_reply(user, id=notification_id)
+
+
+if "notifications_mark_read" not in app.view_functions:
+
+    @app.route(
+        "/notifications/<int:notification_id>/read",
+        methods=["POST"],
+        endpoint="notifications_mark_read",
+    )
+    def notifications_mark_read(notification_id):
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        query_db(
+            "UPDATE notifications SET is_read = 1 WHERE id = ? AND recipient_id = ?",
+            (notification_id, user["id"]),
+        )
+        return _notification_reply(user, id=notification_id)
+
+
+if "notifications_mark_unread" not in app.view_functions:
+
+    @app.route(
+        "/notifications/<int:notification_id>/unread",
+        methods=["POST"],
+        endpoint="notifications_mark_unread",
+    )
+    def notifications_mark_unread(notification_id):
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        query_db(
+            "UPDATE notifications SET is_read = 0 WHERE id = ? AND recipient_id = ?",
+            (notification_id, user["id"]),
+        )
+        return _notification_reply(user, id=notification_id)
+
+
+if "notifications_read_all" not in app.view_functions:
+
+    @app.route("/notifications/read-all", methods=["POST"], endpoint="notifications_read_all")
+    def notifications_read_all():
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        query_db(
+            "UPDATE notifications SET is_read = 1 WHERE recipient_id = ? AND is_read = 0",
+            (user["id"],),
+        )
+        return _notification_reply(user)
+
+
+if "notifications_clear_read" not in app.view_functions:
+
+    @app.route("/notifications/clear-read", methods=["POST"], endpoint="notifications_clear_read")
+    def notifications_clear_read():
+        """Clear every read message, keeping a copy so Undo can bring it back."""
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        rows = query_db(
+            "SELECT * FROM notifications WHERE recipient_id = ? AND is_read = 1",
+            (user["id"],),
+        ) or []
+        cleared = []
+        for row in rows:
+            try:
+                _notification_move_to_trash(row, user["id"])
+                query_db(
+                    "DELETE FROM notifications WHERE id = ? AND recipient_id = ?",
+                    (row["id"], user["id"]),
+                )
+                cleared.append(int(row["id"]))
+            except Exception:
+                logger.debug("Could not clear notification %s", row.get("id"), exc_info=True)
+        return _notification_reply(user, cleared=len(cleared), ids=cleared)
+
+
+if "notifications_restore_read" not in app.view_functions:
+
+    @app.route(
+        "/notifications/restore-read",
+        methods=["POST"],
+        endpoint="notifications_restore_read",
+    )
+    def notifications_restore_read():
+        """Undo a Clear read: restore what was cleared in the last ten minutes."""
+        user = _notification_owner()
+        if not user:
+            return jsonify({"success": False, "unread_count": 0}), 401
+        cutoff = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
+        rows = query_db(
+            "SELECT * FROM notification_trash WHERE recipient_id = ? AND is_read = 1 "
+            "AND deleted_at >= ?",
+            (user["id"], cutoff),
+        ) or []
+        restored = 0
+        for row in rows:
+            try:
+                _notification_restore_row(row)
+                restored += 1
+            except Exception:
+                logger.debug(
+                    "Could not restore notification %s",
+                    row.get("notification_id"), exc_info=True,
+                )
+        return _notification_reply(user, restored=restored)
+
+
 def create_notification(recipient_id, notification_type, title, message, link=None, channels=None):
     """Write an in-app notification and fan it out to the requested channels.
 
@@ -6584,10 +7518,15 @@ def create_notification(recipient_id, notification_type, title, message, link=No
     message, link = _enrich_vendor_order_notification(recipient_id, message, link)
     channels = tuple(channels or ("inapp", "email", "whatsapp", "push"))
     if "inapp" in channels:
+        created_at = datetime.now(timezone.utc).isoformat()
         query_db(
             "INSERT INTO notifications (recipient_id, notification_type, title, message, link, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (recipient_id, notification_type, title, message, link, datetime.now(timezone.utc).isoformat())
+            (recipient_id, notification_type, title, message, link, created_at)
         )
+        # Flash the banner in every open tab for this user. The insert is
+        # committed above, so the row is already readable when the stream
+        # catches up; the client de-duplicates on the notification id.
+        _live_publish_row(recipient_id, created_at)
     external = tuple(channel for channel in channels if channel != "inapp")
     if not external:
         return
@@ -6910,6 +7849,87 @@ def coupon_is_live(coupon, now=None):
             return False
     remaining = coupon_remaining(coupon)
     return remaining is None or remaining > 0
+
+
+def coupon_status(coupon):
+    """Display status for a coupon card: live, sold out, expired or paused."""
+    if not coupon:
+        return {"key": "unknown", "label": "Unknown", "tone": "muted"}
+    if not int(coupon.get("active") or 0):
+        return {"key": "paused", "label": "Paused", "tone": "muted"}
+    expires = str(coupon.get("expires_at") or "").strip()
+    if expires and expires[:10] < datetime.now(timezone.utc).date().isoformat():
+        return {"key": "expired", "label": "Expired", "tone": "warn"}
+    remaining = coupon_remaining(coupon)
+    if remaining is not None and remaining <= 0:
+        return {"key": "sold_out", "label": "Fully redeemed", "tone": "warn"}
+    return {"key": "live", "label": "Live", "tone": "ok"}
+
+
+def coupon_created_label(coupon):
+    """Readable created timestamp for a coupon card."""
+    raw = str((coupon or {}).get("created_at") or "").strip()
+    if not raw:
+        return ""
+    try:
+        stamp = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+    except ValueError:
+        return raw[:16].replace("T", " ")
+    return stamp.strftime("%d %b %Y · %H:%M")
+
+
+def now_stamp():
+    """Current UTC date and time for confirmation banners."""
+    return datetime.now(timezone.utc).strftime("%d %b %Y · %H:%M UTC")
+
+
+def pct_label(value):
+    """Percent without a trailing ``.0`` — 10.0 renders as "10", 12.5 as "12.5"."""
+    try:
+        number = float(value or 0)
+    except (TypeError, ValueError):
+        return "0"
+    return f"{number:.1f}".rstrip("0").rstrip(".") or "0"
+
+
+def vendor_coupons_for(user_ref):
+    """Every coupon a vendor owns, newest first, with usage stamped on.
+
+    Templates call this when the route did not pass a coupon list, so the
+    Features page can never fall back to "No coupons yet" right after a
+    successful create. ``user_ref`` may be a user id or a username. Each row
+    carries ``usage_count``, ``remaining`` and ``status`` so the card can show
+    used vs. available without extra queries.
+    """
+    if not user_ref:
+        return []
+    vendor_id = None
+    if isinstance(user_ref, int) or (isinstance(user_ref, str) and user_ref.isdigit()):
+        vendor_id = int(user_ref)
+    else:
+        try:
+            row = query_db("SELECT id FROM users WHERE username = ?", (str(user_ref),), one=True)
+        except Exception:
+            row = None
+        vendor_id = row["id"] if row else None
+    if not vendor_id:
+        return []
+    try:
+        rows = query_db(
+            "SELECT * FROM coupons WHERE vendor_id = ? ORDER BY id DESC",
+            (vendor_id,),
+        ) or []
+    except Exception:
+        logger.debug("Could not load coupons for vendor %s", vendor_id, exc_info=True)
+        return []
+    coupons = []
+    for row in rows:
+        entry = dict(row)
+        entry["usage_count"] = coupon_usage_count(entry.get("id"))
+        entry["remaining"] = coupon_remaining(entry)
+        entry["status"] = coupon_status(entry)
+        coupons.append(entry)
+    return coupons
 
 
 def _viewer_favorited_vendor(viewer_username, vendor_id):
@@ -7951,7 +8971,9 @@ def is_admin():
 # signals; the admin can answer publicly or switch a reply to private so only
 # the targeted user/guest receives it.
 # ==========================================================================
-ADMIN_DESK_ONLINE_WINDOW = 45          # seconds before an admin heartbeat expires
+ADMIN_DESK_ONLINE_WINDOW = 75          # seconds before an admin heartbeat expires
+# The desk heartbeats every 20s, so a 75s window absorbs a slow request or a
+# backgrounded tab without ever flashing the pill to "away".
 
 
 ADMIN_DESK_TYPING_WINDOW = 6           # seconds a typing signal stays visible
@@ -8111,6 +9133,26 @@ def _admin_desk_admin_online():
     if seen.tzinfo is None:
         seen = seen.replace(tzinfo=timezone.utc)
     return (datetime.now(timezone.utc) - seen).total_seconds() <= ADMIN_DESK_ONLINE_WINDOW
+
+
+if "admin_desk_presence_api" not in app.view_functions:
+
+    @app.route("/api/admin-desk/presence", methods=["GET"])
+    def admin_desk_presence_api():
+        """Whether the BizHub Official account is at the desk right now.
+
+        The green "BizHub admin is online" pill polls this every 30 seconds and
+        only while the tab is visible, so it costs nothing when idle.
+        """
+        try:
+            online = _admin_desk_admin_online()
+        except Exception:
+            logger.warning("Admin desk presence check failed", exc_info=True)
+            online = False
+        response = jsonify({"success": True, "online": bool(online)})
+        # Presence is live state: a cached answer would leave the pill stale.
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
 
 
 def _admin_desk_rate_limited(author_key):
@@ -8730,6 +9772,10 @@ def save_company_logo(upload):
                 1,
             )
         filename = f"company-{uuid.uuid4().hex}{extension}"
+        try:
+            upload.stream.seek(0)
+        except Exception:
+            pass
         dest = os.path.join(app.config["UPLOAD_FOLDER"], filename)
         upload.save(dest)
         try:
@@ -8758,6 +9804,60 @@ def media_url(value):
     if value.startswith(("http://", "https://", "/")):
         return value
     return url_for("static", filename="uploads/" + value)
+
+
+@app.template_filter("tojson")
+def _safe_tojson(value, indent=None):
+    """JSON for templates that must never 500 on a missing value.
+
+    features.html renders ``{{ analytics.listings|tojson }}``. When the route
+    did not build that key, Jinja handed the filter an Undefined object and
+    Flask's JSON provider raised
+    ``TypeError: Object of type Undefined is not JSON serializable``, which
+    turned the whole page into a 500. Undefined now serialises as null, so a
+    missing key degrades to an empty chart instead of a dead page.
+    """
+    from jinja2 import Undefined
+    from markupsafe import Markup
+
+    def _clean(item, depth=0):
+        if depth > 12:
+            return None
+        if isinstance(item, Undefined):
+            return None
+        if isinstance(item, dict):
+            return {str(key): _clean(val, depth + 1) for key, val in item.items()}
+        if isinstance(item, (list, tuple, set)):
+            return [_clean(entry, depth + 1) for entry in item]
+        if isinstance(item, (str, int, float, bool)) or item is None:
+            return item
+        if isinstance(item, datetime):
+            return item.isoformat()
+        if isinstance(item, (bytes, bytearray)):
+            return item.decode("utf-8", "replace")
+        keys = getattr(item, "keys", None)
+        if callable(keys):
+            try:
+                return {str(key): _clean(item[key], depth + 1) for key in keys()}
+            except Exception:
+                return None
+        try:
+            return str(item)
+        except Exception:
+            return None
+
+    kwargs = {}
+    if indent is not None:
+        kwargs["indent"] = indent
+    text = json.dumps(_clean(value), ensure_ascii=False, **kwargs)
+    # Escape the characters that would break out of a <script> block.
+    text = (
+        text.replace("<", "\\u003c")
+        .replace(">", "\\u003e")
+        .replace("&", "\\u0026")
+        .replace("'", "\\u0027")
+    )
+    return Markup(text)
 
 
 @app.template_filter("bh_datetime")
@@ -9277,7 +10377,7 @@ def _settle_live_gift_from_wallet(reference, live, sender, amount_pesewas, gift_
     host = live.get("vendor_username") or "the host"
     create_notification(
         vendor_id, "live",
-        f"{LIVE_GIFT_TYPES.get(gift_type, '\U0001F381')} You received a live gift!",
+        f"{LIVE_GIFT_TYPES.get(gift_type, chr(0x1F381))} You received a live gift!",
         f"@{sender['username']} sent GH\u20b5{amount_pesewas / 100:.2f} from their BizHub Wallet. "
         f"GH\u20b5{vendor_share / 100:.2f} was credited to your wallet.",
         "/live/earnings",
@@ -9626,6 +10726,14 @@ def spark_of_week_context(now=None):
         "text_font": winner.get("text_font") or "bold",
     }
     caption = normalize_spark_caption(winner.get("caption"), text_spark)
+    # The stored snapshot freezes the count from the week the Spark won. Read the
+    # live total so the card and the viewer never disagree about the same Spark.
+    live_likes = query_db(
+        "SELECT COUNT(*) AS total FROM spark_likes WHERE spark_id = ?",
+        (winner["spark_id"],),
+        one=True,
+    ) or {}
+    like_count = int(live_likes.get("total") or winner.get("like_count") or 0)
     return {
         "spark_id": winner["spark_id"],
         "username": winner["username"],
@@ -9636,7 +10744,8 @@ def spark_of_week_context(now=None):
             if owner_logo.get("company_logo") else ""
         ),
         "vendor_role": winner.get("vendor_role") or "",
-        "media_url": winner["media_url"],
+        "is_official": bool(winner.get("is_official")),
+        "media_url": spark_media_url(winner["media_url"], winner["media_type"]),
         "media_type": winner["media_type"],
         "is_text": winner["media_type"] == "text",
         "text_background": text_spark["text_background"],
@@ -9647,7 +10756,7 @@ def spark_of_week_context(now=None):
         "thumb_url": spark_thumb_url(winner["media_url"], winner["media_type"], 400),
         "poster_url": video_poster_url(winner["media_url"], 720) if winner["media_type"] == "video" else "",
         "caption": caption,
-        "like_count": int(winner.get("like_count") or 0),
+        "like_count": like_count,
         "chat_url": chat_url,
         "chat_label": chat_label,
         "item_label": label,
@@ -9995,6 +11104,7 @@ def get_featured_products(current_username=None, user_role="Customer", favorited
     rows = query_db(
         """SELECT sl.id AS sponsor_id, sl.amount AS sponsor_amount, sl.starts_at AS sponsor_starts_at,
                   sl.ends_at AS sponsor_ends_at, sl.promotion_id AS sponsor_promotion_id,
+                  sl.vendor_id AS sponsor_vendor_id,
                   p.*, u.username AS vendor_username, u.company_name, u.company_logo,
                   u.business_location AS vendor_location, u.role AS vendor_role, u.plan,
                   u.trial_started_at, u.subscription_expires_at, u.whatsapp_number
@@ -10011,6 +11121,10 @@ def get_featured_products(current_username=None, user_role="Customer", favorited
     items = []
     seen = set()
     promo_map = active_promos_for_products([row["id"] for row in rows], now_iso)
+    # Coupon badges are resolved once per vendor instead of once per listing,
+    # so a showcase of 60 sponsored items still costs a handful of queries.
+    _vendor_ids = {int(row["sponsor_vendor_id"]) for row in rows if row.get("sponsor_vendor_id")}
+    _coupon_badges = {vid: vendor_coupon_badges(vid, current_username) for vid in _vendor_ids}
     for row in rows:
         product_id = int(row["id"])
         if product_id in seen:
@@ -10038,6 +11152,29 @@ def get_featured_products(current_username=None, user_role="Customer", favorited
             "super" if _s_plan == "super" else "premium" if _s_plan == "premium" else ""
         ) if (_s_expires and _s_expires > datetime.now(timezone.utc)) else ""
         item["display_price"] = item["promo_effective_price"] if item["is_promo"] else float(item.get("price") or 0)
+        # Coupon pricing: a live coupon the viewer may use is applied on top of
+        # the promo price, so the card can show the struck-through list price
+        # and the amount the buyer actually pays.
+        _badges = _coupon_badges.get(int(item.get("sponsor_vendor_id") or 0), {})
+        _coupon = coupon_badge_for_product(_badges, product_id)
+        _base = float(item["display_price"] or 0)
+        _list_price = float(item.get("price") or 0)
+        if item["is_promo"] and item.get("promo_original_price"):
+            _list_price = max(_list_price, float(item["promo_original_price"]))
+        _pct = float(_coupon.get("discount") or 0) if _coupon else 0.0
+        _payable = round(_base * (1 - _pct / 100.0), 2) if _pct else _base
+        item["coupon"] = _coupon
+        item["coupon_pct"] = _pct
+        item["coupon_code"] = (_coupon.get("code") if _coupon else "") or ""
+        item["coupon_ends"] = (_coupon.get("expires_at") if _coupon else "") or ""
+        item["coupon_remaining"] = coupon_remaining(_coupon) if _coupon else None
+        item["payable_price"] = _payable
+        item["list_price"] = _list_price
+        item["has_discount"] = bool(_list_price > 0 and _payable + 0.009 < _list_price)
+        item["savings"] = round(max(0.0, _list_price - _payable), 2) if item["has_discount"] else 0.0
+        item["discount_pct"] = (
+            int(round((1 - _payable / _list_price) * 100)) if item["has_discount"] else 0
+        )
         if item["is_own"]:
             item["featured_badge"] = "Your featured product"
         elif item["is_promo"]:
@@ -10096,6 +11233,36 @@ def get_featured_products(current_username=None, user_role="Customer", favorited
             0 if entry["is_favorite"] else 1,
             -int(entry["id"]),
         ))
+    # Attach showcase media so the homepage strip can swipe through images
+    # the vendor added after publishing.
+    try:
+        _ids = [int(it.get("id")) for it in items if it.get("id")]
+        if _ids:
+            _rows = query_db(
+                "SELECT product_id, media_url, media_kind FROM product_media "
+                "WHERE product_id IN (%s) ORDER BY position, id" % ",".join("?" * len(_ids)),
+                tuple(_ids),
+            ) or []
+            _by_product = {}
+            for _row in _rows:
+                _row = dict(_row)
+                _url = _row.get("media_url") or ""
+                if not _url:
+                    continue
+                _by_product.setdefault(int(_row.get("product_id") or 0), []).append({
+                    "media_url": _url,
+                    "media_kind": (_row.get("media_kind") or "image").lower(),
+                })
+            for it in items:
+                it["showcase"] = _by_product.get(int(it.get("id") or 0), [])
+        else:
+            for it in items:
+                it.setdefault("showcase", [])
+    except Exception:
+        for it in items:
+            it.setdefault("showcase", [])
+
+
     return items[:limit] if limit else items
 
 
@@ -10468,8 +11635,8 @@ def _gift_whatsapp_line():
         parts.append("Address: " + gift["recipient_address"])
     if gift.get("wrap"):
         parts.append("Wrap: " + GIFT_WRAP_LABELS.get(gift["wrap"], gift["wrap"]))
-    if gift.get("note"):
-        parts.append('Note: "' + gift["note"] + '"')
+    # The gift note is private to the buyer and receiver; the seller's
+    # WhatsApp order message never carries it.
     return "\n".join(parts)
 
 
@@ -11117,8 +12284,9 @@ def _notify_vendor_gift_order(order, gift):
     if gift.get("recipient_address"):
         lines.append("Address: %s" % gift["recipient_address"])
     lines.append("Wrap: %s (paid by the buyer from wallet)" % wrap_label)
-    if gift.get("note"):
-        lines.append('Note to include: "%s"' % gift["note"])
+    # The gift note is the buyer's private message to the receiver. The seller
+    # packs and delivers the gift but never reads the note, so it is left out
+    # of every seller-facing channel (in-app, push, email, SMS, WhatsApp).
     if gift.get("greeting_image"):
         lines.append("Greeting image: %s" % gift["greeting_image"])
     if gift.get("voice_note"):
@@ -11363,6 +12531,31 @@ def _post_marketplace_commission_to_ledger(order, reference, commission):
         logger.warning("Ledger mirror failed for order %s: %s", order.get("id"), exc)
 
 
+def _platform_fee_minor(total_minor):
+    """The 2% marketplace commission in minor units.
+
+    Reads the configured fee rule first; when no rule is seeded (fee_for
+    returns 0/None) it falls back to the 2% platform fee, so the seller is
+    always credited 98% and BizHub keeps 2%.
+    """
+    try:
+        total_minor = int(total_minor or 0)
+    except (TypeError, ValueError):
+        return 0
+    if total_minor <= 0:
+        return 0
+    engine = bh_payments()
+    fee = 0
+    if engine:
+        try:
+            fee = int(engine.fee_for("marketplace", total_minor) or 0)
+        except Exception:
+            fee = 0
+    if fee <= 0 or fee > total_minor:
+        fee = int(round(total_minor * 0.02))
+    return fee
+
+
 def _mask_account(value):
     """Show enough of a MoMo/bank number to recognise it, never all of it."""
     digits = re.sub(r"\D", "", str(value or ""))
@@ -11464,6 +12657,127 @@ def _inject_payment_labels():
     }
 
 
+_ORDER_PAID_SMS_SENT = set()
+_ORDER_PAID_SMS_LOCK = threading.Lock()
+
+
+def send_sms(phone, text):
+    """Best-effort SMS to one number. Never raises, never blocks the request.
+
+    Uses Twilio when BIZ_HUB_TWILIO_ACCOUNT_SID / AUTH_TOKEN / SMS_FROM are
+    set, otherwise Hubtel when HUBTEL_CLIENT_ID / CLIENT_SECRET are set.
+    With neither configured the call is a no-op that logs once, so a paid
+    order still completes normally.
+    """
+    digits = normalize_whatsapp_number(phone or "")
+    if not digits or not text:
+        return False
+    body = str(text)[:480]
+
+    def _deliver():
+        try:
+            sid = os.environ.get("BIZ_HUB_TWILIO_ACCOUNT_SID")
+            token = os.environ.get("BIZ_HUB_TWILIO_AUTH_TOKEN")
+            sender = os.environ.get("BIZ_HUB_TWILIO_SMS_FROM")
+            if sid and token and sender:
+                response = requests.post(
+                    f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Messages.json",
+                    data={"From": sender, "To": f"+{digits}", "Body": body},
+                    auth=(sid, token),
+                    timeout=15,
+                )
+                response.raise_for_status()
+                return
+            client_id = os.environ.get("HUBTEL_CLIENT_ID", "")
+            client_secret = os.environ.get("HUBTEL_CLIENT_SECRET", "")
+            hubtel_from = os.environ.get("HUBTEL_SENDER_ID", "BIZHUB")
+            if client_id and client_secret:
+                response = requests.get(
+                    "https://smsc.hubtel.com/v1/messages/send",
+                    params={
+                        "clientid": client_id,
+                        "clientsecret": client_secret,
+                        "from": hubtel_from,
+                        "to": digits,
+                        "content": body,
+                    },
+                    timeout=15,
+                )
+                response.raise_for_status()
+                return
+            logger.info("SMS skipped for %s: no SMS provider configured", digits)
+        except Exception:
+            logger.exception("BizHub order SMS failed for %s", digits)
+
+    try:
+        threading.Thread(target=_deliver, daemon=True).start()
+    except Exception:
+        logger.exception("Could not start SMS thread")
+    return True
+
+
+def send_order_paid_sms(order):
+    """Text both buyer and seller the moment an order is marked paid.
+
+    Each party gets one SMS per order with a link that opens that exact order
+    in the Orders page. A module-level guard keeps a retried callback or a
+    double notification from texting the same people twice.
+    """
+    if not order:
+        return
+    try:
+        order_id = int(order.get("id") or 0)
+    except (TypeError, ValueError):
+        return
+    if not order_id:
+        return
+    with _ORDER_PAID_SMS_LOCK:
+        if order_id in _ORDER_PAID_SMS_SENT:
+            return
+        _ORDER_PAID_SMS_SENT.add(order_id)
+    try:
+        total = float(order.get("total") or 0)
+        link = _absolute_link("/orders?open_order=%s" % order_id)
+        buyer = query_db(
+            "SELECT * FROM users WHERE username = ?",
+            (order.get("customer_username") or "",),
+            one=True,
+        )
+        if buyer:
+            buyer_phone = buyer.get("phone_number") or buyer.get("whatsapp_number")
+            if buyer_phone:
+                send_sms(
+                    buyer_phone,
+                    "BizHub: Payment of GH\u20b5%.2f for order #%s was received. "
+                    "View your order: %s" % (total, order_id, link),
+                )
+        vendor_username = str(order.get("vendor_username") or "").strip()
+        if not vendor_username:
+            row = query_db(
+                "SELECT seller FROM order_items WHERE order_id = ? ORDER BY id ASC",
+                (order_id,),
+                one=True,
+            )
+            vendor_username = str((row or {}).get("seller") or "").strip()
+        if vendor_username:
+            vendor = query_db(
+                "SELECT * FROM users WHERE username = ?", (vendor_username,), one=True
+            )
+            if vendor:
+                vendor_phone = vendor.get("phone_number") or vendor.get("whatsapp_number")
+                if vendor_phone:
+                    commission = round(total * 0.02, 2)
+                    net = round(total - commission, 2)
+                    send_sms(
+                        vendor_phone,
+                        "BizHub: Order #%s has been paid \u2014 GH\u20b5%.2f. "
+                        "BizHub commission (2%%): GH\u20b5%.2f \u00b7 Your payout: GH\u20b5%.2f. "
+                        "Open the order: %s" % (order_id, total, commission, net, link),
+                    )
+    except Exception:
+        logger.exception("Paid-order SMS failed for order %s", order_id)
+
+
 def _notify_vendor_order_paid(order):
     """Tell the vendor a payment landed — and exactly where it landed.
 
@@ -11476,6 +12790,9 @@ def _notify_vendor_order_paid(order):
     """
     if not order:
         return
+    # Every paid path (wallet, MoMo, card) funnels through here, so this is
+    # where both parties get their SMS with a link straight to the order.
+    send_order_paid_sms(order)
     try:
         vendor_username = str(order.get("vendor_username") or "").strip()
         if vendor_username:
@@ -11540,14 +12857,17 @@ def _notify_vendor_order_paid(order):
                 "\n".join(lines), commission, net,
             )
         )
+        paid_stamp = datetime.now(timezone.utc).isoformat()
         query_db(
             "INSERT INTO vendor_notifications (vendor_id, order_id, product_id, customer_username, item_name, price, location, message, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 vendor["id"], order["id"], None, order.get("customer_username") or "Customer",
                 "Payment received", total, order.get("delivery_address"),
-                message, datetime.now(timezone.utc).isoformat(),
+                message, paid_stamp,
             ),
         )
+        # Flash the seller's open tabs immediately — the money is in.
+        _live_publish_vendor_row(vendor["id"], paid_stamp)
         dispatch_external_notifications(
             vendor,
             "💳 Payment received · Order #%s" % order["id"],
@@ -11589,11 +12909,7 @@ def _complete_marketplace_order_payment(reference, verified_data):
     # fee_rules so a change there applies to card and wallet sales alike.
     engine = bh_payments()
     total_minor = int(round(float(order.get("total") or 0) * 100))
-    commission_minor = (
-        engine.fee_for("marketplace", total_minor)
-        if engine
-        else int(round(total_minor * 0.02))
-    )
+    commission_minor = _platform_fee_minor(total_minor)
     commission = commission_minor / 100.0
     _post_marketplace_commission_to_ledger(order, reference, commission)
     conn = open_db()
@@ -11663,7 +12979,76 @@ def _complete_marketplace_order_payment(reference, verified_data):
     _notify_vendor_order_paid(paid_order)
     notify_buyer_payment_settled(paid_order, method="Paystack")
     _redeem_order_coupon(paid_order)
+    unlock_readd_for_order(paid_order)
     return True, paid_order
+
+
+def unlock_readd_for_order(order):
+    """Once an order is paid, its items can be re-added from history again.
+
+    This is also the single place a paid order's items enter cart history:
+    an item only becomes "history" after it has been bought and paid for.
+    """
+    if not order:
+        return
+    try:
+        buyer = query_db(
+            "SELECT id FROM users WHERE username = ?",
+            (order.get("customer_username") or "",), one=True,
+        )
+        if not buyer:
+            return
+        rows = query_db(
+            "SELECT DISTINCT product_id FROM order_items WHERE order_id = ?",
+            (order.get("id"),),
+        ) or []
+        clear_cart_readd_lock(buyer["id"], [r["product_id"] for r in rows if r.get("product_id")])
+        _record_paid_order_cart_history(buyer["id"], order)
+    except Exception:
+        logger.debug("Could not unlock re-add for order", exc_info=True)
+
+
+def _record_paid_order_cart_history(user_id, order):
+    """Write one cart-history row per item of a paid order.
+
+    The row is keyed on the product, so a repeat purchase refreshes the
+    existing entry instead of duplicating it. ``quantity_added`` is the
+    quantity bought and ``cart_quantity_after`` the quantity on the order.
+    """
+    if not user_id or not order:
+        return
+    try:
+        items = query_db(
+            "SELECT oi.product_id, oi.title, oi.seller, oi.price, oi.quantity "
+            "FROM order_items oi WHERE oi.order_id = ? ORDER BY oi.id ASC",
+            (order.get("id"),),
+        ) or []
+        now = datetime.now(timezone.utc).isoformat()
+        for item in items:
+            pid = item.get("product_id")
+            if not pid:
+                continue
+            qty = int(item.get("quantity") or 1)
+            existing = query_db(
+                "SELECT id FROM cart_history WHERE user_id = ? AND product_id = ? ORDER BY id ASC LIMIT 1",
+                (user_id, pid), one=True,
+            )
+            if existing:
+                query_db(
+                    "UPDATE cart_history SET title = ?, seller = ?, price = ?, quantity_added = ?, "
+                    "cart_quantity_after = ?, added_at = ? WHERE id = ?",
+                    (item.get("title"), item.get("seller"), float(item.get("price") or 0),
+                     qty, qty, now, existing["id"]),
+                )
+            else:
+                query_db(
+                    "INSERT INTO cart_history (user_id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (user_id, pid, item.get("title"), item.get("seller"),
+                     float(item.get("price") or 0), qty, qty, now),
+                )
+    except Exception:
+        logger.debug("Could not record paid-order cart history", exc_info=True)
 
 
 def _resolve_paystack_bank_code(value):
@@ -12122,10 +13507,12 @@ def _vendor_bio_payload(vendor):
             vendor.get("bio_photo")
             or vendor.get("bio_position")
             or vendor.get("bio_hobby")
+            or vendor.get("bio_about")
             or socials
         ),
         "photo": vendor.get("bio_photo") or "",
         "position": vendor.get("bio_position") or "",
+        "about": vendor.get("bio_about") or "",
         "hobby": vendor.get("bio_hobby") or "",
         "socials": socials,
         "updated_at": vendor.get("bio_updated_at") or "",
@@ -12157,6 +13544,10 @@ def _save_bio_photo(upload):
                 1,
             )
         filename = f"bio-{uuid.uuid4().hex}{extension}"
+        try:
+            upload.stream.seek(0)
+        except Exception:
+            pass
         dest = os.path.join(app.config["UPLOAD_FOLDER"], filename)
         upload.save(dest)
         try:
@@ -12697,7 +14088,17 @@ def _admin_save_media(upload, resource_type="image"):
         return cloudinary_url
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     stored = f"admin-{resource_type}-{uuid.uuid4().hex}{extension}"
-    upload.save(os.path.join(app.config["UPLOAD_FOLDER"], stored))
+    try:
+        upload.stream.seek(0)
+    except Exception:
+        pass
+    try:
+        upload.save(os.path.join(app.config["UPLOAD_FOLDER"], stored))
+    except Exception as exc:
+        logger.exception("Admin media save failed for %s", stored)
+        raise ValueError(
+            "That file could not be saved. Check the connection and try again."
+        ) from exc
     return stored
 
 
@@ -15741,6 +17142,30 @@ def _spark_media_url(raw):
     return "/static/uploads/" + value
 
 
+# Sparks carry a small, plain Cloudinary watermark instead of the old bold DOM
+# pill: Arial 12 at 55% white, tucked into the bottom-right corner.
+SPARK_WATERMARK_OVERLAY = "l_text:Arial_12:BizHub%20Market,co_white,o_55,g_south_east,x_10,y_10"
+
+
+def _cloudinary_watermark(url, resource="image", overlay=SPARK_WATERMARK_OVERLAY):
+    """Insert the plain BizHub overlay into a Cloudinary delivery URL once."""
+    if not url or not CLOUDINARY_WATERMARK or "l_text:" in url:
+        return url
+    if not _is_cloudinary_delivery_url(url, resource):
+        return url
+    marker = "/%s/upload/" % resource
+    if marker not in url:
+        return url
+    return url.replace(marker, marker + overlay + "/", 1)
+
+
+def spark_media_url(value, media_type="image"):
+    """Spark media with the small plain watermark baked into the URL."""
+    url = _spark_media_url(value)
+    resource = "video" if "video" in (media_type or "").lower() else "image"
+    return _cloudinary_watermark(url, resource)
+
+
 def _spark_vendor_name(row):
     username = (row.get("username") or "").strip()
     role = (row.get("vendor_role") or row.get("role") or "").strip().lower()
@@ -15817,30 +17242,72 @@ def _spark_viewer_identity():
 def record_spark_view(spark_id):
     """Count one unique view of a Spark. Owners never inflate their own count."""
     try:
-        spark = query_db("SELECT id, vendor_id FROM sparks WHERE id = ?", (spark_id,), one=True)
+        spark = query_db(
+            "SELECT s.id, s.vendor_id, COALESCE(s.is_official, 0) AS is_official, "
+            "u.username FROM sparks s JOIN users u ON u.id = s.vendor_id WHERE s.id = ?",
+            (spark_id,), one=True,
+        )
         if not spark:
             return None
         viewer_id, viewer_key, bucket = _spark_viewer_identity()
-        if viewer_id and int(viewer_id) == int(spark.get("vendor_id") or 0):
+        # The owner's own plays never count - and the admin owns the official
+        # account's Sparks, so their plays must not inflate those either.
+        if viewer_id and (
+            int(viewer_id) == int(spark.get("vendor_id") or 0)
+            or spark_viewer_owns_official(spark)
+        ):
             return spark_view_stats(spark_id)
-        query_db(
+        # The BizHub Official account is the platform's own reach check: it
+        # counts once per Spark and every replay stays silent.
+        is_official_viewer = False
+        if viewer_id:
+            try:
+                row = query_db("SELECT role FROM users WHERE id = ?", (int(viewer_id),), one=True)
+                is_official_viewer = str((row or {}).get("role") or "").strip().lower() in ("admin", "super admin")
+            except Exception:
+                is_official_viewer = False
+        inserted = query_db(
             "INSERT OR IGNORE INTO spark_views (spark_id, viewer_id, viewer_key, viewer_role, created_at) "
             "VALUES (?,?,?,?,?)",
             (int(spark_id), viewer_id, viewer_key, bucket, datetime.now(timezone.utc).isoformat()),
         )
         # Raw play count: every non-owner view, repeats included. The unique
         # viewer count lives in spark_views and is never inflated by reloads.
+        # Official views only bump the raw count on their first watch.
+        first_insert = True
         try:
-            query_db(
-                "UPDATE sparks SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
-                (int(spark_id),),
-            )
+            first_insert = bool(getattr(inserted, "rowcount", 1))
         except Exception:
-            logger.warning("Could not bump the raw view count for spark %s", spark_id, exc_info=True)
+            first_insert = True
+        if first_insert or not is_official_viewer:
+            try:
+                query_db(
+                    "UPDATE sparks SET view_count = COALESCE(view_count, 0) + 1 WHERE id = ?",
+                    (int(spark_id),),
+                )
+            except Exception:
+                logger.warning("Could not bump the raw view count for spark %s", spark_id, exc_info=True)
         return spark_view_stats(spark_id)
     except Exception:
         logger.warning("Could not record view for spark %s", spark_id, exc_info=True)
         return None
+
+
+def spark_verified_label(role, is_admin=False):
+    """The tag beside a verified viewer.
+
+    Only the admin is "Official". A vendor is a store or a kitchen, and the
+    tag has to say which - calling every verified vendor "Official" made the
+    admin's own seal meaningless.
+    """
+    if is_admin:
+        return "Official"
+    role = str(role or "").strip().lower()
+    if role == "fast food":
+        return "Verified kitchen"
+    if role == "vendor":
+        return "Verified store"
+    return "Verified"
 
 
 def _spark_viewer_display(row):
@@ -15860,15 +17327,34 @@ def _spark_viewer_display(row):
             "role": "admin",
             "bucket": "vendors",
             "verified": True,
+            "verified_label": "Official",
+            "badge": {
+                "tier": "official",
+                "label": "Official",
+                "check_tip": "Official BizHub account",
+                "star_tip": "Official BizHub account",
+            },
+            "badge_tier": "official",
             "logo": "/static/uploads/bizhub-app-icon.png",
             "label": "Official BizHub account",
         }
+    badge = None
+    if username:
+        try:
+            badge = spark_badge_map().get(username)
+        except Exception:
+            badge = None
     return {
         "name": (row.get("company_name") or username or "Guest viewer").strip(),
         "username": username,
         "role": role or "guest",
         "bucket": row.get("viewer_role") or "guests",
-        "verified": False,
+        # Any badge tier is a verification: the eye sheet must show the same
+        # seal the Sparks page shows, not only the admin's.
+        "verified": bool(badge and badge.get("tier")),
+        "verified_label": spark_verified_label(role),
+        "badge": badge,
+        "badge_tier": (badge or {}).get("tier") or "",
         "logo": row.get("company_logo") or "",
         "label": SPARK_VIEW_BUCKET_LABELS.get(row.get("viewer_role") or "guests", "Viewer"),
         "watched_label": _spark_relative_time(row.get("created_at")),
@@ -15921,19 +17407,42 @@ def spark_view_stats(spark_id):
     return stats
 
 
+def _spark_view_count_map():
+    """Every unique-viewer count in one query, cached for the request.
+
+    The eye badge used to run one ``COUNT(*)`` per Spark group while the
+    template rendered, so a feed with twenty vendors fired twenty queries
+    before the first byte went out. One grouped query per request keeps the
+    badge identical and removes the N+1.
+    """
+    cached = getattr(g, "_bh_spark_view_counts", None) if has_request_context() else None
+    if cached is not None:
+        return cached
+    counts = {}
+    try:
+        for row in query_db(
+            "SELECT spark_id, COUNT(*) AS c FROM spark_views GROUP BY spark_id"
+        ) or []:
+            counts[int(row["spark_id"])] = int(row.get("c") or 0)
+    except Exception:
+        logger.warning("Spark view counts unavailable", exc_info=True)
+    if has_request_context():
+        g._bh_spark_view_counts = counts
+    return counts
+
+
 def spark_view_count(spark_id):
     """The eye badge: one count per viewer, never inflated by reloads."""
     try:
-        row = query_db(
-            "SELECT COUNT(*) AS c FROM spark_views WHERE spark_id = ?", (int(spark_id),), one=True
-        )
-        if row is not None:
-            return int(row.get("c") or 0)
-    except Exception:
-        pass
+        key = int(spark_id)
+    except (TypeError, ValueError):
+        return 0
+    counts = _spark_view_count_map()
+    if key in counts:
+        return counts[key]
     try:
         row = query_db(
-            "SELECT COALESCE(view_count, 0) AS c FROM sparks WHERE id = ?", (int(spark_id),), one=True
+            "SELECT COALESCE(view_count, 0) AS c FROM sparks WHERE id = ?", (key,), one=True
         )
         return int((row or {}).get("c") or 0)
     except Exception:
@@ -15971,32 +17480,94 @@ app.jinja_env.globals["spark_view_bucket_labels"] = SPARK_VIEW_BUCKET_LABELS
 # ---------------------------------------------------------------------------
 # Spark verification badges — a paid, auto-renewing monthly add-on
 # ---------------------------------------------------------------------------
-# A vendor can buy a verification badge for their Sparks. The fee is charged
-# instantly from their BizHub Wallet and lands in the Tozots (BizHub Official)
-# wallet, then renews automatically every 30 days until they switch it off.
-# The badge style follows the vendor's plan: Super gets gold, Premium gets blue.
-SPARK_BADGE_PRICE_GHS = 10.00
-SPARK_BADGE_PRICE_MINOR = 1000
+# Any paid subscriber (Premium or Super) can buy any of the three seals. The
+# fee is charged instantly from their BizHub Wallet and lands in the Tozots
+# (BizHub Official) wallet, then renews automatically every 30 days until they
+# switch auto-renew off. Prices are per tier, never per plan:
+#   Blue            GH₵15 — blue seal, white mark
+#   Green & Black   GH₵20 — green seal, black mark
+#   Violet          GH₵25 — violet seal, white mark
+#   Gold            GH₵30 — gold seal, deep burgundy mark
+#   Ultra Black & White GH₵35 — deep black seal, white mark
 SPARK_BADGE_DAYS = 30
+SPARK_BADGE_TIER_ORDER = ("blue", "purple", "violet", "gold", "ultra")
 
 SPARK_BADGE_TIERS = {
-    "gold": {
-        "plan": "super",
-        "label": "Gold",
-        "colour": "#F6C75E",
-        "deep": "#B7791F",
-        "star_tip": "Gold verified seller — Super plan",
-        "check_tip": "Gold verified store — Super plan",
-    },
     "blue": {
-        "plan": "premium",
         "label": "Blue",
+        "price_ghs": 15.00,
+        "price_minor": 1500,
         "colour": "#60A5FA",
         "deep": "#1D4ED8",
-        "star_tip": "Blue verified seller — Premium plan",
-        "check_tip": "Blue verified store — Premium plan",
+        "bullet": "#FFFFFF",
+        "star_tip": "Blue verified seller",
+        "check_tip": "Blue verified store",
+        "blurb": "The classic blue seal with a crisp white mark.",
+    },
+    "gold": {
+        "label": "Gold",
+        "price_ghs": 30.00,
+        "price_minor": 3000,
+        "colour": "#F6C75E",
+        "deep": "#7B1E2B",
+        "bullet": "#7B1E2B",
+        "star_tip": "Gold verified seller",
+        "check_tip": "Gold verified store",
+        "blurb": "Warm gold seal with a deep burgundy mark.",
+    },
+    "official": {
+        "label": "BizHub Official",
+        "price_ghs": 0.0,
+        "price_minor": 0,
+        "colour": "#A855F7",
+        "deep": "#FFFFFF",
+        "bullet": "#FFFFFF",
+        "star_tip": "Official BizHub account",
+        "check_tip": "Official BizHub store",
+        "blurb": "Reserved for the BizHub Official account.",
+    },
+    "purple": {
+        # The GH₵20 tier. The key stays "purple" so every badge already sold
+        # keeps working; only the name and the colours changed.
+        "label": "Green & Black",
+        "price_ghs": 20.00,
+        "price_minor": 2000,
+        "colour": "#22C55E",
+        "deep": "#0B0B0C",
+        "bullet": "#0B0B0C",
+        "star_tip": "Green verified seller",
+        "check_tip": "Green verified store",
+        "blurb": "Fresh green seal with a deep black mark.",
+    },
+    "violet": {
+        # The GH₵25 tier: the violet seal from the reference screenshot,
+        # with a crisp white mark.
+        "label": "Violet",
+        "price_ghs": 25.00,
+        "price_minor": 2500,
+        "colour": "#7D2DFE",
+        "deep": "#5B1BC4",
+        "bullet": "#FFFFFF",
+        "star_tip": "Violet verified seller",
+        "check_tip": "Violet verified store",
+        "blurb": "Vibrant violet seal with a crisp white mark.",
+    },
+    "ultra": {
+        "label": "Ultra Black & White",
+        "price_ghs": 35.00,
+        "price_minor": 3500,
+        "colour": "#0B0B0C",
+        "deep": "#FFFFFF",
+        "bullet": "#FFFFFF",
+        "star_tip": "Ultra verified seller",
+        "check_tip": "Ultra verified store",
+        "blurb": "Deep black seal with a precious white mark.",
     },
 }
+
+# Kept for older callers that only know the single-price add-on.
+SPARK_BADGE_PRICE_GHS = SPARK_BADGE_TIERS["blue"]["price_ghs"]
+SPARK_BADGE_PRICE_MINOR = SPARK_BADGE_TIERS["blue"]["price_minor"]
 
 _spark_badge_renew_cache = {"at": 0.0}
 
@@ -16010,7 +17581,7 @@ def _ensure_spark_badge_table():
             "vendor_id INTEGER NOT NULL UNIQUE, "
             "tier TEXT NOT NULL DEFAULT 'blue', "
             "plan TEXT NOT NULL DEFAULT 'premium', "
-            "amount_ghs REAL NOT NULL DEFAULT 10.0, "
+            "amount_ghs REAL NOT NULL DEFAULT 15.0, "
             "status TEXT NOT NULL DEFAULT 'active', "
             "auto_renew INTEGER NOT NULL DEFAULT 1, "
             "started_at TEXT, renews_at TEXT, last_charged_at TEXT, "
@@ -16020,29 +17591,82 @@ def _ensure_spark_badge_table():
             "CREATE INDEX IF NOT EXISTS idx_spark_badge_status "
             "ON spark_badge_subscriptions(status, renews_at)"
         )
+        # Added later: one top-up alert per day instead of one per sweep.
+        columns = {
+            str(row.get("name") or "").lower()
+            for row in (query_db("PRAGMA table_info(spark_badge_subscriptions)") or [])
+        }
+        if "last_alert_at" not in columns:
+            try:
+                query_db("ALTER TABLE spark_badge_subscriptions ADD COLUMN last_alert_at TEXT")
+            except Exception as exc:
+                # Another worker can add the column between the probe and this
+                # ALTER. A duplicate column means the schema is already right,
+                # so it must never abort the request that triggered the check.
+                message = str(exc).lower()
+                if "duplicate" not in message and "already exists" not in message:
+                    raise
+        # Added later: a paid tier change is queued instead of overwriting the
+        # live badge, so the customer keeps every day they already paid for.
+        for column in ("pending_tier", "pending_starts_at"):
+            if column not in columns:
+                try:
+                    query_db(
+                        "ALTER TABLE spark_badge_subscriptions ADD COLUMN %s TEXT" % column
+                    )
+                except Exception as exc:
+                    message = str(exc).lower()
+                    if "duplicate" not in message and "already exists" not in message:
+                        raise
     except Exception:
         logger.warning("Could not prepare the Spark badge table", exc_info=True)
 
 
+def spark_badge_plan_allows(plan):
+    """Every paid subscriber — Premium or Super — can buy any badge tier."""
+    return str(plan or "").strip().lower() in ("premium", "super")
+
+
 def spark_badge_tier_for_plan(plan):
-    """Gold for Super, blue for Premium, nothing for Basic."""
-    value = str(plan or "").strip().lower()
-    if value == "super":
-        return "gold"
-    if value == "premium":
-        return "blue"
-    return None
+    """Default tier for a plan. Kept for callers that predate tier choice."""
+    return "blue" if spark_badge_plan_allows(plan) else None
+
+
+def spark_badge_meta(tier):
+    """The style/price record for a tier, falling back to Blue."""
+    return SPARK_BADGE_TIERS.get(str(tier or "").strip().lower()) or SPARK_BADGE_TIERS["blue"]
+
+
+def spark_badge_price(tier):
+    return float(spark_badge_meta(tier)["price_ghs"])
+
+
+def spark_badge_price_minor(tier):
+    return int(spark_badge_meta(tier)["price_minor"])
 
 
 def spark_badge_row(vendor_id):
     """The stored badge row for a vendor, or None."""
     try:
         return query_db(
-            "SELECT * FROM spark_badge_subscriptions WHERE vendor_id = ?",
+            "SELECT * FROM spark_badge_subscriptions WHERE vendor_id = ? "
+            "ORDER BY id DESC LIMIT 1",
             (int(vendor_id),), one=True,
         )
     except Exception:
         return None
+
+
+def _spark_badge_moment(value):
+    if not value:
+        return None
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    return moment
 
 
 def _spark_badge_is_live(row):
@@ -16050,48 +17674,110 @@ def _spark_badge_is_live(row):
         return False
     if str(row.get("status") or "").lower() != "active":
         return False
-    renews_at = row.get("renews_at")
-    if not renews_at:
+    moment = _spark_badge_moment(row.get("renews_at"))
+    if not moment:
         return False
+    return moment > datetime.now(timezone.utc)
+
+
+def _spark_badge_promote_pending(row):
+    """Swap a queued tier in once the period it was waiting on has ended."""
+    if not row:
+        return row
+    pending = str(row.get("pending_tier") or "").strip().lower()
+    if not pending or pending not in SPARK_BADGE_TIERS:
+        return row
+    if _spark_badge_is_live(row):
+        return row
+    vendor_id = int(row.get("vendor_id") or 0)
+    if not vendor_id:
+        return row
+    now = datetime.now(timezone.utc)
+    renews_at = now + timedelta(days=SPARK_BADGE_DAYS)
+    meta = spark_badge_meta(pending)
     try:
-        moment = datetime.fromisoformat(str(renews_at).replace("Z", "+00:00"))
-        if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=timezone.utc)
-        return moment > datetime.now(timezone.utc)
-    except (TypeError, ValueError):
-        return False
+        query_db(
+            "UPDATE spark_badge_subscriptions SET tier=?, amount_ghs=?, status='active', "
+            "started_at=?, renews_at=?, pending_tier=NULL, pending_starts_at=NULL "
+            "WHERE vendor_id=?",
+            (pending, float(meta["price_ghs"]), now.isoformat(),
+             renews_at.isoformat(), vendor_id),
+        )
+    except Exception:
+        logger.warning("Could not promote the queued Spark badge tier", exc_info=True)
+        return row
+    fresh = dict(row)
+    fresh.update({
+        "tier": pending,
+        "amount_ghs": float(meta["price_ghs"]),
+        "status": "active",
+        "started_at": now.isoformat(),
+        "renews_at": renews_at.isoformat(),
+        "pending_tier": None,
+        "pending_starts_at": None,
+    })
+    return fresh
 
 
-def spark_badge_payload(row):
-    """Template/JSON shape for a badge row. None when the badge is not live."""
-    if not _spark_badge_is_live(row):
+def spark_badge_payload(row, allow_expired=False, force_tier=None):
+    """Template/JSON shape for a badge row.
+
+    ``allow_expired`` lets the badge details modal show the activation date,
+    expiry and amount paid after the paid period has ended. Everywhere the
+    badge is painted beside a name the default (live-only) shape is used.
+    """
+    if not row:
         return None
-    tier = str(row.get("tier") or "blue").lower()
-    meta = SPARK_BADGE_TIERS.get(tier) or SPARK_BADGE_TIERS["blue"]
+    live = _spark_badge_is_live(row)
+    if not live and row.get("pending_tier"):
+        row = _spark_badge_promote_pending(row)
+        live = _spark_badge_is_live(row)
+    if not live and not allow_expired:
+        return None
+    tier = str(force_tier or row.get("tier") or "blue").lower()
+    meta = spark_badge_meta(tier)
     renews_at = row.get("renews_at") or ""
+    started_at = row.get("started_at") or row.get("created_at") or ""
     days_left = 0
     renews_label = ""
-    try:
-        moment = datetime.fromisoformat(str(renews_at).replace("Z", "+00:00"))
-        if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=timezone.utc)
+    started_label = ""
+    moment = _spark_badge_moment(renews_at)
+    if moment:
         days_left = max(0, int((moment - datetime.now(timezone.utc)).total_seconds() // 86400))
-        renews_label = moment.strftime("%d %b %Y")
-    except (TypeError, ValueError):
-        pass
+        renews_label = moment.strftime("%d %b %Y, %I:%M %p")
+    started_moment = _spark_badge_moment(started_at)
+    if started_moment:
+        started_label = started_moment.strftime("%d %b %Y, %I:%M %p")
     return {
         "tier": tier,
-        "plan": row.get("plan") or meta["plan"],
         "label": meta["label"],
         "colour": meta["colour"],
         "deep": meta["deep"],
+        "bullet": meta["bullet"],
         "star_tip": meta["star_tip"],
         "check_tip": meta["check_tip"],
+        "blurb": meta["blurb"],
+        "price_ghs": float(meta["price_ghs"]),
         "auto_renew": bool(int(row.get("auto_renew") or 0)),
         "renews_at": renews_at,
         "renews_label": renews_label,
+        "started_at": started_at,
+        "started_label": started_label,
         "days_left": days_left,
-        "amount_ghs": float(row.get("amount_ghs") or SPARK_BADGE_PRICE_GHS),
+        "amount_ghs": float(row.get("amount_ghs") or meta["price_ghs"]),
+        "status": str(row.get("status") or "none").lower(),
+        "live": live,
+        "expired": (not live) and str(row.get("status") or "").lower() == "expired",
+        "pending_tier": str(row.get("pending_tier") or "").lower() or None,
+        "pending_label": (
+            spark_badge_meta(row.get("pending_tier"))["label"]
+            if row.get("pending_tier") else None
+        ),
+        "pending_starts_at": row.get("pending_starts_at") or "",
+        "pending_starts_label": (
+            _spark_badge_moment(row.get("pending_starts_at")).strftime("%d %b %Y, %I:%M %p")
+            if _spark_badge_moment(row.get("pending_starts_at")) else ""
+        ),
     }
 
 
@@ -16111,25 +17797,34 @@ def spark_badge_map():
     """
     try:
         cached = getattr(g, "_spark_badge_map", None)
-        if cached is not None:
-            return cached
-    except Exception:
-        pass
-    try:
-        rows = query_db(
-            "SELECT b.*, u.username FROM spark_badge_subscriptions b "
-            "JOIN users u ON u.id = b.vendor_id WHERE b.status = 'active'"
-        ) or []
-    except Exception:
-        return {}
+    except RuntimeError:
+        cached = None
+    if cached is not None:
+        return cached
     result = {}
-    for row in rows:
-        payload = spark_badge_payload(row)
-        if payload and row.get("username"):
-            result[str(row["username"])] = payload
+    try:
+        _ensure_spark_badge_table()
+        rows = query_db(
+            "SELECT b.*, u.username, u.role AS vendor_role FROM spark_badge_subscriptions b "
+            "JOIN users u ON u.id = b.vendor_id "
+            # A queued tier must be picked up here too, otherwise it would only
+            # ever activate when the vendor opened their own badge page.
+            "WHERE b.status = 'active' "
+            "OR (b.pending_tier IS NOT NULL AND b.pending_tier <> '')"
+        ) or []
+        for row in rows:
+            force = None
+            if (str(row.get("vendor_role") or "").lower() in ("admin", "super admin")
+                    or str(row.get("username") or "").lower() == "bizhub_official"):
+                force = "official"
+            payload = spark_badge_payload(row, force_tier=force)
+            if payload:
+                result[str(row.get("username") or "")] = payload
+    except Exception:
+        logger.warning("Could not load the Spark badge map", exc_info=True)
     try:
         g._spark_badge_map = result
-    except Exception:
+    except RuntimeError:
         pass
     return result
 
@@ -16208,8 +17903,82 @@ def _spark_badge_wallet_transfer(vendor_id, amount_minor, reference, note):
     return True, ""
 
 
-def subscribe_spark_badge(vendor_id, username="", plan=None, auto_renew=True):
-    """Charge GH\u20b510 from the vendor wallet and switch the badge on for 30 days."""
+def _spark_badge_notify(vendor_id, title, message, channels=("inapp", "email", "whatsapp", "push")):
+    try:
+        create_notification(int(vendor_id), "announcement", title, message, "/sparks", channels=channels)
+    except Exception:
+        logger.warning("Could not notify the vendor about the Spark badge", exc_info=True)
+
+
+def _complete_spark_badge_payment(reference, data=None):
+    """Activate a paid Spark badge after Paystack confirms the charge.
+
+    Returns ``(ok, handled)``. ``handled`` is False when the reference is not
+    a Spark badge payment, so the main webhook can fall through to orders,
+    gifts and top-ups. Idempotent: a replayed webhook never extends twice.
+    """
+    reference = str(reference or "").strip()
+    if not reference:
+        return False, False
+    verified_data = data or {}
+    if not verified_data:
+        try:
+            ok, verified_data = _paystack_verify_transaction(reference)
+        except Exception as exc:
+            logger.warning("Spark badge verification failed for %s: %s", reference, exc)
+            return False, False
+        if not ok:
+            return False, False
+    meta = verified_data.get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    if str(meta.get("kind") or "") != "spark_badge":
+        return False, False
+    if str(verified_data.get("status") or "").lower() != "success":
+        return False, True
+    try:
+        vendor_id = int(meta.get("vendor_id") or 0)
+    except (TypeError, ValueError):
+        return False, True
+    if not vendor_id:
+        return False, True
+    # Guard against an underpaid charge: the amount Paystack reports must
+    # cover the chosen tier's price (amounts are in kobo/pesewas).
+    try:
+        paid_minor = int(verified_data.get("amount") or 0)
+    except (TypeError, ValueError):
+        paid_minor = 0
+    expected_minor = int(spark_badge_meta(meta.get("tier"))["price_minor"])
+    if paid_minor and paid_minor < expected_minor:
+        logger.warning(
+            "Spark badge %s underpaid: got %s, expected %s",
+            reference, paid_minor, expected_minor,
+        )
+        return False, True
+    existing = spark_badge_row(vendor_id)
+    if existing and str(existing.get("last_reference") or "") == reference:
+        return True, True
+    vendor = query_db(
+        "SELECT id, username, plan FROM users WHERE id = ?", (vendor_id,), one=True
+    )
+    if not vendor:
+        return False, True
+    result = subscribe_spark_badge(
+        vendor_id, vendor.get("username") or "", meta.get("plan") or vendor.get("plan"),
+        tier=meta.get("tier"), auto_renew=bool(int(meta.get("auto_renew") or 0)),
+        channel="wallet", paid_reference=reference,
+    )
+    return bool(result.get("ok")), True
+
+
+def subscribe_spark_badge(vendor_id, username="", plan=None, tier=None, auto_renew=True,
+                          channel="wallet", paid_reference=None):
+    """Charge the chosen tier's price and switch that badge on for 30 days."""
     _ensure_spark_badge_table()
     vendor = query_db(
         "SELECT id, username, plan, role, company_name FROM users WHERE id = ?",
@@ -16218,67 +17987,181 @@ def subscribe_spark_badge(vendor_id, username="", plan=None, auto_renew=True):
     if not vendor:
         return {"ok": False, "error": "Please sign in again."}
     plan_code = str(plan or vendor.get("plan") or "basic").strip().lower()
-    tier = spark_badge_tier_for_plan(plan_code)
-    if not tier:
+    if not spark_badge_plan_allows(plan_code):
         return {
             "ok": False,
-            "error": "Spark verification badges are part of the Premium and Super plans. "
-                     "Upgrade your plan first, then switch the badge on.",
+            "error": "Verification badges are available to Premium and Super subscribers. "
+                     "Upgrade your plan first, then choose a badge.",
         }
+    existing = spark_badge_row(vendor_id)
+    chosen = str(tier or (existing or {}).get("tier") or "blue").strip().lower()
+    if chosen not in SPARK_BADGE_TIERS:
+        return {"ok": False, "error": "Choose Blue, Green & Black, Violet, Gold, or Ultra Black & White."}
+    meta = spark_badge_meta(chosen)
+    price = float(meta["price_ghs"])
     now = datetime.now(timezone.utc)
     reference = "SPARKBADGE-%s-%s" % (int(vendor_id), now.strftime("%Y%m%d%H%M%S"))
-    note = "Spark verification badge (%s) \u2014 30 days" % SPARK_BADGE_TIERS[tier]["label"]
-    ok, error = _spark_badge_wallet_transfer(int(vendor_id), SPARK_BADGE_PRICE_MINOR, reference, note)
-    if not ok:
-        return {"ok": False, "error": error}
+    note = "Spark verification badge (%s) \u2014 30 days" % meta["label"]
+    channel = str(channel or "wallet").strip().lower()
+    if paid_reference:
+        # Paystack already took the money; record its reference and switch on.
+        reference = str(paid_reference)
+    elif channel in ("momo", "mobile_money", "card", "bank"):
+        # Hand off to Paystack. The badge is only switched on once verify()
+        # confirms the charge, so an abandoned checkout costs the seller nothing.
+        try:
+            from providers import PaystackProvider
+        except Exception:
+            PaystackProvider = None
+        provider = PaystackProvider() if PaystackProvider else None
+        if not provider or not provider.enabled:
+            return {
+                "ok": False,
+                "error": "Card and mobile money are unavailable right now. "
+                         "Pay from your BizHub Wallet instead.",
+            }
+        method = "momo" if channel in ("momo", "mobile_money") else "card"
+        init = provider.initialize({
+            "amount_minor": int(meta["price_minor"]),
+            "currency": "GHS",
+            "reference": reference,
+            "metadata": {
+                "kind": "spark_badge",
+                "vendor_id": int(vendor_id),
+                "tier": chosen,
+                "plan": plan_code,
+                "auto_renew": 1 if auto_renew else 0,
+                "method": method,
+                "username": vendor.get("username") or "",
+            },
+        }, callback_url=_paystack_callback_url("paystack/badge-callback"))
+        if not init.get("ok"):
+            return {"ok": False, "error": init.get("error") or "Could not start the Paystack checkout."}
+        return {
+            "ok": True,
+            "pending_payment": True,
+            "authorization_url": init["authorization_url"],
+            "reference": init.get("provider_reference") or reference,
+            "amount_ghs": price,
+            "tier": chosen,
+            "channel": method,
+        }
+    else:
+        ok, error = _spark_badge_wallet_transfer(
+            int(vendor_id), int(meta["price_minor"]), reference, note
+        )
+        if not ok:
+            return {"ok": False, "error": error}
+    # A live badge keeps every day already paid for. Choosing a different tier
+    # queues it and it takes over the moment the current period ends.
+    if existing and _spark_badge_is_live(existing) and str(existing.get("tier") or "").lower() != chosen:
+        current_end = _spark_badge_moment(existing.get("renews_at")) or now
+        query_db(
+            "UPDATE spark_badge_subscriptions SET pending_tier=?, pending_starts_at=?, "
+            "last_charged_at=?, last_reference=? WHERE vendor_id=?",
+            (chosen, current_end.isoformat(), now.isoformat(), reference, int(vendor_id)),
+        )
+        _spark_badge_notify(
+            int(vendor_id),
+            "%s Spark badge queued" % meta["label"],
+            "Your %s verification badge is queued and starts on %s, the day your current "
+            "badge ends. Nothing was lost \u2014 your remaining days stay active. "
+            "GH\u20b5%.2f was paid from your BizHub Wallet. Reference: %s."
+            % (meta["label"], current_end.strftime("%d %b %Y"), price, reference),
+        )
+        return {
+            "ok": True,
+            "queued": True,
+            "badge": spark_badge_payload(spark_badge_row(vendor_id), allow_expired=True),
+            "reference": reference,
+            "amount_ghs": price,
+            "starts_at": current_end.isoformat(),
+            "starts_label": current_end.strftime("%d %b %Y"),
+        }
     renews_at = now + timedelta(days=SPARK_BADGE_DAYS)
-    existing = spark_badge_row(vendor_id)
     if existing:
+        # A tier change starts a fresh 30-day period; re-buying the same tier
+        # also restarts the clock because the full price was paid again.
         query_db(
             "UPDATE spark_badge_subscriptions SET tier=?, plan=?, amount_ghs=?, status='active', "
-            "auto_renew=?, renews_at=?, last_charged_at=?, last_reference=? WHERE vendor_id=?",
-            (tier, plan_code, SPARK_BADGE_PRICE_GHS, 1 if auto_renew else 0,
-             renews_at.isoformat(), now.isoformat(), reference, int(vendor_id)),
+            "auto_renew=?, started_at=?, renews_at=?, last_charged_at=?, last_reference=? "
+            "WHERE vendor_id=?",
+            (chosen, plan_code, price, 1 if auto_renew else 0,
+             now.isoformat(), renews_at.isoformat(), now.isoformat(), reference, int(vendor_id)),
         )
     else:
         query_db(
             "INSERT INTO spark_badge_subscriptions (vendor_id, tier, plan, amount_ghs, status, "
             "auto_renew, started_at, renews_at, last_charged_at, last_reference, created_at) "
             "VALUES (?,?,?,?, 'active', ?, ?, ?, ?, ?, ?)",
-            (int(vendor_id), tier, plan_code, SPARK_BADGE_PRICE_GHS, 1 if auto_renew else 0,
+            (int(vendor_id), chosen, plan_code, price, 1 if auto_renew else 0,
              now.isoformat(), renews_at.isoformat(), now.isoformat(), reference, now.isoformat()),
         )
-    label = SPARK_BADGE_TIERS[tier]["label"]
-    try:
-        # Badge activation is a paid, money-moving event, so the vendor gets
-        # the full alert set: in-app card, email receipt, phone push and SMS.
-        create_notification(
-            int(vendor_id), "announcement",
-            "%s Spark badge is live" % label,
-            "Your %s verification badge is now shown on your seller name and store name across "
-            "Sparks. GH\u20b5%.2f was paid from your BizHub Wallet and it renews on %s. "
-            "Reference: %s." % (label, SPARK_BADGE_PRICE_GHS, renews_at.strftime("%d %b %Y"), reference),
-            "/live",
-            channels=("inapp", "email", "push", "sms"),
-        )
-    except Exception:
-        logger.warning("Could not notify the vendor about the Spark badge", exc_info=True)
+    _spark_badge_notify(
+        int(vendor_id),
+        "%s Spark badge is live" % meta["label"],
+        "Your %s verification badge is now shown on your seller name and store name across "
+        "Sparks. GH\u20b5%.2f was paid from your BizHub Wallet and it renews on %s. "
+        "Reference: %s." % (meta["label"], price, renews_at.strftime("%d %b %Y"), reference),
+    )
     admin_id = _tozots_admin_id()
     if admin_id:
         try:
             create_notification(
                 admin_id, "announcement", "Spark badge payment",
                 "@%s paid GH\u20b5%.2f for a %s Spark verification badge (30 days)."
-                % (vendor.get("username") or "vendor", SPARK_BADGE_PRICE_GHS, label),
+                % (vendor.get("username") or "vendor", price, meta["label"]),
                 "/admin/tozots-wallet",
             )
         except Exception:
             pass
     return {
         "ok": True,
-        "badge": spark_badge_payload(spark_badge_row(vendor_id)),
+        "badge": spark_badge_payload(spark_badge_row(vendor_id), allow_expired=True),
         "reference": reference,
-        "amount_ghs": SPARK_BADGE_PRICE_GHS,
+        "amount_ghs": price,
+        "renews_at": renews_at.isoformat(),
+        "renews_label": renews_at.strftime("%d %b %Y"),
+    }
+
+
+def extend_spark_badge(vendor_id):
+    """Add 30 days to the badge, stacking on top of the days already left."""
+    _ensure_spark_badge_table()
+    row = spark_badge_row(vendor_id)
+    if not row:
+        return {"ok": False, "error": "Choose and activate a badge first."}
+    tier = str(row.get("tier") or "blue").lower()
+    meta = spark_badge_meta(tier)
+    price = float(meta["price_ghs"])
+    now = datetime.now(timezone.utc)
+    reference = "SPARKBADGE-%s-%s" % (int(vendor_id), now.strftime("%Y%m%d%H%M%S"))
+    ok, error = _spark_badge_wallet_transfer(
+        int(vendor_id), int(meta["price_minor"]), reference,
+        "Spark verification badge extension (%s) \u2014 30 days" % meta["label"],
+    )
+    if not ok:
+        return {"ok": False, "error": error}
+    current = _spark_badge_moment(row.get("renews_at"))
+    base = current if current and current > now else now
+    renews_at = base + timedelta(days=SPARK_BADGE_DAYS)
+    query_db(
+        "UPDATE spark_badge_subscriptions SET status='active', amount_ghs=?, renews_at=?, "
+        "last_charged_at=?, last_reference=? WHERE vendor_id=?",
+        (price, renews_at.isoformat(), now.isoformat(), reference, int(vendor_id)),
+    )
+    _spark_badge_notify(
+        int(vendor_id),
+        "%s Spark badge extended" % meta["label"],
+        "30 more days were added to your %s verification badge. GH\u20b5%.2f was paid from "
+        "your BizHub Wallet and it now runs to %s. Reference: %s."
+        % (meta["label"], price, renews_at.strftime("%d %b %Y, %I:%M %p"), reference),
+    )
+    return {
+        "ok": True,
+        "badge": spark_badge_payload(spark_badge_row(vendor_id), allow_expired=True),
+        "reference": reference,
+        "amount_ghs": price,
         "renews_at": renews_at.isoformat(),
         "renews_label": renews_at.strftime("%d %b %Y"),
     }
@@ -16294,7 +18177,7 @@ def cancel_spark_badge(vendor_id):
         "UPDATE spark_badge_subscriptions SET auto_renew = 0 WHERE vendor_id = ?",
         (int(vendor_id),),
     )
-    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id))}
+    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id), allow_expired=True)}
 
 
 def resume_spark_badge(vendor_id):
@@ -16307,20 +18190,22 @@ def resume_spark_badge(vendor_id):
         "UPDATE spark_badge_subscriptions SET auto_renew = 1 WHERE vendor_id = ?",
         (int(vendor_id),),
     )
-    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id))}
+    return {"ok": True, "badge": spark_badge_payload(spark_badge_row(vendor_id), allow_expired=True)}
 
 
 def renew_due_spark_badges(limit=40):
     """Charge every badge whose 30-day period has ended.
 
-    A failed charge (empty wallet, downgraded plan) expires the badge instead of
-    leaving a free one running, and the vendor is told why.
+    A failed charge (empty wallet) keeps auto-renew on and marks the badge
+    expired, so the next sweep after a top-up renews it automatically. The
+    vendor is alerted once a day — in-app banner, email, phone push and SMS —
+    with a top-up-and-renew message instead of being left with a silent lapse.
     """
     _ensure_spark_badge_table()
     now = datetime.now(timezone.utc)
     rows = query_db(
         "SELECT * FROM spark_badge_subscriptions "
-        "WHERE status = 'active' AND auto_renew = 1 AND renews_at <= ? "
+        "WHERE auto_renew = 1 AND status IN ('active', 'expired') AND renews_at <= ? "
         "ORDER BY renews_at ASC LIMIT ?",
         (now.isoformat(), int(limit)),
     ) or []
@@ -16335,34 +18220,47 @@ def renew_due_spark_badges(limit=40):
         )
         if not vendor:
             continue
-        tier = spark_badge_tier_for_plan(vendor.get("plan"))
-        if not tier:
+        if not spark_badge_plan_allows(vendor.get("plan")):
             query_db(
                 "UPDATE spark_badge_subscriptions SET status='expired', auto_renew=0 WHERE vendor_id=?",
                 (vendor_id,),
             )
             expired += 1
+            _spark_badge_notify(
+                vendor_id, "Spark badge paused",
+                "Your Spark verification badge is paused because your plan is no longer "
+                "Premium or Super. Upgrade your plan and choose a badge again.",
+            )
             continue
+        tier = str(row.get("tier") or "blue").lower()
+        meta = spark_badge_meta(tier)
         reference = "SPARKBADGE-%s-%s" % (vendor_id, now.strftime("%Y%m%d%H%M%S"))
         ok, error = _spark_badge_wallet_transfer(
-            vendor_id, SPARK_BADGE_PRICE_MINOR, reference,
-            "Spark verification badge renewal \u2014 30 days",
+            vendor_id, int(meta["price_minor"]), reference,
+            "Spark verification badge renewal (%s) \u2014 30 days" % meta["label"],
         )
         if not ok:
             query_db(
-                "UPDATE spark_badge_subscriptions SET status='expired', auto_renew=0 WHERE vendor_id=?",
+                "UPDATE spark_badge_subscriptions SET status='expired' WHERE vendor_id=?",
                 (vendor_id,),
             )
             expired += 1
-            try:
-                create_notification(
-                    vendor_id, "announcement", "Spark badge expired",
-                    "We could not renew your Spark verification badge: %s "
-                    "Top up your BizHub Wallet and switch the badge back on." % (error or ""),
-                    "/live",
+            last_alert = _spark_badge_moment(row.get("last_alert_at"))
+            if not last_alert or (now - last_alert).total_seconds() >= 86400:
+                try:
+                    query_db(
+                        "UPDATE spark_badge_subscriptions SET last_alert_at=? WHERE vendor_id=?",
+                        (now.isoformat(), vendor_id),
+                    )
+                except Exception:
+                    logger.debug("Spark badge alert stamp unavailable", exc_info=True)
+                _spark_badge_notify(
+                    vendor_id, "Top up to renew your Spark badge",
+                    "Your %s Spark verification badge is due and we could not renew it: %s "
+                    "Top up your BizHub Wallet and renew to keep the badge on your name and "
+                    "store. Auto-renew is still on, so it will renew by itself once your "
+                    "balance covers GH\u20b5%.2f." % (meta["label"], error or "", float(meta["price_ghs"])),
                 )
-            except Exception:
-                pass
             continue
         renews_at = now + timedelta(days=SPARK_BADGE_DAYS)
         query_db(
@@ -16372,6 +18270,12 @@ def renew_due_spark_badges(limit=40):
              now.isoformat(), reference, vendor_id),
         )
         renewed += 1
+        _spark_badge_notify(
+            vendor_id, "%s Spark badge renewed" % meta["label"],
+            "Your %s verification badge renewed for 30 days. GH\u20b5%.2f was paid from your "
+            "BizHub Wallet and it now runs to %s."
+            % (meta["label"], float(meta["price_ghs"]), renews_at.strftime("%d %b %Y")),
+        )
     return {"renewed": renewed, "expired": expired}
 
 
@@ -16391,6 +18295,9 @@ app.jinja_env.globals["spark_badge"] = spark_badge_for_username
 app.jinja_env.globals["spark_badge_map"] = spark_badge_map
 app.jinja_env.globals["spark_badge_price"] = SPARK_BADGE_PRICE_GHS
 app.jinja_env.globals["spark_badge_days"] = SPARK_BADGE_DAYS
+app.jinja_env.globals["spark_badge_tiers"] = SPARK_BADGE_TIERS
+app.jinja_env.globals["spark_badge_tier_order"] = SPARK_BADGE_TIER_ORDER
+app.jinja_env.globals["spark_badge_meta"] = spark_badge_meta
 
 
 def _sparks_page_impl():
@@ -16434,7 +18341,7 @@ def _sparks_page_impl():
 
     spark_rows = query_db(
         "SELECT s.id, s.media_url, s.media_type, s.caption, s.text_background, s.text_color, s.text_font, "
-        "s.created_at, s.expires_at, s.trim_start, s.trim_end, "
+        "s.created_at, s.expires_at, s.trim_start, s.trim_end, s.badge_tier, "
         "COALESCE(s.is_official, 0) AS is_official, "
         "u.id AS vendor_id, u.username, u.company_name, u.company_logo, u.role AS vendor_role "
         "FROM sparks s JOIN users u ON u.id = s.vendor_id "
@@ -16523,11 +18430,17 @@ def _sparks_page_impl():
         badge_vendor_ids = sorted({int(row["vendor_id"]) for row in spark_rows if row.get("vendor_id")})
         if badge_vendor_ids:
             placeholders = ",".join("?" for _ in badge_vendor_ids)
+            official_ids = {
+                int(row["vendor_id"]) for row in spark_rows
+                if str(row.get("vendor_role") or "").lower() in ("admin", "super admin")
+                or str(row.get("username") or "").lower() == "bizhub_official"
+            }
             for row in query_db(
                 "SELECT * FROM spark_badge_subscriptions WHERE vendor_id IN (" + placeholders + ")",
                 tuple(badge_vendor_ids),
             ) or []:
-                payload = spark_badge_payload(row)
+                force = "official" if int(row["vendor_id"]) in official_ids else None
+                payload = spark_badge_payload(row, force_tier=force)
                 if payload:
                     badge_by_vendor[int(row["vendor_id"])] = payload
     except Exception:
@@ -16547,7 +18460,7 @@ def _sparks_page_impl():
                 item["company_logo"], 96, watermark=False
             )
         item["vendor_name"] = _spark_vendor_name(item)
-        item["media_src"] = _spark_media_url(item.get("media_url"))
+        item["media_src"] = spark_media_url(item.get("media_url"), item.get("media_type"))
         item["is_video"] = "video" in (item.get("media_type") or "").lower()
         item["is_text"] = item.get("media_type") == "text"
         item["text_background"] = item.get("text_background") or "#1F2C34"
@@ -16557,7 +18470,8 @@ def _sparks_page_impl():
         item["is_official"] = bool(item["is_official"])
         item["caption"] = normalize_spark_caption(item.get("caption"), item)
         item["is_owner"] = bool(
-            current_user_id and int(item.get("vendor_id") or 0) == int(current_user_id)
+            (current_user_id and int(item.get("vendor_id") or 0) == int(current_user_id))
+            or spark_viewer_owns_official(item)
         )
         item["view_count"] = view_counts.get(int(item["id"]), 0)
         item["like_count"] = like_counts.get(int(item["id"]), 0)
@@ -16607,10 +18521,13 @@ def _sparks_page_impl():
             "official": bool(item["is_official"]),
             "is_owner": bool(item["is_owner"]),
             "views": int(item["view_count"]),
-            "like_count": int(item["like_count"]),
-            "likes": int(item["like_count"]),
+            # Like totals are private to the Spark owner, so a viewer's page
+            # never carries another store's numbers in its source.
+            "like_count": int(item["like_count"]) if item["is_owner"] else None,
+            "likes": int(item["like_count"]) if item["is_owner"] else None,
             "liked": bool(item["liked"]),
             "badge": item.get("badge"),
+            "badge_tier": item.get("badge_tier") or "",
             "time": item["created_label"],
             "trim_start": item.get("trim_start") or 0,
             "trim_end": item.get("trim_end"),
@@ -16618,6 +18535,13 @@ def _sparks_page_impl():
     spark_groups = list(spark_groups_by_vendor.values())
     for group in spark_groups:
         group["badge"] = badge_by_vendor.get(int(group.get("vendor_id") or 0))
+    # BizHub Official leads the rail, the signed-in owner comes next, then
+    # everyone else. Each bucket keeps the recency order it arrived in.
+    spark_groups = (
+        [g for g in spark_groups if g.get("is_official")]
+        + [g for g in spark_groups if g.get("is_owner") and not g.get("is_official")]
+        + [g for g in spark_groups if not g.get("is_owner") and not g.get("is_official")]
+    )
     spark_groups_json = [
         {
             "username": group["username"],
@@ -16649,6 +18573,17 @@ def _sparks_page_impl():
         for item in ended_feeds
     ]
 
+    viewer_has_ultra = False
+    if current_user_id:
+        try:
+            viewer_badge = spark_badge_row(current_user_id)
+            viewer_has_ultra = bool(
+                viewer_badge and str(viewer_badge.get("tier") or "").lower() == "ultra"
+                and _spark_badge_is_live(viewer_badge)
+            )
+        except Exception:
+            viewer_has_ultra = False
+
     return render_template(
         "sparks.html",
         live_feeds=live_feeds,
@@ -16659,6 +18594,7 @@ def _sparks_page_impl():
         spark_of_week=spark_of_week,
         total_count=len(live_feeds) + len(ended_feeds) + len(sparks),
         ended_json=ended_json,
+        viewer_has_ultra=viewer_has_ultra,
         csrf_token=get_csrf_token(),
     )
 
@@ -16672,7 +18608,8 @@ def _sparks_404_fallback(error):
                 "sparks.html",
                 live_feeds=[], ended_feeds=[], sparks=[],
                 spark_groups=[], spark_groups_json=[], spark_of_week=None,
-                total_count=0, ended_json=[], csrf_token=get_csrf_token(),
+                total_count=0, ended_json=[], viewer_has_ultra=False,
+                csrf_token=get_csrf_token(),
             )
         except Exception:
             logger.exception("Sparks 404 fallback failed")
@@ -17159,28 +19096,16 @@ def _cache_policy(response):
     return response
 
 
-AJAX_REFRESH_RUNTIME = """
+AJAX_REFRESH_RUNTIME = r"""
 <style id="bh-ajax-refresh-style">
-#bh-ptr{position:fixed;top:0;left:0;right:0;height:0;opacity:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.92);transition:height .18s ease,opacity .18s ease;z-index:9998;pointer-events:none}
+#bh-ptr{position:fixed;top:var(--bh-shell-h,0px);left:0;right:0;height:0;opacity:0;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.92);transition:height .18s ease,opacity .18s ease;z-index:9998;pointer-events:none}
 .bh-ptr-spinner{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.25);border-top-color:#fff;animation:bh-spin .7s linear infinite}
 #bh-ptr.bh-ptr-loading .bh-ptr-spinner{animation-duration:.45s}
 @keyframes bh-spin{to{transform:rotate(360deg)}}
-#bh-refresh-btn{position:fixed;right:18px;bottom:18px;width:46px;height:46px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 6px 18px rgba(15,23,42,.28);z-index:9997;display:flex;align-items:center;justify-content:center;transition:transform .15s ease}
-#bh-refresh-btn:hover{transform:scale(1.06)}
-#bh-refresh-btn:active{transform:scale(.94)}
-html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear infinite}
 #bh-toast-host{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:9999;pointer-events:none}
 .bh-toast{background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;box-shadow:0 8px 24px rgba(15,23,42,.3);opacity:1;transition:opacity .4s ease,transform .4s ease}
 .bh-toast-error{background:#b91c1c}
 .bh-toast-out{opacity:0;transform:translateY(8px)}
-#bh-wa-btn{position:fixed;left:18px;bottom:18px;height:46px;padding:0 16px;border-radius:23px;border:0;background:#25d366;color:#0b3d24;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 6px 18px rgba(37,211,102,.35);z-index:9997}
-#bh-wa-panel{position:fixed;left:18px;bottom:74px;width:min(340px,calc(100vw - 36px));max-height:60vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 18px 48px rgba(15,23,42,.28);z-index:9999;padding:12px;font-size:14px;color:#0f172a}
-.bh-wa-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.bh-wa-close{border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#64748b}
-.bh-wa-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #e2e8f0}
-.bh-wa-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bh-wa-send{border:0;border-radius:8px;background:#25d366;color:#0b3d24;font-weight:700;padding:6px 12px;cursor:pointer}
-.bh-wa-send:disabled{opacity:.6;cursor:default}
 @media (prefers-reduced-motion:reduce){#bh-ptr,.bh-toast{transition:none}}
 </style>
 <script id="bh-ajax-refresh-runtime">
@@ -17234,10 +19159,11 @@ html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear
     var incoming = region(doc);
     var live = region(document);
     if (!incoming || !live) { window.location.reload(); return false; }
-    var y = window.pageYOffset;
+    var y = scrollTop();
     live.innerHTML = incoming.innerHTML;
     rerun(live);
     window.scrollTo(0, y);
+    if (document.body) { document.body.scrollTop = y; }
     window.dispatchEvent(new CustomEvent('bizhub:refreshed'));
     return true;
   }
@@ -17287,11 +19213,50 @@ html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear
   }
 
   function scrollTop() {
-    return window.pageYOffset || document.documentElement.scrollTop || 0;
+    var root = document.scrollingElement || document.documentElement;
+    var top = window.pageYOffset || 0;
+    if (root && root.scrollTop > top) { top = root.scrollTop; }
+    if (document.body && document.body.scrollTop > top) { top = document.body.scrollTop; }
+    return top;
+  }
+
+  /* A page can scroll inside a pane (dialogs, sheets, the notification
+     centre). Pulling down inside one of those must scroll the pane, not
+     trigger a page refresh. */
+  function insideScrolledPane(target) {
+    var el = target;
+    while (el && el !== document.body && el !== document.documentElement) {
+      var style = window.getComputedStyle(el);
+      var overflowY = style.overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll')
+          && el.scrollHeight > el.clientHeight + 2 && el.scrollTop > 0) {
+        return true;
+      }
+      el = el.parentElement;
+    }
+    return false;
+  }
+
+  /* A Spark viewer (or any full-screen dialog) owns the vertical gesture:
+     swiping down there closes the Spark, it must never pull the page into a
+     refresh. */
+  function insideOverlay(target) {
+    if (document.body && (document.body.classList.contains('spark-viewer-open')
+        || document.body.classList.contains('bh-story-open'))) { return true; }
+    var el = target;
+    while (el && el !== document.body && el !== document.documentElement) {
+      if (el.id === 'sparkViewer' || el.id === 'lightbox') { return true; }
+      if (el.classList && (el.classList.contains('lightbox')
+          || el.classList.contains('lb-panel'))) { return true; }
+      el = el.parentElement;
+    }
+    return false;
   }
 
   document.addEventListener('touchstart', function (e) {
     if (e.touches.length !== 1 || scrollTop() > 0) { return; }
+    if (insideScrolledPane(e.target)) { return; }
+    if (insideOverlay(e.target)) { return; }
     pull.active = true;
     pull.startY = e.touches[0].clientY;
     pull.distance = 0;
@@ -17326,18 +19291,6 @@ html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear
     }
     pull.distance = 0;
   }, { passive: true });
-
-  function mountButton() {
-    if (document.getElementById('bh-refresh-btn')) { return; }
-    var btn = document.createElement('button');
-    btn.id = 'bh-refresh-btn';
-    btn.type = 'button';
-    btn.title = 'Refresh (Ctrl+R)';
-    btn.setAttribute('aria-label', 'Refresh');
-    btn.innerHTML = '<span class="bh-refresh-icon">&#8635;</span>';
-    btn.addEventListener('click', function () { refresh(); });
-    document.body.appendChild(btn);
-  }
 
   document.addEventListener('keydown', function (e) {
     if (!(e.ctrlKey || e.metaKey) || (e.key !== 'r' && e.key !== 'R')) { return; }
@@ -17393,92 +19346,10 @@ html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear
     }
   }
 
-  var waPanel = null;
-
-  function waClose() {
-    if (waPanel && waPanel.parentNode) { waPanel.parentNode.removeChild(waPanel); }
-    waPanel = null;
-  }
-
-  function waSend(item, button) {
-    button.disabled = true;
-    window.open(item.url, '_blank', 'noopener');
-    fetch('/orders/' + item.order_id + '/vendor-whatsapp', {
-      method: 'POST',
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-      credentials: 'same-origin'
-    }).catch(function () {}).then(function () {
-      button.textContent = 'Opened';
-      toast('WhatsApp opened for order #' + item.order_id);
-    });
-  }
-
-  function waOpen(items) {
-    waClose();
-    waPanel = document.createElement('div');
-    waPanel.id = 'bh-wa-panel';
-    var head = document.createElement('div');
-    head.className = 'bh-wa-head';
-    var title = document.createElement('strong');
-    title.textContent = 'Send order to vendor on WhatsApp';
-    var close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'bh-wa-close';
-    close.innerHTML = '&times;';
-    close.addEventListener('click', waClose);
-    head.appendChild(title);
-    head.appendChild(close);
-    waPanel.appendChild(head);
-    items.forEach(function (item) {
-      var row = document.createElement('div');
-      row.className = 'bh-wa-row';
-      var label = document.createElement('div');
-      label.className = 'bh-wa-label';
-      label.textContent = '#' + item.order_id + ' · ' + item.vendor + ' · GH\u20b5' + item.total.toFixed(2);
-      var send = document.createElement('button');
-      send.type = 'button';
-      send.className = 'bh-wa-send';
-      send.textContent = 'Send';
-      send.addEventListener('click', function () { waSend(item, send); });
-      row.appendChild(label);
-      row.appendChild(send);
-      waPanel.appendChild(row);
-    });
-    document.body.appendChild(waPanel);
-  }
-
-  function waMount() {
-    fetch('/orders/vendor-whatsapp-queue', {
-      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
-      credentials: 'same-origin',
-      cache: 'no-store'
-    }).then(function (res) {
-      return res.ok ? res.json() : null;
-    }).then(function (data) {
-      var btn = document.getElementById('bh-wa-btn');
-      if (!data || !data.items || !data.items.length) {
-        if (btn && btn.parentNode) { btn.parentNode.removeChild(btn); }
-        return;
-      }
-      if (!btn) {
-        btn = document.createElement('button');
-        btn.id = 'bh-wa-btn';
-        btn.type = 'button';
-        btn.title = 'Send new orders to vendors on WhatsApp';
-        btn.addEventListener('click', function () { waOpen(data.items); });
-        document.body.appendChild(btn);
-      }
-      btn.textContent = 'WhatsApp (' + data.items.length + ')';
-    }).catch(function () {});
-  }
-
   function boot() {
-    mountButton();
     bindForms(document);
-    waMount();
     document.addEventListener('bizhub:refreshed', function () {
       bindForms(document);
-      waMount();
     });
   }
 
@@ -17497,11 +19368,1043 @@ html.bh-refreshing #bh-refresh-btn .bh-refresh-icon{animation:bh-spin .8s linear
 """
 
 
+INAPP_NOTIFICATION_RUNTIME = r"""
+<style id="bh-live-banner-style">
+/* iOS / X style in-app push banner.
+   Frosted light card, app icon, kicker, bold title, body, round close button.
+   No progress line: the banner simply fades away on its own, exactly like a
+   system push notification. Swipe left to dismiss, first tap pauses and
+   expands the message, second tap opens it. */
+#bh-live-banners{position:fixed;top:0;left:0;right:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 0;pointer-events:none;font-family:-apple-system,BlinkMacSystemFont,'SF Pro Text','Inter',Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+.bh-live-banner{pointer-events:auto;position:relative;width:100%;max-width:560px;display:flex;align-items:flex-start;gap:11px;padding:12px;border-radius:22px;background:rgba(250,250,252,.84);-webkit-backdrop-filter:saturate(180%) blur(28px);backdrop-filter:saturate(180%) blur(28px);border:1px solid rgba(255,255,255,.66);box-shadow:0 12px 34px rgba(15,23,42,.20),0 2px 6px rgba(15,23,42,.10),inset 0 1px 0 rgba(255,255,255,.8);color:#0b1220;cursor:pointer;transform:translateY(-140%) scale(.98);opacity:0;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .28s ease;will-change:transform,opacity;touch-action:pan-y;overflow:hidden}
+.bh-live-banner.bh-in{transform:translateY(0) scale(1);opacity:1}
+.bh-live-banner.bh-out{transform:translateY(-140%) scale(.98);opacity:0}
+.bh-live-banner:focus-visible{outline:2px solid #2563eb;outline-offset:3px}
+.bh-live-icon{flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;font-size:19px;line-height:1;background:#fff;border:1px solid rgba(15,23,42,.08);box-shadow:0 1px 2px rgba(15,23,42,.08)}
+.bh-live-body{flex:1 1 auto;min-width:0;padding-top:1px}
+.bh-live-kicker{margin:0 0 1px;font-size:11.5px;font-weight:600;letter-spacing:.01em;color:#6b7280;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bh-live-kicker-label{overflow:hidden;text-overflow:ellipsis}
+.bh-live-dot{width:3px;height:3px;border-radius:50%;background:#9ca3af;flex:none}
+.bh-live-when{flex:none;color:#9ca3af;font-weight:600}
+.bh-live-title{margin:0;font-size:14.5px;font-weight:700;line-height:1.28;color:#0b1220;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bh-live-msg{margin:2px 0 0;font-size:13px;line-height:1.35;color:#3f4756;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.bh-live-close{flex:none;width:26px;height:26px;border:0;border-radius:50%;background:rgba(120,120,128,.16);color:#6b7280;font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;margin-top:1px;transition:background .16s,color .16s;font-family:inherit}
+.bh-live-close:hover{background:rgba(120,120,128,.3);color:#111}
+.bh-live-banner.is-expanded{max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;cursor:default;align-items:flex-start}
+.bh-live-banner.is-expanded .bh-live-title,.bh-live-banner.is-expanded .bh-live-msg{display:block;-webkit-line-clamp:unset;overflow:visible;white-space:pre-line}
+.bh-live-banner.is-expanded .bh-live-msg{color:#3f4756}
+.bh-live-actions{display:none;gap:8px;margin-top:10px;flex-wrap:wrap}
+.bh-live-banner.is-expanded .bh-live-actions{display:flex}
+.bh-live-action{border:0;border-radius:10px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;background:rgba(120,120,128,.14);color:#0b1220;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.bh-live-action:hover{background:rgba(120,120,128,.24)}
+.bh-live-action.is-primary{background:#0b1220;color:#fff}
+.bh-live-action.is-primary:hover{background:#1b2739}
+.bh-live-action[disabled]{opacity:.55;cursor:default}
+.night-theme .bh-live-banner{background:rgba(30,39,50,.86);border-color:rgba(255,255,255,.14);color:#F7F9F9;box-shadow:0 12px 34px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+.night-theme .bh-live-title{color:#F7F9F9}
+.night-theme .bh-live-msg{color:#c7d3df}
+.night-theme .bh-live-kicker{color:#94a3b8}
+.night-theme .bh-live-icon{background:#15202B;border-color:rgba(255,255,255,.12)}
+.night-theme .bh-live-close{background:rgba(255,255,255,.12);color:#c7d3df}
+.night-theme .bh-live-action{background:rgba(255,255,255,.12);color:#F7F9F9}
+.night-theme .bh-live-action.is-primary{background:#1D9BF0;color:#fff}
+@media (max-width:520px){#bh-live-banners{padding:calc(6px + env(safe-area-inset-top,0px)) 8px 0}.bh-live-banner{max-width:none;border-radius:20px;padding:11px}}
+@media (prefers-reduced-motion:reduce){.bh-live-banner{transition:opacity .2s ease;transform:none}.bh-live-banner.bh-out{transform:none}}
+</style>
+<script id="bh-live-banner-js">
+(function () {
+  if (window.__bhLiveBanners) { return; }
+  window.__bhLiveBanners = true;
+
+  var MAX_VISIBLE = 3;
+  var LIFETIME = 6000;
+  var SEEN_KEY = 'bh.live.seen';
+  var CSRF = '__BH_CSRF__';
+
+  function csrfToken() {
+    if (CSRF && CSRF.indexOf('__BH') !== 0) { return CSRF; }
+    var meta = document.querySelector('meta[name="csrf-token"]');
+    if (meta && meta.content) { return meta.content; }
+    var input = document.querySelector('input[name="csrf_token"]');
+    if (input && input.value) { return input.value; }
+    return '';
+  }
+
+  var VISUALS = {
+    order:         { icon: '\uD83D\uDCE6', label: 'Order update' },
+    product:       { icon: '\uD83C\uDFF7', label: 'New listing' },
+    product_heart: { icon: '\u2764\uFE0F', label: 'Product heart' },
+    favorite:      { icon: '\u2B50',       label: 'Store activity' },
+    promotion:     { icon: '\uD83C\uDF81', label: 'Promotion' },
+    coupon:        { icon: '\uD83C\uDFAB', label: 'Coupon' },
+    announcement:  { icon: '\uD83D\uDCE3', label: 'BizHub' },
+    admin_desk:    { icon: '\uD83D\uDCAC', label: 'Admin Desk' },
+    live:          { icon: '\uD83D\uDD34', label: 'Live now' },
+    wallet:        { icon: '\uD83D\uDCB3', label: 'Wallet' },
+    delivery:      { icon: '\uD83D\uDE9A', label: 'Delivery' },
+    gift:          { icon: '\uD83C\uDF81', label: 'Gift' },
+    subscription:  { icon: '\uD83D\uDCC5', label: 'Subscription' }
+  };
+
+  function seenList() {
+    try { return JSON.parse(sessionStorage.getItem(SEEN_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+
+  function alreadySeen(key) {
+    try { return seenList().indexOf(key) !== -1; }
+    catch (e) { return false; }
+  }
+
+  function remember(key) {
+    try {
+      var list = seenList();
+      list.push(key);
+      if (list.length > 150) { list = list.slice(-150); }
+      sessionStorage.setItem(SEEN_KEY, JSON.stringify(list));
+    } catch (e) {}
+  }
+
+  function host() {
+    var el = document.getElementById('bh-live-banners');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'bh-live-banners';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function setUnread(count) {
+    if (typeof count !== 'number' || isNaN(count)) { return; }
+    // Scope the badge lookup to <body>. The count is also stamped on <html>
+    // below, so querying from `document` made the root element match
+    // [data-bh-unread] on the next call - and writing textContent into the
+    // root deletes <head> and <body>, leaving a blank white page with the
+    // bare number in the top-left corner. That is the blank-page bug.
+    var scope = document.body || document;
+    var nodes = scope.querySelectorAll(
+      '[data-bh-unread],#bhUnreadBadge,#notificationBadge,.bh-unread-badge'
+    );
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node === document.documentElement || node === document.body) { continue; }
+      if (node.querySelector && node.querySelector('main,header,nav,footer,section,form')) { continue; }
+      node.textContent = count > 99 ? '99+' : String(count);
+      node.style.display = count > 0 ? '' : 'none';
+      node.setAttribute('data-count', String(count));
+    }
+    document.documentElement.setAttribute('data-bh-unread', String(count));
+    window.dispatchEvent(new CustomEvent('bizhub:unread', { detail: { unread: count } }));
+  }
+
+  var audioCtx = null;
+  function toastSound(kind) {
+    try {
+      if (localStorage.getItem('bh_toast_sound') === 'off') { return; }
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) { return; }
+      if (!audioCtx) { audioCtx = new Ctx(); }
+      if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+      var t = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      var freq = kind === 'open' ? 660 : kind === 'expand' ? 520 : 380;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, t + 0.11);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.045, t + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.18);
+    } catch (e) {}
+  }
+
+  function markRead(id) {
+    if (!id) { return; }
+    var raw = String(id);
+    var source = raw.charAt(0) === 'v' ? 'vendor' : 'buyer';
+    var numeric = parseInt(raw.replace(/^v/, ''), 10);
+    if (!numeric) { return; }
+    try {
+      fetch('/notifications/live/read', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json',
+          'X-CSRF-Token': csrfToken()
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ id: numeric, source: source })
+      }).then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          if (data && typeof data.unread === 'number') { setUnread(data.unread); }
+          document.dispatchEvent(new CustomEvent('bizhub:notification-read', {
+            detail: { id: numeric, source: source }
+          }));
+        }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function relativeTime(value) {
+    if (!value) { return ''; }
+    var stamp = Date.parse(value);
+    if (!stamp) { return ''; }
+    var diff = Math.max(0, Date.now() - stamp);
+    var mins = Math.floor(diff / 60000);
+    if (mins < 1) { return 'now'; }
+    if (mins < 60) { return mins + 'm'; }
+    var hours = Math.floor(mins / 60);
+    if (hours < 24) { return hours + 'h'; }
+    var days = Math.floor(hours / 24);
+    if (days < 7) { return days + 'd'; }
+    return '';
+  }
+
+  function show(item) {
+    if (!item || !item.title) { return; }
+    var key = item.key || ('n:' + (item.id || (item.title + '|' + (item.message || ''))));
+    if (alreadySeen(key)) { return; }
+    remember(key);
+
+    var visual = VISUALS[item.type] || VISUALS.announcement;
+
+    var el = document.createElement('div');
+    el.className = 'bh-live-banner';
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-expanded', 'false');
+    el.tabIndex = 0;
+
+    var icon = document.createElement('div');
+    icon.className = 'bh-live-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = visual.icon;
+
+    var body = document.createElement('div');
+    body.className = 'bh-live-body';
+
+    var kicker = document.createElement('p');
+    kicker.className = 'bh-live-kicker';
+    var kickerLabel = document.createElement('span');
+    kickerLabel.className = 'bh-live-kicker-label';
+    kickerLabel.textContent = item.label || visual.label;
+    kicker.appendChild(kickerLabel);
+    var when = relativeTime(item.created_at);
+    if (when) {
+      var dot = document.createElement('span');
+      dot.className = 'bh-live-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      var stamp = document.createElement('span');
+      stamp.className = 'bh-live-when';
+      stamp.textContent = when;
+      kicker.appendChild(dot);
+      kicker.appendChild(stamp);
+    }
+
+    var title = document.createElement('p');
+    title.className = 'bh-live-title';
+    title.textContent = item.title;
+
+    body.appendChild(kicker);
+    body.appendChild(title);
+
+    if (item.message) {
+      var msg = document.createElement('p');
+      msg.className = 'bh-live-msg';
+      msg.textContent = item.message;
+      body.appendChild(msg);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'bh-live-actions';
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'bh-live-action is-primary';
+    openBtn.textContent = 'Open';
+    var readBtn = document.createElement('button');
+    readBtn.type = 'button';
+    readBtn.className = 'bh-live-action';
+    readBtn.textContent = 'Mark as read';
+    actions.appendChild(openBtn);
+    actions.appendChild(readBtn);
+    body.appendChild(actions);
+
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'bh-live-close';
+    close.setAttribute('aria-label', 'Dismiss notification');
+    close.innerHTML = '&times;';
+
+    el.appendChild(icon);
+    el.appendChild(body);
+    el.appendChild(close);
+
+    var root = host();
+    root.insertBefore(el, root.firstChild);
+    while (root.children.length > MAX_VISIBLE) {
+      root.removeChild(root.lastChild);
+    }
+
+    requestAnimationFrame(function () { el.classList.add('bh-in'); });
+
+    var expanded = false;
+    var dismissed = false;
+    var remaining = LIFETIME;
+    var deadline = Date.now() + LIFETIME;
+    var handle = setTimeout(dismiss, LIFETIME);
+
+    function pause() {
+      if (dismissed) { return; }
+      clearTimeout(handle);
+      remaining = Math.max(0, deadline - Date.now());
+    }
+
+    function resume() {
+      if (dismissed || expanded) { return; }
+      deadline = Date.now() + remaining;
+      clearTimeout(handle);
+      handle = setTimeout(dismiss, remaining);
+    }
+
+    function expand() {
+      if (expanded || dismissed) { return; }
+      expanded = true;
+      clearTimeout(handle);
+      el.classList.add('is-expanded');
+      el.setAttribute('aria-expanded', 'true');
+      toastSound('expand');
+      // Opening it is the reader acknowledging it: it stops being new now.
+      markRead(item.id);
+    }
+
+    function dismiss(alsoRead) {
+      if (dismissed) { return; }
+      dismissed = true;
+      if (alsoRead) { markRead(item.id); }
+      clearTimeout(handle);
+      document.removeEventListener('bizhub:notification-read', onRead);
+      el.classList.remove('bh-in');
+      el.classList.add('bh-out');
+      setTimeout(function () {
+        if (el.parentNode) { el.parentNode.removeChild(el); }
+      }, 420);
+    }
+
+    function onRead(event) {
+      var detail = event.detail || {};
+      if (String(detail.id) === String(item.id)) { dismiss(); }
+    }
+
+    function open() {
+      toastSound('open');
+      dismiss();
+      markRead(item.id);
+      if (item.link) { window.location.href = item.link; }
+    }
+
+    /* Swipe left to dismiss. A vertical drag is left to the page so the feed
+       still scrolls normally underneath the banner. */
+    var startX = null;
+    var startY = null;
+    var dx = 0;
+    var dy = 0;
+    var axis = null;
+    var moved = false;
+
+    el.addEventListener('pointerdown', function (e) {
+      if (dismissed) { return; }
+      if (e.target === close || e.target === openBtn || e.target === readBtn) { return; }
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0; dy = 0; axis = null; moved = false;
+      pause();
+      el.style.transition = 'none';
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+
+    el.addEventListener('pointermove', function (e) {
+      if (startX === null) { return; }
+      dx = e.clientX - startX;
+      dy = e.clientY - startY;
+      if (!axis && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
+        axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      }
+      if (axis !== 'x') { return; }
+      moved = true;
+      var shift = Math.min(0, dx);
+      el.style.transform = 'translateX(' + shift + 'px)';
+      el.style.opacity = String(Math.max(0.2, 1 + shift / 340));
+    });
+
+    function settle(targetX, done) {
+      el.style.transition = 'transform .3s cubic-bezier(.22,1,.36,1),opacity .3s ease';
+      el.style.transform = targetX ? 'translateX(' + targetX + 'px)' : '';
+      el.style.opacity = targetX ? '0' : '';
+      setTimeout(function () {
+        el.style.transition = '';
+        if (targetX) {
+          el.style.transform = '';
+          el.style.opacity = '';
+        }
+        if (done) { done(); }
+      }, 300);
+    }
+
+    el.addEventListener('pointerup', function () {
+      if (startX === null) { return; }
+      var travelled = dx;
+      var wasAxis = axis;
+      startX = null; startY = null; axis = null;
+      if (wasAxis === 'x' && travelled < -70) {
+        toastSound('dismiss');
+        settle(-460, function () { dismiss(true); });
+        return;
+      }
+      if (wasAxis === 'x') {
+        settle(0, resume);
+        return;
+      }
+      resume();
+    });
+
+    el.addEventListener('pointercancel', function () {
+      startX = null; startY = null; axis = null;
+      el.style.transition = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+      resume();
+    });
+
+    el.addEventListener('mouseenter', pause);
+    el.addEventListener('mouseleave', resume);
+    el.addEventListener('focusin', pause);
+    el.addEventListener('focusout', resume);
+
+    close.addEventListener('click', function (e) { e.stopPropagation(); dismiss(true); });
+    openBtn.addEventListener('click', function (e) { e.stopPropagation(); open(); });
+    readBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      markRead(item.id);
+      readBtn.textContent = 'Read';
+      readBtn.disabled = true;
+      dismiss();
+    });
+
+    document.addEventListener('bizhub:notification-read', onRead);
+
+    /* First tap pauses and expands the message, the next tap opens it. */
+    el.addEventListener('click', function (e) {
+      if (e.target === close || e.target === openBtn || e.target === readBtn) { return; }
+      if (moved) { moved = false; return; }
+      if (!expanded) { expand(); return; }
+      open();
+    });
+
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!expanded) { expand(); } else { open(); }
+      } else if (e.key === 'Escape') {
+        dismiss(true);
+      }
+    });
+  }
+
+  var source = null;
+  var pollTimer = null;
+  var failures = 0;
+  var primed = false;
+  var lastPollId = null;
+
+  function startPolling() {
+    if (pollTimer) { return; }
+    pollTimer = setInterval(poll, 15000);
+    poll();
+  }
+
+  function poll() {
+    fetch('/notifications/feed', {
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store'
+    }).then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data) { return; }
+        if (typeof data.unread === 'number') { setUnread(data.unread); }
+        var items = data.items || [];
+        if (!items.length) { return; }
+        var maxId = 0;
+        for (var i = 0; i < items.length; i++) {
+          if (items[i].id > maxId) { maxId = items[i].id; }
+        }
+        if (!primed) { primed = true; lastPollId = maxId; return; }
+        for (var j = items.length - 1; j >= 0; j--) {
+          var it = items[j];
+          if (lastPollId !== null && it.id <= lastPollId) { continue; }
+          show({
+            id: it.id,
+            type: it.notification_type,
+            title: it.title,
+            message: it.message,
+            link: it.link,
+            created_at: it.created_at,
+            key: 'n:' + it.id
+          });
+        }
+        lastPollId = maxId;
+      }).catch(function () {});
+  }
+
+  function connect() {
+    if (!('EventSource' in window)) { startPolling(); return; }
+    try { source = new EventSource('/notifications/stream'); }
+    catch (e) { startPolling(); return; }
+
+    source.addEventListener('ready', function (e) {
+      failures = 0;
+      try {
+        var data = JSON.parse(e.data || '{}');
+        if (data.guest) { if (source) { source.close(); source = null; } return; }
+        if (typeof data.unread === 'number') { setUnread(data.unread); }
+      } catch (err) {}
+    });
+
+    source.addEventListener('notification', function (e) {
+      try {
+        var data = JSON.parse(e.data || '{}');
+        if (data && data.title) { show(data); }
+      } catch (err) {}
+    });
+
+    source.addEventListener('unread', function (e) {
+      try {
+        var data = JSON.parse(e.data || '{}');
+        if (typeof data.unread === 'number') { setUnread(data.unread); }
+      } catch (err) {}
+    });
+
+    source.onerror = function () {
+      failures += 1;
+      if (source) { source.close(); source = null; }
+      if (failures >= 2) { startPolling(); }
+      else { setTimeout(connect, 3000); }
+    };
+  }
+
+  function boot() {
+    connect();
+    document.addEventListener('bizhub:refreshed', function () {
+      if (!source && !pollTimer) { connect(); }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+
+  window.BizHub = window.BizHub || {};
+  window.BizHub.banner = show;
+})();
+</script>
+"""
+
+
+SMART_STORE_SEARCH_RUNTIME = r"""
+<style id="bh-store-search-style">
+.bh-suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:80;background:rgba(255,255,255,.98);border:1px solid rgba(15,23,42,.12);border-radius:16px;box-shadow:0 20px 48px rgba(15,23,42,.2);overflow:hidden;max-height:min(62vh,430px);overflow-y:auto;overscroll-behavior:contain;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.bh-suggest[hidden]{display:none !important}
+.bh-suggest-head{padding:9px 13px 5px;font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#64748B}
+.bh-suggest-item{display:flex;align-items:center;gap:10px;width:100%;padding:10px 13px;border:0;background:transparent;text-align:left;cursor:pointer;font-family:inherit;font-size:13px;font-weight:700;color:#0F172A;line-height:1.25}
+.bh-suggest-item:hover,.bh-suggest-item.is-active{background:rgba(255,216,20,.24)}
+.bh-suggest-icon{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:rgba(15,23,42,.06);font-size:13px;flex:none}
+.bh-suggest-label{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bh-suggest-hint{font-size:10.5px;font-weight:800;color:#64748B;white-space:nowrap;max-width:42%;overflow:hidden;text-overflow:ellipsis}
+.bh-suggest-empty{padding:16px 13px;font-size:12px;font-weight:700;color:#64748B}
+.bh-suggest-foot{padding:8px 13px;border-top:1px solid rgba(15,23,42,.08);font-size:10.5px;font-weight:800;color:#64748B;display:flex;justify-content:space-between;gap:8px}
+.store-near{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,rgba(16,185,129,.18),rgba(5,150,105,.1));border:1px solid rgba(16,185,129,.42);color:#047857;font-size:10px;font-weight:900;white-space:nowrap}
+.store-featured{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,rgba(249,115,22,.18),rgba(234,88,12,.1));border:1px solid rgba(249,115,22,.42);color:#C2410C;font-size:10px;font-weight:900;white-space:nowrap}
+.store-premium{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;background:linear-gradient(135deg,rgba(99,102,241,.16),rgba(79,70,229,.1));border:1px solid rgba(99,102,241,.38);color:#4338CA;font-size:10px;font-weight:900;white-space:nowrap}
+.night-theme .bh-suggest{background:rgba(21,32,43,.98);border-color:rgba(255,255,255,.14)}
+.night-theme .bh-suggest-item{color:#F7F9F9}
+.night-theme .bh-suggest-item:hover,.night-theme .bh-suggest-item.is-active{background:rgba(255,216,20,.18)}
+.night-theme .bh-suggest-icon{background:rgba(255,255,255,.08)}
+.night-theme .bh-suggest-head,.night-theme .bh-suggest-hint,.night-theme .bh-suggest-empty,.night-theme .bh-suggest-foot{color:#94A3B8}
+.night-theme .bh-suggest-foot{border-top-color:rgba(255,255,255,.1)}
+.night-theme .store-near{background:rgba(16,185,129,.16);border-color:rgba(16,185,129,.4);color:#6EE7B7}
+.night-theme .store-featured{background:rgba(249,115,22,.18);border-color:rgba(249,115,22,.4);color:#FDBA74}
+.night-theme .store-premium{background:rgba(99,102,241,.18);border-color:rgba(99,102,241,.4);color:#C7D2FE}
+</style>
+<script id="bh-store-search-runtime">
+(function () {
+  if (window.__bhStoreSearch) { return; }
+  window.__bhStoreSearch = true;
+
+  var state = {
+    index: null,
+    storeByUser: {},
+    suggestions: [],
+    visible: [],
+    activeIndex: -1,
+    boundInput: null,
+    hidePanel: null
+  };
+
+  var ICONS = {
+    store: '\uD83C\uDFEA', kitchen: '\uD83C\uDF54', vendor: '\uD83D\uDC64',
+    location: '\uD83D\uDCCD', category: '\uD83C\uDFF7', meal: '\uD83C\uDF7D',
+    item: '\uD83D\uDED2'
+  };
+  var GROUP_LABELS = {
+    store: 'Stores', kitchen: 'Kitchens', vendor: 'Vendor usernames',
+    location: 'Locations', category: 'Categories', meal: 'Meal types', item: 'Items'
+  };
+
+  function norm(value) {
+    return (value == null ? '' : String(value)).toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function cachedGeo() {
+    try {
+      var raw = localStorage.getItem('bh.geo');
+      if (!raw) { return null; }
+      var data = JSON.parse(raw);
+      if (!data || !data.at || (Date.now() - data.at) > 30 * 60 * 1000) { return null; }
+      if (typeof data.lat !== 'number' || typeof data.lng !== 'number') { return null; }
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function saveGeo(lat, lng) {
+    try { localStorage.setItem('bh.geo', JSON.stringify({ lat: lat, lng: lng, at: Date.now() })); }
+    catch (e) {}
+  }
+
+  function init() {
+    var input = document.getElementById('storeSearch');
+    if (!input || !input.dataset.smartSearch) { return; }
+    if (input === state.boundInput) { return; }
+    state.boundInput = input;
+
+    var scope = input.dataset.smartSearch || 'stores';
+    var isKitchen = scope === 'fastfood';
+    var label = input.dataset.label || (isKitchen ? 'kitchens' : 'stores');
+    var grid = document.getElementById('storeGrid');
+    var empty = document.getElementById('storeSearchEmpty');
+    var meta = document.getElementById('storeSearchMeta');
+    var clearBtn = document.getElementById('storeSearchClear');
+    var topCards = Array.prototype.slice.call(document.querySelectorAll('.top-card[data-search]'));
+    var topSection = document.querySelector('.top-flash-section');
+    var cards = [];
+    var cardByUser = {};
+
+    var panel = document.getElementById('storeSuggest');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'storeSuggest';
+      panel.className = 'bh-suggest';
+      panel.setAttribute('role', 'listbox');
+      panel.setAttribute('aria-label', 'Search suggestions');
+      panel.hidden = true;
+      (input.closest('.store-search') || input.parentNode).appendChild(panel);
+    }
+
+    function collectCards() {
+      cards = grid ? Array.prototype.slice.call(grid.querySelectorAll('.store-card[data-username]')) : [];
+      cardByUser = {};
+      for (var i = 0; i < cards.length; i++) {
+        var key = (cards[i].dataset.username || '').toLowerCase();
+        if (key) { cardByUser[key] = cards[i]; }
+      }
+    }
+
+    function buildSuggestions(payload) {
+      var out = [];
+      var seen = {};
+      function push(type, text, value, hint, weight) {
+        var key = type + '|' + norm(value);
+        if (!value || seen[key]) { return; }
+        seen[key] = true;
+        out.push({ type: type, label: text, value: value, hint: hint, weight: weight });
+      }
+      var stores = payload.stores || [];
+      for (var i = 0; i < stores.length; i++) {
+        var store = stores[i];
+        push(isKitchen ? 'kitchen' : 'store', store.name, store.name,
+          store.location || (isKitchen ? 'Kitchen' : 'Store'), 100 + (store.product_count || 0));
+        push('vendor', '@' + store.username, store.username, 'Vendor username', 60);
+        if (store.location) { push('location', store.location, store.location, 'Location', 40); }
+        (store.categories || []).forEach(function (cat) { push('category', cat, cat, 'Category', 30); });
+        (store.meals || []).forEach(function (meal) { push('meal', meal, meal, 'Meal type', 28); });
+        (store.items || []).forEach(function (item) { push('item', item, item, 'Item', 20); });
+      }
+      out.sort(function (a, b) {
+        return (b.weight - a.weight) || a.label.localeCompare(b.label);
+      });
+      return out;
+    }
+
+    function storeMatches(store, query) {
+      if (!query) { return true; }
+      if (!store.__haystack) {
+        store.__haystack = norm([store.name, store.username, store.location]
+          .concat(store.categories || [], store.items || [], store.meals || []).join(' '));
+      }
+      var tokens = query.split(' ').filter(Boolean);
+      for (var i = 0; i < tokens.length; i++) {
+        if (store.__haystack.indexOf(tokens[i]) === -1) { return false; }
+      }
+      return true;
+    }
+
+    function decorateCards() {
+      for (var i = 0; i < cards.length; i++) {
+        var card = cards[i];
+        var store = state.storeByUser[(card.dataset.username || '').toLowerCase()];
+        if (!store) { continue; }
+        var metaRow = card.querySelector('.store-card-meta');
+        if (!metaRow) { continue; }
+        if (store.in_area && !metaRow.querySelector('.store-near')) {
+          var near = document.createElement('span');
+          near.className = 'store-near';
+          near.textContent = '\uD83D\uDCCD Near you';
+          metaRow.appendChild(near);
+        }
+        if (store.has_featured && !metaRow.querySelector('.store-featured')) {
+          var featured = document.createElement('span');
+          featured.className = 'store-featured';
+          featured.textContent = '\uD83D\uDD25 Featured';
+          metaRow.appendChild(featured);
+        }
+        if (store.is_premium && !store.is_super && !metaRow.querySelector('.store-premium')) {
+          var premium = document.createElement('span');
+          premium.className = 'store-premium';
+          premium.textContent = '\u2605 Premium';
+          metaRow.appendChild(premium);
+        }
+      }
+    }
+
+    function apply() {
+      var raw = input.value.trim();
+      var query = norm(raw);
+      var shown = 0;
+      var ordered = [];
+
+      if (state.index && state.index.stores && state.index.stores.length) {
+        for (var i = 0; i < state.index.stores.length; i++) {
+          var store = state.index.stores[i];
+          var card = cardByUser[(store.username || '').toLowerCase()];
+          if (!card) { continue; }
+          var hit = storeMatches(store, query);
+          card.hidden = !hit;
+          if (hit) { shown++; ordered.push(card); }
+        }
+        for (var j = 0; j < cards.length; j++) {
+          var extra = cards[j];
+          if (ordered.indexOf(extra) !== -1) { continue; }
+          var extraHit = !query || norm(extra.dataset.search || '').indexOf(query) !== -1;
+          extra.hidden = !extraHit;
+          if (extraHit) { shown++; ordered.push(extra); }
+        }
+        if (grid) {
+          var frag = document.createDocumentFragment();
+          for (var k = 0; k < ordered.length; k++) { frag.appendChild(ordered[k]); }
+          if (empty && empty.parentNode === grid) { grid.insertBefore(frag, empty); }
+          else { grid.appendChild(frag); }
+        }
+      } else {
+        for (var m = 0; m < cards.length; m++) {
+          var plain = cards[m];
+          var plainHit = !query || norm(plain.dataset.search || '').indexOf(query) !== -1;
+          plain.hidden = !plainHit;
+          if (plainHit) { shown++; }
+        }
+      }
+
+      for (var t = 0; t < topCards.length; t++) {
+        topCards[t].hidden = !!query && norm(topCards[t].dataset.search || '').indexOf(query) === -1;
+      }
+      if (topSection) {
+        topSection.hidden = !!query && !topCards.some(function (card) { return !card.hidden; });
+      }
+
+      if (meta) {
+        if (!query) {
+          meta.textContent = (state.index && state.index.viewer && state.index.viewer.location)
+            ? 'Showing ' + label + ' near ' + state.index.viewer.location + ' first.'
+            : '';
+        } else if (shown) {
+          meta.textContent = shown + ' of ' + cards.length + ' ' + label + ' match \u201C' + raw + '\u201D';
+        } else {
+          meta.textContent = 'No ' + label + ' match \u201C' + raw + '\u201D';
+        }
+      }
+      if (empty) { empty.hidden = !query || shown !== 0; }
+      if (clearBtn) { clearBtn.hidden = !input.value; }
+    }
+
+    function hidePanel() {
+      panel.hidden = true;
+      state.activeIndex = -1;
+      input.setAttribute('aria-expanded', 'false');
+    }
+    state.hidePanel = hidePanel;
+
+    function renderSuggestions() {
+      var raw = input.value.trim();
+      var query = norm(raw);
+      if (!query) { hidePanel(); return; }
+      var matches = state.suggestions.filter(function (item) {
+        return norm(item.label).indexOf(query) !== -1 || norm(item.value).indexOf(query) !== -1;
+      }).slice(0, 12);
+      state.visible = matches;
+      state.activeIndex = -1;
+      if (!matches.length) { hidePanel(); return; }
+
+      var html = '';
+      var lastGroup = '';
+      for (var i = 0; i < matches.length; i++) {
+        var item = matches[i];
+        var group = GROUP_LABELS[item.type] || 'Suggestions';
+        if (group !== lastGroup) {
+          html += '<div class="bh-suggest-head">' + escapeHtml(group) + '</div>';
+          lastGroup = group;
+        }
+        html += '<button type="button" class="bh-suggest-item" role="option" data-index="' + i + '">'
+          + '<span class="bh-suggest-icon">' + (ICONS[item.type] || '\uD83D\uDD0E') + '</span>'
+          + '<span class="bh-suggest-label">' + escapeHtml(item.label) + '</span>'
+          + '<span class="bh-suggest-hint">' + escapeHtml(item.hint || '') + '</span>'
+          + '</button>';
+      }
+      html += '<div class="bh-suggest-foot"><span>' + matches.length + ' suggestion'
+        + (matches.length === 1 ? '' : 's') + '</span><span>Tap to filter</span></div>';
+      panel.innerHTML = html;
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
+    }
+
+    function choose(item) {
+      if (!item) { return; }
+      input.value = item.value;
+      hidePanel();
+      apply();
+      input.focus();
+    }
+
+    function load(lat, lng) {
+      var params = new URLSearchParams();
+      params.set('scope', scope);
+      if (typeof lat === 'number' && typeof lng === 'number') {
+        params.set('lat', lat.toFixed(5));
+        params.set('lng', lng.toFixed(5));
+      }
+      var viewerLocation = input.dataset.viewerLocation || '';
+      if (viewerLocation) { params.set('loc', viewerLocation); }
+      fetch('/api/store-search?' + params.toString(), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+        credentials: 'same-origin',
+        cache: 'no-store'
+      }).then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (data) {
+        if (!data || !data.success) { return; }
+        state.index = data;
+        state.storeByUser = {};
+        (data.stores || []).forEach(function (store) {
+          state.storeByUser[(store.username || '').toLowerCase()] = store;
+        });
+        state.suggestions = buildSuggestions(data);
+        decorateCards();
+        apply();
+      }).catch(function () {});
+    }
+
+    panel.addEventListener('click', function (event) {
+      var button = event.target.closest ? event.target.closest('.bh-suggest-item') : null;
+      if (!button) { return; }
+      choose(state.visible[Number(button.dataset.index)]);
+    });
+
+    input.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { hidePanel(); return; }
+      if (!panel.hidden && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+        var items = panel.querySelectorAll('.bh-suggest-item');
+        if (!items.length) { return; }
+        event.preventDefault();
+        state.activeIndex = event.key === 'ArrowDown'
+          ? (state.activeIndex + 1) % items.length
+          : (state.activeIndex - 1 + items.length) % items.length;
+        for (var i = 0; i < items.length; i++) {
+          items[i].classList.toggle('is-active', i === state.activeIndex);
+        }
+        items[state.activeIndex].scrollIntoView({ block: 'nearest' });
+        return;
+      }
+      if (event.key === 'Enter' && !panel.hidden && state.activeIndex >= 0) {
+        event.preventDefault();
+        choose(state.visible[state.activeIndex]);
+      }
+    });
+
+    var debounceTimer = null;
+    input.addEventListener('input', function () {
+      apply();
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(renderSuggestions, 90);
+    });
+    input.addEventListener('search', function () { apply(); hidePanel(); });
+    input.addEventListener('focus', function () {
+      if (input.value.trim()) { renderSuggestions(); }
+    });
+
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function () {
+        input.value = '';
+        hidePanel();
+        apply();
+        input.focus();
+      });
+    }
+
+    collectCards();
+    apply();
+
+    if (state.index) {
+      state.storeByUser = {};
+      (state.index.stores || []).forEach(function (store) {
+        state.storeByUser[(store.username || '').toLowerCase()] = store;
+      });
+      state.suggestions = buildSuggestions(state.index);
+      decorateCards();
+      apply();
+      return;
+    }
+
+    var geo = cachedGeo();
+    if (geo) {
+      load(geo.lat, geo.lng);
+    } else {
+      load(null, null);
+      if (navigator.geolocation) {
+        // Ask after the first paint so the permission prompt never blocks the
+        // store list from rendering.
+        setTimeout(function () {
+          navigator.geolocation.getCurrentPosition(function (position) {
+            var lat = position.coords.latitude;
+            var lng = position.coords.longitude;
+            saveGeo(lat, lng);
+            load(lat, lng);
+          }, function () {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+        }, 1200);
+      }
+    }
+  }
+
+  document.addEventListener('click', function (event) {
+    var input = document.getElementById('storeSearch');
+    var panel = document.getElementById('storeSuggest');
+    if (!input || !panel) { return; }
+    if (event.target !== input && !panel.contains(event.target) && state.hidePanel) {
+      state.hidePanel();
+    }
+  });
+
+  document.addEventListener('bizhub:refreshed', function () { setTimeout(init, 40); });
+
+  init();
+})();
+</script>
+"""
+
+
+APP_SHELL_RUNTIME = r"""
+<style id="bh-app-shell-style">
+/* The overscroll area is painted with the html background. Leaving it unset
+   showed a white band above the page on pull-to-refresh and in the installed
+   app, so it now matches the page instead of the browser default. */
+html{overscroll-behavior-y:contain;background:var(--bh-shell-bg,#e5edf5)}
+body{overscroll-behavior-y:contain}
+.bh-sticky-wrap{padding-top:env(safe-area-inset-top,0px)}
+.bh-global-header{padding-top:env(safe-area-inset-top,0px)}
+#bh-ptr{top:var(--bh-shell-h,0px) !important}
+</style>
+<script id="bh-app-shell-runtime">
+(function () {
+  if (window.__bhAppShell) { return; }
+  window.__bhAppShell = true;
+
+  /* The sticky header is position:fixed at top:0. In an installed app the
+     web view starts under the phone's status bar, so the header's first rows
+     were painted off-screen. The header now reserves the safe-area inset and
+     the body offset is measured from the real header height instead of the
+     hard-coded 90px each template used to guess. */
+  function shellNode() {
+    /* The marketplace and the live room use .bh-global-header; older pages
+       still use .bh-sticky-wrap. Only a fixed header needs the body offset. */
+    var nodes = document.querySelectorAll('.bh-global-header, .bh-sticky-wrap');
+    for (var i = 0; i < nodes.length; i++) {
+      var style = window.getComputedStyle(nodes[i]);
+      if (style.position === 'fixed' && style.display !== 'none') { return nodes[i]; }
+    }
+    return null;
+  }
+
+  function syncShell() {
+    var wrap = shellNode();
+    if (!wrap) { return; }
+    var height = Math.ceil(wrap.getBoundingClientRect().height);
+    if (height <= 0) { return; }
+    document.documentElement.style.setProperty('--bh-shell-h', height + 'px');
+    if (document.body) {
+      document.body.style.setProperty('padding-top', height + 'px', 'important');
+    }
+  }
+
+  function boot() {
+    syncShell();
+    setTimeout(syncShell, 120);
+    setTimeout(syncShell, 600);
+    window.addEventListener('resize', syncShell);
+    window.addEventListener('orientationchange', function () { setTimeout(syncShell, 220); });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncShell);
+    }
+    document.addEventListener('bizhub:refreshed', function () { setTimeout(syncShell, 60); });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boot);
+  } else {
+    boot();
+  }
+})();
+</script>
+"""
+
+
 def _inject_ajax_refresh_runtime(response):
-    """Add pull-to-refresh and AJAX form handling to every HTML page.
+    """Add pull-to-refresh, AJAX forms and the live banners to every page.
 
     Called from ``_gzip_response`` while the body is still plain text, so the
     runtime is present on every page without touching a single template.
+
+    The floating refresh button and the floating WhatsApp widget that used to
+    ship from here are gone: pull-to-refresh already covers the refresh case,
+    and the WhatsApp bubble was a fake alert that sat on every page.
     """
     try:
         if response.direct_passthrough or response.is_streamed:
@@ -17518,7 +20421,20 @@ def _inject_ajax_refresh_runtime(response):
             return response
         if "bh-ajax-refresh-runtime" in body:
             return response
-        response.set_data(body.replace(marker, AJAX_REFRESH_RUNTIME + marker, 1))
+        runtime = AJAX_REFRESH_RUNTIME + INAPP_NOTIFICATION_RUNTIME + APP_SHELL_RUNTIME
+        # The predictive store search only ships to the two store pages.
+        if "data-smart-search" in body:
+            runtime += SMART_STORE_SEARCH_RUNTIME
+        # The banner marks a notification read when it is tapped, and that POST
+        # goes through csrf_protect. Hand the page its own session token so the
+        # call is accepted instead of bouncing with "session expired".
+        try:
+            token = session.get("_csrf_token") or ""
+        except Exception:
+            token = ""
+        if token:
+            runtime = runtime.replace("__BH_CSRF__", str(token))
+        response.set_data(body.replace(marker, runtime + marker, 1))
     except Exception:
         logger.warning("Could not inject the AJAX refresh runtime", exc_info=True)
     return response
@@ -17728,6 +20644,7 @@ def _ensure_public_engagement_routes():
         def spark_view_breakdown(spark_id):
             spark = query_db(
                 "SELECT s.id, s.vendor_id, s.caption, s.media_type, s.created_at, "
+                "COALESCE(s.is_official, 0) AS is_official, "
                 "u.username, u.company_name "
                 "FROM sparks s JOIN users u ON u.id = s.vendor_id WHERE s.id = ?",
                 (spark_id,), one=True,
@@ -17738,8 +20655,13 @@ def _ensure_public_engagement_routes():
                     "error": "That Spark is no longer available.",
                 }), 404
             username = (session.get("username") or "").strip()
-            is_owner = bool(username and username == spark.get("username"))
-            if not is_owner and not is_admin():
+            # The admin operates the official account, so official Sparks are
+            # theirs to inspect exactly like a vendor's own Spark.
+            is_owner = bool(
+                (username and username == spark.get("username"))
+                or spark_viewer_owns_official(spark)
+            )
+            if not is_owner:
                 return jsonify({
                     "success": False,
                     "error": "Only the owner can see who watched this Spark.",
@@ -17824,7 +20746,7 @@ def _ensure_notification_feed_route():
         username = (session.get("username") or "").strip()
         if not username:
             return jsonify({"items": [], "unread": 0})
-        user = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+        user = query_db("SELECT id, role FROM users WHERE username = ?", (username,), one=True)
         if not user:
             return jsonify({"items": [], "unread": 0})
         rows = query_db(
@@ -17851,7 +20773,9 @@ def _ensure_notification_feed_route():
                 "read": bool(row.get("is_read")),
                 "created_at": row.get("created_at"),
             })
-        unread = sum(1 for item in items if not item["read"])
+        # Count every unread row, not just the 20 this page returned, so the
+        # header badge matches the notification centre.
+        unread = _notification_unread_count({"id": user["id"], "role": user.get("role") or "Customer"})
         return jsonify({"items": items, "unread": unread})
 
 
@@ -17961,6 +20885,131 @@ def _ensure_bizhub_icon_route():
             )
         response = Response(body, mimetype="image/svg+xml")
         response.headers["Cache-Control"] = "public, max-age=86400"
+        return response
+
+
+def _ensure_media_thumb_route():
+    """Serve /media/thumb/<path> so locally uploaded images stop 404ing.
+
+    ``spark_thumb_url`` has always pointed local uploads at /media/thumb, but
+    the endpoint was never registered, so every Spark card backed by BizHub
+    storage painted a broken image. The route resolves the file inside
+    static/uploads only, resizes it to the requested width when Pillow is
+    available, and falls back to the original bytes otherwise.
+    """
+    if "media_thumb" in app.view_functions:
+        return
+
+    upload_root = os.path.normpath(app.config["UPLOAD_FOLDER"])
+    resizable = {".png", ".jpg", ".jpeg", ".webp"}
+
+    def _thumb_target(filename):
+        relative = str(filename or "").replace("\\", "/").lstrip("/")
+        if not relative:
+            return None
+        target = os.path.normpath(os.path.join(upload_root, relative))
+        if target == upload_root or not target.startswith(upload_root + os.sep):
+            return None
+        return target if os.path.isfile(target) else None
+
+    @app.route("/media/thumb/<path:filename>", endpoint="media_thumb")
+    def media_thumb(filename):
+        target = _thumb_target(filename)
+        if not target:
+            return Response("Not found", status=404, mimetype="text/plain")
+        try:
+            width = int(request.args.get("w") or 400)
+        except (TypeError, ValueError):
+            width = 400
+        width = max(40, min(width, 1600))
+        extension = os.path.splitext(target)[1].lower()
+        if extension in resizable:
+            try:
+                from PIL import Image
+
+                with Image.open(target) as image:
+                    image.load()
+                    if image.width > width:
+                        ratio = width / float(image.width)
+                        height = max(1, int(round(image.height * ratio)))
+                        resampling = getattr(Image, "Resampling", Image)
+                        image = image.resize((width, height), resampling.LANCZOS)
+                    if image.mode not in ("RGB", "RGBA"):
+                        image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+                    buffer = io.BytesIO()
+                    if image.mode == "RGBA":
+                        try:
+                            image.save(buffer, format="WEBP", quality=82, method=4)
+                            mimetype = "image/webp"
+                        except Exception:
+                            buffer = io.BytesIO()
+                            image.save(buffer, format="PNG", optimize=True)
+                            mimetype = "image/png"
+                    else:
+                        image.save(buffer, format="JPEG", quality=82, optimize=True)
+                        mimetype = "image/jpeg"
+                response = Response(buffer.getvalue(), mimetype=mimetype)
+                response.headers["Cache-Control"] = "public, max-age=604800"
+                return response
+            except Exception:
+                logger.debug(
+                    "Thumbnail resize failed for %s; serving the original", target, exc_info=True
+                )
+        return send_from_directory(
+            upload_root, os.path.relpath(target, upload_root), max_age=604800
+        )
+
+
+def _ensure_web_manifest_route():
+    """Serve /manifest.webmanifest so iOS and Android can install the app.
+
+    The template linked to static/manifest.webmanifest, but that file was never
+    deployed, so every page load asked for a manifest that 404'd and "Add to
+    Home Screen" fell back to a plain bookmark instead of a standalone app.
+
+    Registration is deliberately defensive: the route must exist even if some
+    other module already claimed the ``web_manifest`` endpoint name, and even
+    if a previous startup step failed. We therefore check for the URL rule
+    itself (not just the endpoint name) and fall back to a unique endpoint.
+    """
+    if any(str(rule) == "/manifest.webmanifest" for rule in app.url_map.iter_rules()):
+        return
+
+    endpoint = "web_manifest"
+    if endpoint in app.view_functions:
+        endpoint = "web_manifest_route"
+        suffix = 2
+        while endpoint in app.view_functions:
+            endpoint = "web_manifest_route_%d" % suffix
+            suffix += 1
+
+    @app.route("/manifest.webmanifest", endpoint=endpoint)
+    def web_manifest():
+        icon = "/static/uploads/bizhub-app-icon.png"
+        manifest = {
+            "name": "BizHub Market",
+            "short_name": "BizHub",
+            "description": "Buy, sell and grow your business on BizHub Market.",
+            "id": "/",
+            "start_url": "/",
+            "scope": "/",
+            "display": "standalone",
+            "display_override": ["standalone", "minimal-ui"],
+            "orientation": "portrait-primary",
+            "background_color": "#0B192C",
+            "theme_color": "#0B192C",
+            "lang": "en",
+            "dir": "ltr",
+            "categories": ["shopping", "business"],
+            "icons": [
+                {"src": icon, "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": icon, "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": icon, "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+            ],
+        }
+        response = jsonify(manifest)
+        response.mimetype = "application/manifest+json"
+        response.headers["Cache-Control"] = "public, max-age=3600"
         return response
 
 
@@ -18104,9 +21153,7 @@ def _complete_marketplace_order_wallet(order_id, buyer):
     if not vendor:
         return False, "The seller account could not be found."
 
-    commission_minor = int(engine.fee_for("marketplace", total_minor) or 0)
-    if commission_minor < 0 or commission_minor > total_minor:
-        commission_minor = int(round(total_minor * 0.02))
+    commission_minor = _platform_fee_minor(total_minor)
 
     pays_from_platform = _buyer_pays_from_platform_wallet(buyer)
     if pays_from_platform:
@@ -18219,6 +21266,8 @@ def _complete_marketplace_order_wallet(order_id, buyer):
         notify_buyer_payment_settled(
             paid_order, method="Tozots Wallet" if pays_from_platform else "Wallet"
         )
+        # A paid order is what puts its items into cart history.
+        unlock_readd_for_order(paid_order)
     except Exception:
         logger.warning("Order %s paid but notifications failed", order_id, exc_info=True)
     if pays_from_platform:
@@ -18248,9 +21297,7 @@ def _refund_marketplace_order(order_id, actor, reason=""):
         return False, "Refunds are not available right now."
 
     total_minor = int(round(float(order.get("total") or 0) * 100))
-    commission_minor = int(engine.fee_for("marketplace", total_minor) or 0)
-    if commission_minor < 0 or commission_minor > total_minor:
-        commission_minor = int(round(total_minor * 0.02))
+    commission_minor = _platform_fee_minor(total_minor)
 
     buyer = query_db(
         "SELECT id FROM users WHERE username = ?",
@@ -18426,13 +21473,14 @@ def _ensure_wallet_order_pay_route():
                         seller["id"], "order",
                         "✅ Buyer confirmed delivery · Order #%s" % order_id,
                         "@%s confirmed they received order #%s.\nConfirmed %s · %s.\n"
-                        "The order is now closed as delivered successfully."
+                        "The receiver has confirmed delivery — this order is now "
+                        "marked delivered and confirmed by the receiver."
                         % (
                             username, order_id,
                             format_bh_time(now), format_bh_date(now),
                         ),
-                        url_for("order_history") + "?highlight_order=" + str(order_id),
-                        channels=("inapp", "push"),
+                        url_for("order_history") + "?tab=vendor&open_order=" + str(order_id),
+                        channels=("inapp", "push", "email"),
                     )
             elif is_seller or is_admin():
                 seller_done = True
@@ -18455,7 +21503,7 @@ def _ensure_wallet_order_pay_route():
                         "that closes the order and releases the seller's payout."
                         % (order_id, format_bh_time(now), format_bh_date(now)),
                         url_for("order_history") + "?highlight_order=" + str(order_id),
-                        channels=("inapp", "push"),
+                        channels=("inapp", "push", "sms"),
                     )
             else:
                 ok = False
@@ -18478,6 +21526,192 @@ def _ensure_wallet_order_pay_route():
             return redirect("/orders")
 
 
+def _sponsor_webhook_secret():
+    """Return the Paystack secret for the active mode (test or live).
+
+    Read at request time so a local/test run verifies webhooks with the test
+    key and production verifies with the live key, never the wrong one.
+    """
+    try:
+        secret = active_paystack_secret_key()
+    except Exception:
+        secret = ""
+    return (secret or PAYSTACK_SECRET or "").strip()
+
+
+def _paystack_webhook_signature_ok(signature, body):
+    """True when ``signature`` is a valid Paystack HMAC for ``body``.
+
+    Accepts the active-mode secret (test key locally / PAYSTACK_MODE=test,
+    live key in production) and the import-time PAYSTACK_SECRET, so a webhook
+    signed with the test key is recognised on localhost as well as in prod.
+    """
+    if not signature:
+        return False
+    candidates = []
+    try:
+        active = _sponsor_webhook_secret()
+    except Exception:
+        active = ""
+    for candidate in (active, PAYSTACK_SECRET):
+        candidate = (candidate or "").strip()
+        if candidate and candidate not in candidates:
+            candidates.append(candidate)
+    for secret in candidates:
+        expected = hmac.new(secret.encode("utf-8"), body, hashlib.sha512).hexdigest()
+        if hmac.compare_digest(signature, expected):
+            return True
+    return False
+
+
+def _complete_sponsor_payment(reference, data=None):
+    """Activate a pending sponsorship after Paystack confirms the charge.
+
+    Returns ``(ok, handled)``. ``handled`` is False when the reference is not
+    a sponsorship, so the main webhook can fall through to orders, gifts and
+    top-ups. Idempotent: a replayed webhook never extends the window twice.
+    """
+    reference = str(reference or "").strip()
+    if not reference:
+        return False, False
+    row = query_db(
+        "SELECT * FROM sponsored_listings WHERE reference = ?", (reference,), one=True
+    )
+    if not row:
+        return False, False
+    if str(row.get("status") or "").lower() == "paid":
+        return True, True
+    verified = False
+    verified_data = {}
+    try:
+        verified_data = _paystack_api(
+            "GET", f"/transaction/verify/{quote(reference, safe='')}"
+        ) or {}
+        verified = str(verified_data.get("status") or "").lower() == "success"
+    except Exception as exc:
+        logger.warning("Sponsor verification failed for %s: %s", reference, exc)
+    expected_kobo = int(round(float(row.get("amount") or SPONSOR_PRICE_GHS) * 100))
+    try:
+        paid_kobo = int(verified_data.get("amount") or 0)
+    except (TypeError, ValueError):
+        paid_kobo = 0
+    if not verified or paid_kobo < expected_kobo:
+        return False, True
+    starts_at, ends_at = sponsor_window()
+    now = datetime.now(timezone.utc).isoformat()
+    query_db(
+        "UPDATE sponsored_listings SET status = 'paid', starts_at = ?, ends_at = ?, "
+        "paid_at = ? WHERE reference = ? AND COALESCE(status, '') != 'paid'",
+        (starts_at, ends_at, now, reference),
+    )
+    try:
+        vendor = query_db(
+            "SELECT username FROM users WHERE id = ?", (row.get("vendor_id"),), one=True
+        ) or {}
+        title_row = query_db(
+            "SELECT title FROM products WHERE id = ?", (row.get("product_id"),), one=True
+        ) or {}
+        username = vendor.get("username") or ""
+        create_notification(
+            row["vendor_id"], "product", "Listing sponsored",
+            "%s is now featured for %s days."
+            % (title_row.get("title") or "Your listing", SPONSOR_DURATION_DAYS),
+            url_for("vendor_profile", username=username) if username else url_for("home"),
+            channels=("inapp", "email", "push"),
+        )
+    except Exception:
+        logger.warning("Sponsor notification failed for %s", reference, exc_info=True)
+    return True, True
+
+
+def _sponsor_webhook_response(event_name, data):
+    """Handle a verified Paystack webhook event for a sponsorship reference."""
+    reference = str((data or {}).get("reference") or "").strip()
+    if not reference:
+        return None
+    row = query_db(
+        "SELECT id FROM sponsored_listings WHERE reference = ?", (reference,), one=True
+    )
+    if not row:
+        return None
+    if event_name == "charge.success":
+        ok, _handled = _complete_sponsor_payment(reference, data)
+        if ok:
+            return {"status": "ok"}, 200
+        return {"error": "Sponsorship payment verification failed."}, 502
+    if event_name == "charge.failed":
+        query_db(
+            "UPDATE sponsored_listings SET status = 'failed' "
+            "WHERE reference = ? AND COALESCE(status, '') = 'pending'",
+            (reference,),
+        )
+        return {"status": "ok"}, 200
+    return {"status": "ignored"}, 200
+
+
+@app.before_request
+def _sponsor_paystack_webhook_bridge():
+    """Settle sponsorship webhooks even when the buyer closes the tab.
+
+    The main /paystack/webhook route handles orders, gifts, badges and
+    top-ups. This bridge runs first only for a sponsorship reference, so it
+    works whether or not that module is installed, and it verifies the
+    signature with the secret for the active Paystack mode (test key locally
+    or in test mode, live key in production).
+    """
+    if request.path != "/paystack/webhook" or request.method != "POST":
+        return None
+    signature = request.headers.get("x-paystack-signature", "")
+    if not _paystack_webhook_signature_ok(signature, request.get_data()):
+        return None
+    event = request.get_json(silent=True) or {}
+    event_name = str(event.get("event") or "")
+    data = event.get("data") or {}
+    response = _sponsor_webhook_response(event_name, data)
+    if response is None:
+        return None
+    return response
+
+
+@app.before_request
+def _spark_badge_paystack_webhook_bridge():
+    """Settle Spark badge webhooks even when the buyer closes the tab.
+
+    Runs before the main /paystack/webhook handler and only claims events
+    whose reference is a Spark badge payment. Verifies the HMAC with the
+    secret for the active Paystack mode (test key locally, live in prod).
+    """
+    if request.path != "/paystack/webhook" or request.method != "POST":
+        return None
+    signature = request.headers.get("x-paystack-signature", "")
+    if not _paystack_webhook_signature_ok(signature, request.get_data()):
+        return None
+    event = request.get_json(silent=True) or {}
+    event_name = str(event.get("event") or "")
+    data = event.get("data") or {}
+    meta = data.get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except Exception:
+            meta = {}
+    if not isinstance(meta, dict):
+        meta = {}
+    if str(meta.get("kind") or "") != "spark_badge":
+        return None
+    reference = str(data.get("reference") or "").strip()
+    if not reference:
+        return None
+    if event_name == "charge.success":
+        ok, _handled = _complete_spark_badge_payment(reference, data)
+        if ok:
+            return {"status": "ok"}, 200
+        return {"error": "Spark badge payment verification failed."}, 502
+    if event_name == "charge.failed":
+        return {"status": "ok"}, 200
+    return {"status": "ignored"}, 200
+
+
 def _ensure_vendor_sponsor_route():
     if "vendor_sponsor_product" in app.view_functions:
         return
@@ -18495,8 +21729,10 @@ def _ensure_vendor_sponsor_route():
         vendor = query_db("SELECT * FROM users WHERE username = ?", (username,), one=True)
         if not vendor:
             return jsonify({"success": False, "error": "Please sign in again."}), 401
+        # products has no "featured" column: a sponsorship exists only as a
+        # row in sponsored_listings, so never select is_featured here.
         product = query_db(
-            "SELECT id, title, seller, is_featured FROM products WHERE id = ?",
+            "SELECT id, title, seller FROM products WHERE id = ?",
             (product_id,), one=True,
         )
         if not product:
@@ -18514,7 +21750,69 @@ def _ensure_vendor_sponsor_route():
         )
         if live:
             return jsonify({"success": False, "error": "This item already has a live sponsorship."}), 409
+        payload = request.get_json(silent=True) or request.form or {}
+        method = str(payload.get("payment_method") or payload.get("method") or "wallet").strip().lower()
         price = float(SPONSOR_PRICE_GHS)
+        if method in ("paystack", "momo", "mobile_money", "card", "bank", "bank_transfer"):
+            # MoMo, card and bank transfer all settle through Paystack. The
+            # listing is only switched on once the payment is verified, so an
+            # abandoned checkout costs the seller nothing.
+            reference = "SPON-%s" % uuid.uuid4().hex[:12].upper()
+            starts_at, ends_at = sponsor_window()
+            now = datetime.now(timezone.utc).isoformat()
+            query_db(
+                "INSERT INTO sponsored_listings "
+                "(vendor_id, product_id, amount, reference, status, starts_at, ends_at, created_at) "
+                "VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)",
+                (vendor["id"], product_id, price, reference, starts_at, ends_at, now),
+            )
+            payer_email = (vendor.get("email") or "").strip()
+            if not payer_email:
+                return jsonify({
+                    "success": False,
+                    "error": "Add an email address to your account before paying with Paystack.",
+                }), 400
+            try:
+                checkout = _paystack_initialize_transaction(
+                    payer_email, price, reference,
+                    {
+                        "kind": "sponsor_product",
+                        "product_id": int(product_id),
+                        "vendor_id": int(vendor["id"]),
+                        "title": product.get("title") or "",
+                    },
+                    channels=(
+                        ["mobile_money"] if method in ("momo", "mobile_money")
+                        else ["card"] if method == "card"
+                        else ["bank_transfer"] if method in ("bank", "bank_transfer")
+                        else ["card", "mobile_money", "bank_transfer"]
+                    ),
+                    callback_url=_paystack_callback_url("vendor/sponsor-callback"),
+                )
+            except Exception as exc:
+                logger.warning("Sponsor checkout could not start for %s: %s", reference, exc)
+                query_db(
+                    "UPDATE sponsored_listings SET status = 'failed' WHERE reference = ?",
+                    (reference,),
+                )
+                return jsonify({
+                    "success": False,
+                    "error": "Paystack could not start the payment. Please try again.",
+                }), 502
+            authorization_url = checkout.get("authorization_url")
+            if not authorization_url:
+                query_db(
+                    "UPDATE sponsored_listings SET status = 'failed' WHERE reference = ?",
+                    (reference,),
+                )
+                return jsonify({"success": False, "error": "Paystack did not return a checkout URL."}), 502
+            return jsonify({
+                "success": True,
+                "pending_payment": True,
+                "authorization_url": authorization_url,
+                "reference": reference,
+                "amount": price,
+            })
         balance = float(vendor.get("wallet_balance") or 0)
         if balance < price:
             return jsonify({
@@ -18543,7 +21841,6 @@ def _ensure_vendor_sponsor_route():
             "VALUES (?, ?, ?, ?, 'paid', ?, ?, ?, ?)",
             (vendor["id"], product_id, price, reference, starts_at, ends_at, now, now),
         )
-        query_db("UPDATE products SET is_featured = 1 WHERE id = ?", (product_id,))
         try:
             create_notification(
                 vendor["id"], "product", "Listing sponsored",
@@ -18559,6 +21856,42 @@ def _ensure_vendor_sponsor_route():
             "ends_at": ends_at,
             "amount": price,
         })
+
+    @app.route(
+        "/vendor/sponsor-callback",
+        methods=["GET"],
+        endpoint="vendor_sponsor_callback",
+    )
+    def vendor_sponsor_callback():
+        """Paystack returns the buyer here after a MoMo / card / bank charge."""
+        reference = (request.args.get("reference") or request.args.get("trxref") or "").strip()
+        username = (session.get("username") or "").strip()
+        profile_url = url_for("vendor_profile", username=username) if username else url_for("home")
+        if not reference:
+            flash("Sponsorship payment reference was missing.", "error")
+            return redirect(profile_url + "?sponsor=failed")
+        row = query_db(
+            "SELECT * FROM sponsored_listings WHERE reference = ?", (reference,), one=True
+        )
+        if not row:
+            flash("We could not find that sponsorship payment.", "error")
+            return redirect(profile_url + "?sponsor=failed")
+        if str(row.get("status") or "").lower() == "paid":
+            # Paystack can land here twice (refresh / back button), or the
+            # webhook may already have switched the listing on. Never charge
+            # or extend twice.
+            flash("This listing is already sponsored.", "success")
+            return redirect(profile_url + "?sponsor=success")
+        ok, _handled = _complete_sponsor_payment(reference)
+        if not ok:
+            flash(
+                "That payment has not completed yet. If you were charged, contact "
+                "support with reference %s." % reference,
+                "error",
+            )
+            return redirect(profile_url + "?sponsor=pending")
+        flash("Your listing is now featured for %d days." % SPONSOR_DURATION_DAYS, "success")
+        return redirect(profile_url + "?sponsor=success")
 
 
 def _ensure_vendor_edit_route():
@@ -18739,67 +22072,128 @@ def _inject_text_spark_status_runtime(response):
 
 SPARK_BADGE_RUNTIME = """
 <style id="bh-spark-badge-css">
-  /* X-style verification seal.
-     The shape is a twelve-scallop burst — the bottle-crown / sun silhouette
-     X (formerly Twitter) uses — cut out of the element with an SVG mask, so
-     the gradient and the glyph both take the exact seal outline at any size.
-     Super subscribers get gold, Premium subscribers get blue. The star sits
-     beside the seller or username, the check beside the store or kitchen. */
+  /* BizHub verification seals — one professional silhouette for every tier.
+     The shape is a twelve-scallop rosette, the same silhouette X, Instagram
+     and Facebook use for verified accounts, cut out of the element with an
+     SVG mask so the gradient, the edge shading and the mark all take the
+     exact seal outline at any size. The mark inside is an SVG mask too, so a
+     paid star and an official tick are drawn at identical weight and never
+     fall back to a font glyph.
+       blue     — blue seal, white mark
+       gold     — gold seal, burgundy mark
+       green    — green seal, black mark
+       violet   — violet seal, white mark
+       ultra    — black seal, white mark
+       official — BizHub blue seal, white mark */
   .bh-badge-star,.bh-badge-check{
-    --bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");
-    display:inline-grid;place-items:center;flex:none;vertical-align:middle;
-    width:16px;height:16px;margin-left:4px;line-height:1;font-weight:900;
+    --bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M39.26 9.91A10.85 10.85 0 0 1 60.74 9.91A10.85 10.85 0 0 1 79.34 20.66A10.85 10.85 0 0 1 90.09 39.26A10.85 10.85 0 0 1 90.09 60.74A10.85 10.85 0 0 1 79.34 79.34A10.85 10.85 0 0 1 60.74 90.09A10.85 10.85 0 0 1 39.26 90.09A10.85 10.85 0 0 1 20.66 79.34A10.85 10.85 0 0 1 9.91 60.74A10.85 10.85 0 0 1 9.91 39.26A10.85 10.85 0 0 1 20.66 20.66A10.85 10.85 0 0 1 39.26 9.91Z'/%3E%3C/svg%3E");
+    --bh-c1:#8FD0FF;--bh-c2:#1D9BF0;--bh-c3:#0B5FA5;
+    --bh-glyph:#FFFFFF;
+    --bh-spec:rgba(255,255,255,.58);
+    --bh-shade:rgba(0,0,0,.24);
+    --bh-glyph-shadow:0 .5px .6px rgba(0,0,0,.34);
+    --bh-halo:drop-shadow(0 1px 1.5px rgba(0,0,0,.32));
+    position:relative;display:inline-flex;align-items:center;justify-content:center;
+    width:15px;height:15px;min-width:15px;margin-left:4px;
+    font-size:0!important;line-height:0;color:transparent!important;letter-spacing:0;
+    vertical-align:-3px;flex:0 0 auto;
+    background:
+      radial-gradient(ellipse 46% 46% at 33% 16%,var(--bh-spec),rgba(255,255,255,0) 78%),
+      radial-gradient(ellipse 52% 52% at 50% 116%,var(--bh-shade),rgba(0,0,0,0) 74%),
+      linear-gradient(158deg,var(--bh-c1) 0%,var(--bh-c2) 48%,var(--bh-c3) 100%);
     -webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);
     -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    -webkit-mask-position:center;mask-position:center;
+    -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+    filter:var(--bh-halo);
+  }
+  .bh-badge-star::before,.bh-badge-check::before{
+    content:"";display:block;width:9px;height:9px;background-color:var(--bh-glyph);
     -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
     -webkit-mask-position:center;mask-position:center;
-    color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.30);
-    transition:transform .18s ease,filter .18s ease;
+    -webkit-mask-size:100% 100%;mask-size:100% 100%;
+    filter:drop-shadow(var(--bh-glyph-shadow));
   }
-  .bh-badge-star{font-size:9px}
-  .bh-badge-check{font-size:10px}
-  .bh-badge-star,.bh-badge-check{filter:drop-shadow(0 0 1px rgba(255,255,255,.9))}
-  .bh-badge-star.is-gold,.bh-badge-check.is-gold{
-    background:
-      radial-gradient(circle at 34% 22%,rgba(255,255,255,.66),rgba(255,255,255,0) 46%),
-      linear-gradient(158deg,#FFF6D6 0%,#FFD75E 38%,#F0A81E 70%,#C97C05 100%);
+  .bh-badge-check::before{
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.6 12.9 9.3 17.6 19.4 6.4' fill='none' stroke='%23fff' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.6 12.9 9.3 17.6 19.4 6.4' fill='none' stroke='%23fff' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   }
+  .bh-badge-star::before{
+    -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.7 14.47 9.2 21.42 9.54 15.99 13.9 17.82 20.61 12 16.8 6.18 20.61 8.01 13.9 2.58 9.54 9.53 9.2Z' fill='%23fff'/%3E%3C/svg%3E");
+    mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.7 14.47 9.2 21.42 9.54 15.99 13.9 17.82 20.61 12 16.8 6.18 20.61 8.01 13.9 2.58 9.54 9.53 9.2Z' fill='%23fff'/%3E%3C/svg%3E");
+  }
+  /* Tier palettes. Each tier fixes its own gradient stops, mark colour and
+     shading so a gold seal always carries a burgundy tick and a green seal a
+     black one, whatever page it lands on. */
   .bh-badge-star.is-blue,.bh-badge-check.is-blue{
-    background:
-      radial-gradient(circle at 34% 22%,rgba(255,255,255,.58),rgba(255,255,255,0) 46%),
-      linear-gradient(158deg,#C7EBFF 0%,#4FB4F8 38%,#1287D8 70%,#0A5A9E 100%);
+    --bh-c1:#8FD0FF;--bh-c2:#1D9BF0;--bh-c3:#0B5FA5;
+    --bh-glyph:#FFFFFF;--bh-spec:rgba(255,255,255,.58);--bh-shade:rgba(0,0,0,.24);
+    --bh-glyph-shadow:0 .5px .6px rgba(0,0,0,.34);
   }
   .bh-badge-star.is-gold,.bh-badge-check.is-gold{
-    animation:bhBadgeGlow 3.4s ease-in-out infinite;
+    --bh-c1:#FFF3C4;--bh-c2:#F6C75E;--bh-c3:#B8790A;
+    --bh-glyph:#7B1E2B;--bh-spec:rgba(255,255,255,.74);--bh-shade:rgba(120,70,0,.26);
+    --bh-glyph-shadow:0 .5px .6px rgba(255,255,255,.45);
   }
-  @keyframes bhBadgeGlow{
-    0%,100%{filter:drop-shadow(0 0 1px rgba(255,255,255,.85)) drop-shadow(0 0 0 rgba(255,215,94,0))}
-    50%{filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 6px rgba(255,215,94,.95))}
+  .bh-badge-star.is-purple,.bh-badge-check.is-purple{
+    --bh-c1:#A7F3C4;--bh-c2:#22C55E;--bh-c3:#14532D;
+    --bh-glyph:#0B0B0C;--bh-spec:rgba(255,255,255,.60);--bh-shade:rgba(0,40,15,.26);
+    --bh-glyph-shadow:0 .5px .6px rgba(255,255,255,.40);
   }
-  .bh-badge-star.is-lg,.bh-badge-check.is-lg{width:20px;height:20px;margin-left:5px}
-  .bh-badge-star.is-lg{font-size:10.5px}
-  .bh-badge-check.is-lg{font-size:11px}
-  .bh-badge-star.is-sm,.bh-badge-check.is-sm{width:13px;height:13px;margin-left:3px}
-  .bh-badge-star.is-sm{font-size:7px}
-  .bh-badge-check.is-sm{font-size:7.5px}
-  @media(prefers-reduced-motion:reduce){
-    .bh-badge-star.is-gold,.bh-badge-check.is-gold{animation:none}
+  .bh-badge-star.is-violet,.bh-badge-check.is-violet{
+    --bh-c1:#C4A2FF;--bh-c2:#7D2DFE;--bh-c3:#4A0FA8;
+    --bh-glyph:#FFFFFF;--bh-spec:rgba(255,255,255,.56);--bh-shade:rgba(20,0,60,.28);
+    --bh-glyph-shadow:0 .5px .6px rgba(0,0,0,.34);
   }
+  .bh-badge-star.is-ultra,.bh-badge-check.is-ultra{
+    --bh-c1:#5C5C66;--bh-c2:#1A1A1E;--bh-c3:#000000;
+    --bh-glyph:#FFFFFF;--bh-spec:rgba(255,255,255,.30);--bh-shade:rgba(0,0,0,.40);
+    --bh-glyph-shadow:0 .5px .6px rgba(0,0,0,.55);
+    --bh-halo:drop-shadow(0 0 1px rgba(255,255,255,.55)) drop-shadow(0 1px 2px rgba(0,0,0,.45));
+  }
+  .bh-badge-star.is-official,.bh-badge-check.is-official{
+    --bh-c1:#8FD0FF;--bh-c2:#1D9BF0;--bh-c3:#084C86;
+    --bh-glyph:#FFFFFF;--bh-spec:rgba(255,255,255,.58);--bh-shade:rgba(0,20,50,.28);
+    --bh-glyph-shadow:0 .5px .6px rgba(0,0,0,.34);
+  }
+  .bh-badge-star.is-lg,.bh-badge-check.is-lg{width:19px;height:19px;min-width:19px;margin-left:5px}
+  .bh-badge-star.is-lg::before,.bh-badge-check.is-lg::before{width:11.5px;height:11.5px}
+  .bh-badge-star.is-sm,.bh-badge-check.is-sm{width:12.5px;height:12.5px;min-width:12.5px;margin-left:3px}
+  .bh-badge-star.is-sm::before,.bh-badge-check.is-sm::before{width:7.5px;height:7.5px}
+  /* Inside the opened Spark viewer the seal uses the standard size, not the
+     enlarged header size, so names in the story stay compact. Scoped to the
+     lightbox so every other page keeps its existing badge sizing. */
+  .lightbox .bh-badge-star.is-lg,.lightbox .bh-badge-check.is-lg{width:16px;height:16px;min-width:16px;margin-left:4px}
+  .lightbox .bh-badge-star.is-lg::before,.lightbox .bh-badge-check.is-lg::before{width:9.5px;height:9.5px}
+  .lightbox .lb-status .bh-badge-check,.lightbox .lb-status .bh-badge-star{width:16px;height:16px;min-width:16px}
+  .lightbox .lb-status .bh-badge-check::before,.lightbox .lb-status .bh-badge-star::before{width:9.5px;height:9.5px}
 </style>
 <script id="bh-spark-badge-js">
 (function(){
   if(window.bhBadgeHtml) return;
+  window.bhBadgeTierClass = function(badge){
+    var tier = badge && badge.tier ? String(badge.tier).toLowerCase() : "blue";
+    if(tier === "gold") return "is-gold";
+    if(tier === "ultra") return "is-ultra";
+    if(tier === "purple") return "is-purple";
+    if(tier === "violet") return "is-violet";
+    if(tier === "official") return "is-official";
+    return "is-blue";
+  };
   window.bhBadgeHtml = function(badge, kind, size){
     if(!badge || !badge.tier) return "";
-    var blue = badge.tier === "blue";
     var isCheck = kind === "check";
     var cls = isCheck ? "bh-badge-check" : "bh-badge-star";
     var tip = isCheck ? (badge.check_tip || "Verified store") : (badge.star_tip || "Verified seller");
+    var detail = (isCheck ? "Verified store" : "Verified seller") + " \\u00b7 " +
+      (badge.label || "Verified") + " \\u2014 identity and business details checked by BizHub.";
     var glyph = isCheck ? "\\u2714" : "\\u2605";
     var sizeCls = size === "lg" ? " is-lg" : (size === "sm" ? " is-sm" : "");
-    var safe = String(tip).replace(/"/g, "&quot;").replace(/</g, "&lt;");
-    return '<span class="' + cls + (blue ? " is-blue" : " is-gold") + sizeCls + '" title="' +
-      safe + '" aria-label="' + safe + '" role="img">' + glyph + '</span>';
+    var esc = function(v){
+      return String(v).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+    };
+    return '<span class="' + cls + " " + window.bhBadgeTierClass(badge) + sizeCls + '" title="' +
+      esc(tip) + '" data-vtip="' + esc(detail) + '" aria-label="' + esc(tip) + '" role="img">' + glyph + '</span>';
   };
 })();
 </script>
@@ -18808,7 +22202,7 @@ SPARK_BADGE_RUNTIME = """
 
 @app.after_request
 def _inject_spark_badge_runtime(response):
-    """Ship the gold/blue verification badge styles to every HTML page."""
+    """Ship the blue/gold/ultra verification badge styles to every HTML page."""
     try:
         if response.direct_passthrough or response.is_streamed:
             return response
@@ -18829,7 +22223,7 @@ def _inject_spark_badge_runtime(response):
 
 
 def _ensure_spark_badge_routes():
-    """Paid Spark verification badges: status, subscribe, cancel, resume."""
+    """Paid Spark verification badges: status, choose, extend, cancel, resume."""
     if "api_spark_badge_status" in app.view_functions:
         return
 
@@ -18842,6 +22236,20 @@ def _ensure_spark_badge_routes():
             (username,), one=True,
         )
 
+    def _tier_catalogue():
+        return {
+            key: {
+                "label": meta["label"],
+                "colour": meta["colour"],
+                "deep": meta["deep"],
+                "bullet": meta["bullet"],
+                "price_ghs": float(meta["price_ghs"]),
+                "blurb": meta["blurb"],
+            }
+            for key, meta in SPARK_BADGE_TIERS.items()
+            if key in SPARK_BADGE_TIER_ORDER
+        }
+
     @app.route("/api/sparks/badge", methods=["GET"], endpoint="api_spark_badge_status")
     def api_spark_badge_status():
         user = _badge_user()
@@ -18849,23 +22257,21 @@ def _ensure_spark_badge_routes():
             return jsonify({"success": False, "error": "Please sign in to manage your Spark badge."}), 401
         _maybe_renew_spark_badges()
         row = spark_badge_row(user["id"])
-        tier = spark_badge_tier_for_plan(user.get("plan"))
+        plan = str(user.get("plan") or "basic").lower()
         return jsonify({
             "success": True,
-            "badge": spark_badge_payload(row),
-            "plan": str(user.get("plan") or "basic").lower(),
-            "tier": tier,
-            "tier_label": SPARK_BADGE_TIERS[tier]["label"] if tier else "",
-            "price_ghs": SPARK_BADGE_PRICE_GHS,
-            "days": SPARK_BADGE_DAYS,
+            "badge": spark_badge_payload(row, allow_expired=True),
+            "plan": plan,
+            "plan_allows": spark_badge_plan_allows(plan),
             "wallet_balance_ghs": round(float(user.get("wallet_balance") or 0), 2),
             "auto_renew": bool(int((row or {}).get("auto_renew") or 0)),
             "status": str((row or {}).get("status") or "none"),
             "renews_at": (row or {}).get("renews_at") or "",
-            "tiers": {
-                key: {"label": meta["label"], "colour": meta["colour"], "plan": meta["plan"]}
-                for key, meta in SPARK_BADGE_TIERS.items()
-            },
+            "started_at": (row or {}).get("started_at") or "",
+            "amount_ghs": float((row or {}).get("amount_ghs") or 0),
+            "days": SPARK_BADGE_DAYS,
+            "tiers": _tier_catalogue(),
+            "tier_order": list(SPARK_BADGE_TIER_ORDER),
         })
 
     @app.route("/api/sparks/badge", methods=["POST"], endpoint="api_spark_badge_subscribe")
@@ -18877,9 +22283,98 @@ def _ensure_spark_badge_routes():
             return jsonify({"success": False, "error": "Only sellers can add a Spark badge."}), 403
         payload = request.get_json(silent=True) or request.form or {}
         auto_renew = str(payload.get("auto_renew", "1")).strip().lower() not in ("0", "false", "no", "off")
-        result = subscribe_spark_badge(user["id"], user["username"], user.get("plan"), auto_renew=auto_renew)
+        tier = str(payload.get("tier") or "").strip().lower() or None
+        channel = str(payload.get("channel") or "wallet").strip().lower()
+        result = subscribe_spark_badge(
+            user["id"], user["username"], user.get("plan"), tier=tier,
+            auto_renew=auto_renew, channel=channel,
+        )
+        if result.get("pending_payment"):
+            return jsonify({"success": True, **result})
         if not result.get("ok"):
             return jsonify({"success": False, "error": result.get("error") or "Could not activate the badge."}), 400
+        fresh = query_db("SELECT wallet_balance FROM users WHERE id = ?", (user["id"],), one=True) or {}
+        result["wallet_balance_ghs"] = round(float(fresh.get("wallet_balance") or 0), 2)
+        return jsonify({"success": True, **result})
+
+    @app.route("/api/sparks/badge/verify", methods=["GET", "POST"],
+               endpoint="api_spark_badge_verify")
+    def api_spark_badge_verify():
+        """Confirm a Paystack card / mobile money charge, then switch the badge on."""
+        payload = request.get_json(silent=True) or request.args or request.form or {}
+        reference = str(payload.get("reference") or "").strip()
+        if not reference:
+            return jsonify({"success": False, "error": "Missing payment reference."}), 400
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in again."}), 401
+        try:
+            from providers import PaystackProvider
+        except Exception:
+            PaystackProvider = None
+        provider = PaystackProvider() if PaystackProvider else None
+        if not provider or not provider.enabled:
+            return jsonify({"success": False, "error": "Paystack is not configured."}), 503
+        check = provider.verify(reference)
+        # providers.PaystackProvider.verify may return a dict or an (ok, data)
+        # tuple depending on the deployment; accept both.
+        if isinstance(check, tuple):
+            check_ok, check_data = (check + ({},))[:2] if len(check) < 2 else check[:2]
+            check = {"ok": bool(check_ok), "data": check_data or {}}
+        if not isinstance(check, dict) or not check.get("ok"):
+            err = check.get("error") if isinstance(check, dict) else None
+            return jsonify({"success": False, "error": err or "Could not verify the payment."}), 400
+        data = check.get("data") or {}
+        if str(data.get("status") or "").lower() != "success":
+            return jsonify({"success": False, "error": "That payment has not completed yet."}), 400
+        meta = data.get("metadata") or {}
+        if isinstance(meta, str):
+            try:
+                meta = json.loads(meta)
+            except Exception:
+                meta = {}
+        if not isinstance(meta, dict):
+            meta = {}
+        if str(meta.get("kind") or "") != "spark_badge":
+            return jsonify({"success": False, "error": "That payment is not for a Spark badge."}), 400
+        if int(meta.get("vendor_id") or 0) != int(user["id"]):
+            return jsonify({"success": False, "error": "That payment belongs to another account."}), 403
+        result = subscribe_spark_badge(
+            user["id"], user["username"], meta.get("plan"), tier=meta.get("tier"),
+            auto_renew=bool(int(meta.get("auto_renew") or 0)),
+            channel="wallet", paid_reference=reference,
+        )
+        if not result.get("ok"):
+            return jsonify({"success": False, "error": result.get("error") or "Could not activate the badge."}), 400
+        fresh = query_db("SELECT wallet_balance FROM users WHERE id = ?", (user["id"],), one=True) or {}
+        result["wallet_balance_ghs"] = round(float(fresh.get("wallet_balance") or 0), 2)
+        return jsonify({"success": True, **result})
+
+    @app.route("/paystack/badge-callback", methods=["GET"], endpoint="paystack_badge_callback")
+    def paystack_badge_callback():
+        """Paystack returns the buyer here after a badge card / MoMo charge."""
+        reference = (request.args.get("reference") or request.args.get("trxref") or "").strip()
+        if not reference:
+            return redirect(url_for("sparks_page", badge="failed"))
+        ok, handled = _complete_spark_badge_payment(reference)
+        if ok:
+            return redirect(url_for("sparks_page", badge="paid"))
+        if handled:
+            flash(
+                "That payment has not completed yet. If you were charged, contact "
+                "support with reference %s." % reference,
+                "error",
+            )
+        return redirect(url_for("sparks_page", badge="failed"))
+
+    @app.route("/api/sparks/badge/extend", methods=["POST"], endpoint="api_spark_badge_extend")
+    def api_spark_badge_extend():
+        user = _badge_user()
+        if not user:
+            return jsonify({"success": False, "error": "Please sign in."}), 401
+        result = extend_spark_badge(user["id"])
+        if not result.get("ok"):
+            return jsonify({"success": False, "error": result.get("error")}), 400
         fresh = query_db("SELECT wallet_balance FROM users WHERE id = ?", (user["id"],), one=True) or {}
         result["wallet_balance_ghs"] = round(float(fresh.get("wallet_balance") or 0), 2)
         return jsonify({"success": True, **result})
@@ -18986,6 +22481,30 @@ def _inject_input_stability(response):
     return response
 
 
+# The shipped templates still point <link rel="manifest"> at the old static
+# path. The manifest is now served by the /manifest.webmanifest route, so
+# rewrite the tag on every HTML response instead of editing each template.
+MANIFEST_LINK_OLD = '<link rel="manifest" href="/static/manifest.webmanifest">'
+MANIFEST_LINK_NEW = '<link rel="manifest" href="/manifest.webmanifest">'
+
+
+@app.after_request
+def _point_manifest_link_at_route(response):
+    """Point <link rel="manifest"> at /manifest.webmanifest on every page."""
+    try:
+        if response.mimetype != "text/html" or response.direct_passthrough:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        body = response.get_data(as_text=True)
+        if MANIFEST_LINK_OLD not in body:
+            return response
+        response.set_data(body.replace(MANIFEST_LINK_OLD, MANIFEST_LINK_NEW))
+    except Exception:
+        logger.warning("Could not rewrite the manifest link", exc_info=True)
+    return response
+
+
 # ==========================================================================
 # Sparks interactions: text replies + emoji reactions
 # ==========================================================================
@@ -18999,9 +22518,49 @@ SPARK_REACTION_EMOJIS = (
 )
 
 
+def spark_admin_username():
+    return (os.environ.get("BIZ_HUB_ADMIN_USERNAME") or os.environ.get("LOCAL_ADMIN_USERNAME") or "").strip()
+
+
+def spark_viewer_owns_official(spark):
+    """The BizHub admin owns the official account's Sparks.
+
+    The official account posts as ``bizhub_official`` but is operated by the
+    admin. When that admin is signed in they must get the owner view - delete
+    and reply - instead of the public one.
+    """
+    if not spark:
+        return False
+
+    def field(name):
+        # Works for both dict rows and sqlite3.Row, which has no .get().
+        try:
+            return spark[name]
+        except (KeyError, IndexError, TypeError):
+            return None
+
+    official = (
+        bool(field("is_official"))
+        or str(field("username") or "").strip().lower() == "bizhub_official"
+    )
+    if not official:
+        return False
+    if session.get("is_admin") is True:
+        return True
+    # The admin's mirrored customer session carries role "Admin" even when the
+    # is_admin flag is not on the request (e.g. a page rendered before the
+    # admin mirror ran), so the role is a second, equally strict signal.
+    if str(session.get("role") or "").strip().lower() in ("admin", "super admin"):
+        return True
+    viewer = (session.get("username") or "").strip().lower()
+    admin = spark_admin_username().lower()
+    return bool(viewer and admin and viewer == admin)
+
+
 def _spark_row(spark_id):
     return query_db(
-        "SELECT s.id, s.vendor_id, s.caption, s.media_type, s.created_at, "
+        "SELECT s.id, s.vendor_id, s.caption, s.media_type, s.media_url, s.created_at, "
+        "COALESCE(s.is_official, 0) AS is_official, "
         "u.username, u.company_name "
         "FROM sparks s JOIN users u ON u.id = s.vendor_id WHERE s.id = ?",
         (spark_id,), one=True,
@@ -19020,8 +22579,11 @@ def _spark_viewer():
 
 def _spark_comment_rows(spark_id):
     rows = query_db(
-        "SELECT id, user_id, username, body, parent_id, created_at "
-        "FROM spark_comments WHERE spark_id=? ORDER BY id ASC",
+        "SELECT c.id, c.user_id, c.username, c.body, c.parent_id, c.created_at, "
+        "p.username AS parent_username "
+        "FROM spark_comments c "
+        "LEFT JOIN spark_comments p ON p.id = c.parent_id "
+        "WHERE c.spark_id=? ORDER BY c.id ASC",
         (spark_id,),
     ) or []
     return [
@@ -19030,6 +22592,7 @@ def _spark_comment_rows(spark_id):
             "username": row["username"],
             "body": row["body"],
             "parent_id": row["parent_id"],
+            "parent_username": row["parent_username"],
             "created_at": row["created_at"],
         }
         for row in rows
@@ -19044,8 +22607,50 @@ def _spark_reaction_counts(spark_id):
     return {row["emoji"]: int(row["total"] or 0) for row in rows}
 
 
+def _ensure_spark_delete_route():
+    """The viewer's Delete button calls DELETE /api/sparks/<id>.
+
+    The endpoint was never shipped, so an owner's delete died on a 404 and the
+    button looked broken. Owners - including the admin who operates the
+    official account - can remove their own Spark.
+    """
+    if "api_spark_delete" in app.view_functions:
+        return
+    if any(
+        rule.rule == "/api/sparks/<int:spark_id>" and "DELETE" in (rule.methods or set())
+        for rule in app.url_map.iter_rules()
+    ):
+        return
+
+    @app.route("/api/sparks/<int:spark_id>", methods=["DELETE"], endpoint="api_spark_delete")
+    def api_spark_delete(spark_id):
+        spark = _spark_row(spark_id)
+        if not spark:
+            return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
+        viewer = _spark_viewer()
+        if not viewer:
+            return jsonify({"success": False, "error": "Sign in to delete this Spark."}), 401
+        is_owner = bool(
+            int(viewer["id"]) == int(spark["vendor_id"])
+            or spark_viewer_owns_official(spark)
+        )
+        if not is_owner:
+            return jsonify({"success": False, "error": "Only the owner can delete this Spark."}), 403
+        try:
+            if (spark["media_type"] or "") == "video":
+                _delete_cloudinary_video_url(spark["media_url"])
+            else:
+                _delete_cloudinary_image_url(spark["media_url"])
+            _delete_local_spark_url(spark["media_url"])
+        except Exception:
+            logger.warning("Spark media cleanup skipped", exc_info=True)
+        query_db("DELETE FROM sparks WHERE id = ?", (spark_id,))
+        return jsonify({"success": True})
+
+
 def _ensure_spark_interaction_routes():
     """Register the reply + reaction endpoints the Sparks viewer calls."""
+    _ensure_spark_delete_route()
     if "api_spark_interactions" in app.view_functions:
         return
 
@@ -19076,7 +22681,10 @@ def _ensure_spark_interaction_routes():
         if not spark:
             return jsonify({"success": False, "error": "That Spark is no longer available."}), 404
         viewer = _spark_viewer()
-        is_owner = bool(viewer and int(viewer["id"]) == int(spark["vendor_id"]))
+        is_owner = bool(
+            (viewer and int(viewer["id"]) == int(spark["vendor_id"]))
+            or spark_viewer_owns_official(spark)
+        )
         mine = []
         if viewer:
             mine = [
@@ -19100,14 +22708,47 @@ def _ensure_spark_interaction_routes():
                 ))
         except Exception:
             logger.warning("Spark like totals unavailable", exc_info=True)
+        comments = _spark_comment_rows(spark_id)
+        # The admin answers official Sparks under their own handle, so those
+        # replies must carry the author seal exactly like the official
+        # account's own words do.
+        owner_handle = str(spark["username"] or "").strip().lower()
+        viewer_handle = str(viewer["username"] or "").strip().lower() if viewer else ""
+        admin_owns_official = bool(is_owner and spark_viewer_owns_official(spark))
+        for comment in comments:
+            handle = str(comment.get("username") or "").strip().lower()
+            comment["is_spark_author"] = bool(
+                (owner_handle and handle == owner_handle)
+                or (admin_owns_official and viewer_handle and handle == viewer_handle)
+            )
+        # Like totals are private to the Spark owner. Non-owners get the
+        # boolean "liked" state only, so the same rule holds on every surface.
+        # Emoji reaction totals are never exposed: reactions are a gesture,
+        # not a scoreboard.
+        reaction_count = (int(like_count) + len(comments or [])) if is_owner else None
+        # The owner gets the distinct emojis (never how many times each was
+        # used) so the Spark can play its 3-second reaction flow on open.
+        reaction_emojis = []
+        if is_owner:
+            try:
+                reaction_emojis = sorted({
+                    row["emoji"] for row in (query_db(
+                        "SELECT DISTINCT emoji FROM spark_reactions WHERE spark_id=?",
+                        (spark_id,),
+                    ) or [])
+                })
+            except Exception:
+                logger.warning("Spark reaction emojis unavailable", exc_info=True)
         return jsonify({
             "success": True,
             "is_owner": is_owner,
-            "comments": _spark_comment_rows(spark_id),
-            "reactions": _spark_reaction_counts(spark_id),
+            "comments": comments,
+            "reactions": {},
+            "reaction_emojis": reaction_emojis,
             "my_reactions": mine,
-            "like_count": like_count,
+            "like_count": like_count if is_owner else None,
             "liked": liked,
+            "reaction_count": reaction_count,
         })
 
     @app.route(
@@ -19140,10 +22781,11 @@ def _ensure_spark_interaction_routes():
             "SELECT COUNT(*) AS c FROM spark_likes WHERE spark_id=?",
             (spark_id,), one=True,
         )
+        is_owner = int(spark["vendor_id"]) == uid or spark_viewer_owns_official(spark)
         return jsonify({
             "success": True,
             "liked": liked,
-            "like_count": int((row or {}).get("c") or 0),
+            "like_count": int((row or {}).get("c") or 0) if is_owner else None,
         })
 
     @app.route(
@@ -19243,7 +22885,7 @@ def _ensure_spark_interaction_routes():
         return jsonify({
             "success": True,
             "reacted": reacted,
-            "reactions": _spark_reaction_counts(spark_id),
+            "reactions": {},
         })
 
 
@@ -19774,6 +23416,39 @@ def _ensure_wallet_transaction_api():
             return _wallet_tx_response(reference)
 
 
+def _ensure_push_route_aliases():
+    """Expose the push endpoints under the names older templates call them by.
+
+    index.html asked url_for() for ``service_worker``, ``vapid_public_key`` and
+    ``subscribe_push``. None of those endpoints existed, so Jinja raised
+    BuildError while rendering the page and the subscribe flow never ran. The
+    canonical handlers keep their names; these aliases make every historical
+    url_for() resolve to the same view.
+    """
+    aliases = (
+        ("service_worker", "bizhub_service_worker"),
+        ("vapid_public_key", "api_push_vapid_public_key"),
+        ("subscribe_push", "api_push_subscribe"),
+    )
+    for alias, target in aliases:
+        if alias in app.view_functions:
+            continue
+        view = app.view_functions.get(target)
+        if view is None:
+            continue
+        rule = next(
+            (registered for registered in app.url_map.iter_rules() if registered.endpoint == target),
+            None,
+        )
+        if rule is None:
+            continue
+        methods = sorted((rule.methods or {"GET"}) - {"HEAD", "OPTIONS"}) or ["GET"]
+        try:
+            app.add_url_rule(rule.rule, endpoint=alias, view_func=view, methods=methods)
+        except Exception:
+            logger.debug("Could not register the %s push alias", alias, exc_info=True)
+
+
 def _ensure_push_routes():
     """Register the endpoints that make phone push actually possible.
 
@@ -19782,9 +23457,6 @@ def _ensure_push_routes():
     place to store a device token. Every "push" alert therefore had zero
     recipients and was dropped without a trace.
     """
-    if "api_push_subscribe" in app.view_functions:
-        return
-
     service_worker = r"""
 self.addEventListener('install', function(event){ self.skipWaiting(); });
 self.addEventListener('activate', function(event){ event.waitUntil(self.clients.claim()); });
@@ -19816,13 +23488,14 @@ self.addEventListener('notificationclick', function(event){
 });
 """
 
-    @app.route("/sw.js", endpoint="bizhub_service_worker")
-    def bizhub_service_worker():
-        return Response(
-            service_worker,
-            mimetype="application/javascript",
-            headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
-        )
+    if "bizhub_service_worker" not in app.view_functions:
+        @app.route("/sw.js", endpoint="bizhub_service_worker")
+        def bizhub_service_worker():
+            return Response(
+                service_worker,
+                mimetype="application/javascript",
+                headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
+            )
 
     def _signed_in_user():
         username = (session.get("username") or "").strip()
@@ -19830,68 +23503,76 @@ self.addEventListener('notificationclick', function(event){
             return None
         return query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
 
-    @app.route("/api/push/subscribe", methods=["POST"], endpoint="api_push_subscribe")
-    def api_push_subscribe():
-        user = _signed_in_user()
-        if not user:
-            return jsonify({"success": False, "error": "Please sign in."}), 401
-        payload = request.get_json(silent=True) or {}
-        subscription = payload.get("subscription") or payload
-        if not isinstance(subscription, dict) or not subscription.get("endpoint"):
-            return jsonify({"success": False, "error": "A push subscription is required."}), 400
-        try:
-            payload_json = json.dumps(subscription)
-            existing = query_db(
-                "SELECT id FROM push_subscriptions WHERE user_id = ? AND subscription_json = ?",
-                (int(user["id"]), payload_json),
-                one=True,
-            )
-            if not existing:
-                query_db(
-                    "INSERT INTO push_subscriptions (user_id, subscription_json, created_at) "
-                    "VALUES (?, ?, ?)",
-                    (int(user["id"]), payload_json, datetime.now(timezone.utc).isoformat()),
+    if "api_push_subscribe" not in app.view_functions:
+        @app.route("/api/push/subscribe", methods=["POST"], endpoint="api_push_subscribe")
+        def api_push_subscribe():
+            user = _signed_in_user()
+            if not user:
+                return jsonify({"success": False, "error": "Please sign in."}), 401
+            payload = request.get_json(silent=True) or {}
+            subscription = payload.get("subscription") or payload
+            if not isinstance(subscription, dict) or not subscription.get("endpoint"):
+                return jsonify({"success": False, "error": "A push subscription is required."}), 400
+            endpoint = str(subscription.get("endpoint") or "").strip()
+            if not endpoint.startswith(("https://", "http://")):
+                return jsonify({"success": False, "error": "That push endpoint is not valid."}), 400
+            try:
+                payload_json = json.dumps(subscription)
+                existing = query_db(
+                    "SELECT id FROM push_subscriptions WHERE user_id = ? AND subscription_json = ?",
+                    (int(user["id"]), payload_json),
+                    one=True,
                 )
-        except Exception:
-            logger.exception("Could not store the push subscription for user %s", user["id"])
-            return jsonify({"success": False, "error": "Could not save the subscription."}), 500
-        return jsonify({"success": True})
+                if not existing:
+                    query_db(
+                        "INSERT INTO push_subscriptions (user_id, subscription_json, created_at) "
+                        "VALUES (?, ?, ?)",
+                        (int(user["id"]), payload_json, datetime.now(timezone.utc).isoformat()),
+                    )
+            except Exception:
+                logger.exception("Could not store the push subscription for user %s", user["id"])
+                return jsonify({"success": False, "error": "Could not save the subscription."}), 500
+            return jsonify({"success": True})
 
-    @app.route("/api/push/unsubscribe", methods=["POST"], endpoint="api_push_unsubscribe")
-    def api_push_unsubscribe():
-        user = _signed_in_user()
-        if not user:
-            return jsonify({"success": False, "error": "Please sign in."}), 401
-        payload = request.get_json(silent=True) or {}
-        endpoint = str((payload.get("subscription") or {}).get("endpoint") or payload.get("endpoint") or "").strip()
-        try:
-            if endpoint:
-                query_db(
-                    "DELETE FROM push_subscriptions WHERE user_id = ? AND subscription_json LIKE ?",
-                    (int(user["id"]), "%" + endpoint + "%"),
-                )
-            else:
-                query_db("DELETE FROM push_subscriptions WHERE user_id = ?", (int(user["id"]),))
-        except Exception:
-            logger.exception("Could not remove the push subscription for user %s", user["id"])
-        return jsonify({"success": True})
+    if "api_push_unsubscribe" not in app.view_functions:
+        @app.route("/api/push/unsubscribe", methods=["POST"], endpoint="api_push_unsubscribe")
+        def api_push_unsubscribe():
+            user = _signed_in_user()
+            if not user:
+                return jsonify({"success": False, "error": "Please sign in."}), 401
+            payload = request.get_json(silent=True) or {}
+            endpoint = str((payload.get("subscription") or {}).get("endpoint") or payload.get("endpoint") or "").strip()
+            try:
+                if endpoint:
+                    query_db(
+                        "DELETE FROM push_subscriptions WHERE user_id = ? AND subscription_json LIKE ?",
+                        (int(user["id"]), "%" + endpoint + "%"),
+                    )
+                else:
+                    query_db("DELETE FROM push_subscriptions WHERE user_id = ?", (int(user["id"]),))
+            except Exception:
+                logger.exception("Could not remove the push subscription for user %s", user["id"])
+            return jsonify({"success": True})
 
-    @app.route("/api/push/device-token", methods=["POST"], endpoint="api_push_device_token")
-    def api_push_device_token():
-        """Store the FCM token a native shell registers for phone push."""
-        user = _signed_in_user()
-        if not user:
-            return jsonify({"success": False, "error": "Please sign in."}), 401
-        payload = request.get_json(silent=True) or {}
-        token = str(payload.get("token") or payload.get("firebase_token") or "").strip()
-        if not token:
-            return jsonify({"success": False, "error": "A device token is required."}), 400
-        try:
-            query_db("UPDATE users SET firebase_token = ? WHERE id = ?", (token, int(user["id"])))
-        except Exception:
-            logger.exception("Could not store the device token for user %s", user["id"])
-            return jsonify({"success": False, "error": "Could not save the device token."}), 500
-        return jsonify({"success": True})
+    if "api_push_device_token" not in app.view_functions:
+        @app.route("/api/push/device-token", methods=["POST"], endpoint="api_push_device_token")
+        def api_push_device_token():
+            """Store the FCM token a native shell registers for phone push."""
+            user = _signed_in_user()
+            if not user:
+                return jsonify({"success": False, "error": "Please sign in."}), 401
+            payload = request.get_json(silent=True) or {}
+            token = str(payload.get("token") or payload.get("firebase_token") or "").strip()
+            if not token:
+                return jsonify({"success": False, "error": "A device token is required."}), 400
+            try:
+                query_db("UPDATE users SET firebase_token = ? WHERE id = ?", (token, int(user["id"])))
+            except Exception:
+                logger.exception("Could not store the device token for user %s", user["id"])
+                return jsonify({"success": False, "error": "Could not save the device token."}), 500
+            return jsonify({"success": True})
+
+    _ensure_push_route_aliases()
 
 
 def _ensure_wallet_resolve_api():
@@ -19991,6 +23672,7 @@ try:
     _ensure_notification_feed_route()
     _ensure_vendor_whatsapp_routes()
     _ensure_bizhub_icon_route()
+    _ensure_media_thumb_route()
     _ensure_vendor_delete_route()
     _ensure_vendor_edit_route()
     _ensure_vendor_sponsor_route()
@@ -20007,81 +23689,237 @@ try:
 except Exception:  # pragma: no cover - startup must survive a route clash
     logger.exception("Notification feed / vendor delete / edit / text Spark routes could not be registered")
 
+# The web manifest is registered in its own attempt, after the block above.
+# It used to sit inside that shared try/except, so a failure in any earlier
+# route registration silently skipped it and /manifest.webmanifest 404'd.
+try:
+    _ensure_web_manifest_route()
+except Exception:  # pragma: no cover - the manifest must never take the app down
+    logger.exception("The /manifest.webmanifest route could not be registered")
+
 
 # ==========================================================================
-# Legal pages: Vendor Agreement + Refund & Cancellation Policy
+# Legal & policy pages
+#
+#   /vendor-agreement   /refund-policy   /acceptable-use
+#   /shipping-policy    /policies
+#
+# Every page in this block is PUBLIC. There is no login_required decorator, no
+# role check and no session lookup, so a guest who taps a policy link in the
+# site footer lands on the policy instead of being bounced to /login.
+#
+# BizHub does not hold a payment licence for a stored-value wallet, so none of
+# these documents may describe a wallet, a wallet balance, a wallet transfer or
+# a wallet withdrawal. Money moves only through mobile money, card and bank
+# account, collected and settled by Paystack.
 # ==========================================================================
+_POLICY_LAST_UPDATED = "28 December 2026"
+
+# (path, label, one-line description) — drives the policy nav, the footer of
+# every legal page and the /policies hub, so a new policy is added in one place.
+_POLICY_LINKS = (
+    (
+        "/vendor-agreement",
+        "Vendor Agreement",
+        "The terms every store, kitchen and delivery partner accepts before listing.",
+    ),
+    (
+        "/refund-policy",
+        "Refund & Cancellation Policy",
+        "When a refund is due, how to ask for one, and which payment method it returns to.",
+    ),
+    (
+        "/acceptable-use",
+        "Acceptable Use Policy",
+        "What may be listed, how members must behave, and how we enforce the rules.",
+    ),
+    (
+        "/shipping-policy",
+        "Shipping & Delivery Policy",
+        "Local delivery inside Ghana only. BizHub does not ship goods.",
+    ),
+    (
+        "/privacy-policy",
+        "Privacy Policy",
+        "What personal data we collect, why we collect it, and the rights you have over it.",
+    ),
+    (
+        "/cookies-policy",
+        "Cookies Policy",
+        "The cookies and local storage BizHub uses, and how to control them.",
+    ),
+    (
+        "/privacy-act",
+        "Privacy Act (Ghana)",
+        "How BizHub meets the Data Protection Act, 2012 (Act 843).",
+    ),
+    (
+        "/terms-and-conditions",
+        "Terms & Conditions",
+        "The general terms for using the BizHub Market platform.",
+    ),
+    (
+        "/disclaimer",
+        "Disclaimer",
+        "The limits of the information and services published on BizHub.",
+    ),
+    (
+        "/rules",
+        "Rules & Regulations",
+        "The day-to-day rules for buyers, vendors and riders.",
+    ),
+)
+
+# The four documents that carry the commercial relationship. They lead the nav.
+_POLICY_PRIMARY_PATHS = (
+    "/vendor-agreement",
+    "/refund-policy",
+    "/acceptable-use",
+    "/shipping-policy",
+)
+
 _LEGAL_SHELL = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} · BizHub Market</title>
+<meta name="description" content="{subtitle}">
 <style>
-:root{{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--brand:#7C3AED}}
+:root{{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--brand:#7C3AED;--gold:#FBBF24}}
 *{{box-sizing:border-box}}
 body{{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F8FAFC;color:var(--ink);line-height:1.65}}
-header{{background:linear-gradient(135deg,#0B192C,#132946);color:#fff;padding:34px 20px}}
+header{{background:linear-gradient(135deg,#0B192C,#132946);color:#fff;padding:34px 20px 26px}}
 header .wrap{{max-width:860px;margin:0 auto}}
-header a{{color:#FBBF24;text-decoration:none;font-size:12px;font-weight:800}}
+header a.back{{color:var(--gold);text-decoration:none;font-size:12px;font-weight:800}}
 header h1{{margin:10px 0 6px;font-size:26px;line-height:1.15}}
 header p{{margin:0;color:#CBD5E1;font-size:12.5px}}
+header .stamp{{display:inline-block;margin-top:12px;font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#0B192C;background:var(--gold);border-radius:999px;padding:5px 11px}}
+nav.policies{{background:#fff;border-bottom:1px solid var(--line)}}
+nav.policies .wrap{{max-width:860px;margin:0 auto;padding:10px 20px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}}
+nav.policies a{{font-size:11.5px;font-weight:800;color:#475569;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 11px;white-space:nowrap}}
+nav.policies a:hover{{border-color:var(--brand);color:var(--brand)}}
+nav.policies a[aria-current="page"]{{background:#0B192C;border-color:#0B192C;color:#fff}}
+nav.policies a.all{{border-style:dashed;color:var(--brand)}}
 main{{max-width:860px;margin:0 auto;padding:22px 20px 60px}}
 section{{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:14px}}
 h2{{margin:0 0 8px;font-size:15px;font-weight:900}}
 h3{{margin:14px 0 4px;font-size:13px;font-weight:900}}
 p,li{{font-size:13px;color:#334155}}
+p a,li a{{color:var(--brand);font-weight:700;text-decoration:none}}
+p a:hover,li a:hover{{text-decoration:underline}}
 ul{{margin:6px 0 0;padding-left:20px}}
 li{{margin-bottom:5px}}
 .note{{background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:12px;padding:12px 14px;font-size:12.5px}}
-footer{{text-align:center;font-size:11px;color:var(--muted);padding:0 20px 40px}}
+.pay{{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}}
+.pay span{{font-size:11.5px;font-weight:800;color:#0B192C;background:#F1F5F9;border:1px solid var(--line);border-radius:999px;padding:5px 10px}}
+.cardlink{{color:var(--brand);text-decoration:none}}
+.cardlink:hover{{text-decoration:underline}}
+footer{{text-align:center;font-size:11px;color:var(--muted);padding:0 20px 40px;line-height:1.9}}
 footer a{{color:var(--brand);text-decoration:none;font-weight:800}}
+footer a:hover{{text-decoration:underline}}
 </style></head><body>
-<header><div class="wrap"><a href="/">← Back to BizHub Market</a><h1>{title}</h1><p>{subtitle}</p></div></header>
+<header><div class="wrap"><a class="back" href="/">← Back to BizHub Market</a><h1>{title}</h1><p>{subtitle}</p><span class="stamp">Last updated {updated}</span></div></header>
+<nav class="policies" aria-label="BizHub policies"><div class="wrap">{nav}</div></nav>
 <main>{body}</main>
 <footer>BizHub Market · From Tozots Enterprise · Ghana<br>
-<a href="/vendor-agreement">Vendor Agreement</a> · <a href="/refund-policy">Refund &amp; Cancellation Policy</a> · <a href="/rules">Rules &amp; Regulations</a></footer>
+{footer_links}<br>
+Questions? WhatsApp 055 129 1358 · support@bizhubmarket.shop</footer>
 </body></html>"""
+
+
+def _policy_nav(current=""):
+    """Chip nav shared by every legal page. The current page is marked."""
+    chips = []
+    for path, label, _blurb in _POLICY_LINKS:
+        if path not in _POLICY_PRIMARY_PATHS:
+            continue
+        mark = ' aria-current="page"' if path == current else ""
+        chips.append(f'<a href="{path}"{mark}>{label}</a>')
+    chips.append('<a class="all" href="/policies">All policies →</a>')
+    return "".join(chips)
+
+
+def _policy_footer_links():
+    return " · ".join(f'<a href="{path}">{label}</a>' for path, label, _b in _POLICY_LINKS)
+
+
+def _render_policy(title, subtitle, body, current=""):
+    return _LEGAL_SHELL.format(
+        title=title,
+        subtitle=subtitle,
+        updated=_POLICY_LAST_UPDATED,
+        nav=_policy_nav(current),
+        body=body,
+        footer_links=_policy_footer_links(),
+    )
+
 
 _VENDOR_AGREEMENT_BODY = """
 <section><h2>1. Who this agreement covers</h2>
-<p>This agreement applies to every store, kitchen and delivery partner that publishes on BizHub Market, operated by Tozots Enterprise ("BizHub", "we"). By publishing a listing you accept these terms.</p></section>
+<p>This agreement applies to every store, kitchen, pharmacy, service provider and delivery partner that publishes a listing on BizHub Market, operated by Tozots Enterprise ("BizHub", "we", "us"). By publishing a listing you accept these terms. If you do not accept them, do not publish.</p></section>
+
 <section><h2>2. Your account and verification</h2>
 <ul>
 <li>You must give accurate business details, a working phone number and a valid Ghana Card or business registration when asked.</li>
 <li>You are responsible for everything posted from your account, including listings, prices, Sparks and live sessions.</li>
 <li>BizHub may request verification at any time. Unverified accounts may be limited to browsing.</li>
+<li>One business, one account. Duplicate accounts opened to avoid limits, reviews or enforcement may be closed.</li>
 </ul></section>
+
 <section><h2>3. Listings and pricing</h2>
 <ul>
 <li>Photos and videos must show the actual item you sell. Stock images that misrepresent a product are not allowed.</li>
 <li>Prices must be in Ghana Cedis and include every charge the customer pays.</li>
 <li>Sold-out items must be marked Sold or removed within 24 hours.</li>
 <li>Promotions must state the real discount and the real end date.</li>
+<li>You must hold every licence your category requires — Food and Drugs Authority registration for food and medicines, Environmental Protection Agency permits where applicable, and a valid business operating permit.</li>
 </ul></section>
+
 <section><h2>4. Orders and fulfilment</h2>
 <ul>
 <li>Accept or decline an order within the time shown on the order screen. Repeated late acceptance may reduce your visibility.</li>
 <li>Prepare food to the standard described in your listing and follow Ghana Food and Drugs Authority hygiene rules.</li>
 <li>Hand the correct item and quantity to the rider. You are responsible for what leaves your store.</li>
+<li>Where you deliver with your own rider, you are responsible for the delivery and for the condition the item arrives in.</li>
 </ul></section>
-<section><h2>5. Money, fees and payouts</h2>
+
+<section><h2>5. Payments, fees and payouts</h2>
+<p>BizHub does not hold vendor money. There is no stored balance, deposit account or credit line on the platform. Customer payments are collected by our licensed payment partner, Paystack, and settled directly to you.</p>
 <ul>
-<li>Customer payments settle into your BizHub wallet. A 1 cedi fee applies to wallet transfers and withdrawals as shown before you confirm.</li>
-<li>Subscription plans (Basic, Premium, Super) renew automatically from your wallet. Keep enough balance to avoid suspension.</li>
-<li>BizHub may deduct refunds, chargebacks and proven dispute amounts from your wallet.</li>
+<li><b>How customers pay.</b> Mobile money (MTN MoMo, Telecel Cash, AirtelTigo Money), debit or credit card, and bank transfer. BizHub never stores a customer's card details.</li>
+<li><b>How you are paid.</b> Each completed order is settled to the mobile money number or Ghanaian bank account you register in your payout settings. Settlement runs on the next payout cycle after the order is completed and the return window closes.</li>
+<li><b>Payout details are your responsibility.</b> A wrong, closed or reassigned mobile money number or bank account can delay or lose a payout. Tell us before you change networks or close an account.</li>
+<li><b>Fees.</b> The commission, payment processing fee and any delivery fee are shown on the order and on your payout statement before you confirm. No fee is charged that was not disclosed.</li>
+<li><b>Subscription plans.</b> Basic, Premium and Super renew automatically and are charged to the mobile money number or card you nominate. Keep a funded method on file to avoid suspension.</li>
+<li><b>Deductions.</b> Refunds, chargebacks and proven dispute amounts are deducted from your next settlement. If a settlement is not enough to cover them, the balance is carried to the following settlement.</li>
+<li><b>Records.</b> Your payout statement is your record of every settlement. Keep it for your own tax filing.</li>
+</ul>
+<div class="pay"><span>MTN MoMo</span><span>Telecel Cash</span><span>AirtelTigo Money</span><span>Debit / credit card</span><span>Bank transfer</span></div></section>
+
+<section><h2>6. Refunds, chargebacks and disputes</h2>
+<ul>
+<li>Refunds are governed by the <a href="/refund-policy">Refund &amp; Cancellation Policy</a> and are returned to the customer's original payment method.</li>
+<li>You must respond to a dispute within 48 hours. If you do not, BizHub may decide the dispute on the evidence available.</li>
+<li>Repeated refunds for the same fault may lead to the listing being hidden until the fault is fixed.</li>
 </ul></section>
-<section><h2>6. Content and conduct</h2>
+
+<section><h2>7. Content and conduct</h2>
 <ul>
-<li>No counterfeit goods, banned medicines, weapons, wildlife products, adult content, gambling or anything illegal in Ghana.</li>
+<li>No counterfeit goods, unregistered medicines, weapons, wildlife products, adult content, gambling or anything illegal in Ghana.</li>
 <li>No harassment, hate speech, fake reviews or attempts to move customers off-platform to avoid fees.</li>
 <li>Sparks and live sessions must be your own content. Do not stream other people without permission.</li>
+<li>The <a href="/acceptable-use">Acceptable Use Policy</a> applies to every vendor and is read as part of this agreement.</li>
 </ul></section>
-<section><h2>7. Suspension and termination</h2>
-<p>We may hide a listing, pause payouts or suspend an account for repeated cancellations, fraud, unsafe goods or abuse. You may close your account at any time after clearing pending orders and disputes.</p></section>
-<section><h2>8. Liability</h2>
-<p>You sell directly to the customer. BizHub provides the marketplace, payments and delivery connection, and is not the manufacturer or preparer of your goods. Keep your own records for tax.</p></section>
-<section><h2>9. Changes</h2>
+
+<section><h2>8. Suspension and termination</h2>
+<p>We may hide a listing, hold a settlement or suspend an account for repeated cancellations, fraud, unsafe goods or abuse. You may close your account at any time after clearing pending orders and disputes. Any settlement already earned is paid to your registered payout method once open disputes close.</p></section>
+
+<section><h2>9. Liability</h2>
+<p>You sell directly to the customer. BizHub provides the marketplace, the payment collection and the delivery connection, and is not the manufacturer, importer or preparer of your goods. Keep your own records for tax.</p></section>
+
+<section><h2>10. Changes</h2>
 <p>We may update this agreement. Material changes are announced in the app at least 7 days before they apply.</p></section>
-<section class="note">Questions about this agreement? Use Contact Us in the app or WhatsApp 0551291358.</section>
+
+<section class="note">Questions about this agreement? Use Contact Us in the app or WhatsApp 055 129 1358.</section>
 """
 
 _REFUND_BODY = """
@@ -20091,8 +23929,9 @@ _REFUND_BODY = """
 <li><b>Wrong item sent</b> — full refund, or a replacement if you prefer and the vendor agrees.</li>
 <li><b>Item damaged or spoiled on arrival</b> — full refund once a photo is provided in the dispute.</li>
 <li><b>Order cancelled by the vendor before preparation</b> — automatic full refund.</li>
-<li><b>Duplicate or failed payment</b> — the extra charge is reversed to your wallet.</li>
+<li><b>Duplicate or failed payment</b> — the extra charge is reversed to the method you paid with.</li>
 </ul></section>
+
 <section><h2>2. When a refund may be refused</h2>
 <ul>
 <li>Food that was prepared correctly and accepted by you (taste preference is not a defect).</li>
@@ -20100,43 +23939,400 @@ _REFUND_BODY = """
 <li>Change of mind after a rider has collected the order.</li>
 <li>Claims made more than 48 hours after delivery.</li>
 </ul></section>
+
 <section><h2>3. How to request a refund</h2>
 <ul>
 <li>Open the order, tap <b>Report a problem</b> and choose the reason. Add a photo or short video.</li>
 <li>You can also open <b>Disputes</b> from your profile and attach the order number.</li>
 <li>We reply within 24 hours on working days. Complex cases may take up to 72 hours.</li>
 </ul></section>
-<section><h2>4. Where the money goes</h2>
-<p>Approved refunds are paid into your BizHub wallet immediately, then you may withdraw to mobile money. Card refunds may take 3–7 working days depending on your bank.</p></section>
+
+<section><h2>4. How your refund is paid</h2>
+<p>BizHub does not hold customer money, so a refund is never issued as a store credit or as a balance you have to withdraw. Every approved refund is sent back through the same payment method you used to pay.</p>
+<ul>
+<li><b>Mobile money</b> (MTN MoMo, Telecel Cash, AirtelTigo Money) — returned to the same mobile money number, usually within 24 hours of approval.</li>
+<li><b>Debit or credit card</b> — reversed to the same card through Paystack. Your bank normally posts it in 3–7 working days.</li>
+<li><b>Bank transfer</b> — returned to the same bank account, normally within 3–7 working days.</li>
+<li><b>Partial refunds</b> — where only part of an order is affected, only that part is refunded, to the same method.</li>
+</ul>
+<p>If the original method has been closed, tell us inside the dispute. We will ask you to confirm another number or account in your own name before we pay, and we will never send a refund to a third party.</p>
+<div class="pay"><span>Back to MoMo</span><span>Back to card</span><span>Back to bank account</span></div></section>
+
 <section><h2>5. Cancellations</h2>
 <h3>Before the vendor accepts</h3><p>Cancel free from the order screen. Nothing is charged.</p>
 <h3>After acceptance, before preparation</h3><p>Cancel free. The vendor is notified and the order stops.</p>
 <h3>After preparation or pickup</h3><p>The vendor has already spent on the item, so a cancellation may attract up to 50% of the item price. The delivery fee is not refunded once a rider is moving.</p>
-<h3>Vendor or rider cancellation</h3><p>You pay nothing and receive a full refund to your wallet.</p></section>
+<h3>Vendor or rider cancellation</h3><p>You pay nothing and receive a full refund to your original payment method.</p></section>
+
 <section><h2>6. Delivery fees</h2>
-<p>Delivery fees are refunded when the order never arrives, arrives damaged, or is cancelled before a rider is assigned. They are not refunded for change of mind after pickup.</p></section>
+<p>Delivery fees are refunded when the order never arrives, arrives damaged, or is cancelled before a rider is assigned. They are not refunded for change of mind after pickup. Delivery is local to Ghana only — see the <a href="/shipping-policy">Shipping &amp; Delivery Policy</a>.</p></section>
+
 <section><h2>7. Chargebacks</h2>
 <p>Please contact us before raising a chargeback with your bank. A chargeback freezes the amount while it is investigated and may suspend the account until it is resolved.</p></section>
-<section class="note">Need help now? Open Disputes in the app or WhatsApp 0551291358. Keep your order number ready.</section>
+
+<section class="note">Need help now? Open Disputes in the app or WhatsApp 055 129 1358. Keep your order number ready.</section>
 """
+
+_ACCEPTABLE_USE_BODY = """
+<section><h2>1. What this policy is for</h2>
+<p>BizHub Market is a Ghanaian marketplace for real local businesses and real customers. This policy sets out what may be listed, how members must behave, and what happens when someone breaks the rules. It applies to buyers, vendors, riders and anyone using Sparks or live sessions.</p></section>
+
+<section><h2>2. Prohibited items</h2>
+<p>The following may never be listed, sold, advertised or delivered through BizHub:</p>
+<ul>
+<li>Counterfeit or replica goods, and any item that infringes a trademark or copyright.</li>
+<li>Unregistered or prescription-only medicines, unapproved drugs, and any product the Ghana Food and Drugs Authority has not cleared for public sale.</li>
+<li>Weapons, ammunition, explosives and imitation firearms.</li>
+<li>Narcotics, controlled substances and drug paraphernalia.</li>
+<li>Wildlife, ivory, protected bushmeat, and any product banned under CITES.</li>
+<li>Human tissue, blood, organs, and live animals offered for slaughter or fighting.</li>
+<li>Adult content, sexual services, and any material involving minors.</li>
+<li>Gambling, betting slips, lottery products, and unlicensed financial or investment schemes.</li>
+<li>Stolen goods, and goods you cannot prove you own.</li>
+<li>Recalled products, expired food, and food prepared in an unlicensed kitchen.</li>
+<li>Personal data, account credentials, SIM cards registered to another person, and identity documents.</li>
+<li>Anything else that is illegal to sell, own or deliver in Ghana.</li>
+</ul></section>
+
+<section><h2>3. Prohibited conduct</h2>
+<ul>
+<li><b>Fraud and deception.</b> No fake listings, fake stock, fake reviews, fake ratings, or taking payment for goods you do not intend to supply.</li>
+<li><b>Off-platform diversion.</b> Do not ask a customer to pay outside BizHub to avoid fees or to escape a dispute. Orders paid outside the platform are not protected by our refund policy.</li>
+<li><b>Harassment.</b> No threats, hate speech, sexual harassment, doxxing, or repeated unwanted contact.</li>
+<li><b>Manipulation.</b> No bots, scraping, fake accounts, review farms, or attempts to game search ranking and badges.</li>
+<li><b>Payment abuse.</b> No chargeback fraud, no repeated failed-payment testing, and no use of another person's card or mobile money number.</li>
+<li><b>Impersonation.</b> Do not pose as BizHub staff, as another vendor, or as a verified business you do not own.</li>
+<li><b>Interference.</b> No attempts to probe, overload or break the platform, and no unauthorised access to another member's account or data.</li>
+</ul></section>
+
+<section><h2>4. Content standards</h2>
+<ul>
+<li>Photos and videos must be your own and must show the actual item or premises.</li>
+<li>Prices, discounts and delivery times must be true when published.</li>
+<li>Sparks and live sessions must respect other people's privacy. Do not film customers, riders or neighbours without consent.</li>
+<li>Content that sexualises minors, promotes self-harm or incites violence is removed immediately and reported.</li>
+</ul></section>
+
+<section><h2>5. Delivery and rider conduct</h2>
+<ul>
+<li>Riders must hold a valid licence for the vehicle they use and must carry the order in a clean, safe condition.</li>
+<li>No opening, tampering with or substituting an order in transit.</li>
+<li>No demanding extra cash from a customer outside the fee shown on the order.</li>
+</ul></section>
+
+<section><h2>6. How we enforce this policy</h2>
+<p>We investigate reports and act in proportion to the risk and the history of the account:</p>
+<ul>
+<li><b>Correction</b> — a listing is edited or removed and the member is told why.</li>
+<li><b>Warning</b> — a written warning is recorded on the account.</li>
+<li><b>Restriction</b> — listing, selling, Sparks or live access is limited for a set period.</li>
+<li><b>Suspension</b> — the account is paused while an investigation runs, and settlements may be held.</li>
+<li><b>Termination</b> — the account is closed permanently for serious or repeated breaches.</li>
+</ul>
+<p>Illegal goods, fraud and content involving minors are reported to the Ghana Police Service and the relevant regulator. We may hold a settlement while a report is investigated.</p></section>
+
+<section><h2>7. Reporting a problem</h2>
+<ul>
+<li>Use <b>Report</b> on any listing, Spark or profile.</li>
+<li>Open <b>Disputes</b> for an order problem.</li>
+<li>WhatsApp 055 129 1358 or email support@bizhubmarket.shop for anything urgent.</li>
+</ul>
+<p>Reports are confidential. We do not tell the other member who reported them.</p></section>
+
+<section class="note">This policy is read together with the <a href="/vendor-agreement">Vendor Agreement</a>, the <a href="/refund-policy">Refund &amp; Cancellation Policy</a> and the <a href="/shipping-policy">Shipping &amp; Delivery Policy</a>.</section>
+"""
+
+_SHIPPING_BODY = """
+<section><h2>1. What this policy covers</h2>
+<p>BizHub Market does not ship goods. We do not run a courier network, a postal service, freight forwarding or cross-border shipping. What we do is <b>local delivery within Ghana</b>: a rider collects an order from a vendor and hands it to the customer at an address in the same city or town.</p>
+<div class="pay"><span>Local delivery only</span><span>No shipping</span><span>No cross-border freight</span></div></section>
+
+<section><h2>2. Where we deliver</h2>
+<ul>
+<li>Delivery is available in Accra, Kumasi, Takoradi, Tamale, Cape Coast, Tema and the other regions shown on the vendor's store page.</li>
+<li>Coverage is set per vendor. If a vendor does not deliver to your area, the checkout says so before you pay.</li>
+<li>We do not deliver outside Ghana, and we do not forward goods to another country under any circumstances.</li>
+</ul></section>
+
+<section><h2>3. Delivery fees</h2>
+<ul>
+<li>The delivery fee is calculated from the distance between the vendor and your delivery address, and is shown before you confirm the order.</li>
+<li>Fees are in Ghana Cedis and include everything the rider is owed. A rider may not ask you for more on arrival.</li>
+<li>Promotional free delivery applies only where the listing says so, and only inside the stated area.</li>
+</ul></section>
+
+<section><h2>4. Delivery times</h2>
+<ul>
+<li>Food and groceries: typically 30–60 minutes after the vendor accepts.</li>
+<li>Other goods: typically same day, or the window shown on the listing.</li>
+<li>Times are estimates, not guarantees. Traffic, weather and vendor preparation can extend them.</li>
+<li>If an order is running late, the tracking screen shows the rider's status and you can contact support from the order.</li>
+</ul></section>
+
+<section><h2>5. Handover and proof of delivery</h2>
+<ul>
+<li>Check the item before you accept it. Once you confirm delivery in the app, the order is closed.</li>
+<li>If nobody is at the address, the rider waits a reasonable time and then calls you. A second trip may attract a new delivery fee.</li>
+<li>If an order cannot be handed over after reasonable attempts, it is returned to the vendor and the item price is refunded to your original payment method. The delivery fee is not refunded.</li>
+</ul></section>
+
+<section><h2>6. Damaged or missing in transit</h2>
+<ul>
+<li>Report damage or a missing item within 2 hours of delivery, with a photo.</li>
+<li>Approved claims are refunded to your original payment method under the <a href="/refund-policy">Refund &amp; Cancellation Policy</a>.</li>
+<li>Riders who damage or tamper with an order are removed from the platform.</li>
+</ul></section>
+
+<section><h2>7. Vendor self-delivery and pickup</h2>
+<ul>
+<li>A vendor may deliver with their own rider. The vendor is then responsible for the delivery and for its condition on arrival.</li>
+<li>Where pickup is offered, you collect from the vendor's address at the time shown. Pickup orders carry no delivery fee.</li>
+<li>Bizrides, our ride-hailing service, is a passenger service and is not a shipping or freight service.</li>
+</ul></section>
+
+<section><h2>8. What we do not do</h2>
+<ul>
+<li>We do not ship parcels, pallets, containers or bulk freight.</li>
+<li>We do not offer international, cross-border or export delivery.</li>
+<li>We do not store goods in a warehouse on your behalf.</li>
+<li>We do not deliver prohibited items listed in the <a href="/acceptable-use">Acceptable Use Policy</a>.</li>
+</ul></section>
+
+<section class="note">Delivery question? Open the order in the app or WhatsApp 055 129 1358 with your order number.</section>
+"""
+
+
+def _policies_hub_body():
+    cards = "".join(
+        f'<section><h2><a class="cardlink" href="{path}">{label}</a></h2><p>{blurb}</p></section>'
+        for path, label, blurb in _POLICY_LINKS
+    )
+    return (
+        "<section><h2>Every BizHub policy in one place</h2>"
+        "<p>These pages are public. You can read them without signing in, and the links in the "
+        "site footer always open the current version.</p></section>" + cards
+    )
 
 
 @app.route("/vendor-agreement")
 def vendor_agreement():
-    return _LEGAL_SHELL.format(
+    return _render_policy(
         title="Vendor Agreement",
         subtitle="Terms for stores, kitchens and delivery partners on BizHub Market",
         body=_VENDOR_AGREEMENT_BODY,
+        current="/vendor-agreement",
     )
 
 
 @app.route("/refund-policy")
 def refund_policy():
-    return _LEGAL_SHELL.format(
+    return _render_policy(
         title="Refund & Cancellation Policy",
         subtitle="How refunds, cancellations and delivery-fee returns work",
         body=_REFUND_BODY,
+        current="/refund-policy",
     )
+
+
+@app.route("/acceptable-use")
+def acceptable_use():
+    return _render_policy(
+        title="Acceptable Use Policy",
+        subtitle="What may be listed on BizHub Market, and how members must behave",
+        body=_ACCEPTABLE_USE_BODY,
+        current="/acceptable-use",
+    )
+
+
+@app.route("/shipping-policy")
+def shipping_policy():
+    return _render_policy(
+        title="Shipping & Delivery Policy",
+        subtitle="Local delivery inside Ghana only — BizHub does not ship goods",
+        body=_SHIPPING_BODY,
+        current="/shipping-policy",
+    )
+
+
+@app.route("/policies")
+def policies_hub():
+    return _render_policy(
+        title="Policies & Legal",
+        subtitle="Every BizHub policy, readable without signing in",
+        body=_policies_hub_body(),
+        current="/policies",
+    )
+
+
+# --------------------------------------------------------------------------
+# Logged-out safety net
+#
+# The footer links to ten policy pages. Four of them live in this module; the
+# rest are registered by other route modules. If a build is missing one of
+# those modules, the link used to dead-end on a 404 for a signed-out visitor.
+# This hook answers the request before routing, so a policy link always lands
+# on a policy page — never on /login and never on a 404.
+# --------------------------------------------------------------------------
+_POLICY_FALLBACKS = {
+    "/vendor-agreement": (
+        "Vendor Agreement",
+        "Terms for stores, kitchens and delivery partners on BizHub Market",
+        _VENDOR_AGREEMENT_BODY,
+    ),
+    "/refund-policy": (
+        "Refund & Cancellation Policy",
+        "How refunds, cancellations and delivery-fee returns work",
+        _REFUND_BODY,
+    ),
+    "/acceptable-use": (
+        "Acceptable Use Policy",
+        "What may be listed on BizHub Market, and how members must behave",
+        _ACCEPTABLE_USE_BODY,
+    ),
+    "/shipping-policy": (
+        "Shipping & Delivery Policy",
+        "Local delivery inside Ghana only — BizHub does not ship goods",
+        _SHIPPING_BODY,
+    ),
+}
+
+
+_POLICY_PATHS = frozenset(path for path, _label, _blurb in _POLICY_LINKS)
+
+
+@app.before_request
+def _public_policy_pages_guard():
+    """Keep every policy link working for a signed-out visitor.
+
+    Two things used to break a footer link for a guest: a policy route that
+    another module registered behind a login check, and a policy route this
+    build does not ship at all. This hook runs before the view, so it answers
+    both cases without touching the session or the login flow.
+
+    The four documents that carry the commercial relationship are served from
+    here for guests, which makes them public by construction. The remaining
+    policy pages belong to other modules; if one of them is missing from this
+    build the guest is sent to the /policies hub instead of a 404.
+    """
+    if request.method not in ("GET", "HEAD"):
+        return None
+    path = (request.path or "").rstrip("/") or "/"
+    if path not in _POLICY_PATHS and path != "/policies":
+        return None
+    if session.get("username") or session.get("admin_username"):
+        return None
+    if path == "/policies":
+        return _render_policy(
+            title="Policies & Legal",
+            subtitle="Every BizHub policy, readable without signing in",
+            body=_policies_hub_body(),
+            current="/policies",
+        )
+    if path in _POLICY_FALLBACKS:
+        title, subtitle, body = _POLICY_FALLBACKS[path]
+        return _render_policy(title=title, subtitle=subtitle, body=body, current=path)
+    if request.url_rule is None:
+        logger.warning("%s is missing from this build - sending the guest to /policies", path)
+        return redirect("/policies")
+    return None
+
+
+# ==========================================================================
+# Wallet availability gate
+#
+# BizHub does not hold a payment licence for a stored-value wallet, so the
+# wallet is switched off for customers and vendors. The code, the tables and
+# the ledger stay exactly where they are — only the entry points are closed.
+# Every wallet link in every template lands on the notice below, which points
+# the member at the methods that do work: mobile money, card and bank transfer.
+#
+# /admin/tozots-wallet is deliberately left alone. It is the internal payout
+# console, not a customer-facing wallet, and closing it would stop settlement.
+# ==========================================================================
+_WALLET_NOTICE_TEXT = (
+    "The BizHub Wallet is not available right now. "
+    "Please pay with mobile money, debit or credit card, or bank transfer instead."
+)
+
+_WALLET_NOTICE_SHELL = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wallet unavailable · BizHub Market</title>
+<meta name="robots" content="noindex">
+<style>
+:root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--gold:#FBBF24}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#F8FAFC;color:var(--ink);line-height:1.65}
+header{background:linear-gradient(135deg,#0B192C,#132946);color:#fff;padding:28px 20px}
+header .wrap{max-width:720px;margin:0 auto}
+header a{color:var(--gold);text-decoration:none;font-size:12px;font-weight:800}
+main{max-width:720px;margin:0 auto;padding:26px 20px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:26px 24px;box-shadow:0 12px 34px rgba(15,23,42,.06)}
+.badge{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:#92400E;background:#FEF3C7;border:1px solid #FDE68A;border-radius:999px;padding:5px 11px}
+h1{margin:14px 0 8px;font-size:23px;line-height:1.25}
+p{font-size:13.5px;color:#334155;margin:0 0 14px}
+.methods{display:grid;gap:10px;margin:18px 0}
+.method{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:#F8FAFC;text-decoration:none;color:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
+.method:hover{transform:translateY(-1px);border-color:#CBD5E1;box-shadow:0 10px 24px -14px rgba(15,23,42,.55)}
+.method .ico{flex:0 0 34px;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:17px;background:#fff;border:1px solid var(--line)}
+.method strong{display:block;font-size:13px;font-weight:900}
+.method small{display:block;font-size:11.5px;color:var(--muted);line-height:1.5}
+.method .go{margin-left:auto;font-size:15px;font-weight:900;color:#94A3B8}
+.method.is-momo{border-color:#FCD34D;background:linear-gradient(135deg,#FFFBEB,#FEF3C7)}
+.method.is-momo .ico{background:#FDE68A;border-color:#FCD34D}
+.method.is-card{border-color:#C7D2FE;background:linear-gradient(135deg,#F5F7FF,#E8EDFF)}
+.method.is-card .ico{background:#DBE3FF;border-color:#C7D2FE}
+.method.is-bank{border-color:#BBF7D0;background:linear-gradient(135deg,#F0FDF4,#DCFCE7)}
+.method.is-bank .ico{background:#BBF7D0;border-color:#BBF7D0}
+.fine{font-size:11.5px;color:var(--muted);background:#F1F5F9;border-radius:12px;padding:11px 13px;margin:0 0 18px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions a{font-size:12.5px;font-weight:900;text-decoration:none;border-radius:999px;padding:11px 18px}
+.actions .primary{background:#0B192C;color:#fff}
+.actions .ghost{background:#fff;color:#0B192C;border:1px solid var(--line)}
+footer{text-align:center;font-size:11px;color:var(--muted);padding:0 20px 40px}
+</style></head><body>
+<header><div class="wrap"><a href="/">← Back to BizHub Market</a></div></header>
+<main><div class="card">
+<span class="badge">Temporarily unavailable</span>
+<h1>The BizHub Wallet is not available right now</h1>
+<p>We are not accepting wallet top-ups, transfers or withdrawals at the moment. You can still check out in seconds — pick a method below and go straight to payment:</p>
+<div class="methods">
+<a class="method is-momo" href="/cart?pay=momo"><span class="ico" aria-hidden="true">📱</span><span><strong>Pay with MoMo</strong><small>MTN MoMo · Telecel Cash · AirtelTigo Money</small></span><span class="go" aria-hidden="true">→</span></a>
+<a class="method is-card" href="/cart?pay=card"><span class="ico" aria-hidden="true">💳</span><span><strong>Pay with bank card</strong><small>Visa and Mastercard, processed securely by Paystack</small></span><span class="go" aria-hidden="true">→</span></a>
+<a class="method is-bank" href="/cart?pay=bank"><span class="ico" aria-hidden="true">🏦</span><span><strong>Bank transfer</strong><small>Pay from your Ghanaian bank account</small></span><span class="go" aria-hidden="true">→</span></a>
+</div>
+<p class="fine">Refunds go back to the method you paid with. BizHub does not hold your money in a wallet.</p>
+<div class="actions"><a class="primary" href="/">Back to the marketplace</a><a class="ghost" href="/contact-us">Contact support</a></div>
+</div></main>
+<footer>BizHub Market · From Tozots Enterprise · Ghana · WhatsApp 055 129 1358</footer>
+</body></html>"""
+
+
+def _wallet_notice_response():
+    return Response(_WALLET_NOTICE_SHELL, mimetype="text/html")
+
+
+@app.before_request
+def _wallet_unavailable_guard():
+    """Close every wallet entry point and say what to use instead.
+
+    Runs before routing, so it also covers the wallet blueprint and any
+    template that still links to /wallet. Nothing here touches the ledger:
+    a blocked write never reaches the view that would move money.
+    """
+    path = (request.path or "").rstrip("/") or "/"
+    if path.startswith("/admin/tozots-wallet"):
+        return None  # internal payout console, admins only
+    if path == "/wallet" or path.startswith("/wallet/"):
+        if request.method in ("GET", "HEAD"):
+            return _wallet_notice_response()
+        if _wants_json():
+            return jsonify({"success": False, "error": _WALLET_NOTICE_TEXT}), 503
+        flash(_WALLET_NOTICE_TEXT, "error")
+        return redirect("/wallet")
+    if request.method == "POST" and path.endswith("/pay-wallet"):
+        return jsonify({"success": False, "error": _WALLET_NOTICE_TEXT}), 503
+    return None
 
 
 # ===========================================================================
@@ -20359,6 +24555,8 @@ def api_order_coupon_preview(order_id):
     order = _coupon_order_payload(order_id)
     if not order or not _coupon_order_guard(order):
         return jsonify({"valid": False, "error": "Order not found."}), 404
+    if (order.get("approval_status") or "") != "Approved":
+        return jsonify({"valid": False, "error": "The seller has not approved this order yet. You can use a coupon once they approve it."}), 200
     data = request.get_json(silent=True) or request.form
     code = str(data.get("code") or "").strip().upper()
     if not code:
@@ -20376,6 +24574,8 @@ def api_order_coupon_apply(order_id):
         return jsonify({"success": False, "error": "Order not found."}), 404
     if str(order.get("payment_status") or "").lower() == "paid":
         return jsonify({"success": False, "error": "This order is already paid."}), 400
+    if (order.get("approval_status") or "") != "Approved":
+        return jsonify({"success": False, "error": "The seller has not approved this order yet. You can use a coupon once they approve it."}), 400
     data = request.get_json(silent=True) or request.form
     code = str(data.get("code") or "").strip().upper()
     coupon, error = _coupon_for_order(order, code, session.get("username"))
@@ -20408,6 +24608,8 @@ def api_order_coupon_remove(order_id):
         return jsonify({"success": False, "error": "Order not found."}), 404
     if str(order.get("payment_status") or "").lower() == "paid":
         return jsonify({"success": False, "error": "This order is already paid."}), 400
+    if (order.get("approval_status") or "") != "Approved":
+        return jsonify({"success": False, "error": "The seller has not approved this order yet."}), 400
     restored = round(float(order.get("total") or 0) + float(order.get("discount_amount") or 0), 2)
     try:
         query_db(
@@ -20491,6 +24693,348 @@ def api_featured_ai_ads():
     return jsonify({"success": True, "ads": ads})
 
 
+# ==========================================================================
+# Smart store search — predictive, location-aware store discovery
+# ==========================================================================
+# The All Stores and Fast Food pages render every store server-side. This
+# endpoint adds the two things a static list cannot do:
+#   1. a searchable index (store name, vendor username, location, categories,
+#      items and meal types) that powers the predictive suggestion panel, and
+#   2. a location-aware ranking so the feed opens with the stores a shopper can
+#      actually reach, in the marketplace's paid-tier order.
+STORE_SEARCH_RADIUS_KM = 25.0
+
+
+def _store_search_float(value):
+    """Best-effort float for query-string coordinates."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _store_search_norm(value):
+    """Lowercase, accent-folded, whitespace-collapsed text for matching."""
+    import unicodedata
+
+    text = str(value or "").strip().lower()
+    if not text:
+        return ""
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    return re.sub(r"\s+", " ", text)
+
+
+def _store_search_distance_km(lat1, lng1, lat2, lng2):
+    """Great-circle distance in kilometres, or None when a point is missing."""
+    if None in (lat1, lng1, lat2, lng2):
+        return None
+    try:
+        radius = 6371.0
+        phi1 = math.radians(float(lat1))
+        phi2 = math.radians(float(lat2))
+        dphi = math.radians(float(lat2) - float(lat1))
+        dlambda = math.radians(float(lng2) - float(lng1))
+        a = (math.sin(dphi / 2) ** 2
+             + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2)
+        return round(2 * radius * math.asin(min(1.0, math.sqrt(a))), 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def _store_search_location_match(viewer_location, store_location):
+    """True when two free-text Ghanaian locations share a town or region."""
+    viewer = _store_search_norm(viewer_location)
+    store = _store_search_norm(store_location)
+    if not viewer or not store:
+        return False
+    if viewer in store or store in viewer:
+        return True
+    tokens = [token for token in re.split(r"[^a-z0-9]+", viewer) if len(token) >= 3]
+    return any(token in store for token in tokens)
+
+
+def _store_search_tier(is_super, is_premium, has_featured):
+    """Paid-tier order used by the store feed.
+
+    1. Super stores/kitchens with a live featured product
+    2. Premium stores/kitchens with a live featured product
+    3. Every other Super store/kitchen
+    4. Every other Premium store/kitchen
+    5. Everyone else
+    """
+    if is_super and has_featured:
+        return 1
+    if is_premium and has_featured:
+        return 2
+    if is_super:
+        return 3
+    if is_premium:
+        return 4
+    return 5
+
+
+@app.route("/api/store-search", methods=["GET"], endpoint="api_store_search")
+def api_store_search():
+    """Searchable, location-ranked index of stores or fast-food kitchens.
+
+    ``scope=stores`` covers general Vendor stores, ``scope=fastfood`` covers
+    Fast Food kitchens. ``lat``/``lng`` come from the browser's geolocation;
+    ``loc`` is the fallback free-text location (the signed-in user's business
+    location) used when the browser refuses or cannot resolve a position.
+    """
+    scope = (request.args.get("scope") or "stores").strip().lower()
+    is_fast_food = scope in ("fastfood", "fast_food", "kitchen", "kitchens")
+    role = "Fast Food" if is_fast_food else "Vendor"
+
+    viewer_lat = _store_search_float(request.args.get("lat"))
+    viewer_lng = _store_search_float(request.args.get("lng"))
+    viewer_location = (request.args.get("loc") or "").strip()
+    if not viewer_location:
+        try:
+            viewer_location = (session.get("business_location") or "").strip()
+        except Exception:
+            viewer_location = ""
+
+    now_iso = sponsor_now_iso()
+    now_dt = datetime.now(timezone.utc)
+
+    try:
+        vendors = query_db(
+            "SELECT u.id, u.username, u.company_name, u.company_logo, u.business_location, "
+            "u.role, u.plan, u.trial_started_at, u.subscription_expires_at, "
+            "u.business_lat, u.business_lng, u.store_motto "
+            "FROM users u WHERE u.role = ? "
+            "AND COALESCE(u.account_status, 'Active') NOT IN ('Suspended', 'Terminated')",
+            (role,),
+        ) or []
+    except Exception:
+        logger.exception("Store search could not load vendors")
+        return jsonify({
+            "success": False,
+            "error": "Search is unavailable right now.",
+            "stores": [],
+            "suggestions": [],
+        }), 500
+
+    try:
+        product_rows = query_db(
+            "SELECT seller, title, category, menu_type FROM products "
+            "WHERE status = 'Available'"
+        ) or []
+    except Exception:
+        try:
+            product_rows = query_db(
+                "SELECT seller, title, category FROM products WHERE status = 'Available'"
+            ) or []
+        except Exception:
+            logger.warning("Store search could not load products", exc_info=True)
+            product_rows = []
+
+    try:
+        sponsored_rows = query_db(
+            "SELECT vendor_id, COUNT(*) AS total FROM sponsored_listings "
+            "WHERE status = 'paid' "
+            "AND replace(starts_at, 'T', ' ') <= ? "
+            "AND replace(ends_at, 'T', ' ') >= ? "
+            "GROUP BY vendor_id",
+            (now_iso, now_iso),
+        ) or []
+    except Exception:
+        sponsored_rows = []
+
+    try:
+        category_rows = query_db("SELECT user_id, category FROM vendor_categories") or []
+    except Exception:
+        category_rows = []
+
+    try:
+        rating_rows = query_db(
+            "SELECT vendor_id, AVG(rating) AS avg_rating, COUNT(*) AS rating_count "
+            "FROM reviews GROUP BY vendor_id"
+        ) or []
+    except Exception:
+        rating_rows = []
+
+    catalog_by_seller = {}
+    for row in product_rows:
+        seller = (row.get("seller") or "").strip()
+        if not seller:
+            continue
+        entry = catalog_by_seller.setdefault(
+            seller, {"items": [], "categories": set(), "meals": set()}
+        )
+        title = (row.get("title") or "").strip()
+        if title and title not in entry["items"]:
+            entry["items"].append(title)
+        category = (row.get("category") or "").strip()
+        if category:
+            entry["categories"].add(category)
+        meal = (row.get("menu_type") or "").strip()
+        if meal:
+            entry["meals"].add(meal)
+
+    categories_by_user = {}
+    for row in category_rows:
+        try:
+            user_id = int(row.get("user_id") or 0)
+        except (TypeError, ValueError):
+            continue
+        category = (row.get("category") or "").strip()
+        if user_id and category:
+            categories_by_user.setdefault(user_id, set()).add(category)
+
+    sponsored_by_vendor = {}
+    for row in sponsored_rows:
+        try:
+            sponsored_by_vendor[int(row.get("vendor_id") or 0)] = int(row.get("total") or 0)
+        except (TypeError, ValueError):
+            continue
+
+    ratings_by_vendor = {}
+    for row in rating_rows:
+        try:
+            ratings_by_vendor[int(row.get("vendor_id") or 0)] = row
+        except (TypeError, ValueError):
+            continue
+
+    stores = []
+    for vendor in vendors:
+        username = (vendor.get("username") or "").strip()
+        if not username:
+            continue
+        vendor_id = int(vendor.get("id") or 0)
+        name = (vendor.get("company_name") or username).strip()
+        location = (vendor.get("business_location") or "").strip()
+
+        catalog = catalog_by_seller.get(username) or {}
+        items = list(catalog.get("items") or [])
+        categories = sorted(
+            set(catalog.get("categories") or set())
+            | set(categories_by_user.get(vendor_id) or set())
+        )
+        meals = sorted(catalog.get("meals") or set())
+
+        try:
+            subscription = subscription_status(vendor) or {}
+        except Exception:
+            subscription = {}
+        plan = str(vendor.get("plan") or "").strip().lower()
+        expires = parse_subscription_expiry(vendor.get("subscription_expires_at"))
+        plan_live = bool(expires and expires > now_dt)
+        is_super = bool(subscription.get("is_super")) or (plan_live and plan == "super")
+        is_premium = bool(subscription.get("is_premium")) or (plan_live and plan == "premium")
+
+        featured_count = int(sponsored_by_vendor.get(vendor_id) or 0)
+        has_featured = featured_count > 0
+
+        store_lat = _store_search_float(vendor.get("business_lat"))
+        store_lng = _store_search_float(vendor.get("business_lng"))
+        distance = _store_search_distance_km(viewer_lat, viewer_lng, store_lat, store_lng)
+        if distance is not None:
+            in_area = distance <= STORE_SEARCH_RADIUS_KM
+        else:
+            in_area = _store_search_location_match(viewer_location, location)
+
+        rating_row = ratings_by_vendor.get(vendor_id) or {}
+        try:
+            rating = round(float(rating_row.get("avg_rating") or 0), 1)
+        except (TypeError, ValueError):
+            rating = 0.0
+        try:
+            rating_count = int(rating_row.get("rating_count") or 0)
+        except (TypeError, ValueError):
+            rating_count = 0
+
+        stores.append({
+            "username": username,
+            "name": name,
+            "location": location,
+            "lat": store_lat,
+            "lng": store_lng,
+            "is_super": is_super,
+            "is_premium": is_premium,
+            "has_featured": has_featured,
+            "featured_count": featured_count,
+            "tier": _store_search_tier(is_super, is_premium, has_featured),
+            "in_area": in_area,
+            "distance_km": distance,
+            "rating": rating,
+            "rating_count": rating_count,
+            "product_count": len(items),
+            "categories": categories,
+            "items": items[:60],
+            "meals": meals,
+        })
+
+    # In-area first, then the paid-tier order, then the closest store, then the
+    # best rated. Stores without coordinates fall to the end of their tier.
+    stores.sort(key=lambda entry: (
+        0 if entry["in_area"] else 1,
+        entry["tier"],
+        entry["distance_km"] if entry["distance_km"] is not None else 99999.0,
+        -float(entry["rating"] or 0),
+        entry["name"].lower(),
+    ))
+
+    suggestions = []
+    seen_suggestions = set()
+
+    def add_suggestion(kind, label, value, hint, weight):
+        key = (kind, _store_search_norm(value))
+        if not value or key in seen_suggestions:
+            return
+        seen_suggestions.add(key)
+        suggestions.append({
+            "type": kind,
+            "label": label,
+            "value": value,
+            "hint": hint,
+            "weight": weight,
+        })
+
+    store_kind = "kitchen" if is_fast_food else "store"
+    store_hint = "Kitchen" if is_fast_food else "Store"
+    for entry in stores:
+        add_suggestion(
+            store_kind, entry["name"], entry["name"],
+            entry["location"] or store_hint, 100 + entry["product_count"],
+        )
+        add_suggestion("vendor", "@" + entry["username"], entry["username"],
+                       "Vendor username", 60)
+        if entry["location"]:
+            add_suggestion("location", entry["location"], entry["location"],
+                           "Location", 40)
+        for category in entry["categories"]:
+            add_suggestion("category", category, category, "Category", 30)
+        for meal in entry["meals"]:
+            add_suggestion("meal", meal, meal, "Meal type", 28)
+        for item in entry["items"]:
+            add_suggestion("item", item, item, "Item", 20)
+
+    suggestions.sort(key=lambda item: (-item["weight"], item["label"].lower()))
+
+    return jsonify({
+        "success": True,
+        "scope": "fastfood" if is_fast_food else "stores",
+        "viewer": {
+            "location": viewer_location,
+            "lat": viewer_lat,
+            "lng": viewer_lng,
+            "radius_km": STORE_SEARCH_RADIUS_KM,
+        },
+        "stores": stores,
+        "suggestions": suggestions[:80],
+        "generated_at": now_iso,
+    })
+
+
 app.jinja_env.globals["order_coupon_offer"] = order_coupon_offer
 app.jinja_env.globals["coupon_badge_for_product"] = coupon_badge_for_product
 app.jinja_env.globals["coupon_remaining"] = coupon_remaining
+app.jinja_env.globals["coupon_usage_count"] = coupon_usage_count
+app.jinja_env.globals["coupon_status"] = coupon_status
+app.jinja_env.globals["coupon_created_label"] = coupon_created_label
+app.jinja_env.globals["now_stamp"] = now_stamp
+app.jinja_env.globals["pct_label"] = pct_label
+app.jinja_env.globals["vendor_coupons_for"] = vendor_coupons_for

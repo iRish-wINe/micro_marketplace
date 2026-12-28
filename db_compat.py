@@ -484,6 +484,27 @@ def translate_sql(sql, return_id=False, has_id_column=None):
         return sql, False
     stripped = sql.strip()
     upper = stripped.upper()
+    # SQLite's PRAGMA table_info is how the app probes for a column before an
+    # ALTER TABLE. Dropping it as a no-op made every probe report "no columns",
+    # so the ALTER ran again and raised DuplicateColumn. Answer it from the
+    # PostgreSQL catalog instead, with the same column names SQLite returns.
+    pragma_info = re.match(
+        r"^\s*PRAGMA\s+(?:table_info|table_xinfo)\s*\(\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?\s*\)\s*;?\s*$",
+        stripped,
+        re.I,
+    )
+    if pragma_info:
+        table = pragma_info.group(1).replace("'", "''")
+        return (
+            "SELECT (ordinal_position - 1) AS cid, column_name AS name, "
+            "data_type AS type, "
+            "CASE WHEN is_nullable = 'NO' THEN 1 ELSE 0 END AS notnull, "
+            "column_default AS dflt_value, 0 AS pk "
+            "FROM information_schema.columns "
+            f"WHERE table_schema = current_schema() AND table_name = '{table}' "
+            "ORDER BY ordinal_position",
+            False,
+        )
     if upper.startswith(("PRAGMA", "VACUUM", "ATTACH", "DETACH")):
         return None, False
     # SQLite accepts BEGIN IMMEDIATE / BEGIN EXCLUSIVE / BEGIN DEFERRED to grab

@@ -408,6 +408,74 @@ html.night-theme .bh-cd-line-price{color:var(--gold-2)}
   }, {passive:true});
 })();
 </script>
+<style>
+.bhpd-promo-pill{display:inline-flex;align-items:center;gap:7px;margin-top:12px;padding:9px 16px;border-radius:999px;border:1px solid rgba(245,158,11,.5);background:rgba(245,158,11,.12);color:#B45309;font:inherit;font-size:12px;font-weight:900;cursor:pointer}
+.bhpd-promo-pill:hover{background:rgba(245,158,11,.22)}
+html.night-theme .bhpd-promo-pill{color:#FCD34D;border-color:rgba(252,211,77,.45);background:rgba(252,211,77,.12)}
+.bhpd-promo-overlay{position:fixed;inset:0;z-index:2147483000;background:rgba(6,10,18,.95);display:flex;align-items:center;justify-content:center;padding:16px}
+.bhpd-promo-overlay video{max-width:100%;max-height:82dvh;border-radius:14px;background:#000}
+.bhpd-promo-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer}
+</style>
+<style>
+.bhpd-promo-card{margin-top:16px;padding:16px 16px 15px;border-radius:16px;border:1px solid rgba(245,158,11,.35);background:linear-gradient(135deg,rgba(245,158,11,.10),rgba(239,68,68,.05))}
+.bhpd-promo-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:9px}
+.bhpd-promo-badge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#F59E0B;color:#111;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 0 0 4px rgba(245,158,11,.16),0 6px 18px rgba(245,158,11,.30);animation:bhpdGlow 2.8s ease-in-out infinite}
+@keyframes bhpdGlow{0%,100%{box-shadow:0 0 0 4px rgba(245,158,11,.16),0 6px 18px rgba(245,158,11,.30)}50%{box-shadow:0 0 0 7px rgba(245,158,11,.09),0 8px 24px rgba(245,158,11,.45)}}
+@media(prefers-reduced-motion:reduce){.bhpd-promo-badge{animation:none}}
+.bhpd-promo-title{margin:0;font-size:15px;font-weight:900;letter-spacing:-.02em;line-height:1.25}
+.bhpd-promo-desc{margin:0 0 11px;font-size:12.5px;line-height:1.55;color:var(--muted)}
+.bhpd-promo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:11px;margin:0 0 12px}
+.bhpd-promo-grid dt{font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bhpd-promo-grid dd{margin:3px 0 0;font-size:13px;font-weight:900;letter-spacing:-.01em;line-height:1.2}
+html.night-theme .bhpd-promo-card{border-color:rgba(252,211,77,.35);background:linear-gradient(135deg,rgba(252,211,77,.10),rgba(239,68,68,.05))}
+</style>
+<style>
+/* Full-screen media: no floating pills over the photo. Drag up/down exits. */
+#bhpdLightboxClose,.bhpd-lightbox-count{display:none !important}
+#bhpdLightboxImg{touch-action:pan-y;will-change:transform,opacity}
+</style>
+<style>
+/* App/mobile: the header must never push past the viewport. */
+@media(max-width:767px){
+  .bhpd-header-in{padding:8px 10px;gap:8px;flex-wrap:nowrap;min-width:0;max-width:100%;box-sizing:border-box}
+  .bhpd-header-in > *{min-width:0}
+  .bhpd-brand{flex:0 0 auto;min-width:0}
+  .bhpd-brand-text{display:none}
+  .bhpd-search{flex:1 1 auto;min-width:0}
+  .bhpd-search input{min-width:0;width:100%;font-size:12px;padding:7px 9px}
+  .bhpd-head-actions{flex:0 0 auto;gap:6px}
+  .bhpd-store-link span:not([aria-hidden]){display:none}
+  .bhpd-store-link{padding:7px 9px}
+  .bhpd-cart-btn{padding:7px 9px}
+}
+@media(max-width:400px){
+  .bhpd-brand-mark{width:26px;height:26px;font-size:11px}
+}
+</style>
+<style>
+/* ── Mobile performance: compositor-only animation, no stacked blurs ── */
+.lb-story,.lb-status,.lb-media,.lb-panel{transform:translateZ(0);backface-visibility:hidden}
+.lb-story-media img,.lb-story-media video,.lb-media img,.lb-media video{transform:translateZ(0)}
+.spark-heart-pop{will-change:transform,opacity}
+.lb-status-seg i{will-change:width}
+@media(max-width:767px){
+  /* Blur is the single most expensive effect on mobile GPUs. */
+  .lb-panel,.lb-story-scrim,.lb-status,.lb-media-controls button,
+  .viewers-sheet,.views-sheet,.lb-status-share{
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  }
+  .lb-panel{background:#0b0a16 !important}
+  .lb-story-scrim-top{background:linear-gradient(180deg,rgba(0,0,0,.72),transparent) !important}
+  .lb-story-scrim-bottom{background:linear-gradient(0deg,rgba(0,0,0,.78),transparent) !important}
+  /* Keep paint work inside each card. */
+  .spark-story-row,.week-card,.lb-status,.lb-story{contain:layout paint style}
+  .spark-story-row:active{transform:scale(.995)}
+}
+@media(prefers-reduced-motion:reduce){
+  .spark-heart-pop{animation:none !important}
+  .lb-story,.lb-status{transition:none !important}
+}
+</style>
 </head>
 <body>
 
@@ -694,6 +762,7 @@ function renderProduct(){
 
   var chips = '';
   if(p.is_promo){ chips += '<span class="bhpd-chip is-promo">🔥 Promo deal</span>'; }
+  if(p.coupon_code){ chips += '<span class="bhpd-chip">🎟️ ' + esc(p.coupon_code) + ' · ' + Math.round(p.coupon_pct || 0) + '% OFF</span>'; }
   if(p.vendor && p.vendor.tick === 'super'){ chips += '<span class="bhpd-chip is-super">✓ Super vendor</span>'; }
   else if(p.vendor && p.vendor.tick === 'premium'){ chips += '<span class="bhpd-chip">✓ Premium vendor</span>'; }
   if(p.category){ chips += '<span class="bhpd-chip">' + esc(p.category) + '</span>'; }
@@ -730,6 +799,34 @@ function renderProduct(){
         return '<div class="bhpd-spec"><dt>' + esc(pair[0]) + '</dt><dd>' + esc(pair[1]) + '</dd></div>';
       }).join('')
     + '</dl>';
+
+  var promoCardHtml = '';
+  if(p.is_promo){
+    var promoRows = [];
+    if(p.promo_price){ promoRows.push(['Promo price', money(p.promo_price)]); }
+    if(p.original_price){ promoRows.push(['Original', money(p.original_price)]); }
+    if(p.discount_percent){ promoRows.push(['You save', Math.round(p.discount_percent) + '%']); }
+    if(p.promo_starts_at){ promoRows.push(['Starts', p.promo_starts_at]); }
+    if(p.promo_ends_at){ promoRows.push(['Ends', p.promo_ends_at]); }
+    if(p.promo_stock_quantity){ promoRows.push(['Allocation', p.promo_stock_quantity + ' unit' + (p.promo_stock_quantity === 1 ? '' : 's')]); }
+    promoCardHtml = '<section class="bhpd-promo-card">'
+      + '<div class="bhpd-promo-head">'
+      + '<span class="bhpd-promo-badge">🔥 Live promotion</span>'
+      + (p.promo_title ? '<h3 class="bhpd-promo-title">' + esc(p.promo_title) + '</h3>' : '')
+      + '</div>'
+      + (p.promo_description ? '<p class="bhpd-promo-desc">' + esc(p.promo_description) + '</p>' : '')
+      + (promoRows.length
+          ? '<dl class="bhpd-promo-grid">' + promoRows.map(function(row){
+              return '<div><dt>' + esc(row[0]) + '</dt><dd>' + esc(row[1]) + '</dd></div>';
+            }).join('') + '</dl>'
+          : '')
+      + (p.promo_video
+          ? '<button type="button" class="bhpd-promo-pill" onclick="bhpdPlayPromo(this)" data-video="' + esc(p.promo_video) + '">▶ Watch promo ad video</button>'
+          : '')
+      + '</section>';
+  }
+  specsHtml += promoCardHtml;
+  if(p.is_promo && p.promo_id){ window.BHPD_PROMO = {promo: p.promo_id, product: p.id}; }
 
   var tags = (p.ai_tags || '').split(',').map(function(tag){ return tag.trim(); }).filter(Boolean).slice(0, 8);
   var tagsHtml = tags.length
@@ -1490,5 +1587,102 @@ function moveAllWishToCart(){
 })();
 </script>
 <script>document.querySelectorAll('.bh-year').forEach(function(el){el.textContent=new Date().getFullYear();});</script>
+<script>
+function bhpdPlayPromo(button){
+  var url = button && button.getAttribute('data-video');
+  if(!url) return;
+  var overlay = document.createElement('div');
+  overlay.className = 'bhpd-promo-overlay';
+  overlay.innerHTML = '<button type="button" class="bhpd-promo-close" aria-label="Close">✕</button>' +
+    '<video controls playsinline autoplay src="' + url + '"></video>';
+  function close(){ overlay.remove(); }
+  overlay.addEventListener('click', function(event){ if(event.target === overlay) close(); });
+  overlay.querySelector('.bhpd-promo-close').addEventListener('click', close);
+  document.body.appendChild(overlay);
+}
+</script>
+<script>
+(function(){
+  function beacon(event){
+    var meta = window.BHPD_PROMO;
+    if(!meta || !meta.promo) return;
+    try {
+      fetch('/api/promo/' + meta.promo + '/event', {
+        method: 'POST',
+        credentials: 'same-origin',
+        keepalive: true,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({event: event, product_id: meta.product})
+      }).catch(function(){});
+    } catch(e){}
+  }
+
+  /* One view per browser session per promotion */
+  var seenKey = null;
+  function markView(){
+    var meta = window.BHPD_PROMO;
+    if(!meta || !meta.promo) return;
+    seenKey = 'bh_promo_seen_' + meta.promo;
+    try { if(sessionStorage.getItem(seenKey)) return; sessionStorage.setItem(seenKey, '1'); } catch(e){}
+    beacon('view');
+  }
+
+  var card = document.querySelector('.bhpd-promo-card');
+  if(card && 'IntersectionObserver' in window){
+    var observer = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){ markView(); observer.disconnect(); }
+      });
+    }, {threshold: 0.5});
+    observer.observe(card);
+  } else if(card){
+    markView();
+  }
+
+  document.addEventListener('click', function(event){
+    var pill = event.target.closest ? event.target.closest('.bhpd-promo-pill') : null;
+    if(pill) beacon('click');
+  }, true);
+})();
+</script>
+<script>
+(function(){
+  var box = document.getElementById('bhpdLightbox');
+  var img = document.getElementById('bhpdLightboxImg');
+  if(!box || !img) return;
+  var startY = 0, delta = 0, dragging = false;
+
+  img.addEventListener('touchstart', function(event){
+    if(event.touches.length !== 1) return;
+    dragging = true; startY = event.touches[0].clientY; delta = 0;
+    img.style.transition = 'none';
+  }, {passive: true});
+
+  img.addEventListener('touchmove', function(event){
+    if(!dragging || event.touches.length !== 1) return;
+    delta = event.touches[0].clientY - startY;
+    if(Math.abs(delta) < 4) return;
+    img.style.transform = 'translateY(' + delta + 'px)';
+    img.style.opacity = String(Math.max(0.3, 1 - Math.abs(delta) / 420));
+  }, {passive: true});
+
+  img.addEventListener('touchend', function(){
+    if(!dragging) return;
+    dragging = false;
+    if(Math.abs(delta) > 90){
+      img.style.transition = 'transform .18s ease, opacity .18s ease';
+      img.style.transform = 'translateY(' + (delta > 0 ? 320 : -320) + 'px)';
+      img.style.opacity = '0';
+      setTimeout(function(){
+        box.classList.remove('is-open');
+        img.style.transition = ''; img.style.transform = ''; img.style.opacity = '';
+      }, 180);
+    } else {
+      img.style.transition = 'transform .22s ease';
+      img.style.transform = ''; img.style.opacity = '';
+    }
+  });
+})();
+</script>
 </body>
 </html>

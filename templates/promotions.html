@@ -163,21 +163,105 @@ body > .card,body > footer{position:relative;z-index:1}
 .promo-ad-link{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:6px 11px;border-radius:999px;border:1.5px solid #DC2626;background:#FFF5F5;color:#B91C1C;font-size:11px;font-weight:900;text-decoration:none}
 </style>
 {% include "_glass_emoji_assets.html" %}
+<style>
+:root{--fp-header-h:118px}
+@media(max-width:768px){:root{--fp-header-h:158px}}
+body{padding-top:var(--fp-header-h,118px) !important}
+.fp-header{position:fixed;top:0;left:0;right:0;z-index:10000;padding-top:env(safe-area-inset-top);background:rgba(11,18,32,.94);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 1px 0 rgba(255,255,255,.08),0 10px 30px rgba(2,6,23,.22)}
+.fp-topbar{max-width:1180px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.fp-brand{display:flex;align-items:center;gap:0;letter-spacing:-0.02em;text-decoration:none;color:#fff;font-weight:900;font-size:19px;letter-spacing:-.02em;white-space:nowrap}
+.fp-brand::before{content:none !important;display:none !important}
+.fp-brand span{color:#fcd34d}
+.fp-search{position:relative;display:flex;align-items:center;flex:1;max-width:620px;height:40px;border-radius:11px;background:#fff;overflow:visible;border:1px solid transparent}
+.fp-search:focus-within{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.fp-cat{height:100%;border:0;border-right:1px solid #e2e8f0;background:#f8fafc;color:#334155;font:inherit;font-size:12px;font-weight:800;padding:0 8px;border-radius:11px 0 0 11px;max-width:132px;cursor:pointer}
+.fp-search input{flex:1;min-width:0;border:0;outline:0;padding:0 12px;font:inherit;font-size:13.5px;font-weight:600;color:#0f172a;background:transparent}
+.fp-search button{width:46px;height:100%;border:0;background:#fbbf24;color:#111;font-size:15px;cursor:pointer;border-radius:0 11px 11px 0}
+.fp-suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:80;background:#fff;border:1px solid rgba(148,163,184,.35);border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.22);max-height:min(60vh,380px);overflow-y:auto}
+.fp-suggest[hidden]{display:none}
+.fp-s-item{display:flex;align-items:center;gap:9px;width:100%;padding:10px 13px;border:0;background:transparent;text-align:left;font:inherit;cursor:pointer}
+.fp-s-item:hover,.fp-s-item.is-active{background:#fff7ed}
+.fp-s-title{display:block;font-size:12.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fp-s-sub{display:block;font-size:10.5px;font-weight:600;color:#64748b}
+.fp-s-empty{padding:16px;text-align:center;font-size:12.5px;font-weight:600;color:#64748b}
+.fp-user{display:flex;align-items:center;gap:8px;flex-shrink:0;font-size:11.5px;font-weight:800;color:#fcd34d}
+.fp-user a{color:#fff;text-decoration:none}
+.fp-nav{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:4px;padding:0 12px 9px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.fp-nav::-webkit-scrollbar{display:none}
+.fp-nav a{color:#cbd5e1;text-decoration:none;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:999px;white-space:nowrap;flex-shrink:0;scroll-snap-align:start;transition:.18s}
+.fp-nav a:hover{color:#fff;background:rgba(255,255,255,.10)}
+@media(max-width:768px){
+  .fp-topbar{flex-wrap:wrap;gap:8px;padding:8px 12px 10px}
+  .fp-brand{font-size:18px}
+  .fp-user{margin-left:auto}
+  .fp-search{order:3;flex-basis:100%;max-width:none;height:38px}
+  .fp-cat{max-width:118px;font-size:11.5px}
+  .fp-nav{padding:0 8px 9px}
+  .fp-nav a{padding:8px 11px;font-size:12px}
+}
+.sched-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 18px}
+.sched-box{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid #E2E8F0;border-radius:13px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:border-color .18s,box-shadow .18s;cursor:pointer}
+.sched-box:focus-within{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.16)}
+.sched-ico{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;font-size:14px;flex:none;background:#F1F5F9}
+.sched-ico--start{background:#ECFDF5}
+.sched-ico--end{background:#FEF2F2}
+.sched-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.sched-label{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#64748B}
+.sched-input{border:0;outline:0;background:transparent;font:inherit;font-size:12.5px;font-weight:700;color:#0F172A;width:100%;padding:0;min-width:0}
+@media(max-width:560px){.sched-grid{grid-template-columns:1fr}}
+</style>
+<style>
+/* Mobile performance: drop expensive blurs/shadows, keep motion cheap */
+@media(max-width:768px){
+  .bh-global-header,.fp-header,.topbar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:rgba(11,18,32,.98) !important}
+  .card,.spot-card,.cw-item,.bh-promo-card{box-shadow:0 1px 3px rgba(15,23,42,.08) !important}
+  .bh-orb-layer{display:none !important}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important;scroll-behavior:auto !important}
+}
+</style>
+<style>
+.promo-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;margin-top:11px;border:1px solid #E2E8F0;border-radius:11px;overflow:hidden;background:#E2E8F0}
+.promo-stat{display:flex;flex-direction:column;gap:2px;padding:9px 10px;background:#fff}
+.promo-stat-label{font-size:9px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;color:#94A3B8}
+.promo-stat-value{font-size:15px;font-weight:900;letter-spacing:-.02em;color:#0F172A;font-variant-numeric:tabular-nums;line-height:1.1}
+.promo-stat-value small{font-size:10px;font-weight:800;color:#64748B;margin-left:1px}
+html.night-theme .promo-stats{background:#334155;border-color:#334155}
+html.night-theme .promo-stat{background:#1E2732}
+html.night-theme .promo-stat-value{color:#F7F9F9}
+</style>
 </head>
 <body>
 <div class="bh-orb-layer" aria-hidden="true"><span class="bh-orb bh-orb-a"></span><span class="bh-orb bh-orb-b"></span></div>
 
-<header class="top"><a class="brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a><div style="font-size:11px;color:#cbd5e1;display:flex;align-items:center;gap:6px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🌐</span> Your Local Market, Unified Online</div></header>
-<nav class="nav">
-<a href="{{ url_for('home') }}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">☰</span> Marketplace</a>
-<a href="{{ url_for('all_stores') }}">All Stores</a>
-<a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
-<a href="{{ url_for('favorites') }}">Favorites</a>
-<a href="{{ url_for('features') }}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🎯</span> Features</a>
-<a href="{{ url_for('order_history') }}">Orders</a>
-<a href="{{ url_for('settings') }}">Your Account</a>
-<a href="{{ url_for('notifications') }}"><span class="bell-glass" style="width:22px;height:22px"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span> BizHub Alerts</a>
-</nav>
+<header class="fp-header" id="fpHeader">
+  <div class="fp-topbar">
+    <a class="fp-brand" href="{{ url_for('home') }}">Biz<span>Hub</span></a>
+    <form class="fp-search" method="GET" action="{{ url_for('promo_marketplace') }}" role="search" autocomplete="off" onsubmit="return true;">
+      <select name="category" id="fpCat" class="fp-cat" aria-label="Filter by category">
+        <option value="">All categories</option>
+        {% for cat in (product_categories if product_categories is defined else []) %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+      <input type="search" id="fpSearchInput" name="q" placeholder="Search deals, dishes, brands…" aria-label="Search promotions" autocomplete="off">
+      <button type="submit" aria-label="Search">🔍</button>
+      <div class="fp-suggest" id="fpSuggest" hidden></div>
+    </form>
+    <div class="fp-user">{% if session.get('username') %}<span>👤 {{ session['username'] }}</span>{% else %}<a href="{{ url_for('login') }}">Sign in</a>{% endif %}</div>
+  </div>
+  <nav class="fp-nav" aria-label="Primary">
+    <a href="{{ url_for('home') }}">☰ Marketplace</a>
+    <a href="{{ url_for('all_stores') }}">All Stores</a>
+    <a href="{{ url_for('fast_food_stores') }}">Fast Food</a>
+    <a href="{{ url_for('favorites') }}">Favorites</a>
+    <a href="{{ url_for('features') }}">🎯 Features</a>
+    <a href="{{ url_for('order_history') }}">Orders</a>
+    <a href="{{ url_for('settings') }}">Your Account</a>
+    <a href="{{ url_for('notifications') }}">🔔 BizHub Alerts</a>
+  </nav>
+</header>
 
 <div class="wrap">
 <div class="card">
@@ -212,10 +296,6 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 <input type="text" name="title" class="form-control" placeholder="e.g. Special Weekend Lightning Sale!" required>
 </div>
 
-<div class="form-group">
-<label>Campaign Description / Caption:</label>
-<input type="text" name="description" class="form-control" placeholder="e.g. Massive discounts on select warehouse stocks!">
-</div>
 
 <div class="form-group">
 <label><span class="emoji-glass xs">⚙️</span> Promo Method Setup:</label>
@@ -338,15 +418,21 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 <span id="promoVideoStatus" class="bh-video-status" role="status" aria-live="polite"></span>
 </div>
 
-<div class="form-grid-pricing" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px">
-<div class="form-group">
-<label>Starts At Schedule:</label>
-<input type="datetime-local" name="starts_at" class="form-control" required>
-</div>
-<div class="form-group">
-<label>Ends At Schedule:</label>
-<input type="datetime-local" name="ends_at" class="form-control" required>
-</div>
+<div class="sched-grid">
+  <label class="sched-box">
+    <span class="sched-ico sched-ico--start">🟢</span>
+    <span class="sched-main">
+      <span class="sched-label">Starts at</span>
+      <input type="datetime-local" name="starts_at" class="sched-input" required>
+    </span>
+  </label>
+  <label class="sched-box">
+    <span class="sched-ico sched-ico--end">🔴</span>
+    <span class="sched-main">
+      <span class="sched-label">Ends at</span>
+      <input type="datetime-local" name="ends_at" class="sched-input" required>
+    </span>
+  </label>
 </div>
 
 <button type="submit" class="submit-btn" id="launchPromoBtn"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🚀</span> Launch Dynamic Promotion Campaign</button>
@@ -385,6 +471,12 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 {% endif %}
 <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><span class="emoji-glass xs">💰</span> <b>Pricing:</b> GH₵ {{ "%.2f"|format(promo.promo_price) }} <span style="font-size:11px;color:var(--muted);text-decoration:line-through">(Retail: GH₵ {{ "%.2f"|format(promo.main_price) }})</span></div>
 <div style="display:flex;align-items:center;gap:6px"><span class="emoji-glass xs">⏱</span> <b>Schedule:</b> <span style="font-size:11px;color:#475569">{{ promo.starts_at }} to {{ promo.ends_at }}</span></div>
+{% set _st = (promo_stats.get(promo.id) if promo_stats is defined and promo_stats else None) %}
+<div class="promo-stats" role="group" aria-label="Campaign performance">
+  <div class="promo-stat"><span class="promo-stat-label">Views</span><span class="promo-stat-value">{{ _st.views if _st else 0 }}</span></div>
+  <div class="promo-stat"><span class="promo-stat-label">Clicks</span><span class="promo-stat-value">{{ _st.clicks if _st else 0 }}</span></div>
+  <div class="promo-stat"><span class="promo-stat-label">CTR</span><span class="promo-stat-value">{{ _st.ctr if _st else 0 }}<small>%</small></span></div>
+</div>
 </div>
 
 {% if promo.active == 1 %}
@@ -580,5 +672,63 @@ Set up flash sales or create a brand new deal layout. Media assets auto-sync dir
 </script>
 {% include "_video_trim_modal.html" %}
 <script>document.querySelectorAll('.bh-year').forEach(function(el){el.textContent=new Date().getFullYear();});</script>
+<script>
+(function(){
+  var header = document.getElementById('fpHeader');
+  function sync(){
+    if(!header) return;
+    var h = Math.ceil(header.getBoundingClientRect().height);
+    if(h > 0) document.documentElement.style.setProperty('--fp-header-h', h + 'px');
+  }
+  sync();
+  window.addEventListener('resize', sync);
+  window.addEventListener('orientationchange', function(){ setTimeout(sync, 150); });
+  if(window.visualViewport) window.visualViewport.addEventListener('resize', sync);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(sync);
+
+  var input = document.getElementById('fpSearchInput');
+  var panel = document.getElementById('fpSuggest');
+  var cat = document.getElementById('fpCat');
+  if(!input || !panel) return;
+  var options = Array.prototype.slice.call(document.querySelectorAll('#existingGroup select[name="product_id"] option'))
+    .map(function(opt){ return {label: opt.textContent.trim(), value: opt.value}; })
+    .filter(function(entry){ return entry.value; });
+  function norm(v){ return String(v || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function render(){
+    var q = norm(input.value);
+    var chosen = cat ? cat.value : '';
+    var pool = options.filter(function(entry){
+      return (!chosen || norm(entry.label).indexOf(norm(chosen)) !== -1);
+    });
+    if(!q){ panel.hidden = true; return; }
+    var hits = pool.filter(function(entry){ return norm(entry.label).indexOf(q) !== -1; }).slice(0, 6);
+    if(!hits.length){
+      panel.innerHTML = '<div class="fp-s-empty">No match for “' + input.value.replace(/[<>&]/g, '') + '”.</div>';
+      panel.hidden = false;
+      return;
+    }
+    panel.innerHTML = hits.map(function(entry){
+      return '<button type="button" class="fp-s-item" data-value="' + entry.value + '">' +
+        '<span style="font-size:15px">🏷️</span><span style="min-width:0"><span class="fp-s-title">' +
+        entry.label.replace(/[<>&]/g, '') + '</span><span class="fp-s-sub">Promotion item</span></span></button>';
+    }).join('');
+    panel.hidden = false;
+  }
+  input.addEventListener('input', render);
+  input.addEventListener('focus', render);
+  if(cat) cat.addEventListener('change', render);
+  panel.addEventListener('click', function(event){
+    var btn = event.target.closest ? event.target.closest('[data-value]') : null;
+    if(!btn) return;
+    var select = document.querySelector('#existingGroup select[name="product_id"]');
+    if(select){ select.value = btn.dataset.value; }
+    input.value = btn.querySelector('.fp-s-title').textContent;
+    panel.hidden = true;
+  });
+  document.addEventListener('click', function(event){
+    if(!event.target.closest || !event.target.closest('.fp-search')) panel.hidden = true;
+  });
+})();
+</script>
 </body>
 </html>

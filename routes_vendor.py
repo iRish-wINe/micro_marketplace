@@ -330,6 +330,79 @@ def edit_vendor_product(product_id):
     return jsonify({"success": True, "product_id": product_id})
 
 
+def _featured_spotlight_groups(items):
+    """Group featured listings into ad-led rails, best deals first.
+
+    Each group carries the copy for its spotlight banner so the template stays
+    declarative. The banner is a plain sponsored advertisement — no AI label.
+    """
+    buckets = {}
+    for item in items or []:
+        label = (item.get("category") or "").strip() or "More to explore"
+        buckets.setdefault(label, []).append(item)
+    groups = []
+    for label, entries in buckets.items():
+        entries.sort(key=lambda entry: (
+            0 if entry.get("is_own") else 1,
+            0 if entry.get("has_discount") else 1,
+            0 if entry.get("is_promo") else 1,
+            0 if entry.get("is_super") else 1,
+            -int(entry.get("id") or 0),
+        ))
+        best = max((int(entry.get("discount_pct") or 0) for entry in entries), default=0)
+        count = len(entries)
+        if best:
+            subline = (
+                f"{count} sponsored pick{'s' if count != 1 else ''} · "
+                f"save up to {best}% with live coupons"
+            )
+        else:
+            subline = (
+                f"{count} sponsored pick{'s' if count != 1 else ''} from verified "
+                "BizHub vendors"
+            )
+        groups.append({
+            "name": label,
+            "picks": entries,
+            "count": count,
+            "best_discount": best,
+            "badge": "Sponsored spotlight",
+            "headline": f"The best of {label.lower()} — picked for you.",
+            "subline": subline,
+            "cta": "Shop the picks",
+        })
+    groups.sort(key=lambda group: (-group["count"], group["name"].lower()))
+    return groups
+
+
+def _featured_search_index(items):
+    """Compact JSON index that powers the predictive search bar."""
+    index = []
+    for item in items or []:
+        image = item.get("image_file") or ""
+        index.append({
+            "id": int(item.get("id") or 0),
+            "title": item.get("title") or "",
+            "vendor": item.get("business_label") or item.get("seller") or "",
+            "category": item.get("category") or "",
+            "location": item.get("vendor_location") or item.get("location") or "",
+            "price": float(item.get("payable_price") or item.get("display_price") or 0),
+            "list_price": float(item.get("list_price") or 0),
+            "coupon": item.get("coupon_code") or "",
+            "coupon_pct": int(item.get("coupon_pct") or 0),
+            "promo": bool(item.get("is_promo")),
+            "image": product_image_url(image, 120) if image else "",
+            "keywords": " ".join(filter(None, [
+                item.get("description"),
+                item.get("menu_type"),
+                item.get("category"),
+                item.get("business_label"),
+                item.get("vendor_location"),
+            ]))[:240],
+        })
+    return index
+
+
 @app.route("/featured-products")
 def featured_products_page():
     """Dedicated showcase for every live sponsored listing."""
@@ -344,10 +417,27 @@ def featured_products_page():
         ) or []
         favorited_sellers = {row["username"] for row in fav_rows}
     items = get_featured_products(current_username, user_role, favorited_sellers)
+    # Owners see their own sponsored listings first — in the ad rails and the grid.
+    # sorted() is stable, so the existing deal/super ranking is preserved per bucket.
+    items = sorted(items or [], key=lambda item: 0 if item.get("is_own") else 1)
+    # Media summary drives the card dashes and the owner's showcase quota box.
+    try:
+        from showcase_media import list_media, media_summary
+        for item in items:
+            item["media_summary"] = media_summary(query_db, item)
+            item["showcase"] = list_media(query_db, item.get("id"))
+    except Exception:
+        for item in items:
+            item.setdefault("media_summary", {"core": False, "extra": 0, "total": 0, "quota": 4, "remaining": 4, "scrollable": False})
+            item.setdefault("showcase", [])
     cart_count = _cart_units(session.get("cart") or {})
     return render_template(
         "featured_products.html",
         featured_products=items,
+        featured_groups=_featured_spotlight_groups(items),
+        search_index=_featured_search_index(items),
+        deal_count=sum(1 for item in items if item.get("has_discount")),
+        coupon_count=sum(1 for item in items if item.get("coupon")),
         sponsor_price=SPONSOR_PRICE_GHS,
         sponsor_days=SPONSOR_DURATION_DAYS,
         sponsor_status=request.args.get("sponsor"),
@@ -1005,6 +1095,7 @@ def save_vendor_bio():
         }), 403
 
     position = (request.form.get("bio_position") or "").strip()[:80]
+    about = (request.form.get("bio_about") or "").strip()[:500]
     hobby = (request.form.get("bio_hobby") or "").strip()[:200]
     socials = {}
     for platform, _label in BIO_SOCIAL_PLATFORMS:
@@ -1020,18 +1111,18 @@ def save_vendor_bio():
     cursor = conn.cursor()
     if photo:
         cursor.execute(
-            "UPDATE users SET bio_photo=?, bio_position=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
-            (photo, position, json.dumps(socials), hobby, stamp, vendor["id"]),
+            "UPDATE users SET bio_photo=?, bio_position=?, bio_about=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
+            (photo, position, about, json.dumps(socials), hobby, stamp, vendor["id"]),
         )
     elif remove_photo:
         cursor.execute(
-            "UPDATE users SET bio_photo=NULL, bio_position=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
-            (position, json.dumps(socials), hobby, stamp, vendor["id"]),
+            "UPDATE users SET bio_photo=NULL, bio_position=?, bio_about=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
+            (position, about, json.dumps(socials), hobby, stamp, vendor["id"]),
         )
     else:
         cursor.execute(
-            "UPDATE users SET bio_position=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
-            (position, json.dumps(socials), hobby, stamp, vendor["id"]),
+            "UPDATE users SET bio_position=?, bio_about=?, bio_socials=?, bio_hobby=?, bio_updated_at=? WHERE id=?",
+            (position, about, json.dumps(socials), hobby, stamp, vendor["id"]),
         )
     conn.commit()
     conn.close()
@@ -1207,7 +1298,7 @@ def vendor_profile(username):
     listing_history = _vendor_listing_history(vendor["username"])
     listing_summary = _vendor_listing_summary(listing_history)
     return render_template("vendor_profile.html",
-        mapbox_access_token=MAPBOX_ACCESS_TOKEN, user=current_template_user, vendor=vendor, products=products, categories=categories, product_categories=PRODUCT_CATEGORIES, promo=promo, active_promos=active_promos, favorite=favorite, favorite_count=favorite_count, product_count=len(products), subscription=vendor_status, vendor_whatsapp=vendor_whatsapp, vendor_whatsapp_text=vendor_whatsapp_text, reviews=reviews, review_summary=review_summary, is_owner=is_owner, is_verified_brand=is_verified_brand, welcome_message=welcome_message, favorite_added_message=favorite_added_message, vendor_schedule=vendor_schedule, cart_count=cart_count, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS, vendor_bio=vendor_bio, can_use_bio=can_use_bio, store_link=store_link, bio_platforms=BIO_SOCIAL_PLATFORMS, what_we_sell_items=what_we_sell_items, listing_history=listing_history, listing_summary=listing_summary, history_log_url=url_for("vendor_history_log", username=vendor["username"]), vendor_coupons=vendor_coupons)
+        mapbox_access_token=MAPBOX_ACCESS_TOKEN, user=current_template_user, vendor=vendor, products=products, categories=categories, product_categories=PRODUCT_CATEGORIES, promo=promo, active_promos=active_promos, favorite=favorite, favorite_count=favorite_count, product_count=len(products), subscription=vendor_status, vendor_whatsapp=vendor_whatsapp, vendor_whatsapp_text=vendor_whatsapp_text, reviews=reviews, review_summary=review_summary, is_owner=is_owner, is_verified_brand=is_verified_brand, welcome_message=welcome_message, favorite_added_message=favorite_added_message, vendor_schedule=vendor_schedule, cart_count=cart_count, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS, sponsor_status=(request.args.get("sponsor") or ""), vendor_bio=vendor_bio, can_use_bio=can_use_bio, store_link=store_link, bio_platforms=BIO_SOCIAL_PLATFORMS, what_we_sell_items=what_we_sell_items, listing_history=listing_history, listing_summary=listing_summary, history_log_url=url_for("vendor_history_log", username=vendor["username"]), vendor_coupons=vendor_coupons)
 
 
 @app.route("/top-brands")
@@ -1607,7 +1698,12 @@ def promotions():
             promo_row.get("id") in sponsored_promo_ids
             or (promo_row.get("product_id") and int(promo_row["product_id"]) in sponsored_product_ids)
         )
-    return render_template("promotions.html", vendor=vendor, promotions=promo_rows, products=products, product_categories=PRODUCT_CATEGORIES, subscription=subscription, can_manage_promotions=can_manage_promotions, promo_error=promo_error, saved=request.args.get("saved")=="1", is_fast_food=is_fast_food, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS)
+    try:
+        from promo_tracking import stats_for_vendor
+        _promo_stats = stats_for_vendor(query_db, (vendor or {}).get("id"))
+    except Exception:
+        _promo_stats = {}
+    return render_template("promotions.html", promo_stats=_promo_stats, vendor=vendor, promotions=promo_rows, products=products, product_categories=PRODUCT_CATEGORIES, subscription=subscription, can_manage_promotions=can_manage_promotions, promo_error=promo_error, saved=request.args.get("saved")=="1", is_fast_food=is_fast_food, sponsor_price=SPONSOR_PRICE_GHS, sponsor_days=SPONSOR_DURATION_DAYS)
 
 
 @app.route("/promotions/<int:promotion_id>/deactivate", methods=["POST"])

@@ -1,6 +1,57 @@
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-<head>
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover">
 <title>BizHub Market - Orders, Purchases & Sales | Ghana Marketplace</title>
 <meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
@@ -38,14 +89,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
 .bh-global-header{position:fixed;top:0;left:0;right:0;z-index:10000;background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);box-shadow:0 1px 0 rgba(255,255,255,0.08),0 8px 24px rgba(0,0,0,0.18);width:100%;max-width:100vw;box-sizing:border-box}
 .bh-topbar{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px;width:100%}
-.bh-brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff;font-weight:900;font-size:20px;white-space:nowrap}
-.bh-brand span{color:var(--yellow)}
-.bh-brand::before{content:'';width:32px;height:32px;background:linear-gradient(135deg,#ff9900,#f59e0b);border-radius:9px;display:inline-block;box-shadow:0 2px 8px rgba(245,158,11,0.3)}
+.bh-brand{display:flex;align-items:center;gap:0;text-decoration:none;color:#fff;font-weight:900;font-size:20px;white-space:nowrap;flex-shrink:0}
+.bh-brand .bh-biz{color:#fff}
+.bh-brand .bh-hub{color:var(--yellow)}
+.bh-info-scroll{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+.bh-info-scroll::-webkit-scrollbar{display:none}
+.bh-info-scroll>*{flex-shrink:0}
 .bh-location{min-width:110px;display:flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;flex-shrink:0;background:rgba(255,255,255,0.06)}
-.bh-search{display:flex;flex:1;max-width:600px;height:40px;border-radius:10px;overflow:hidden;background:#fff;margin:0;border:1px solid transparent}
-.bh-search:focus-within{border-color:var(--meta-blue);box-shadow:0 0 0 3px rgba(8,102,255,0.15)}
-.bh-search input{border:0;outline:0;flex:1;padding:0 12px;font-size:14px;color:#111;font-weight:500}
-.bh-search button{width:48px;border:0;background:var(--yellow);color:#111;font-size:16px;cursor:pointer;font-weight:800}
 .bh-subbar{min-height:44px;background:rgba(35,47,62,0.94);display:flex;align-items:center;gap:4px;padding:0 12px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;border-top:1px solid rgba(255,255,255,0.06);max-width:100vw;box-sizing:border-box}
 .bh-subbar::-webkit-scrollbar{display:none}
 .bh-subbar a{color:rgba(255,255,255,0.85);text-decoration:none;font-size:13px;font-weight:600;padding:8px 12px;border-radius:8px;flex-shrink:0;transition:all 0.2s}
@@ -145,6 +195,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 .bh-od-total{display:flex;justify-content:space-between;padding:11px 0;font-size:13px;font-weight:900;border-bottom:1px solid #F1F5F9}
 .bh-od-addr{font-size:11.5px;color:#475467;margin:9px 0 0;line-height:1.5}
 .bh-od-pay{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.bh-od-pay[hidden]{display:none !important}
 .bh-od-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;border-radius:11px;border:1px solid #DCE3EC;background:#fff;color:#101828;font-size:12px;font-weight:800;text-decoration:none;cursor:pointer;font-family:inherit}
 .bh-od-btn.is-wallet{background:#065F46;border-color:#065F46;color:#fff}
 .bh-od-btn.is-momo{background:#FFD814;border-color:#FCD200;color:#111}
@@ -159,6 +210,36 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 .bh-od-provenance b{color:#0F172A}
 .bh-od-justpaid{margin:0 0 12px;padding:11px 13px;border-radius:12px;background:#ECFDF5;border:1px solid #86EFAC;color:#166534;font-size:12.5px;font-weight:800;line-height:1.5}
 .bh-od-justplaced{margin:10px 0;padding:11px 13px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;color:#1E3A8A;font-size:12.5px;font-weight:800;line-height:1.5}
+.bh-od-wa{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:2px 7px;border-radius:999px;background:#DCFCE7;border:1px solid #86EFAC;color:#166534;font-size:10px;font-weight:900;text-decoration:none;vertical-align:middle}
+.bh-od-wa:hover{background:#BBF7D0}
+.bh-od-locked{display:inline-flex;align-items:center;gap:3px;margin-left:4px;padding:2px 7px;border-radius:999px;background:#F1F5F9;border:1px solid #E2E8F0;color:#64748B;font-size:10px;font-weight:800;vertical-align:middle}
+/* Notification multi-select */
+.notif-select-circle{display:none;flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:2px solid #94A3B8;background:#fff;align-items:center;justify-content:center;cursor:pointer;margin-top:2px}
+.notif-selecting .notif-select-circle{display:inline-flex}
+.notif-select-circle.is-on{border-color:#2563EB;background:#2563EB}
+.notif-select-circle.is-on::after{content:"";width:8px;height:8px;border-radius:50%;background:#fff}
+.notif-selecting [data-role="notif-card"]{cursor:default}
+.notif-toolbar{display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#EFF6FF;border:1px solid #BFDBFE;margin-bottom:10px}
+.notif-toolbar.is-open{display:flex}
+.notif-toolbar button{padding:8px 12px;border-radius:9px;font-size:11.5px;font-weight:800;cursor:pointer;font-family:inherit;border:1px solid #CBD5E1;background:#fff;color:#1E293B}
+.notif-toolbar button.is-danger{background:#DC2626;border-color:#DC2626;color:#fff}
+.notif-toolbar button[disabled]{opacity:.5;cursor:not-allowed}
+.notif-undo-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:9999;display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:#111827;color:#fff;font-size:12.5px;font-weight:700;box-shadow:0 12px 30px -10px rgba(0,0,0,.5)}
+.notif-undo-toast button{background:transparent;border:0;color:#93C5FD;font-weight:900;font-size:12.5px;cursor:pointer;font-family:inherit;text-decoration:underline}
+.pay-wallet-pin{margin-top:8px;padding:10px;border:1px solid #A7F3D0;border-radius:11px;background:#F0FDF4}
+.pay-wallet-pin-label{display:block;margin-bottom:6px;font-size:11px;font-weight:900;color:#065F46}
+.pay-wallet-cancel{margin-top:6px;padding:8px;border:0;border-radius:9px;background:transparent;color:#475467;font-size:11px;font-weight:800;cursor:pointer}
+.pay-wallet-cancel:hover{background:#E2E8F0}
+/* ── Wallet paid: live green check + soft chime ── */
+.bh-paid-live{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:18px 12px 14px;margin:0 0 12px;border-radius:14px;background:#F0FDF4;border:1px solid #86EFAC;animation:bhPaidIn .28s ease-out}
+.bh-paid-live .bh-paid-check{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#16A34A;color:#fff;box-shadow:0 0 0 0 rgba(22,163,74,.45);animation:bhPaidPop .5s cubic-bezier(.18,1.35,.4,1),bhPaidRing 1.1s ease-out .15s}
+.bh-paid-live .bh-paid-check svg{width:24px;height:24px;display:block}
+.bh-paid-live .bh-paid-check path{stroke:#fff;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;fill:none;stroke-dasharray:26;stroke-dashoffset:26;animation:bhPaidDraw .42s ease-out .18s forwards}
+.bh-paid-live .bh-paid-text{font-size:12.5px;font-weight:900;color:#166534;letter-spacing:.01em}
+@keyframes bhPaidIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes bhPaidPop{0%{transform:scale(.55);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes bhPaidRing{0%{box-shadow:0 0 0 0 rgba(22,163,74,.45)}100%{box-shadow:0 0 0 14px rgba(22,163,74,0)}}
+@keyframes bhPaidDraw{to{stroke-dashoffset:0}}
 .bh-od-refund{margin-top:12px;border-top:1px dashed #E2E8F0;padding-top:10px}
 .bh-od-refund summary{font-size:11.5px;font-weight:800;color:#991B1B;cursor:pointer}
 .bh-od-refund form{display:flex;flex-direction:column;gap:8px;margin-top:9px}
@@ -301,6 +382,25 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 #ptr span{color:#fff;font-size:11px;font-weight:800;padding-bottom:8px;white-space:nowrap}
 #ptr.ready span::after{content:" — release to refresh"}
 @media(max-width:640px){.bh-order-row-meta{margin-left:0;flex-basis:100%}.bh-stages{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* ── Phone / in-app header: never wider than the screen ── */
+@media(max-width:640px){
+  .bh-topbar{min-height:56px;padding:6px 10px;gap:6px;flex-wrap:nowrap}
+  .bh-brand{font-size:17px;flex-shrink:0}
+  .bh-info-scroll{gap:6px}
+  .bh-location{min-width:0;max-width:none;overflow:visible;padding:5px 8px;gap:4px}
+  .bh-location>div{min-width:0;overflow:visible}
+  .bh-location strong,.bh-location small{display:block;white-space:nowrap}
+  .bh-topbar>div:last-child{gap:6px;min-width:0}
+  .bh-topbar>div:last-child>span{max-width:none;white-space:nowrap}
+  .bh-subbar{min-height:40px;padding:0 8px;gap:2px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .bh-subbar a{font-size:12px;padding:7px 9px}
+  body{padding-top:96px !important}
+  .ptr-bar{top:96px}
+}
+@media(max-width:380px){
+  .bh-brand{font-size:15px}
+  .bh-location small{display:none}
+}
 @media(min-width:641px){.pay-modal{align-items:center}.pay-modal-card{border-radius:20px}}
 
 /* ── Coupon checker ───────────────────────────────────────────────────── */
@@ -390,17 +490,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 .bh-gift-media{display:grid;grid-template-columns:1fr 1fr;gap:7px}
 .bh-gift-media label,.bh-gift-media button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px dashed #C4B5FD;border-radius:9px;background:#F5F3FF;font-size:10.5px;font-weight:900;color:#5B21B6;cursor:pointer;font-family:inherit}
 .bh-gift-media-status{font-size:10.5px;font-weight:800;color:#6D28D9;min-height:14px}
-.bh-gift-preview{margin-top:12px;padding:13px 14px;border-radius:16px;border:1px solid #DDD6FE;background:linear-gradient(160deg,#FDFCFF,#F5F3FF);box-shadow:0 12px 28px -24px rgba(76,29,149,.9)}
-.bh-gift-preview-head{display:flex;align-items:center;gap:9px}
-.bh-gift-preview-swatch{width:34px;height:34px;flex:0 0 34px;border-radius:10px;background:linear-gradient(135deg,#E2E8F0,#CBD5E1);box-shadow:inset 0 0 0 1px rgba(15,23,42,.08)}
-.bh-gift-preview-who{min-width:0}
-.bh-gift-preview-who b{display:block;font-size:11.5px;font-weight:900;color:#3B0764;line-height:1.2}
-.bh-gift-preview-who span{display:block;font-size:10.5px;font-weight:700;color:#6D28D9;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bh-gift-preview-tag{margin-left:auto;font-size:9px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:#EDE9FE;color:#5B21B6;border:1px solid #DDD6FE;white-space:nowrap}
-.bh-gift-preview-note{margin:10px 0 0;padding:10px 12px;border-radius:11px;background:#fff;border:1px dashed #C4B5FD;font-size:11.5px;line-height:1.6;color:#4C1D95;font-weight:600;white-space:pre-wrap;word-break:break-word;min-height:46px;font-style:italic}
-.bh-gift-preview-note.is-empty{color:#A78BFA;font-style:normal}
-.bh-gift-preview-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:9px;font-size:10.5px;font-weight:800;color:#6D28D9}
-.bh-gift-preview-foot b{font-size:12px;font-weight:900;color:#3B0764}
 .bh-gift-paybox{margin-top:12px;padding:12px;border-radius:13px;background:#ECFDF5;border:1px solid #A7F3D0}
 .bh-gift-paybox .row{display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:#065F46;margin-bottom:5px}
 .bh-gift-paybox .row.is-total{font-size:13.5px;font-weight:900;color:#064E3B;border-top:1px dashed #6EE7B7;padding-top:7px;margin-top:7px}
@@ -420,35 +509,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 .bh-gift-success .link{display:inline-block;margin-top:11px;padding:10px 16px;border-radius:10px;background:#065F46;color:#fff;font-size:11.5px;font-weight:900;text-decoration:none}
 
 /* ── 3D wrap preview ─────────────────────────────────────────────────── */
-.bh-g3-modal{position:fixed;inset:0;z-index:13100;display:none;place-items:center;padding:14px;background:rgba(6,10,18,.74);backdrop-filter:blur(12px)}
-.bh-g3-modal.is-open{display:grid}
-.bh-g3-sheet{--g3a:#FDE68A;--g3b:#F59E0B;width:100%;max-width:420px;border-radius:24px;padding:18px;background:linear-gradient(180deg,#141B2D,#0B1020);border:1px solid rgba(255,255,255,.12);box-shadow:0 40px 100px -30px rgba(0,0,0,.9);color:#fff;animation:bhGiftIn .3s cubic-bezier(.18,1.35,.4,1)}
-.bh-g3-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.bh-g3-head h3{margin:0;font-size:15px;font-weight:900;letter-spacing:-.01em}
-.bh-g3-close{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:14px;cursor:pointer;line-height:1;font-family:inherit}
-.bh-g3-stage{position:relative;height:250px;margin:14px 0 6px;display:grid;place-items:center;perspective:900px;touch-action:none;cursor:grab;user-select:none}
-.bh-g3-stage:active{cursor:grabbing}
-.bh-g3-stage::after{content:"";position:absolute;bottom:24px;width:150px;height:22px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.6),transparent 70%);filter:blur(3px)}
-.bh-g3-box{position:relative;width:150px;height:150px;transform-style:preserve-3d;transform:rotateX(-18deg) rotateY(28deg);will-change:transform}
-.bh-g3-face{position:absolute;inset:0;background:linear-gradient(150deg,var(--g3a),var(--g3b));box-shadow:inset 0 0 40px rgba(0,0,0,.22);border-radius:3px}
-.bh-g3-face::before,.bh-g3-face::after{content:"";position:absolute;background:linear-gradient(180deg,#8B5CF6,#6D28D9)}
-.bh-g3-face::before{left:50%;top:0;bottom:0;width:24px;margin-left:-12px}
-.bh-g3-face::after{top:50%;left:0;right:0;height:24px;margin-top:-12px}
-.bh-g3-front{transform:translateZ(75px)}
-.bh-g3-back{transform:rotateY(180deg) translateZ(75px)}
-.bh-g3-right{transform:rotateY(90deg) translateZ(75px)}
-.bh-g3-left{transform:rotateY(-90deg) translateZ(75px)}
-.bh-g3-top{transform:rotateX(90deg) translateZ(75px)}
-.bh-g3-bottom{transform:rotateX(-90deg) translateZ(75px)}
-.bh-g3-bow{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:34px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45));pointer-events:none}
-.bh-g3-hint{text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.45)}
-.bh-g3-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding:11px 13px;border-radius:12px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
-.bh-g3-meta b{font-size:12.5px;font-weight:900}
-.bh-g3-meta span{font-size:10.5px;color:rgba(255,255,255,.55);font-weight:700}
-.bh-g3-actions{display:flex;gap:8px;margin-top:12px}
-.bh-g3-actions button{flex:1;padding:12px;border-radius:11px;font-size:12px;font-weight:900;cursor:pointer;font-family:inherit;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff}
-.bh-g3-actions button.is-primary{border:0;background:linear-gradient(135deg,#8B5CF6,#6D28D9);color:#fff;box-shadow:0 12px 26px -12px rgba(139,92,246,.9)}
-.bh-g3-actions button[disabled]{opacity:.6;cursor:progress}
 </style>
 </head>
 <body>
@@ -457,6 +517,41 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   <span id="ptrLabel">Pull to refresh</span>
 </div>
 <div id="ptr" aria-hidden="true"><span>↓ Pull to refresh</span></div>
+
+{% macro order_notification_card(n, source, tab) %}
+{% set order_id = n['target_order'] if n['target_order'] is defined and n['target_order'] else (n['order_id'] if n['order_id'] is defined else '') %}
+{% set target_tab = (n['target_tab'] if n['target_tab'] is defined and n['target_tab'] else tab) %}
+{% set title = n['title'] if n['title'] is defined and n['title'] else (n['item_name'] or 'Order update') %}
+<div class="notif-glass {{ 'unread' if not n['is_read'] else '' }}"
+     style="padding:13px;cursor:pointer"
+     role="button" tabindex="0"
+     data-role="notif-card"
+     data-notif-id="{{ n['id'] }}"
+     data-notif-source="{{ source }}"
+     data-notif-order="{{ order_id }}"
+     data-notif-tab="{{ target_tab }}"
+     data-notif-title="{{ title|e }}"
+     data-notif-message="{{ n['message']|e }}"
+     data-notif-time="{% if order_id %}Order #{{ order_id }} · {% endif %}Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}"
+     data-notif-read="{{ 1 if n['is_read'] else 0 }}">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+    <span class="notif-select-circle" data-role="notif-select" role="checkbox" aria-checked="false" tabindex="0" aria-label="Select notification"></span>
+    <div style="flex:1;min-width:180px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="bell-glass" style="width:26px;height:26px"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span>
+        <b style="font-size:13px">{{ title }}</b>
+        <span class="badge {{ 'badge-paid' if n['is_read'] else 'badge-new' }}" data-role="notif-state">{{ 'READ' if n['is_read'] else 'NEW' }}</span>
+      </div>
+      <p style="font-size:12.5px;color:#374151;margin:6px 0 0;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ n['message'] }}</p>
+      <p style="font-size:10.5px;color:#8A8D91;margin-top:5px">{% if order_id %}Order #{{ order_id }} · {% endif %}Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}</p>
+    </div>
+    <div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap">
+      <button type="button" class="bh-notif-toggle" data-role="notif-toggle" data-notif-id="{{ n['id'] }}" data-notif-source="{{ source }}" data-notif-read="{{ 1 if n['is_read'] else 0 }}" onclick="event.stopPropagation();toggleNotifRead(this)">{{ 'Mark unread' if n['is_read'] else 'Mark read' }}</button>
+      {% if order_id %}<a href="{{ url_for('order_history', tab=target_tab, open_order=order_id) }}" onclick="event.stopPropagation();markNotifReadBeforeOpen(this)" data-notif-id="{{ n['id'] }}" data-notif-source="{{ source }}" data-notif-read="{{ 1 if n['is_read'] else 0 }}" style="padding:7px 11px;border-radius:9px;background:#050505;color:#fff;font-size:10.5px;font-weight:800;text-decoration:none;white-space:nowrap">Open order</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endmacro %}
 
 {% macro status_badge(order) %}
 {% set badge = order_payment_badge(order) %}
@@ -472,22 +567,29 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 {% set stage = order.get('stage') or order_stage_key(order) %}
 {% set appr = order.get('approval_status') or 'Awaiting vendor approval' %}
 {% set paid = stage in ['paid', 'marked_paid', 'delivered', 'confirmed'] %}
-{% set cancelled = stage == 'cancelled' %}
+{% set delivered = stage in ['delivered', 'confirmed'] %}
+{% set cancelled = stage in ['cancelled', 'declined'] %}
 {% set steps = [
   {'label': 'Placed', 'pending': 'Placing', 'done': true, 'live': false},
   {'label': 'Approved', 'pending': 'Awaiting approval', 'done': appr == 'Approved' or paid, 'live': appr != 'Approved' and not paid and not cancelled},
   {'label': 'Paid', 'pending': 'Awaiting payment', 'done': paid, 'live': appr == 'Approved' and not paid and not cancelled},
-  {'label': 'Delivered', 'pending': 'Awaiting delivery', 'done': stage in ['delivered', 'confirmed'], 'live': paid and stage not in ['delivered', 'confirmed']}
+  {'label': 'Delivered', 'pending': 'Awaiting delivery', 'done': delivered, 'live': paid and not delivered and not cancelled}
 ] %}
-<div class="timeline{% if cancelled %} is-cancelled{% endif %}" role="list" aria-label="Delivery progress">
+<div class="timeline{% if cancelled %} is-cancelled{% endif %}" role="list" aria-label="Delivery progress"
+     data-role="timeline" data-stage="{{ stage }}" data-approval="{{ appr }}"
+     data-payment="{{ order.get('payment_status') or 'Unpaid' }}"
+     data-seller-delivered="{{ 1 if order.get('seller_delivered_at') else 0 }}"
+     data-buyer-confirmed="{{ 1 if order.get('buyer_confirmed_at') else 0 }}">
   {% for step in steps %}
-  <div class="tl-step{% if step.done %} is-done{% endif %}{% if step.live %} is-live{% endif %}" role="listitem">
+  <div class="tl-step{% if step.done %} is-done{% endif %}{% if step.live %} is-live{% endif %}" role="listitem" data-step="{{ loop.index }}">
     <span class="tl-dot" aria-hidden="true">{% if step.done %}✓{% else %}{{ loop.index }}{% endif %}</span>
     <span class="tl-label">{{ step.label if step.done else step.pending }}</span>
   </div>
   {% endfor %}
 </div>
-{% if cancelled %}<p class="tl-note">This order was cancelled.</p>{% elif appr == 'Declined' %}<p class="tl-note is-warn">The vendor declined this order.</p>{% endif %}
+{% if stage == 'cancelled' %}<p class="tl-note">This order was cancelled.</p>
+{% elif appr == 'Declined' %}<p class="tl-note is-warn">The vendor declined this order.</p>
+{% elif order.get('seller_delivered_at') and not order.get('buyer_confirmed_at') %}<p class="tl-note is-warn" data-role="timeline-note">Receiver must also confirm delivery from their side.</p>{% endif %}
 {% endmacro %}
 
 {% macro case_panel(order, as_seller=False) %}
@@ -619,23 +721,38 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
     </div>
     {{ status_badge(order) }}
   </div>
-  {% if highlight_order and (highlight_order|string) == (order.id|string) and request.args.get('success') %}
+  {% if highlight_order and (highlight_order|string) == (order.id|string) and request.args.get('success') and not (highlight_group and order.get('checkout_group') == highlight_group) %}
   <div class="bh-od-justpaid">✅ {{ request.args.get('success') }}</div>
+  {% endif %}
+  {% set _first = order['items'][0] if order['items'] else None %}
+  {% if _first %}
+  <div class="bh-od-subject" style="margin:10px 0 12px;padding:10px 12px;border-radius:12px;background:#F8FAFC;border:1px solid #E4E9F0;font-size:12px;line-height:1.6;color:#334155">
+    <div style="font-size:11px;font-weight:900;letter-spacing:.02em;color:#0F172A">
+      Buying from:
+      <a href="{{ url_for('vendor_profile', username=_first.vendor_username or _first.vendor_name) }}" style="color:#1D4ED8;text-decoration:none;font-weight:900">{{ _first.vendor_name }}</a>
+    </div>
+    {% if _first.vendor_location %}<div style="color:#475467;margin-top:2px">📍 {{ _first.vendor_location }}</div>{% endif %}
+    {% if order.get('contact_unlocked') and _first.get('vendor_whatsapp') %}
+    <div style="margin-top:2px">
+      <a class="bh-od-wa" href="https://wa.me/{{ _first.vendor_whatsapp }}?text={{ ('Hello ' ~ _first.vendor_name ~ ', I have a question about my order.')|urlencode }}" target="_blank" rel="noopener">💬 Contact seller on WhatsApp</a>
+    </div>
+    {% endif %}
+  </div>
   {% endif %}
   <div class="bh-od-items">
     {% for item in order['items'] %}
     <div class="bh-od-item">
       <div>
         <b>{{ item.name }}</b>
-        <p>{{ item.vendor_name }} · Qty {{ item.quantity }}</p>
+        <p>{{ item.vendor_name }}{% if item.get('vendor_whatsapp') and order.get('contact_unlocked') %} <a class="bh-od-wa" href="https://wa.me/{{ item.vendor_whatsapp }}?text={{ ('Hello ' ~ item.vendor_name ~ ', I have a question about my order.')|urlencode }}" target="_blank" rel="noopener" aria-label="Chat with {{ item.vendor_name }} on WhatsApp">💬 WhatsApp</a>{% endif %} · Qty {{ item.quantity }}</p>
         {% if item.get('serving_note') %}<p class="bh-od-note">🍽️ {{ item.serving_note|e }}</p>{% endif %}
       </div>
       <b>GH₵{{ "%.2f"|format(item.price|float * item.quantity|int) }}</b>
     </div>
     {% endfor %}
   </div>
-  {% if highlight_group and order.get('checkout_group') == highlight_group %}
-  <div class="bh-od-justplaced">✅ Order request sent to the seller. You'll be notified the moment it is approved, then you can pay.</div>
+  {% if highlight_group and order.get('checkout_group') == highlight_group and (not highlight_order or (highlight_order|string) == (order.id|string)) and (order.get('approval_status') or 'Awaiting vendor approval') == 'Awaiting vendor approval' %}
+  <div class="bh-od-justplaced" data-role="justplaced">✅ {{ request.args.get('success') or "Order request sent to the seller. You'll be notified the moment it is approved, then you can pay." }}</div>
   {% endif %}
   <div class="bh-od-total"><span>Order total</span><b data-role="order-total">GH₵{{ "%.2f"|format(order.total|float or 0) }}</b></div>
   {{ delivery_timeline(order) }}
@@ -643,8 +760,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 
   {% if not paid and stage not in ['cancelled', 'declined'] %}
   {% set coupon_offer = order_coupon_offer(order, session.get('username')) %}
-  {% if coupon_offer or order.coupon_code %}
-  <div class="bh-coupon" data-order-id="{{ order.id }}" data-total="{{ '%.2f'|format(order.total|float or 0) }}" data-subtotal="{{ '%.2f'|format(order.subtotal|float or 0) }}" data-wrap-fee="{{ '%.2f'|format(order.gift_wrap_fee|float or 0) }}" data-offer-code="{{ coupon_offer.code if coupon_offer else '' }}" data-offer-audience="{{ coupon_offer.audience if coupon_offer else '' }}">
+  {% if coupon_offer or order.coupon_code or order.get('has_coupon') %}
+  <div class="bh-coupon" data-role="approval-gated"{% if (order.get('approval_status') or '') != 'Approved' %} hidden{% endif %} data-order-id="{{ order.id }}" data-total="{{ '%.2f'|format(order.total|float or 0) }}" data-subtotal="{{ '%.2f'|format(order.subtotal|float or 0) }}" data-wrap-fee="{{ '%.2f'|format(order.gift_wrap_fee|float or 0) }}" data-offer-code="{{ (coupon_offer.code if coupon_offer else '') if (order.get('approval_status') or '') == 'Approved' else '' }}" data-offer-audience="{{ (coupon_offer.audience if coupon_offer else '') if (order.get('approval_status') or '') == 'Approved' else '' }}">
     <div class="bh-coupon-head">
       <span class="bh-coupon-ico" aria-hidden="true">🎟️</span>
       <div>
@@ -652,10 +769,11 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
         <span>Enter a code from this store and pay less — wallet, MoMo or card.</span>
       </div>
     </div>
-    {% if coupon_offer and not order.coupon_code %}
+    {% set coupon_visible = (order.get('approval_status') or '') == 'Approved' %}
+    {% if coupon_visible and coupon_offer and not order.coupon_code %}
     <p class="bh-coupon-hint">🎟️ <b>{{ coupon_offer.code }}</b> takes {{ '%.0f'|format(coupon_offer.discount_pct) }}% off {{ coupon_offer.eligible_count }} item{{ '' if coupon_offer.eligible_count == 1 else 's' }} here — we filled it in for you.</p>
     {% endif %}
-    {% if order.coupon_code %}
+    {% if coupon_visible and order.coupon_code %}
     <div class="bh-coupon-applied" data-role="coupon-applied">
       <span class="bh-coupon-chip">🎟 {{ order.coupon_code }} · -{{ '%.0f'|format(order.coupon_pct or 0) }}% OFF</span>
       <span class="bh-coupon-saved">You save GH₵{{ "%.2f"|format(order.discount_amount|float or 0) }}</span>
@@ -663,7 +781,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
     </div>
     {% endif %}
     <form class="bh-coupon-form" data-role="coupon-form" autocomplete="off">
-      <input class="bh-coupon-input" data-role="coupon-input" type="text" name="code" maxlength="24" placeholder="Enter coupon code" aria-label="Coupon code" value="{{ order.coupon_code or (coupon_offer.code if coupon_offer else '') }}">
+      <input class="bh-coupon-input" data-role="coupon-input" type="text" name="code" maxlength="24" placeholder="Enter coupon code" aria-label="Coupon code" value="{{ (order.coupon_code or (coupon_offer.code if coupon_offer else '')) if coupon_visible else '' }}">
       <button type="submit" class="bh-coupon-btn" data-role="coupon-check">Check</button>
     </form>
     <div class="bh-coupon-status" data-role="coupon-status" hidden>
@@ -697,7 +815,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
       {% endif %}
     </div>
   </div>
-  {% else %}
+  {% elif not paid and stage == 'awaiting_payment' %}
   <button type="button" class="bh-gift-btn" data-role="gift-open" data-order-id="{{ order.id }}" data-gift="{}" style="margin-bottom:12px">🎁 Buy for a friend</button>
   {% endif %}
   {% endif %}
@@ -710,13 +828,18 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
     {% if order.paystack_transaction_id %}<div><b>Transaction:</b> {{ order.paystack_transaction_id }}</div>{% endif %}
   </div>
   {% endif %}
-  {% if not paid and stage not in ['cancelled', 'declined'] and order.get('approval_status') == 'Approved' %}
-  <div class="bh-od-pay">
-    <form method="post" action="{{ url_for('pay_marketplace_order_from_wallet', order_id=order.id) }}" class="pay-wallet-form" data-total="{{ order.total|float or 0 }}" data-balance="{{ wallet_balance|float or 0 }}" style="margin:0">
+  {% if not paid and stage not in ['cancelled', 'declined'] %}
+  <div class="bh-od-pay" data-role="approval-gated"{% if order.get('approval_status') != 'Approved' %} hidden{% endif %}>
+    <form method="post" action="{{ url_for('pay_marketplace_order_from_wallet', order_id=order.id) }}" class="pay-wallet-form" data-total="{{ order.total|float or 0 }}" data-balance="{{ wallet_balance|float or 0 }}" data-pin-set="{{ 1 if wallet_pin_set|default(false) else 0 }}" style="margin:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       {% if wallet_pin_set|default(false) %}
-      <input type="password" name="wallet_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit wallet PIN" aria-label="4-digit wallet PIN" required style="width:100%;margin-bottom:7px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:9px">
-      <button type="submit" class="bh-od-btn is-wallet" style="width:100%">👛 Pay GH₵{{ "%.2f"|format(order.total|float or 0) }} with Wallet</button>
+      <button type="button" class="bh-od-btn is-wallet pay-wallet-open" style="width:100%">👛 Pay GH₵{{ "%.2f"|format(order.total|float or 0) }} with Wallet</button>
+      <div class="pay-wallet-pin" hidden>
+        <label class="pay-wallet-pin-label" for="walletPin-{{ order.id }}">Confirm with your wallet PIN</label>
+        <input id="walletPin-{{ order.id }}" type="password" name="wallet_pin" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="current-password" placeholder="4-digit wallet PIN" aria-label="4-digit wallet PIN" style="width:100%;margin-bottom:7px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:9px">
+        <button type="submit" class="bh-od-btn is-wallet pay-wallet-confirm" style="width:100%">Confirm payment</button>
+        <button type="button" class="pay-wallet-cancel" style="width:100%">Cancel</button>
+      </div>
       {% else %}
       <a href="/wallet#walletSecurity" class="bh-od-btn is-wallet" style="text-decoration:none;width:100%">🔐 Set a wallet PIN first</a>
       {% endif %}
@@ -735,6 +858,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   {% endif %}
   <div class="bh-od-actions">
     <a href="{{ url_for('kitchen_ticket', order_id=order.id) }}" class="bh-od-btn is-doc">🧾 Download receipt</a>
+    {% set _dispute_open = order.get('dispute') and (order.get('dispute').get('status') in ['Pending', 'Under review']) %}
+    {% if stage in ['cancelled', 'declined', 'confirmed', 'delivered', 'paid', 'marked_paid'] and not _dispute_open %}
+    <form method="post" action="{{ url_for('reorder_order', order_id=order.id) }}" style="margin:0">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="bh-od-btn is-confirm">🔁 Re-order these items</button>
+    </form>
+    {% endif %}
     {% if order.status == 'Pending' and not paid %}
     <form method="post" action="{{ url_for('cancel_order', order_id=order.id) }}" class="bh-cancel-form" data-order-id="{{ order.id }}" style="margin:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
@@ -743,14 +873,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
     </form>
     {% endif %}
     {% if paid and not order.get('buyer_confirmed_at') and stage not in ['cancelled'] %}
-    <form method="post" action="{{ url_for('mark_order_delivered', order_id=order.id) }}" class="ajax-action-form" style="margin:0">
+    <form method="post" action="{{ url_for('mark_order_delivered', order_id=order.id) }}" class="ajax-action-form" data-action="confirm-delivery" data-side="buyer" style="margin:0">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
       <input type="hidden" name="stage" value="confirm">
       <button type="submit" class="bh-od-btn is-confirm">✅ Confirm delivery</button>
     </form>
-    {% endif %}
-    {% if order.get('buyer_confirmed_at') %}
-    <span class="bh-od-paymethod">✅ You confirmed delivery</span>
+    {% elif order.get('buyer_confirmed_at') %}
+    <span class="bh-od-paymethod is-confirmed" data-role="delivery-confirmed">✅ Delivery confirmed</span>
     {% endif %}
   </div>
   {% if paid and is_admin() %}
@@ -778,7 +907,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 
 <div class="bh-global-header">
 <div class="bh-topbar">
-<a class="bh-brand" href="/">Biz<span>Hub</span></a>
+<a class="bh-brand" href="/"><span class="bh-biz">Biz</span><span class="bh-hub">Hub</span></a>
+<div class="bh-info-scroll">
 <div class="bh-location"><span style="font-size:16px">📍</span><div style="line-height:1.1">
 {% if session.get('role') == 'Delivery Service' %}
 <small style="color:#FEBD69;font-size:9px;font-weight:800;text-transform:uppercase">Dispatching from</small><strong id="liveLocation" style="font-size:11px;font-weight:800;display:block">{{ (service.operating_location if service is defined and service else '') or (user.business_location if user is defined and user else '') or 'Ghana' }}</strong>
@@ -788,7 +918,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 <small style="color:#C7D0D9;font-size:9px;font-weight:800;text-transform:uppercase">Ordering from</small><strong id="liveLocation" style="font-size:11px;font-weight:800;display:block">{{ (user.city or user.town or user.location or user.delivery_address or user.business_location or 'Ghana') if user is defined and user else 'Ghana' }}</strong>
 {% endif %}
 </div></div>
-<form method="GET" action="/" class="bh-search"><input type="text" name="company_search" placeholder="Search BizHub..."><button type="submit">🔍</button></form>
 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
 <a href="/notifications" style="position:relative;display:inline-flex" title="BizHub Alerts">
 <span class="bell-glass">
@@ -797,6 +926,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 </span>
 </a>
 {% if session.get('username') %}<span style="font-size:11px;font-weight:700;color:var(--yellow)">👤 {{ session['username'] }}</span>{% else %}<a href="/login" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}</div>
+</div>
 </div>
 <nav class="bh-subbar">
 <a href="{{ safe_url_for('home') }}">☰ Marketplace</a>
@@ -839,6 +969,9 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 {% if is_vendor %}<button class="meta-tab" data-target="tab-vendor" data-tab="vendor" id="tabBtnVendor">🏪 Vendor Orders <span class="count" id="vendorCount">{{ vendor_orders|length if vendor_orders is defined and vendor_orders else 0 }}</span></button>{% endif %}
 <button class="meta-tab active" data-target="tab-customer" data-tab="customer" id="tabBtnCustomer">🧾 My Orders <span class="count" id="customerCount">{{ customer_orders|length if customer_orders is defined and customer_orders else 0 }}</span></button>
 </div>
+<div style="display:flex;justify-content:flex-end;margin:-4px 0 12px">
+<button type="button" onclick="openDeliveryHistory()" style="padding:9px 14px;border-radius:11px;background:#fff;border:1px solid var(--border);font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap">🚚 Delivery history</button>
+</div>
 </div>
 
 <!-- ══════════════════ VENDOR ══════════════════ -->
@@ -861,33 +994,22 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 </div>
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
 <button type="button" id="soundToggle" aria-pressed="true" title="Play a chime when a new order arrives" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">🔔 Sound on</button>
-{% if unread_notifications_count %}<form method="POST" action="{{ url_for('mark_all_order_notifications_read') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">Mark all read</button></form>{% endif %}
+{% if unread_notifications_count %}<span class="badge badge-new" id="vendorUnreadBadge">{{ unread_notifications_count }} new</span>{% else %}<span class="badge badge-new" id="vendorUnreadBadge" hidden>0 new</span>{% endif %}
+<button type="button" data-source="vendor" onclick="markAllOrderNotifications(this)" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">Mark all read</button>
 </div>
 </div>
 
 <div id="vendorNotificationsWrap">
 {% if notifications %}
+<div class="notif-toolbar" data-role="notif-toolbar" data-source="vendor">
+  <span style="font-size:11.5px;font-weight:800;color:#1E3A8A" data-role="notif-selected-count">0 selected</span>
+  <button type="button" data-role="notif-select-all">Select all</button>
+  <button type="button" class="is-danger" data-role="notif-delete-selected" disabled>🗑️ Delete selected</button>
+  <button type="button" data-role="notif-cancel-select">Cancel</button>
+</div>
 <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px" id="notifList">
 {% for n in notifications %}
-<div class="notif-glass {{ 'unread' if not n['is_read'] else '' }}" style="padding:14px">
-<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
-<div style="flex:1;min-width:200px">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-<span class="bell-glass" style="width:28px;height:28px">
-<svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
-</span>
-<b style="font-size:13.5px">{{ n['item_name'] or 'Order update' }}</b><span class="badge {{ 'badge-paid' if n['is_read'] else 'badge-new' }}">{{ 'READ' if n['is_read'] else 'NEW' }}</span></div>
-<p style="font-size:12.5px;color:#374151;margin:6px 0 0;white-space:pre-line;line-height:1.6">{{ n['message'] }}</p>
-<p style="font-size:11px;color:#8A8D91;margin-top:6px">Order #{{ n['order_id'] }} · Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}</p>
-</div>
-<div style="display:flex;gap:8px;align-items:flex-start">
-{% if n['target_order'] %}
-<a href="{{ url_for('order_history', tab=n['target_tab'] or 'vendor', open_order=n['target_order']) }}" style="padding:8px 12px;border-radius:10px;background:#050505;color:#fff;font-size:11px;font-weight:800;text-decoration:none">Open order</a>
-{% elif not n['is_read'] %}<form method="POST" action="{{ url_for('mark_order_notification_read', notification_id=n['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:8px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">Mark read</button></form>
-{% endif %}
-</div>
-</div>
-</div>
+{{ order_notification_card(n, 'vendor', 'vendor') }}
 {% endfor %}
 </div>
 {% else %}
@@ -935,17 +1057,18 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
 <div>
 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-<h2 style="font-size:15px;font-weight:900;margin:0">@{{ group.buyer_username }}</h2>
+<h2 style="font-size:15px;font-weight:900;margin:0">Buyer: @{{ group.buyer_username }}{% if group.buyer_is_vendor %} <span style="font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;color:#7C3AED;background:#F5F3FF;border:1px solid #DDD6FE;border-radius:999px;padding:2px 6px;vertical-align:middle">vendor</span>{% endif %}</h2>
 {% if group.approval_state == 'awaiting' %}<span class="badge badge-approval" data-role="group-approval">{{ group.awaiting }} awaiting approval</span>
 {% elif group.approval_state == 'paid' %}<span class="badge badge-paid" data-role="group-approval">Paid</span>
 {% elif group.approval_state == 'declined' %}<span class="badge badge-new" data-role="group-approval">Declined</span>
 {% else %}<span class="badge badge-confirmed" data-role="group-approval">Approved</span>{% endif %}
 {% if note_count %}<span class="badge" style="background:#FEF3C7;color:#92400E;border:1px solid #F59E0B">🍽️ {{ note_count }} serving note{{ '' if note_count == 1 else 's' }}</span>{% endif %}
 </div>
-<p style="font-size:12px;color:#475467;margin:5px 0 0"><b>{{ group.buyer_name }}</b> · {{ group.order_count }} order{{ '' if group.order_count == 1 else 's' }} · {{ group.item_count }} item{{ '' if group.item_count == 1 else 's' }} · <b>GH₵{{ "%.2f"|format(group.total) }}</b></p>
+<p style="font-size:12px;color:#475467;margin:5px 0 0"><a href="{{ url_for('vendor_profile', username=group.buyer_username) }}" style="color:#1D4ED8;font-weight:800;text-decoration:none">{{ group.buyer_name }}</a> · {{ group.order_count }} order{{ '' if group.order_count == 1 else 's' }} · {{ group.item_count }} item{{ '' if group.item_count == 1 else 's' }} · <b>GH₵{{ "%.2f"|format(group.total) }}</b></p>
 {% if group.delivery_address %}<p style="font-size:12px;color:#344054;margin:5px 0 0"><b>Deliver to:</b> {{ group.delivery_address }}{% if group.delivery_latitude is not none and group.delivery_longitude is not none %} · <a href="https://maps.google.com/?q={{ group.delivery_latitude }},{{ group.delivery_longitude }}" target="_blank" rel="noopener" style="color:#175cd3;font-weight:700">Open map pin</a>{% else %} · <a href="https://maps.google.com/?q={{ group.delivery_address|urlencode }}" target="_blank" rel="noopener" style="color:#175cd3;font-weight:700">Open in Maps</a>{% endif %}</p>{% endif %}
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start">
+{% if group.contact_unlocked %}
 <div style="display:flex;flex-direction:column;gap:5px;padding:8px 10px;border-radius:11px;background:#F0FDF4;border:1px solid #BBF7D0;height:fit-content">
   <div style="font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#047857">Call or contact buyer</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -954,6 +1077,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   </div>
   {% if group.buyer_phone %}<div style="font-size:10px;font-weight:700;color:#065F46">{{ group.buyer_phone }}{% if group.buyer_email %} · {{ group.buyer_email }}{% endif %}</div>{% elif group.buyer_email %}<div style="font-size:10px;font-weight:700;color:#065F46">{{ group.buyer_email }}</div>{% endif %}
 </div>
+{% endif %}
 </div>
 </div>
 
@@ -974,7 +1098,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 
 <div class="vb-orders">
 {% for order in group.orders %}
-<details id="vendor-order-{{ order['id'] }}" class="vb-order" data-order-id="{{ order['id'] }}" data-stage="{{ order['stage'] }}" style="scroll-margin-top:18px"{% if loop.first and group.can_approve %} open{% endif %}>
+<details id="vendor-order-{{ order['id'] }}" class="vb-order" data-order-id="{{ order['id'] }}" data-stage="{{ order['stage'] }}" data-created="{{ order['created_at'] }}" style="scroll-margin-top:18px"{% if loop.first and group.can_approve %} open{% endif %}>
 <summary>
 <span class="vb-order-id">Order #{{ order['id'] }}</span>
 <span class="vb-order-meta">{{ order['items']|length }} item{{ '' if order['items']|length == 1 else 's' }} · GH₵{{ "%.2f"|format(order.total|float or 0) }}</span>
@@ -1005,12 +1129,16 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <a href="{{ url_for('kitchen_ticket', order_id=order['id']) }}" target="_blank" rel="noopener" style="padding:8px 12px;border-radius:10px;background:#131921;color:#fff;font-size:11px;font-weight:800;text-decoration:none">{{ '🖨️ Kitchen ticket' if session.get('role') == 'Fast Food' else '🖨️ Store ticket' }}</a>
 {% if order['payment_status'] in ['Marked paid','Paid'] and order['status']=='Pending' %}
-<form class="ajax-action-form" method="POST" action="{{ url_for('confirm_order', order_id=order['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:10px 16px;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:12.5px;border:none;cursor:pointer">Confirm payment</button></form>
+<form class="ajax-action-form" data-action="confirm-payment" method="POST" action="{{ url_for('confirm_order', order_id=order['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:10px 16px;border-radius:12px;background:#059669;color:#fff;font-weight:800;font-size:12.5px;border:none;cursor:pointer">Confirm payment</button></form>
+{% elif order['payment_status'] in ['Paid','Confirmed'] or order['status'] in ['Confirmed','Completed'] %}
+<span class="bh-od-paymethod is-confirmed" data-role="payment-confirmed">✅ Payment confirmed</span>
 {% endif %}
-{% if order['stage'] in ['paid', 'marked_paid', 'delivered'] and not order.get('seller_delivered_at') %}
-<form class="ajax-action-form" method="POST" action="{{ url_for('mark_order_delivered', order_id=order['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:10px 16px;border-radius:12px;background:#065F46;color:#fff;font-weight:800;font-size:12.5px;border:none;cursor:pointer">📦 Confirm delivery</button></form>
+{% if order['stage'] in ['paid', 'marked_paid', 'delivered'] and not order.get('seller_delivered_at') and not order.get('buyer_confirmed_at') %}
+<form class="ajax-action-form" data-action="confirm-delivery" data-side="seller" method="POST" action="{{ url_for('mark_order_delivered', order_id=order['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:10px 16px;border-radius:12px;background:#065F46;color:#fff;font-weight:800;font-size:12.5px;border:none;cursor:pointer">📦 Confirm delivery</button></form>
+{% elif order.get('seller_delivered_at') or order.get('buyer_confirmed_at') %}
+<span class="bh-od-paymethod is-confirmed" data-role="delivery-confirmed">✅ Delivery confirmed{% if order.get('buyer_confirmed_at') and not order.get('seller_delivered_at') %} · confirmed by the receiver{% endif %}</span>
+{% if order.get('seller_delivered_at') and not order.get('buyer_confirmed_at') %}<p class="tl-note is-warn" data-role="receiver-note" style="flex-basis:100%;margin:2px 0 0">Receiver must also confirm delivery from their side.</p>{% endif %}
 {% endif %}
-{% if order.get('seller_delivered_at') %}<span class="badge badge-paid">✅ Delivery confirmed</span>{% endif %}
 {% if order['status'] == 'Pending' and order['stage'] not in ['paid','marked_paid','delivered','confirmed'] %}
 <form class="ajax-action-form" method="POST" action="{{ url_for('cancel_order', order_id=order['id']) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="padding:10px 16px;border-radius:12px;background:#FEF2F2;color:#DC2626;font-weight:800;font-size:12.5px;border:1px solid #FECACA;cursor:pointer">Cancel</button></form>
 {% endif %}
@@ -1059,29 +1187,64 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 
 <!-- ══════════════════ BUYER ══════════════════ -->
 <div class="ajax-section active" id="tab-customer" data-loaded="1">
+{% if coupon_notifications %}
+<section class="panel" id="couponAlerts" style="margin-bottom:14px;border:1px solid #FDE68A;background:linear-gradient(180deg,#FFFBEB,#fff)">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:18px" aria-hidden="true">🎟️</span>
+      <h2 style="font-size:14px;font-weight:800;margin:0">Coupon alerts</h2>
+      <span class="badge badge-approval" id="couponUnreadBadge" {% if not coupon_unread_count %}hidden{% endif %}>{{ coupon_unread_count }} new</span>
+    </div>
+    <button type="button" data-source="coupon" onclick="markAllOrderNotifications(this)" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid #FDE68A;font-size:11px;font-weight:800;cursor:pointer">Mark all read</button>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    {% for n in coupon_notifications %}
+    <div class="notif-glass {{ 'unread' if not n['is_read'] else '' }}" style="padding:12px;border-left:3px solid #F59E0B;cursor:pointer" role="button" tabindex="0"
+         data-role="notif-card" data-notif-id="{{ n['id'] }}" data-notif-source="coupon" data-notif-order="" data-notif-tab="customer"
+         data-notif-title="{{ (n['title'] or 'Coupon')|e }}" data-notif-message="{{ n['message']|e }}"
+         data-notif-time="Coupon · Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}"
+         data-notif-read="{{ 1 if n['is_read'] else 0 }}">
+      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+        <div style="flex:1;min-width:180px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <b style="font-size:12.5px">{{ n['title'] or 'Coupon' }}</b>
+            <span class="badge {{ 'badge-paid' if n['is_read'] else 'badge-approval' }}" data-role="notif-state">{{ 'READ' if n['is_read'] else 'NEW' }}</span>
+          </div>
+          <p style="font-size:12px;color:#374151;margin:5px 0 0;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ n['message'] }}</p>
+          <p style="font-size:10.5px;color:#8A8D91;margin-top:5px">Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}</p>
+        </div>
+        <div style="display:flex;gap:6px;align-items:flex-start;flex-wrap:wrap">
+          <button type="button" class="bh-notif-toggle" data-role="notif-toggle" data-notif-id="{{ n['id'] }}" data-notif-source="coupon" data-notif-read="{{ 1 if n['is_read'] else 0 }}" onclick="event.stopPropagation();toggleNotifRead(this)">{{ 'Mark unread' if n['is_read'] else 'Mark read' }}</button>
+          {% if n['link'] %}<a href="{{ n['link'] }}" onclick="event.stopPropagation()" style="padding:7px 11px;border-radius:9px;background:#B45309;color:#fff;font-size:10.5px;font-weight:800;text-decoration:none;white-space:nowrap">View deal</a>{% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 {% if customer_notifications %}
 <section class="panel" id="customerAlerts" style="margin-bottom:14px">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px">
-    <div style="display:flex;align-items:center;gap:8px">
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
       <span class="bell-glass"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 6 5 6 10H0s6-3 6-10"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>{% if customer_notification_count %}<span class="bell-dot pulse"></span>{% endif %}</span>
       <h2 style="font-size:14px;font-weight:800;margin:0">My alerts</h2>
+      {% if customer_notification_count %}<span class="badge badge-new" id="buyerUnreadBadge">{{ customer_notification_count }} new</span>{% else %}<span class="badge badge-new" id="buyerUnreadBadge" hidden>0 new</span>{% endif %}
     </div>
-    <button type="button" class="bh-push-enable" data-push-enable="1" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">🔔 Enable phone alerts</button>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <button type="button" class="bh-push-enable" data-push-enable="1" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">🔔 Enable phone alerts</button>
+      <button type="button" data-source="buyer" onclick="markAllOrderNotifications(this)" style="padding:7px 12px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">Mark all read</button>
+    </div>
+  </div>
+  <div class="notif-toolbar" data-role="notif-toolbar" data-source="buyer">
+    <span style="font-size:11.5px;font-weight:800;color:#1E3A8A" data-role="notif-selected-count">0 selected</span>
+    <button type="button" data-role="notif-select-all">Select all</button>
+    <button type="button" class="is-danger" data-role="notif-delete-selected" disabled>🗑️ Delete selected</button>
+    <button type="button" data-role="notif-cancel-select">Cancel</button>
   </div>
   <div style="display:flex;flex-direction:column;gap:8px">
-    {% for n in customer_notifications[:6] %}
-    <div class="notif-glass {{ 'unread' if not n['is_read'] else '' }}" style="padding:11px 12px">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
-        <div style="flex:1;min-width:180px">
-          <b style="font-size:12.5px">{{ n['title'] or 'BizHub alert' }}</b>
-          <p style="font-size:12px;color:#374151;margin:4px 0 0;white-space:pre-line;line-height:1.55">{{ n['message'] }}</p>
-          <p style="font-size:10.5px;color:#8A8D91;margin-top:5px">Date {{ n['created_at']|bh_date }} · Time {{ n['created_at']|bh_time }}</p>
-        </div>
-        {% if n['target_order'] %}
-        <a href="{{ url_for('order_history', tab=n['target_tab'] or 'customer', open_order=n['target_order']) }}" style="padding:7px 11px;border-radius:9px;background:#050505;color:#fff;font-size:10.5px;font-weight:800;text-decoration:none;white-space:nowrap">Open order</a>
-        {% endif %}
-      </div>
-    </div>
+    {% for n in customer_notifications %}
+    {{ order_notification_card(n, 'buyer', 'customer') }}
     {% endfor %}
   </div>
 </section>
@@ -1098,11 +1261,11 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   {% elif stage == 'awaiting_payment' %}{% set ns.approved = ns.approved + 1 %}
   {% else %}{% set ns.placed = ns.placed + 1 %}{% endif %}
 {% endfor %}
-<section class="bh-progress-card">
+<section class="bh-progress-card" data-role="progress" data-scope="buyer">
   <div class="bh-progress-head">
     <h2>📦 Order progress</h2>
     <span class="bh-progress-meta">
-      <span class="bh-progress-updated">Updated {{ customer_orders[0].created_at|bh_date }} · {{ customer_orders[0].created_at|bh_time }}</span>
+      <span class="bh-progress-updated" data-role="progress-updated">Updated {{ customer_orders[0].created_at|bh_date }} · {{ customer_orders[0].created_at|bh_time }}</span>
       <span class="bh-progress-total">{{ customer_orders|length }} order{{ '' if customer_orders|length == 1 else 's' }}</span>
     </span>
   </div>
@@ -1150,7 +1313,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 </div>
 
 {% for order in customer_orders %}
-<template class="bh-order-tpl" data-order-id="{{ order.id }}" data-stage="{{ order.stage }}" data-label="Order #{{ loop.index }}" data-total="{{ '%.2f'|format(order.total|float or 0) }}" data-date="{{ order.created_at|bh_date }} · {{ order.created_at|bh_time }}" data-status="{{ order.status or 'Pending' }}" data-payment="{{ order.payment_status or 'Unpaid' }}">{{ order_detail(order, loop.index) }}</template>
+<template class="bh-order-tpl" data-order-id="{{ order.id }}" data-stage="{{ order.stage }}" data-label="Order #{{ order.id }}" data-total="{{ '%.2f'|format(order.total|float or 0) }}" data-date="{{ order.created_at|bh_date }} · {{ order.created_at|bh_time }}" data-status="{{ order.status or 'Pending' }}" data-payment="{{ order.payment_status or 'Unpaid' }}">{{ order_detail(order, order.id) }}</template>
 {% endfor %}
 
 <div class="status-filter-wrap" style="margin-bottom:12px">
@@ -1183,14 +1346,23 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   {% set ns.n = ns.n + 1 %}
   <article class="bh-order-row" data-order-id="{{ order.id }}" data-stage="{{ order.stage }}" data-total="{{ '%.2f'|format(order.total|float or 0) }}">
     <button type="button" class="bh-order-row-head" aria-expanded="false" aria-controls="order-panel-{{ order.id }}">
-      <span class="bh-order-row-num">Order #{{ customer_orders|length - ns.n + 1 }}</span>
-      <span class="bh-order-row-vendor">🏪 {{ order['items'][0].vendor_name if order['items'] else 'Seller' }}{% if order['items']|length > 1 %} <em>+{{ order['items']|length - 1 }} more</em>{% endif %}</span>
+      <span class="bh-order-row-num">Order #{{ order.id }}</span>
+      {% set _row_first = order['items'][0] if order['items'] else None %}
+      {% if _row_first %}
+      <span class="bh-order-row-subject" style="display:flex;flex-direction:column;gap:1px;min-width:0;text-align:left">
+        <span style="font-size:11.5px;font-weight:900;color:#0F172A">Buying from: <a href="{{ url_for('vendor_profile', username=_row_first.vendor_username or _row_first.vendor_name) }}" style="color:#1D4ED8;text-decoration:none">{{ _row_first.vendor_name }}</a>{% if order['items']|length > 1 %} <em style="font-weight:700;color:#667085">+{{ order['items']|length - 1 }} more</em>{% endif %}</span>
+        {% if _row_first.vendor_location %}<span style="font-size:10.5px;color:#667085">📍 {{ _row_first.vendor_location }}</span>{% endif %}
+        {% if order.get('contact_unlocked') and _row_first.get('vendor_whatsapp') %}<span style="font-size:10.5px;color:#667085"><a class="bh-od-wa" href="https://wa.me/{{ _row_first.vendor_whatsapp }}?text={{ ('Hello ' ~ _row_first.vendor_name ~ ', I have a question about my order.')|urlencode }}" target="_blank" rel="noopener">💬 Contact seller</a></span>{% endif %}
+      </span>
+      {% else %}
+      <span class="bh-order-row-vendor">🏪 Seller</span>
+      {% endif %}
       <span class="bh-order-row-meta">{{ order['items']|length }} item{{ '' if order['items']|length == 1 else 's' }} · GH₵{{ "%.2f"|format(order.total|float or 0) }}</span>
       {{ status_badge(order) }}
       <span class="bh-order-row-chev" aria-hidden="true">⌄</span>
     </button>
     <div class="bh-order-row-panel" id="order-panel-{{ order.id }}" hidden>
-      {{ order_detail(order, customer_orders|length - ns.n + 1) }}
+      {{ order_detail(order, order.id) }}
     </div>
   </article>
   {% endfor %}
@@ -1199,6 +1371,87 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
 {% endfor %}
 </div>
 <div id="customerFilterEmpty" style="display:none;background:#fff;border:1px dashed #CBD5E1;border-radius:16px;padding:28px;text-align:center;color:#475467;font-size:13px;font-weight:700">Nothing in this tab right now.</div>
+
+{% if history_orders %}
+<div style="margin-top:22px">
+  <button type="button" id="orderHistoryOpen" onclick="openOrderHistory()" style="display:flex;align-items:center;gap:8px;width:100%;padding:13px 15px;border-radius:14px;background:#fff;border:1px solid #E4E6EB;cursor:pointer;font-family:inherit;text-align:left">
+    <span style="font-size:15px;font-weight:900;color:#0F172A">🗂️ Order history</span>
+    <span class="badge badge-paid">{{ history_orders|length }}</span>
+    <span style="margin-left:auto;font-size:11.5px;color:#65676B;font-weight:700">Tap to view ›</span>
+  </button>
+</div>
+<div id="orderHistoryModal" class="pay-modal" hidden>
+  <div class="pay-modal-card" role="dialog" aria-modal="true" aria-labelledby="orderHistoryTitle" style="max-width:560px">
+    <button type="button" class="pay-modal-close" onclick="closeOrderHistory()" aria-label="Close order history">✕</button>
+    <h3 id="orderHistoryTitle">🗂️ Order history</h3>
+    <p class="pay-modal-sub">Archived, cancelled and completed orders live here.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;max-height:60vh;overflow-y:auto">
+    {% for order in history_orders %}
+    <article class="order-card" data-order-id="{{ order.id }}" data-stage="{{ order.stage }}" style="padding:0">
+      <button type="button" class="bh-hist-head" onclick="toggleHistoryDetail(this)" aria-expanded="false" style="display:block;width:100%;text-align:left;background:none;border:0;padding:14px;cursor:pointer;font-family:inherit">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:flex-start">
+          <div>
+            <b style="font-size:13.5px">Order #{{ order.id }}</b>
+            {% if order.get('direction') == 'received' %}
+            <span class="badge" style="background:#EFF6FF;color:#1D4ED8;border:1px solid #BFDBFE;margin-left:6px">Received · you sold</span>
+            {% elif order.get('direction') == 'placed' %}
+            <span class="badge" style="background:#F5F3FF;color:#6D28D9;border:1px solid #DDD6FE;margin-left:6px">Placed · you bought</span>
+            {% endif %}
+            <p style="font-size:11.5px;color:#475467;margin:4px 0 0">{{ order['items']|length }} item{{ '' if order['items']|length == 1 else 's' }} · GH₵{{ "%.2f"|format(order.total|float or 0) }}</p>
+            <p style="font-size:11px;color:#8A8D91;margin:3px 0 0">Date {{ order.created_at|bh_date }} · Time {{ order.created_at|bh_time }}</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            {{ status_badge(order) }}
+            <span class="bh-hist-chev" aria-hidden="true" style="font-size:14px;color:#98A2B3">⌄</span>
+          </div>
+        </div>
+      </button>
+      <div class="bh-hist-body" hidden style="padding:0 14px 14px;border-top:1px solid #EEF0F2">
+        {% if order.get('cancelled_by') %}
+        <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;font-size:11.5px;color:#991B1B;line-height:1.55">
+          <b>Cancelled by {{ order.get('cancelled_by_role') or 'buyer' }}</b> (@{{ order.cancelled_by }}){% if order.get('cancelled_at') %} · {{ order.cancelled_at|bh_date }} {{ order.cancelled_at|bh_time }}{% endif %}
+          {% if order.get('cancelled_items') %}<br><b>Item{{ '' if order.cancelled_items|length == 1 else 's' }} cancelled:</b> {{ order.cancelled_items|join(', ') }}{% endif %}
+          {% if order.get('cancel_reason') %}<br><b>Reason:</b> {{ order.cancel_reason|e }}{% endif %}
+        </div>
+        {% endif %}
+        {% if order.get('gift') and order.gift.get('recipient_name') %}
+        <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;font-size:11.5px;color:#4C1D95;line-height:1.55">
+          <b>🎁 Gift for {{ order.gift.recipient_name }}</b>
+          {% if order.gift.get('recipient_phone') %} · {{ order.gift.recipient_phone }}{% endif %}
+          {% if order.gift.get('wrap') %}<br>Wrap: {{ order.gift.wrap|capitalize }}{% endif %}
+          {% if order.gift.get('note') %}<br>Note: “{{ order.gift.note|e }}”{% endif %}
+        </div>
+        {% endif %}
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+          {% for item in order['items'] %}
+          <div style="display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:7px 9px;border-radius:9px;background:#F8FAFC;border:1px solid #E4E9F0">
+            <span><b>{{ item.name }}</b> × {{ item.quantity }}{% if item.get('vendor_name') %} <span style="color:#667085">· {{ item.vendor_name }}</span>{% endif %}</span>
+            <b>GH₵{{ "%.2f"|format(item.price|float * item.quantity|int) }}</b>
+          </div>
+          {% endfor %}
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;font-weight:900">
+          <span>Order total</span><span>GH₵{{ "%.2f"|format(order.total|float or 0) }}</span>
+        </div>
+        {% if order.get('direction') == 'received' %}
+        <p style="font-size:11.5px;color:#475467;margin:8px 0 0"><b>From:</b> @{{ order.customer_username }}{% if order.get('customer_name') and order.customer_name != order.customer_username %} ({{ order.customer_name }}){% endif %}</p>
+        {% elif order.get('direction') == 'placed' %}
+        <p style="font-size:11.5px;color:#475467;margin:8px 0 0"><b>From:</b> {{ order['items'][0].vendor_name if order['items'] else (order.vendor_username or 'Seller') }}</p>
+        {% elif order.get('customer_username') %}
+        <p style="font-size:11.5px;color:#475467;margin:8px 0 0"><b>From:</b> @{{ order.customer_username }}{% if order.get('customer_name') and order.customer_name != order.customer_username %} ({{ order.customer_name }}){% endif %}</p>
+        {% endif %}
+        {% if order.get('gift') and order.gift.get('recipient_name') %}
+        <p style="font-size:11.5px;color:#475467;margin:4px 0 0"><b>To:</b> {{ order.gift.recipient_name }} (gift)</p>
+        {% endif %}
+        {% if order.get('delivery_address') %}<p style="font-size:11.5px;color:#475467;margin:4px 0 0"><b>Deliver to:</b> {{ order.delivery_address }}</p>{% endif %}
+        {% if order.get('payment_status') %}<p style="font-size:11.5px;color:#475467;margin:4px 0 0"><b>Payment:</b> {{ order.payment_status }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
 {% else %}
 <div class="empty-state">
 <div class="empty-art" aria-hidden="true">
@@ -1245,9 +1498,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
       </label>
       <label>Mobile money number
         <input id="payMomoNumber" type="tel" inputmode="numeric" placeholder="024 000 0000" autocomplete="tel">
-      </label>
-      <label>Account name
-        <input id="payAccountName" type="text" placeholder="Name on the MoMo account" autocomplete="name">
       </label>
     </div>
     <div id="payCardNote" hidden style="font-size:12px;line-height:1.55;color:#475467;background:#F8FAFC;border:1px solid #E4E9F0;border-radius:11px;padding:11px 12px;margin-bottom:12px">You'll be taken to Paystack's secure checkout to enter your card details.</div>
@@ -1308,6 +1558,32 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
     </form>
   </div>
 </div>
+<div id="notifModal" class="pay-modal" hidden>
+  <div class="pay-modal-card" role="dialog" aria-modal="true" aria-labelledby="notifModalTitle">
+    <div class="pay-modal-head">
+      <h3 id="notifModalTitle">Order update</h3>
+      <button type="button" class="pay-modal-close" onclick="closeNotifModal()" aria-label="Close">✕</button>
+    </div>
+    <p class="pay-modal-sub" id="notifModalMeta"></p>
+    <div id="notifModalBody" style="font-size:13px;line-height:1.65;color:#1F2937;white-space:pre-line;max-height:46vh;overflow:auto;background:#F8FAFC;border:1px solid #E4E9F0;border-radius:12px;padding:12px 13px;margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="notifReplyOrder" onclick="replyToOrder()" style="padding:11px 16px;border-radius:11px;background:#1D9BF0;color:#fff;border:none;font-size:12.5px;font-weight:900;cursor:pointer">↩ Reply to order</button>
+      <button type="button" id="notifToggleRead" onclick="toggleNotifReadFromModal()" style="padding:11px 16px;border-radius:11px;background:#fff;border:1px solid var(--border);font-size:12.5px;font-weight:800;cursor:pointer">Mark as read</button>
+    </div>
+  </div>
+</div>
+
+<div id="deliveryHistoryModal" class="pay-modal" hidden>
+  <div class="pay-modal-card" role="dialog" aria-modal="true" aria-labelledby="deliveryHistoryTitle" style="max-width:780px">
+    <div class="pay-modal-head">
+      <h3 id="deliveryHistoryTitle">🚚 Delivery history</h3>
+      <button type="button" class="pay-modal-close" onclick="closeDeliveryHistory()" aria-label="Close">✕</button>
+    </div>
+    <p class="pay-modal-sub">Every order with its date, amount, payment rail, seller and receiver.</p>
+    <div id="deliveryHistoryBody" style="max-height:60vh;overflow:auto"></div>
+  </div>
+</div>
+
 <div id="giftModal" class="bh-gift-modal" aria-hidden="true">
   <div class="bh-gift-sheet" role="dialog" aria-modal="true" aria-labelledby="giftModalTitle">
     <div id="giftFormView">
@@ -1365,22 +1641,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
         <textarea id="giftNote" rows="3" placeholder="Gift note — write your own or let BizHub AI draft it"></textarea>
       </div>
 
-      <div class="bh-gift-preview" id="giftPreviewCard" aria-live="polite">
-        <div class="bh-gift-preview-head">
-          <span class="bh-gift-preview-swatch" id="giftPreviewSwatch" aria-hidden="true"></span>
-          <div class="bh-gift-preview-who">
-            <b id="giftPreviewWrap">No wrap</b>
-            <span id="giftPreviewTo">To: your friend</span>
-          </div>
-          <span class="bh-gift-preview-tag">Live preview</span>
-        </div>
-        <p class="bh-gift-preview-note is-empty" id="giftPreviewNote">Your note will appear here as you type…</p>
-        <div class="bh-gift-preview-foot">
-          <span id="giftPreviewFrom">From @you</span>
-          <b id="giftPreviewFee">GH₵0.00</b>
-        </div>
-      </div>
-
       <div class="bh-gift-paybox">
         <div class="row"><span>Gift wrap</span><b id="giftFeeLabel">No wrap</b></div>
         <div class="row is-total"><span>Pay now from wallet</span><b id="giftFeeTotal">GH₵0.00</b></div>
@@ -1410,33 +1670,6 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-
   </div>
 </div>
 
-<div id="gift3dModal" class="bh-g3-modal" aria-hidden="true">
-  <div class="bh-g3-sheet" role="dialog" aria-modal="true" aria-labelledby="gift3dTitle">
-    <div class="bh-g3-head">
-      <h3 id="gift3dTitle">Preview your wrap</h3>
-      <button type="button" class="bh-g3-close" id="gift3dClose" aria-label="Close preview">✕</button>
-    </div>
-    <div class="bh-g3-stage" id="gift3dStage" role="img" aria-label="3D preview of the wrapped gift box. Drag to rotate.">
-      <div class="bh-g3-box" id="gift3dBox">
-        <div class="bh-g3-face bh-g3-front"></div>
-        <div class="bh-g3-face bh-g3-back"></div>
-        <div class="bh-g3-face bh-g3-right"></div>
-        <div class="bh-g3-face bh-g3-left"></div>
-        <div class="bh-g3-face bh-g3-top"><span class="bh-g3-bow">🎀</span></div>
-        <div class="bh-g3-face bh-g3-bottom"></div>
-      </div>
-    </div>
-    <div class="bh-g3-hint">Drag the box to rotate</div>
-    <div class="bh-g3-meta">
-      <div><b id="gift3dWrapName">Gift wrap</b><br><span>Wrapped by hand, delivered to your friend</span></div>
-      <b id="gift3dFee">GH₵0.00</b>
-    </div>
-    <div class="bh-g3-actions">
-      <button type="button" id="gift3dBack">Back</button>
-      <button type="button" class="is-primary" id="gift3dConfirm">Confirm &amp; pay</button>
-    </div>
-  </div>
-</div>
 <div id="toast">✓ Action completed</div>
 
 <footer style="margin-top:32px;padding:20px 0;border-top:1px solid var(--border);text-align:center;color:#8A8D91;font-size:12px;font-weight:500">© 2026 BizHub Market · Orders · Tozots Enterprise</footer>
@@ -1446,6 +1679,14 @@ const HIGHLIGHT_ORDER = {{ (highlight_order or '')|tojson }};
 const OPEN_ORDER = {{ (open_order or '')|tojson }};
 const ACTIVE_TAB = {{ (active_tab or '')|tojson }};
 const IS_VENDOR = {{ 'true' if is_vendor else 'false' }};
+const JUST_PAID = {{ 'true' if request.args.get('paid') else 'false' }};
+
+/* Small haptic tap for phones that support it; silent no-op elsewhere. */
+function bhHaptic(pattern){
+  try{
+    if(navigator.vibrate) navigator.vibrate(pattern || 15);
+  }catch(err){}
+}
 
 /* ── CSRF: every same-origin write must carry the session token ─────────
    The gift and coupon flows used bare fetch() calls, so the server's
@@ -1497,6 +1738,29 @@ function closePayModal(){
   if(modal) modal.hidden = true;
   document.body.style.overflow = '';
 }
+function openOrderHistory(){
+  bhHaptic(15);
+  const modal = document.getElementById('orderHistoryModal');
+  if(modal){ modal.hidden = false; document.body.style.overflow = 'hidden'; }
+}
+function closeOrderHistory(){
+  const modal = document.getElementById('orderHistoryModal');
+  if(modal) modal.hidden = true;
+  document.body.style.overflow = '';
+}
+/* A history row opens its full detail in place: items, who it was from and
+   to, quantities, totals, and any cancellation or gift facts. */
+function toggleHistoryDetail(btn){
+  const card = btn.closest('.order-card');
+  if(!card) return;
+  const body = card.querySelector('.bh-hist-body');
+  if(!body) return;
+  const open = body.hidden;
+  body.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  const chev = btn.querySelector('.bh-hist-chev');
+  if(chev) chev.textContent = open ? '⌃' : '⌄';
+}
 function setPayMethod(method){
   payModalMethod = method === 'card' ? 'card' : 'momo';
   document.querySelectorAll('.pay-method').forEach(btn => btn.classList.toggle('is-active', btn.dataset.method === payModalMethod));
@@ -1511,12 +1775,9 @@ function submitPayModal(){
   if(payModalMethod === 'momo'){
     const network = document.getElementById('payNetwork').value;
     const number = (document.getElementById('payMomoNumber').value || '').replace(/\D/g, '');
-    const name = (document.getElementById('payAccountName').value || '').trim();
     if(number.length < 9){ alert('Enter the mobile money number that will pay for this order.'); return; }
-    if(!name){ alert('Enter the name registered on the mobile money account.'); return; }
     params.set('network', network);
     params.set('momo_number', number);
-    params.set('account_name', name);
   }
   window.location.href = '/orders/' + encodeURIComponent(payModalOrderId) + '/pay?' + params.toString();
 }
@@ -1568,6 +1829,61 @@ function setupVendorFilter(){
   const notesEmpty = document.getElementById('vendorNotesEmpty');
   const filterEmpty = document.getElementById('vendorFilterEmpty');
 
+  // Date range filter — Today / 7 days / 30 days / custom range.
+  let dateRange = 'all';
+  let dateFrom = '';
+  let dateTo = '';
+  const dateBar = document.createElement('div');
+  dateBar.className = 'bh-date-filter';
+  dateBar.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px';
+  dateBar.innerHTML = '<select id="vendorDateRange" aria-label="Filter orders by date" style="padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:11.5px;font-weight:700"><option value="all">All dates</option><option value="today">Today</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="custom">Custom range</option></select><input type="date" id="vendorDateFrom" aria-label="From date" hidden style="padding:7px 9px;border-radius:10px;border:1px solid var(--border);font-size:11.5px"><span id="vendorDateSep" hidden style="color:#8A8D91;font-size:11px">→</span><input type="date" id="vendorDateTo" aria-label="To date" hidden style="padding:7px 9px;border-radius:10px;border:1px solid var(--border);font-size:11.5px"><button type="button" id="vendorDateClear" hidden style="padding:7px 11px;border-radius:10px;background:#fff;border:1px solid var(--border);font-size:11px;font-weight:800;cursor:pointer">Clear</button>';
+  filter.parentElement.appendChild(dateBar);
+  const rangeSel = dateBar.querySelector('#vendorDateRange');
+  const fromInput = dateBar.querySelector('#vendorDateFrom');
+  const toInput = dateBar.querySelector('#vendorDateTo');
+  const sepEl = dateBar.querySelector('#vendorDateSep');
+  const clearDate = dateBar.querySelector('#vendorDateClear');
+
+  function dateOk(row){
+    if(dateRange === 'all') return true;
+    const raw = row.dataset.created || '';
+    if(!raw) return true;
+    const d = new Date(raw);
+    if(isNaN(d)) return true;
+    const now = new Date();
+    if(dateRange === 'today') return d.toDateString() === now.toDateString();
+    if(dateRange === '7' || dateRange === '30'){
+      return d >= new Date(now.getTime() - Number(dateRange) * 86400000);
+    }
+    if(dateRange === 'custom'){
+      if(dateFrom && d < new Date(dateFrom + 'T00:00:00')) return false;
+      if(dateTo && d > new Date(dateTo + 'T23:59:59')) return false;
+      return true;
+    }
+    return true;
+  }
+  function syncDateInputs(){
+    const custom = dateRange === 'custom';
+    [fromInput, toInput, sepEl, clearDate].forEach(el => { if(el) el.hidden = !custom; });
+  }
+  if(rangeSel){
+    rangeSel.addEventListener('change', () => {
+      dateRange = rangeSel.value;
+      syncDateInputs();
+      apply();
+    });
+  }
+  if(fromInput) fromInput.addEventListener('change', () => { dateFrom = fromInput.value; apply(); });
+  if(toInput) toInput.addEventListener('change', () => { dateTo = toInput.value; apply(); });
+  if(clearDate) clearDate.addEventListener('click', () => {
+    dateRange = 'all'; dateFrom = ''; dateTo = '';
+    if(rangeSel) rangeSel.value = 'all';
+    if(fromInput) fromInput.value = '';
+    if(toInput) toInput.value = '';
+    syncDateInputs();
+    apply();
+  });
+
   function matches(card){
     if(!query) return true;
     const hay = card.dataset.search || '';
@@ -1586,7 +1902,7 @@ function setupVendorFilter(){
           || (status === 'confirmed' && (stage === 'confirmed' || stage === 'delivered'));
         const notesOk = !onlyNotes || card.dataset.hasNotes === '1';
         const searchOk = matches(card);
-        const show = statusOk && notesOk && searchOk;
+        const show = statusOk && notesOk && searchOk && dateOk(row);
         row.style.display = show ? '' : 'none';
         if(show) shown++;
       });
@@ -1595,7 +1911,7 @@ function setupVendorFilter(){
     });
     if(notesEmpty) notesEmpty.style.display = (onlyNotes && visible === 0 && !query) ? 'block' : 'none';
     if(searchEmpty) searchEmpty.style.display = (query && visible === 0) ? 'block' : 'none';
-    if(filterEmpty) filterEmpty.style.display = (!query && !onlyNotes && status !== 'all' && visible === 0) ? 'block' : 'none';
+    if(filterEmpty) filterEmpty.style.display = (!query && !onlyNotes && (status !== 'all' || dateRange !== 'all') && visible === 0) ? 'block' : 'none';
     if(countEl) countEl.textContent = query ? (visible + (visible === 1 ? ' match' : ' matches')) : '';
     if(clearBtn) clearBtn.hidden = !query;
   }
@@ -1696,6 +2012,7 @@ bindRows(document);
 (function focusHighlightedOrder(){
   const TARGET_ORDER = OPEN_ORDER || HIGHLIGHT_ORDER;
   if(!TARGET_ORDER) return;
+  let landed = false;
   function openRow(row){
     const head = row.querySelector('.bh-order-row-head');
     const panel = row.querySelector('.bh-order-row-panel');
@@ -1705,7 +2022,17 @@ bindRows(document);
       row.classList.add('is-open');
     }
   }
+  function headerOffset(){
+    const header = document.querySelector('.bh-global-header');
+    return (header ? header.getBoundingClientRect().height : 0) + 14;
+  }
+  function scrollToRow(row){
+    const rect = row.getBoundingClientRect();
+    const top = window.scrollY + rect.top - headerOffset();
+    window.scrollTo({top: Math.max(0, top), behavior: 'smooth'});
+  }
   function focus(){
+    if(landed) return true;
     const vendorRow = document.getElementById('vendor-order-' + TARGET_ORDER);
     const buyerRow = document.querySelector('.bh-order-row[data-order-id="' + TARGET_ORDER + '"]');
     // The tab the alert belongs to wins; the other tab is only a fallback.
@@ -1722,15 +2049,33 @@ bindRows(document);
         showTab('tab-customer');
         openRow(row);
       }
-      row.scrollIntoView({behavior: 'smooth', block: 'center'});
-      row.style.transition = 'box-shadow .4s ease';
-      row.style.boxShadow = '0 0 0 3px rgba(5,150,105,.55)';
-      setTimeout(() => { row.style.boxShadow = ''; }, 3200);
+      landed = true;
+      // Wait for the tab panel to become visible and the browser to lay it
+      // out, then jump straight to the card — no manual scrolling.
+      const liveRow = () => row.isConnected ? row : (row === vendorRow
+        ? document.getElementById('vendor-order-' + TARGET_ORDER)
+        : document.querySelector('.bh-order-row[data-order-id="' + TARGET_ORDER + '"]'));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const first = liveRow();
+        if(first) scrollToRow(first);
+        row.style.transition = 'box-shadow .4s ease';
+        row.style.boxShadow = '0 0 0 3px rgba(5,150,105,.55)';
+        setTimeout(() => { row.style.boxShadow = ''; }, 3200);
+        // Fonts, images and AJAX tab loads can shift the page after the jump.
+        setTimeout(() => { const again = liveRow(); if(again) scrollToRow(again); }, 420);
+      }));
       return true;
     }
     return false;
   }
-  if(!focus()) setTimeout(focus, 500);
+  if(!focus()){
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if(focus() || tries > 12) clearInterval(timer);
+    }, 120);
+  }
+  window.addEventListener('load', () => { if(!landed) focus(); });
 })();
 
 /* ── AJAX forms: approve, decline, confirm, cancel ────────────────────── */
@@ -1755,6 +2100,7 @@ function bindAjaxForms(){
           // Flip the buyer card to green immediately, then re-read the
           // server's own state so the badge and the tabs agree.
           if(/approve/i.test(form.action)) markApproved(form);
+          if(window.__bhAfterAction) window.__bhAfterAction(form, data);
           await refreshFromServer();
         }else{
           showToast(data.message || data.error || 'Could not update that order.');
@@ -1822,8 +2168,26 @@ function recountVendorChips(){
   const counts = {
     all: stages.length,
     pending: stages.filter(s => s === 'pending' || s === 'awaiting_payment').length,
-    marked_paid: stages.filter(s => s === 'marked_paid' || s === 'paid' || s === 'delivered').length,
-    confirmed: stages.filter(s => s === 'confirmed').length
+    marked_paid: stages.filter(s => s === 'marked_paid' || s === 'paid').length,
+    confirmed: stages.filter(s => s === 'delivered' || s === 'confirmed').length
+  };
+  filter.querySelectorAll('.status-chip[data-filter]').forEach(chip => {
+    const node = chip.querySelector('.chip-count');
+    const n = counts[chip.dataset.filter];
+    if(node && typeof n === 'number') node.textContent = n;
+  });
+}
+
+function recountBuyerChips(){
+  const filter = document.getElementById('customerFilter');
+  if(!filter) return;
+  const stages = Array.from(document.querySelectorAll('#customerOrderList .bh-order-row'))
+    .map(row => row.dataset.stage || 'pending');
+  const counts = {
+    all: stages.length,
+    pending: stages.filter(s => s === 'pending' || s === 'awaiting_payment').length,
+    marked_paid: stages.filter(s => s === 'marked_paid' || s === 'paid').length,
+    confirmed: stages.filter(s => s === 'delivered' || s === 'confirmed').length
   };
   filter.querySelectorAll('.status-chip[data-filter]').forEach(chip => {
     const node = chip.querySelector('.chip-count');
@@ -1877,25 +2241,40 @@ async function refreshFromServer(){
           badge.textContent = state.approval_badge;
           badge.className = 'badge ' + state.approval_css;
         });
+        /* The "order request sent" note is only true while the seller has
+           not answered. The moment they approve or decline, it goes. */
+        if(state.approval && state.approval !== 'Awaiting vendor approval'){
+          node.querySelectorAll('[data-role="justplaced"]').forEach(el => el.remove());
+        }
+        /* The coupon box and the pay buttons are rendered hidden until the
+           seller approves. Reveal them the moment approval lands, so a buyer
+           sitting on the page can pay without reloading. */
+        const approvedNow = state.approval === 'Approved';
+        node.querySelectorAll('[data-role="approval-gated"]').forEach(el => {
+          el.hidden = !approvedNow;
+        });
       });
     });
+    if(window.__bhApplyLiveState) window.__bhApplyLiveState(data);
     syncVendorGroups();
-    const counts = data.counts || {};
-    const vendorChips = document.querySelectorAll('#vendorFilter .status-chip[data-filter]');
-    vendorChips.forEach(chip => {
-      const n = counts[chip.dataset.filter];
+    // Each tab has its own counts. The old code fed the vendor counts into
+    // the buyer chips too, which is why a buyer's tabs showed a fake 0.
+    const vendorCounts = data.vendor_counts || data.counts || {};
+    const buyerCounts = data.buyer_counts || {};
+    document.querySelectorAll('#vendorFilter .status-chip[data-filter]').forEach(chip => {
+      const n = vendorCounts[chip.dataset.filter];
       const node = chip.querySelector('.chip-count');
       if(node && typeof n === 'number') node.textContent = n;
     });
-    const buyerChips = document.querySelectorAll('#customerFilter .status-chip[data-filter]');
-    buyerChips.forEach(chip => {
-      const n = counts[chip.dataset.filter];
+    document.querySelectorAll('#customerFilter .status-chip[data-filter]').forEach(chip => {
+      const n = buyerCounts[chip.dataset.filter];
       const node = chip.querySelector('.chip-count');
       if(node && typeof n === 'number') node.textContent = n;
     });
-    // The vendor chips must match what the filter actually shows, so recount
-    // them from the rendered rows instead of trusting a stale server count.
+    // The chips must match what the filter actually shows, so recount them
+    // from the rendered rows instead of trusting a stale server count.
     recountVendorChips();
+    recountBuyerChips();
     if(window.__applyVendorFilter) window.__applyVendorFilter();
     if(window.__applyBuyerFilter) window.__applyBuyerFilter();
     if(changed) showToast('🔄 Order status updated');
@@ -1904,6 +2283,7 @@ async function refreshFromServer(){
 }
 bindAjaxForms();
 recountVendorChips();
+recountBuyerChips();
 refreshFromServer();
 setInterval(() => { if(!document.hidden) refreshFromServer(); }, 12000);
 document.addEventListener('visibilitychange', () => { if(!document.hidden) refreshFromServer(); });
@@ -2068,7 +2448,7 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) refre
     bindRows(detailEl);
     bindAjaxForms();
   }
-  document.querySelectorAll('.bh-stage').forEach(btn => {
+  document.querySelectorAll('.bh-progress-card[data-scope="buyer"] .bh-stage').forEach(btn => {
     btn.addEventListener('click', () => { renderList(btn.dataset.stage); openDrawer(); });
   });
   drawer.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeDrawer));
@@ -2182,7 +2562,20 @@ document.addEventListener('keydown', event => {
       const data = await res.json().catch(() => ({}));
       if(res.ok && data.success !== false){
         closeRefundModal(); closeDisputeModal();
-        showToast(data.message || '✓ Sent');
+        const note = data.message || 'Administrators are notified and will get back to you shortly.';
+        showToast(note);
+        if(data.admin_whatsapp_link){
+          try{ window.open(data.admin_whatsapp_link, '_blank', 'noopener'); }catch(err){}
+        }
+        // Stay exactly where the buyer was: remember the scroll position and
+        // the field they were on, then restore both after the refresh.
+        const scrollY = window.scrollY;
+        const active = document.activeElement;
+        const activeId = active && active.id ? active.id : '';
+        const activeName = active && active.name ? active.name : '';
+        const activeOrder = active && active.closest ? active.closest('[data-order-id]') : null;
+        const activeOrderId = activeOrder ? activeOrder.getAttribute('data-order-id') : '';
+        try{ sessionStorage.setItem('bhOrderScroll', JSON.stringify({y: scrollY, id: activeId, name: activeName, order: activeOrderId, note: note})); }catch(err){}
         setTimeout(() => window.location.reload(), 700);
       }else{
         showToast(data.message || data.error || 'Could not send that. Check the form and try again.');
@@ -2225,7 +2618,7 @@ document.addEventListener('keydown', event => {
     });
     document.querySelectorAll('.bh-od[data-order-id="' + orderId + '"] .pay-wallet-form').forEach(form => {
       form.dataset.total = value.toFixed(2);
-      const btn = form.querySelector('button[type="submit"]');
+      const btn = form.querySelector('.pay-wallet-open');
       if(btn) btn.textContent = '👛 Pay ' + money(value) + ' with Wallet';
     });
     document.querySelectorAll('.bh-od[data-order-id="' + orderId + '"] .bh-od-btn.is-momo').forEach(btn => {
@@ -2439,29 +2832,6 @@ document.addEventListener('keydown', event => {
     }
   }
 
-  /* Live card preview: the receiver's card, exactly as the note will read. */
-  function renderGiftPreview(){
-    const card = el('giftPreviewCard');
-    if(!card) return;
-    const name = (el('giftRecipientName').value || '').trim();
-    const note = (el('giftNote').value || '').trim();
-    const fee = Number(GIFT_WRAPS[giftWrap] || 0);
-    const theme = GIFT_WRAP_THEMES[giftWrap];
-    const swatch = el('giftPreviewSwatch');
-    if(swatch){
-      swatch.style.background = theme
-        ? 'linear-gradient(135deg,' + theme.a + ',' + theme.b + ')'
-        : 'linear-gradient(135deg,#E2E8F0,#CBD5E1)';
-    }
-    el('giftPreviewWrap').textContent = giftWrap ? ((GIFT_LABELS[giftWrap] || 'Gift') + ' wrap') : 'No wrap';
-    el('giftPreviewTo').textContent = 'To: ' + (name || 'your friend');
-    const noteEl = el('giftPreviewNote');
-    noteEl.textContent = note || 'Your note will appear here as you type…';
-    noteEl.classList.toggle('is-empty', !note);
-    el('giftPreviewFrom').textContent = 'From @' + (GIFT_FROM_USERNAME || 'you');
-    el('giftPreviewFee').textContent = money(fee);
-  }
-
   function selectGiftWrap(key){
     giftWrap = key || '';
     document.querySelectorAll('#giftWrapGrid .bh-gift-wrap').forEach(btn => {
@@ -2472,7 +2842,6 @@ document.addEventListener('keydown', event => {
     const ai = el('giftAiPanel');
     if(ai) ai.classList.toggle('is-open', !!giftWrap);
     updateGiftFee();
-    renderGiftPreview();
   }
 
   function selectGiftTone(tone){
@@ -2502,14 +2871,12 @@ document.addEventListener('keydown', event => {
     const pin = el('giftWalletPin');
     if(pin) pin.value = '';
     selectGiftWrap(gift.wrap || '');
-    renderGiftPreview();
     el('giftModal').classList.add('is-open');
     el('giftModal').setAttribute('aria-hidden', 'false');
     document.body.style.overflow = 'hidden';
   }
 
   function closeGiftModal(){
-    closeGift3dPreview();
     el('giftModal').classList.remove('is-open');
     el('giftModal').setAttribute('aria-hidden', 'true');
     document.body.style.overflow = '';
@@ -2542,7 +2909,6 @@ document.addEventListener('keydown', event => {
       const data = await res.json().catch(() => ({}));
       if(data.success){
         el('giftNote').value = data.note;
-        renderGiftPreview();
         giftAiUses++;
         status.textContent = (GIFT_TONE_LABELS[data.tone] || GIFT_TONE_LABELS[giftAiTone]) + ' tone — edit it if you like. (' + giftAiUses + ' of 2 AI drafts used)';
       }else{
@@ -2614,7 +2980,6 @@ document.addEventListener('keydown', event => {
         showGiftError('Enter your 4-digit wallet PIN to pay for the wrap.');
         return;
       }
-      if(!skipPreview){ openGift3dPreview(); return; }
     }
     const btn = el('giftSubmit');
     const orig = btn.textContent;
@@ -2655,81 +3020,6 @@ document.addEventListener('keydown', event => {
     }
   }
 
-  /* ── 3D wrap preview ─────────────────────────────────────────────────── */
-  const GIFT_WRAP_THEMES = {
-    emerald:{a:'#6EE7B7',b:'#059669'},
-    midnight:{a:'#334155',b:'#0F172A'},
-    rose:{a:'#FECDD3',b:'#FB7185'},
-    gold:{a:'#FDE68A',b:'#F59E0B'}
-  };
-  let g3RotX = -18, g3RotY = 28, g3Dragging = false, g3LastX = 0, g3LastY = 0, g3Raf = 0, g3Idle = 0;
-
-  function g3Apply(){
-    const box = el('gift3dBox');
-    if(box) box.style.transform = 'rotateX(' + g3RotX.toFixed(2) + 'deg) rotateY(' + g3RotY.toFixed(2) + 'deg)';
-  }
-
-  function g3Loop(){
-    const modal = el('gift3dModal');
-    if(!modal || !modal.classList.contains('is-open')){ g3Raf = 0; return; }
-    if(!g3Dragging){
-      g3Idle++;
-      if(g3Idle > 45){ g3RotY += 0.35; g3Apply(); }
-    }
-    g3Raf = requestAnimationFrame(g3Loop);
-  }
-
-  function openGift3dPreview(){
-    const theme = GIFT_WRAP_THEMES[giftWrap] || GIFT_WRAP_THEMES.gold;
-    const sheet = document.querySelector('#gift3dModal .bh-g3-sheet');
-    if(sheet){
-      sheet.style.setProperty('--g3a', theme.a);
-      sheet.style.setProperty('--g3b', theme.b);
-    }
-    const fee = Number(GIFT_WRAPS[giftWrap] || 0);
-    el('gift3dWrapName').textContent = GIFT_LABELS[giftWrap] || 'Gift wrap';
-    el('gift3dFee').textContent = money(fee);
-    el('gift3dConfirm').textContent = 'Confirm & pay ' + money(fee);
-    g3RotX = -18; g3RotY = 28; g3Idle = 0;
-    g3Apply();
-    el('gift3dModal').classList.add('is-open');
-    el('gift3dModal').setAttribute('aria-hidden', 'false');
-    if(!g3Raf) g3Raf = requestAnimationFrame(g3Loop);
-  }
-
-  function closeGift3dPreview(){
-    const modal = el('gift3dModal');
-    if(!modal) return;
-    modal.classList.remove('is-open');
-    modal.setAttribute('aria-hidden', 'true');
-  }
-
-  (function bindGift3dDrag(){
-    const stage = el('gift3dStage');
-    if(!stage) return;
-    stage.addEventListener('pointerdown', e => {
-      g3Dragging = true; g3Idle = 0;
-      g3LastX = e.clientX; g3LastY = e.clientY;
-      try { stage.setPointerCapture(e.pointerId); } catch(err){}
-    });
-    stage.addEventListener('pointermove', e => {
-      if(!g3Dragging) return;
-      g3RotY += (e.clientX - g3LastX) * 0.55;
-      g3RotX -= (e.clientY - g3LastY) * 0.45;
-      g3RotX = Math.max(-70, Math.min(70, g3RotX));
-      g3LastX = e.clientX; g3LastY = e.clientY;
-      g3Apply();
-    });
-    const stop = () => { g3Dragging = false; g3Idle = 0; };
-    stage.addEventListener('pointerup', stop);
-    stage.addEventListener('pointercancel', stop);
-  })();
-
-  ['giftRecipientName', 'giftNote'].forEach(function(id){
-    const node = el(id);
-    if(node) node.addEventListener('input', renderGiftPreview);
-  });
-
   document.addEventListener('click', function(ev){
     const open = ev.target.closest('[data-role="gift-open"]');
     if(open){
@@ -2758,10 +3048,7 @@ document.addEventListener('keydown', event => {
     if(ev.target.closest('#giftAiWrite')){ writeGiftNote(); return; }
     if(ev.target.closest('#giftVoiceBtn')){ toggleVoiceRecording(); return; }
     if(ev.target.closest('#giftSubmit')){ submitGift(); return; }
-    if(ev.target.closest('#gift3dConfirm')){ closeGift3dPreview(); submitGift(true); return; }
-    if(ev.target.closest('#gift3dClose') || ev.target.closest('#gift3dBack')){ closeGift3dPreview(); return; }
     if(ev.target.closest('#giftCancel') || ev.target.closest('#giftDone')){ closeGiftModal(); return; }
-    if(ev.target.id === 'gift3dModal'){ closeGift3dPreview(); return; }
     if(ev.target.id === 'giftModal'){ closeGiftModal(); }
   });
 
@@ -2771,7 +3058,6 @@ document.addEventListener('keydown', event => {
 
   document.addEventListener('keydown', function(ev){
     if(ev.key === 'Escape'){
-      if(el('gift3dModal').classList.contains('is-open')){ closeGift3dPreview(); return; }
       if(el('giftModal').classList.contains('is-open')) closeGiftModal();
     }
   });
@@ -2814,8 +3100,8 @@ document.addEventListener('keydown', event => {
   }
 
   function syncStageCounts(freshDoc){
-    const fresh = freshDoc.querySelectorAll('.bh-stage');
-    document.querySelectorAll('.bh-stage').forEach((node, i) => {
+    const fresh = freshDoc.querySelectorAll('.bh-progress-card[data-scope="buyer"] .bh-stage');
+    document.querySelectorAll('.bh-progress-card[data-scope="buyer"] .bh-stage').forEach((node, i) => {
       const source = fresh[i];
       if(!source) return;
       node.dataset.count = source.dataset.count || '0';
@@ -2935,23 +3221,66 @@ document.addEventListener('keydown', event => {
     });
     return res.ok;
   }
+  function setLabel(button, on, busy){
+    if(!button) return;
+    button.textContent = on ? '🔕 Disable phone alerts' : '🔔 Enable phone alerts';
+    button.setAttribute('aria-pressed', on ? 'true' : 'false');
+    button.disabled = !!busy;
+    button.style.opacity = busy ? '.75' : '1';
+  }
+  async function currentSubscription(){
+    try{
+      const reg = await navigator.serviceWorker.getRegistration();
+      return reg ? await reg.pushManager.getSubscription() : null;
+    }catch(error){ return null; }
+  }
   async function enable(button){
-    if(!('Notification' in window)) return;
+    if(!('Notification' in window)){
+      if(button) button.textContent = '🔕 Alerts unavailable';
+      return;
+    }
+    const existing = await currentSubscription();
+    if(existing){
+      // Flip the label the instant it is tapped, then forget the endpoint.
+      setLabel(button, false, false);
+      try{
+        const endpoint = existing.endpoint;
+        await existing.unsubscribe();
+        await fetch('/api/push/unsubscribe', {
+          method: 'POST', credentials: 'same-origin',
+          headers: {'Content-Type': 'application/json', 'X-CSRF-Token': CSRF_TOKEN},
+          body: JSON.stringify({endpoint: endpoint})
+        });
+        if(window.showToast) showToast('🔕 Phone alerts turned off');
+      }catch(error){
+        if(window.showToast) showToast('Could not turn alerts off.');
+      }
+      return;
+    }
+    // Optimistic: show "Disable" immediately, then confirm with the browser.
+    setLabel(button, true, true);
     let permission = Notification.permission;
     if(permission === 'default') permission = await Notification.requestPermission();
     if(permission !== 'granted'){
+      setLabel(button, false, false);
       if(button) button.textContent = '🔕 Alerts blocked in browser';
       return;
     }
     try{
       const ok = await subscribe();
-      if(button) button.textContent = ok ? '🔔 Phone alerts on' : '🔔 Alerts unavailable';
+      setLabel(button, ok, false);
+      if(!ok && button) button.textContent = '🔔 Alerts unavailable';
+      if(ok && window.showToast) showToast('🔔 Phone alerts on');
     }catch(error){
+      setLabel(button, false, false);
       if(button) button.textContent = '🔔 Alerts unavailable';
     }
   }
   document.querySelectorAll('[data-push-enable]').forEach(btn => {
+    btn.style.whiteSpace = 'nowrap';
+    btn.style.minHeight = '34px';
     btn.addEventListener('click', () => enable(btn));
+    currentSubscription().then(sub => setLabel(btn, !!sub, false));
   });
   if('Notification' in window && Notification.permission === 'granted'){
     subscribe().catch(() => {});
@@ -2959,3 +3288,691 @@ document.addEventListener('keydown', event => {
 })();
 
 </script>
+
+<script>
+/* ══════════════ Live order state: timeline, progress, tabs ══════════════ */
+(function(){
+  const STEP_LABELS = [
+    {done:'Placed', pending:'Placing'},
+    {done:'Approved', pending:'Awaiting approval'},
+    {done:'Paid', pending:'Awaiting payment'},
+    {done:'Delivered', pending:'Awaiting delivery'}
+  ];
+
+  function timelineState(state){
+    const stage = state.stage || 'pending';
+    const appr = state.approval || 'Awaiting vendor approval';
+    const paid = ['paid','marked_paid','delivered','confirmed'].indexOf(stage) !== -1;
+    const delivered = ['delivered','confirmed'].indexOf(stage) !== -1;
+    const cancelled = ['cancelled','declined'].indexOf(stage) !== -1;
+    return {
+      cancelled: cancelled,
+      steps: [
+        {done:true, live:false},
+        {done: appr === 'Approved' || paid, live: appr !== 'Approved' && !paid && !cancelled},
+        {done: paid, live: appr === 'Approved' && !paid && !cancelled},
+        {done: delivered, live: paid && !delivered && !cancelled}
+      ],
+      note: (state.seller_delivered_at && !state.buyer_confirmed_at)
+        ? 'Receiver must also confirm delivery from their side.' : '',
+      confirmedByReceiver: !!(state.buyer_confirmed_at && !state.seller_delivered_at)
+    };
+  }
+
+  function renderTimeline(node, state){
+    const info = timelineState(state);
+    node.dataset.stage = state.stage || 'pending';
+    node.dataset.approval = state.approval || '';
+    node.dataset.payment = state.payment || '';
+    node.dataset.sellerDelivered = state.seller_delivered_at ? '1' : '0';
+    node.dataset.buyerConfirmed = state.buyer_confirmed_at ? '1' : '0';
+    node.classList.toggle('is-cancelled', info.cancelled);
+    node.querySelectorAll('.tl-step').forEach((step, i) => {
+      const spec = info.steps[i];
+      if(!spec) return;
+      step.classList.toggle('is-done', !!spec.done);
+      step.classList.toggle('is-live', !!spec.live);
+      const dot = step.querySelector('.tl-dot');
+      const label = step.querySelector('.tl-label');
+      if(dot) dot.textContent = spec.done ? '✓' : String(i + 1);
+      if(label) label.textContent = spec.done ? STEP_LABELS[i].done : STEP_LABELS[i].pending;
+    });
+    const parent = node.parentElement;
+    if(parent){
+      let note = parent.querySelector('[data-role="timeline-note"]');
+      if(info.note){
+        if(!note){
+          note = document.createElement('p');
+          note.className = 'tl-note is-warn';
+          note.setAttribute('data-role', 'timeline-note');
+          node.insertAdjacentElement('afterend', note);
+        }
+        note.textContent = info.note;
+      } else if(note){
+        note.remove();
+      }
+    }
+  }
+
+  function replaceWithChip(form, label, showNote){
+    if(!form || !form.parentElement) return;
+    const parent = form.parentElement;
+    const chip = document.createElement('span');
+    chip.className = 'bh-od-paymethod is-confirmed';
+    chip.setAttribute('data-role', form.dataset.action === 'confirm-payment' ? 'payment-confirmed' : 'delivery-confirmed');
+    chip.textContent = label;
+    form.replaceWith(chip);
+    if(showNote && !parent.querySelector('[data-role="receiver-note"]')){
+      const note = document.createElement('p');
+      note.className = 'tl-note is-warn';
+      note.setAttribute('data-role', 'receiver-note');
+      note.style.flexBasis = '100%';
+      note.style.margin = '2px 0 0';
+      note.textContent = 'Receiver must also confirm delivery from their side.';
+      chip.insertAdjacentElement('afterend', note);
+    }
+  }
+  window.__bhReplaceWithChip = replaceWithChip;
+
+  function setChipCounts(selector, counts){
+    if(!counts) return;
+    document.querySelectorAll(selector + ' .status-chip[data-filter]').forEach(chip => {
+      const n = counts[chip.dataset.filter];
+      const node = chip.querySelector('.chip-count');
+      if(node && typeof n === 'number') node.textContent = n;
+    });
+  }
+
+  function setProgress(scope, progress){
+    if(!progress) return;
+    const card = document.querySelector('.bh-progress-card[data-scope="' + scope + '"]');
+    if(!card) return;
+    card.querySelectorAll('.bh-stage[data-stage]').forEach(btn => {
+      const n = progress[btn.dataset.stage];
+      if(typeof n !== 'number') return;
+      btn.dataset.count = String(n);
+      btn.classList.toggle('is-empty', !n);
+      const node = btn.querySelector('.bh-stage-count');
+      if(node) node.textContent = n;
+    });
+    const updated = card.querySelector('[data-role="progress-updated"]');
+    if(updated) updated.textContent = 'Updated just now';
+  }
+
+  function setUnreadBadge(selector, count){
+    const node = document.querySelector(selector);
+    if(!node) return;
+    node.textContent = (count > 99 ? '99+' : String(count)) + ' new';
+    node.hidden = !count;
+  }
+
+  window.__bhApplyLiveState = function(data){
+    if(!data) return;
+    Object.keys(data.orders || {}).forEach(id => {
+      const state = data.orders[id];
+      document.querySelectorAll('[data-order-id="' + id + '"]').forEach(holder => {
+        holder.querySelectorAll('[data-role="timeline"]').forEach(node => renderTimeline(node, state));
+        if(state.seller_delivered_at){
+          holder.querySelectorAll('form[data-action="confirm-delivery"][data-side="seller"]').forEach(form => {
+            replaceWithChip(form, '✅ Delivery confirmed', !state.buyer_confirmed_at);
+          });
+        }
+        if(state.buyer_confirmed_at){
+          const receiverLabel = state.seller_delivered_at
+            ? '✅ Delivery confirmed'
+            : '✅ Delivery confirmed · confirmed by the receiver';
+          holder.querySelectorAll('form[data-action="confirm-delivery"][data-side="buyer"]').forEach(form => {
+            replaceWithChip(form, '✅ Delivery confirmed', false);
+          });
+          holder.querySelectorAll('form[data-action="confirm-delivery"][data-side="seller"]').forEach(form => {
+            replaceWithChip(form, receiverLabel, false);
+          });
+        }
+        if(state.payment === 'Confirmed' || state.status === 'Confirmed' || state.status === 'Completed'){
+          holder.querySelectorAll('form[data-action="confirm-payment"]').forEach(form => {
+            replaceWithChip(form, '✅ Payment confirmed', false);
+          });
+        }
+      });
+    });
+    setChipCounts('#vendorFilter', data.vendor_counts);
+    setChipCounts('#customerFilter', data.buyer_counts);
+    setProgress('buyer', data.progress);
+    setProgress('vendor', data.vendor_progress);
+    if(data.unread){
+      setUnreadBadge('#vendorUnreadBadge', data.unread.vendor || 0);
+      setUnreadBadge('#buyerUnreadBadge', data.unread.buyer || 0);
+    }
+  };
+
+  window.__bhAfterAction = function(form, data){
+    if(!form) return;
+    if(form.dataset.action === 'confirm-payment'){
+      replaceWithChip(form, '✅ Payment confirmed', false);
+    }
+    if(form.dataset.action === 'confirm-delivery'){
+      const showNote = form.dataset.side === 'seller' && !(data && data.buyer_confirmed_at);
+      replaceWithChip(form, '✅ Delivery confirmed', showNote);
+    }
+  };
+})();
+
+/* ══════════════ Notification message modal ══════════════ */
+(function(){
+  const modal = document.getElementById('notifModal');
+  if(!modal) return;
+  const titleEl = document.getElementById('notifModalTitle');
+  const metaEl = document.getElementById('notifModalMeta');
+  const bodyEl = document.getElementById('notifModalBody');
+  const replyBtn = document.getElementById('notifReplyOrder');
+  const toggleBtn = document.getElementById('notifToggleRead');
+  let current = null;
+
+  function open(card){
+    current = {
+      id: card.dataset.notifId,
+      source: card.dataset.notifSource,
+      order: card.dataset.notifOrder,
+      tab: card.dataset.notifTab || 'customer',
+      read: card.dataset.notifRead === '1',
+      card: card
+    };
+    titleEl.textContent = card.dataset.notifTitle || 'Order update';
+    metaEl.textContent = card.dataset.notifTime || '';
+    bodyEl.textContent = card.dataset.notifMessage || '';
+    replyBtn.hidden = !current.order;
+    toggleBtn.textContent = current.read ? 'Mark as unread' : 'Mark as read';
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    /* Opening a message is reading it: clear the NEW badge straight away so
+       the alert never keeps claiming it is unread after it has been seen. */
+    if(!current.read){
+      setNotifState(current.id, current.source, true, current.card, {silent: true});
+      current.read = true;
+      toggleBtn.textContent = 'Mark as unread';
+    }
+  }
+  window.openNotifModal = open;
+  window.closeNotifModal = function(){
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    current = null;
+  };
+  window.replyToOrder = function(){
+    if(!current || !current.order) return;
+    const url = '/orders?tab=' + encodeURIComponent(current.tab) + '&open_order=' + encodeURIComponent(current.order);
+    window.closeNotifModal();
+    window.location.href = url;
+  };
+  window.toggleNotifReadFromModal = function(){
+    if(!current) return;
+    setNotifState(current.id, current.source, !current.read, current.card);
+    current.read = !current.read;
+    toggleBtn.textContent = current.read ? 'Mark as unread' : 'Mark as read';
+  };
+  window.toggleNotifRead = function(btn){
+    const read = btn.dataset.notifRead === '1';
+    setNotifState(btn.dataset.notifId, btn.dataset.notifSource, !read, btn.closest('[data-role="notif-card"]'));
+  };
+  /* Tapping "Open order" is reading the message: mark it read before the
+     browser leaves for the order, so it never still says NEW on return. */
+  window.markNotifReadBeforeOpen = function(link){
+    if(!link || link.dataset.notifRead === '1') return;
+    const card = link.closest('[data-role="notif-card"]');
+    setNotifState(link.dataset.notifId, link.dataset.notifSource, true, card, {silent: true});
+  };
+  function setNotifState(id, source, read, card, opts){
+    const silent = !!(opts && opts.silent);
+    fetch('/orders/notifications/' + encodeURIComponent(id) + '/' + (read ? 'read' : 'unread'), {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CSRF_TOKEN},
+      credentials: 'same-origin',
+      body: new URLSearchParams({source: source, csrf_token: CSRF_TOKEN})
+    }).then(r => r.json().catch(() => ({}))).then(data => {
+      if(data && data.success === false) return;
+      if(card){
+        card.dataset.notifRead = read ? '1' : '0';
+        card.classList.toggle('unread', !read);
+        const badge = card.querySelector('[data-role="notif-state"]');
+        if(badge){ badge.textContent = read ? 'READ' : 'NEW'; badge.className = 'badge ' + (read ? 'badge-paid' : 'badge-new'); }
+        const btn = card.querySelector('[data-role="notif-toggle"]');
+        if(btn){ btn.dataset.notifRead = read ? '1' : '0'; btn.textContent = read ? 'Mark unread' : 'Mark read'; }
+        const openLink = card.querySelector('a[data-notif-id]');
+        if(openLink) openLink.dataset.notifRead = read ? '1' : '0';
+      }
+      if(!silent) showToast(read ? '✓ Marked as read' : '✓ Marked as unread');
+    }).catch(() => { if(!silent) showToast('Could not update that notification.'); });
+  }
+  window.markAllOrderNotifications = function(btn){
+    const source = btn.dataset.source || 'buyer';
+    fetch('/orders/notifications/read-all', {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CSRF_TOKEN},
+      credentials: 'same-origin',
+      body: new URLSearchParams({source: source, csrf_token: CSRF_TOKEN})
+    }).then(r => r.json().catch(() => ({}))).then(data => {
+      if(data && data.success === false) return;
+      document.querySelectorAll('[data-role="notif-card"][data-notif-source="' + source + '"]').forEach(card => {
+        card.dataset.notifRead = '1';
+        card.classList.remove('unread');
+        const badge = card.querySelector('[data-role="notif-state"]');
+        if(badge){ badge.textContent = 'READ'; badge.className = 'badge badge-paid'; }
+        const t = card.querySelector('[data-role="notif-toggle"]');
+        if(t){ t.dataset.notifRead = '1'; t.textContent = 'Mark unread'; }
+      });
+      const unread = document.getElementById(source === 'vendor' ? 'vendorUnreadBadge' : source === 'coupon' ? 'couponUnreadBadge' : 'buyerUnreadBadge');
+      if(unread){ unread.textContent = '0 new'; unread.hidden = true; }
+      showToast(source === 'coupon' ? '✓ All coupon alerts marked read' : '✓ All order notifications marked read');
+    }).catch(() => showToast('Could not mark them read.'));
+  };
+  document.addEventListener('click', function(e){
+    const card = e.target.closest('[data-role="notif-card"]');
+    if(card && !e.target.closest('a,button')) open(card);
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    const card = e.target.closest && e.target.closest('[data-role="notif-card"]');
+    if(card){ e.preventDefault(); open(card); }
+  });
+  modal.addEventListener('click', function(e){ if(e.target === modal) window.closeNotifModal(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !modal.hidden) window.closeNotifModal(); });
+})();
+
+/* ══════════════ Notification multi-select + undo ══════════════ */
+(function(){
+  const LONG_PRESS_MS = 500;
+  let selecting = false;
+  let pressTimer = null;
+  let pendingDelete = null;
+  let toastEl = null;
+
+  function cardsFor(source){
+    return Array.from(document.querySelectorAll('[data-role="notif-card"][data-notif-source="' + source + '"]'));
+  }
+  function toolbarFor(source){
+    return document.querySelector('[data-role="notif-toolbar"][data-source="' + source + '"]');
+  }
+  function selectedCards(source){
+    return cardsFor(source).filter(c => c.querySelector('[data-role="notif-select"]').classList.contains('is-on'));
+  }
+  function refreshToolbar(source){
+    const bar = toolbarFor(source);
+    if(!bar) return;
+    const all = cardsFor(source);
+    const sel = selectedCards(source);
+    bar.querySelector('[data-role="notif-selected-count"]').textContent = sel.length + ' selected';
+    const del = bar.querySelector('[data-role="notif-delete-selected"]');
+    if(del) del.disabled = sel.length === 0;
+    const allBtn = bar.querySelector('[data-role="notif-select-all"]');
+    if(allBtn) allBtn.textContent = (all.length && sel.length === all.length) ? 'Deselect all' : 'Select all';
+  }
+  function enterSelect(source){
+    selecting = true;
+    document.body.classList.add('notif-selecting');
+    const bar = toolbarFor(source);
+    if(bar) bar.classList.add('is-open');
+    refreshToolbar(source);
+  }
+  function exitSelect(){
+    selecting = false;
+    document.body.classList.remove('notif-selecting');
+    document.querySelectorAll('[data-role="notif-toolbar"]').forEach(b => b.classList.remove('is-open'));
+    document.querySelectorAll('[data-role="notif-select"]').forEach(c => { c.classList.remove('is-on'); c.setAttribute('aria-checked','false'); });
+  }
+  function toggleCircle(circle){
+    const on = circle.classList.toggle('is-on');
+    circle.setAttribute('aria-checked', on ? 'true' : 'false');
+    const card = circle.closest('[data-role="notif-card"]');
+    if(card) refreshToolbar(card.dataset.notifSource);
+  }
+  function showUndoToast(count, onUndo){
+    if(toastEl) toastEl.remove();
+    toastEl = document.createElement('div');
+    toastEl.className = 'notif-undo-toast';
+    toastEl.innerHTML = '<span>' + count + ' notification' + (count === 1 ? '' : 's') + ' deleted</span><button type="button">Undo</button>';
+    toastEl.querySelector('button').addEventListener('click', () => { onUndo(); toastEl.remove(); toastEl = null; });
+    document.body.appendChild(toastEl);
+    // The undo toast stays until the buyer acts on it or leaves the page.
+  }
+  function commitDelete(pending){
+    if(!pending) return;
+    const body = new URLSearchParams({ids: pending.ids.join(','), source: pending.source, csrf_token: CSRF_TOKEN});
+    fetch('/orders/notifications/delete', {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CSRF_TOKEN},
+      credentials: 'same-origin',
+      body: body,
+      keepalive: true
+    }).catch(() => {});
+  }
+  function deleteSelected(source){
+    const sel = selectedCards(source);
+    if(!sel.length) return;
+    const ids = sel.map(c => c.dataset.notifId);
+    const cards = sel.slice();
+    cards.forEach(c => { c.style.display = 'none'; });
+    exitSelect();
+    // The delete is held until the buyer either undoes it or leaves the page.
+    // There is no countdown: the undo toast stays put until it is used.
+    const pending = {ids: ids, source: source, cards: cards, timer: null};
+    pendingDelete = pending;
+    showUndoToast(ids.length, () => {
+      cards.forEach(c => { c.style.display = ''; });
+      if(pendingDelete === pending) pendingDelete = null;
+    });
+  }
+  document.addEventListener('pointerdown', function(e){
+    const card = e.target.closest('[data-role="notif-card"]');
+    if(!card) return;
+    if(e.target.closest('a,button,[data-role="notif-select"]')) return;
+    pressTimer = setTimeout(() => { pressTimer = null; enterSelect(card.dataset.notifSource); }, LONG_PRESS_MS);
+  });
+  ['pointerup','pointercancel','pointerleave','pointermove'].forEach(evt => {
+    document.addEventListener(evt, function(){ if(pressTimer){ clearTimeout(pressTimer); pressTimer = null; } });
+  });
+  document.addEventListener('click', function(e){
+    const circle = e.target.closest('[data-role="notif-select"]');
+    if(circle){
+      e.stopPropagation();
+      if(!selecting) enterSelect(circle.closest('[data-role="notif-card"]').dataset.notifSource);
+      toggleCircle(circle);
+      return;
+    }
+    const bar = e.target.closest('[data-role="notif-toolbar"]');
+    if(bar){
+      const source = bar.dataset.source;
+      if(e.target.closest('[data-role="notif-select-all"]')){
+        const all = cardsFor(source);
+        const sel = selectedCards(source);
+        const selectAll = sel.length !== all.length;
+        all.forEach(c => {
+          const circle = c.querySelector('[data-role="notif-select"]');
+          circle.classList.toggle('is-on', selectAll);
+          circle.setAttribute('aria-checked', selectAll ? 'true' : 'false');
+        });
+        refreshToolbar(source);
+      } else if(e.target.closest('[data-role="notif-delete-selected"]')){
+        deleteSelected(source);
+      } else if(e.target.closest('[data-role="notif-cancel-select"]')){
+        exitSelect();
+      }
+      return;
+    }
+    if(selecting){
+      const card = e.target.closest('[data-role="notif-card"]');
+      if(card){
+        e.stopPropagation();
+        toggleCircle(card.querySelector('[data-role="notif-select"]'));
+      }
+    }
+  }, true);
+  window.addEventListener('pagehide', function(){
+    if(pendingDelete){ commitDelete(pendingDelete); pendingDelete = null; }
+  });
+})();
+
+/* ══════════════ Order delete / archive (long-press) ══════════════ */
+(function(){
+  const LONG_PRESS_MS = 500;
+  let timer = null;
+  function eligible(card){
+    const stage = (card.dataset.stage || '').toLowerCase();
+    return stage === 'marked_paid' || stage === 'paid' || stage === 'confirmed' || stage === 'delivered';
+  }
+  function showActions(card){
+    if(!eligible(card)) return;
+    if(card.querySelector('[data-role="order-actions"]')) return;
+    const box = document.createElement('div');
+    box.setAttribute('data-role','order-actions');
+    box.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;border-top:1px dashed #E2E8F0;background:#F8FAFC';
+    box.innerHTML =
+      '<button type="button" data-role="order-delete" style="padding:9px 13px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;color:#B91C1C;font-size:11.5px;font-weight:900;cursor:pointer">🗑️ Delete this order</button>' +
+      '<button type="button" data-role="order-archive" style="padding:9px 13px;border-radius:10px;background:#fff;border:1px solid #CBD5E1;color:#334155;font-size:11.5px;font-weight:900;cursor:pointer">📦 Archive order</button>' +
+      '<button type="button" data-role="order-cancel" style="padding:9px 13px;border-radius:10px;background:#fff;border:1px solid #CBD5E1;color:#475467;font-size:11.5px;font-weight:900;cursor:pointer">Cancel</button>';
+    card.appendChild(box);
+    box.querySelector('[data-role="order-delete"]').addEventListener('click', () => act(card, 'delete'));
+    box.querySelector('[data-role="order-archive"]').addEventListener('click', () => act(card, 'archive'));
+    box.querySelector('[data-role="order-cancel"]').addEventListener('click', () => box.remove());
+  }
+  function act(card, kind){
+    const id = card.dataset.orderId;
+    if(!id || id === 'undefined' || id === 'null'){
+      // The card was rendered without an id; sending it would hit
+      // /orders/undefined/archive and log a 404.
+      alert('This order has no id yet. Refresh the page and try again.');
+      return;
+    }
+    fetch('/orders/' + encodeURIComponent(id) + '/' + kind, {
+      method: 'POST',
+      headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CSRF_TOKEN},
+      credentials: 'same-origin',
+      body: new URLSearchParams({csrf_token: CSRF_TOKEN})
+    }).then(r => r.json().catch(() => ({}))).then(data => {
+      if(!data || !data.success){ showToast((data && data.error) || 'Could not update that order.'); return; }
+      card.style.display = 'none';
+      showToast(data.message || 'Order updated.');
+    }).catch(() => showToast('Could not update that order.'));
+  }
+  document.addEventListener('pointerdown', function(e){
+    const card = e.target.closest('.bh-order-row, .vendor-buyer-card');
+    if(!card) return;
+    if(e.target.closest('a,button,form,input,select,textarea')) return;
+    timer = setTimeout(() => { timer = null; showActions(card); }, LONG_PRESS_MS);
+  });
+  ['pointerup','pointercancel','pointerleave','pointermove'].forEach(evt => {
+    document.addEventListener(evt, function(){ if(timer){ clearTimeout(timer); timer = null; } });
+  });
+})();
+
+/* ══════════════ Delivery history modal ══════════════ */
+(function(){
+  const modal = document.getElementById('deliveryHistoryModal');
+  if(!modal) return;
+  const body = document.getElementById('deliveryHistoryBody');
+  let loaded = false;
+  function money(n){ return 'GH₵' + Number(n || 0).toFixed(2); }
+  function rowHtml(r){
+    const gift = r.gift ? ('🎁 ' + (r.gift_wrap ? r.gift_wrap + ' wrap' : 'Gift')) : '—';
+    return '<tr>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6;white-space:nowrap"><b>#' + r.id + '</b><br><span style="color:#8A8D91;font-size:10.5px">' + r.date + ' · ' + r.time + '</span></td>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6;white-space:nowrap"><b>' + money(r.amount) + '</b><br><span style="color:#8A8D91;font-size:10.5px">' + (r.paid_via || '—') + '</span></td>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6">' + (r.seller || '—') + '</td>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6">' + (r.receiver || '—') + '</td>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6">' + gift + '</td>' +
+      '<td style="padding:8px 9px;border-bottom:1px solid #EEF2F6;white-space:nowrap">' + (r.stage || '') + '</td>' +
+      '</tr>';
+  }
+  function table(title, rows){
+    if(!rows.length) return '<p style="font-size:12.5px;color:#8A8D91;margin:0 0 14px">' + title + ': nothing yet.</p>';
+    return '<h4 style="font-size:12.5px;font-weight:900;margin:0 0 8px">' + title + ' <span style="color:#8A8D91;font-weight:700">(' + rows.length + ')</span></h4>' +
+      '<div style="overflow:auto;margin-bottom:16px"><table style="width:100%;border-collapse:collapse;font-size:12px">' +
+      '<thead><tr style="text-align:left;color:#475467;font-size:10.5px;text-transform:uppercase;letter-spacing:.04em">' +
+      '<th style="padding:6px 9px">Date &amp; time</th><th style="padding:6px 9px">Amount · paid via</th><th style="padding:6px 9px">Seller</th><th style="padding:6px 9px">Receiver</th><th style="padding:6px 9px">Gift</th><th style="padding:6px 9px">Status</th>' +
+      '</tr></thead><tbody>' + rows.map(rowHtml).join('') + '</tbody></table></div>';
+  }
+  window.openDeliveryHistory = function(){
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+    if(loaded) return;
+    body.innerHTML = '<p style="font-size:12.5px;color:#8A8D91">Loading your delivery history…</p>';
+    fetch('/orders/delivery-history', {headers: {'Accept': 'application/json'}, credentials: 'same-origin'})
+      .then(r => r.json())
+      .then(data => {
+        if(!data || !data.ok){ body.innerHTML = '<p style="font-size:12.5px;color:#B91C1C">Could not load your history.</p>'; return; }
+        loaded = true;
+        let html = table('Orders I placed', data.placed || []);
+        if(data.is_vendor) html += table('Orders I received', data.received || []);
+        body.innerHTML = html;
+      }).catch(() => { body.innerHTML = '<p style="font-size:12.5px;color:#B91C1C">Could not load your history.</p>'; });
+  };
+  window.closeDeliveryHistory = function(){
+    modal.hidden = true;
+    document.body.style.overflow = '';
+  };
+  modal.addEventListener('click', function(e){ if(e.target === modal) window.closeDeliveryHistory(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !modal.hidden) window.closeDeliveryHistory(); });
+})();
+
+/* ══════════════ Wallet payment stays on the order ══════════════ */
+(function(){
+  /* Soft low-tone chime, synthesised so there is no audio file to load. */
+  let chimeCtx = null;
+  function playPaidChime(){
+    try{
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if(!Ctx) return;
+      chimeCtx = chimeCtx || new Ctx();
+      if(chimeCtx.state === 'suspended') chimeCtx.resume();
+      const now = chimeCtx.currentTime;
+      [523.25, 392.00].forEach((freq, i) => {
+        const osc = chimeCtx.createOscillator();
+        const gain = chimeCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.075, now + i * 0.11 + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.42);
+        osc.connect(gain).connect(chimeCtx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.46);
+      });
+    }catch(err){ /* audio blocked: the check still animates */ }
+  }
+
+  /* The live green check that lands before the paid state repaints. */
+  function showPaidLive(holder){
+    if(!holder) return;
+    const box = document.createElement('div');
+    box.className = 'bh-paid-live';
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    box.innerHTML =
+      '<span class="bh-paid-check" aria-hidden="true">' +
+        '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg>' +
+      '</span>' +
+      '<span class="bh-paid-text">Paid successfully</span>';
+    holder.insertBefore(box, holder.firstChild);
+    playPaidChime();
+    bhHaptic([30, 40, 60]);
+    /* The confirmation is a moment, not a permanent banner: it clears itself
+       after 7 seconds so the order card returns to its normal state. */
+    setTimeout(() => {
+      if(!box.isConnected) return;
+      box.style.transition = 'opacity .35s ease';
+      box.style.opacity = '0';
+      setTimeout(() => { if(box.isConnected) box.remove(); }, 380);
+    }, 7000);
+  }
+
+  function closePin(form){
+    const panel = form.querySelector('.pay-wallet-pin');
+    const openBtn = form.querySelector('.pay-wallet-open');
+    if(panel) panel.hidden = true;
+    if(openBtn) openBtn.hidden = false;
+    const input = form.querySelector('input[name="wallet_pin"]');
+    if(input) input.value = '';
+  }
+
+  /* Tap "Pay with wallet" → reveal the PIN step. The tap is what asks for
+     confirmation; nothing is charged until the PIN is submitted. */
+  document.addEventListener('click', function(e){
+    const openBtn = e.target.closest('.pay-wallet-open');
+    if(openBtn){
+      const form = openBtn.closest('.pay-wallet-form');
+      if(!form) return;
+      const total = Number(form.dataset.total || 0);
+      const balance = Number(form.dataset.balance || 0);
+      if(balance + 0.001 < total){ openTopUpModal(total, balance); return; }
+      const panel = form.querySelector('.pay-wallet-pin');
+      if(panel){
+        panel.hidden = false;
+        openBtn.hidden = true;
+        const input = panel.querySelector('input[name="wallet_pin"]');
+        if(input) setTimeout(() => input.focus(), 30);
+      }
+      return;
+    }
+    const cancelBtn = e.target.closest('.pay-wallet-cancel');
+    if(cancelBtn){
+      const form = cancelBtn.closest('.pay-wallet-form');
+      if(form) closePin(form);
+    }
+  });
+
+  document.addEventListener('submit', async function(e){
+    const form = e.target.closest('.pay-wallet-form');
+    if(!form) return;
+    if(e.defaultPrevented) return;
+    e.preventDefault();
+    const btn = form.querySelector('.pay-wallet-confirm');
+    const orig = btn ? btn.textContent : '';
+    if(btn){ btn.textContent = 'Paying…'; btn.disabled = true; }
+    try{
+      const res = await fetch(form.action, {
+        method: 'POST',
+        body: new FormData(form),
+        headers: {'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': CSRF_TOKEN},
+        credentials: 'same-origin'
+      });
+      const type = res.headers.get('content-type') || '';
+      if(type.indexOf('application/json') === -1){
+        window.location.href = res.url;
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if(res.ok && data.success !== false){
+        const holder = form.closest('[data-order-id]');
+        const payBox = form.closest('.bh-od-pay');
+        if(payBox) payBox.remove();
+        showPaidLive(holder);
+        /* Let the check finish drawing and the chime ring before the paid
+           state repaints over it. */
+        await new Promise(resolve => setTimeout(resolve, 1500));
+        await refreshFromServer();
+      }else{
+        showToast(data.error || data.message || 'Could not pay that order.');
+        if(btn){ btn.textContent = orig; btn.disabled = false; }
+      }
+    }catch(err){
+      form.submit();
+    }
+  });
+
+  /* MoMo / card payments come back from Paystack with ?paid=1: show the same
+     green check the wallet flow shows, on the order that was just paid. */
+  if(JUST_PAID && HIGHLIGHT_ORDER){
+    const card = document.querySelector('[data-order-id="' + HIGHLIGHT_ORDER + '"]');
+    if(card) showPaidLive(card);
+  }
+
+  if('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+  /* After a refund request or dispute is sent the page refreshes. Put the
+     buyer back on the same order and the same field instead of the top. */
+  try{
+    const saved = JSON.parse(sessionStorage.getItem('bhOrderScroll') || 'null');
+    if(saved){
+      sessionStorage.removeItem('bhOrderScroll');
+      const card = saved.order ? document.querySelector('[data-order-id="' + saved.order + '"]') : null;
+      if(card){
+        const panel = card.querySelector('.bh-order-row-panel');
+        if(panel && panel.hidden){
+          const head = card.querySelector('.bh-order-row-head');
+          if(head) head.click();
+        }
+        card.scrollIntoView({block:'center'});
+      }else if(typeof saved.y === 'number'){
+        window.scrollTo(0, saved.y);
+      }
+      if(saved.id || saved.name){
+        const field = (saved.id && document.getElementById(saved.id)) ||
+          (saved.name && document.querySelector('[name="' + saved.name + '"]'));
+        if(field && field.focus) field.focus({preventScroll:true});
+      }
+      if(saved.note) showToast(saved.note);
+    }
+  }catch(err){}
+})();
+</script>
+</body>
+</html>

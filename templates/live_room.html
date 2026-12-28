@@ -1,6 +1,57 @@
 <!doctype html>
 <html lang="en">
-<head>
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BizHub Market {% if studio %}Go Live & Sparks{% else %}{{ live.company_name or live.username }} is live{% endif %} | Ghana Marketplace</title>
@@ -38,9 +89,11 @@
   
     :root{color-scheme:light;--ink:#172033;--muted:#667085;--line:#e4e8ef;--gold:#ffca58;--navy:#101a2d;--green:#1fba78}
     *{box-sizing:border-box}
+    html{background:#0c1422;overscroll-behavior-y:contain}
+    :root{--bh-shell-bg:#0c1422}
     body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 12% 0%,#263d5a 0,transparent 34%),radial-gradient(ellipse at 94% 16%,#463a26 0,transparent 28%),#0c1422;color:#f8fafc;font:15px Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
     .studio-header{position:sticky;top:0;z-index:10;background:rgba(12,20,34,.88);border-bottom:1px solid rgba(255,255,255,.1);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
-    .header-inner{max-width:1180px;min-height:66px;margin:auto;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .header-inner{max-width:1180px;min-height:66px;margin:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 20px 10px;display:flex;align-items:center;justify-content:space-between;gap:16px}
     .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font-size:16px;font-weight:900;white-space:nowrap}
     .brand-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#ffc857,#f59e0b);color:#182033;font-size:17px}
     .header-context{display:flex;align-items:center;gap:10px;color:#b9c3d3;font-size:12px;font-weight:700}
@@ -79,11 +132,27 @@
     .spark-panel{background:linear-gradient(145deg,rgba(74,49,93,.33),rgba(255,255,255,.055))}
     .spark-badge-card{margin-top:16px;padding:14px;border-radius:16px;border:1px solid rgba(246,199,94,.35);background:linear-gradient(150deg,rgba(246,199,94,.14),rgba(255,255,255,.04))}
     .sbc-head{display:flex;align-items:center;gap:10px}
-    /* X-style verification seal: twelve-scallop burst, gold for Super and blue for Premium. */
-    .sbc-star{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 10.5Q62.94 1.7 69.75 15.79Q85.36 14.64 84.21 30.25Q98.3 37.06 89.5 50Q98.3 62.94 84.21 69.75Q85.36 85.36 69.75 84.21Q62.94 98.3 50 89.5Q37.06 98.3 30.25 84.21Q14.64 85.36 15.79 69.75Q1.7 62.94 10.5 50Q1.7 37.06 15.79 30.25Q14.64 14.64 30.25 15.79Q37.06 1.7 50 10.5Z'/%3E%3C/svg%3E");width:34px;height:34px;display:grid;place-items:center;font-size:16px;color:#3A2405;text-shadow:0 1px 1px rgba(255,255,255,.35);background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.66),rgba(255,255,255,0) 46%),linear-gradient(158deg,#FFE9A8 0%,#F7C948 40%,#D99A16 72%,#A96C08 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;flex:none}
-    .sbc-star.is-blue{color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.32);background:radial-gradient(circle at 34% 22%,rgba(255,255,255,.58),rgba(255,255,255,0) 46%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 42%,#0B72C4 74%,#084C86 100%)}
+    /* X-style verification seal: twelve-scallop burst. The seal takes the tier
+       colour and a small bullet sits inside it — white on blue and ultra,
+       deep burgundy on gold. */
+    .sbc-star{--bh-seal:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M39.26 9.91A10.85 10.85 0 0 1 60.74 9.91A10.85 10.85 0 0 1 79.34 20.66A10.85 10.85 0 0 1 90.09 39.26A10.85 10.85 0 0 1 90.09 60.74A10.85 10.85 0 0 1 79.34 79.34A10.85 10.85 0 0 1 60.74 90.09A10.85 10.85 0 0 1 39.26 90.09A10.85 10.85 0 0 1 20.66 79.34A10.85 10.85 0 0 1 9.91 60.74A10.85 10.85 0 0 1 9.91 39.26A10.85 10.85 0 0 1 20.66 20.66A10.85 10.85 0 0 1 39.26 9.91Z'/%3E%3C/svg%3E");width:34px;height:34px;display:grid;place-items:center;flex:none;background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.58),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(0,0,0,.24),rgba(0,0,0,0) 74%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 48%,#0B5FA5 100%);-webkit-mask-image:var(--bh-seal);mask-image:var(--bh-seal);-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))}
+    .sbc-star.is-gold{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.74),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(120,70,0,.26),rgba(0,0,0,0) 74%),linear-gradient(158deg,#FFF3C4 0%,#F6C75E 48%,#B8790A 100%)}
+    .sbc-star.is-blue{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.58),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(0,0,0,.24),rgba(0,0,0,0) 74%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 48%,#0B5FA5 100%)}
+    .sbc-star.is-ultra{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.30),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(0,0,0,.40),rgba(0,0,0,0) 74%),linear-gradient(158deg,#5C5C66 0%,#1A1A1E 48%,#000 100%);filter:drop-shadow(0 0 1px rgba(255,255,255,.55)) drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+    .sbc-star.is-purple{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.60),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(0,40,15,.26),rgba(0,0,0,0) 74%),linear-gradient(158deg,#A7F3C4 0%,#22C55E 48%,#14532D 100%)}
+    .sbc-star.is-violet{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.56),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(20,0,60,.28),rgba(0,0,0,0) 74%),linear-gradient(158deg,#C4A2FF 0%,#7D2DFE 48%,#4A0FA8 100%)}
+    .sbc-star.is-official{background:radial-gradient(ellipse 46% 46% at 33% 16%,rgba(255,255,255,.58),rgba(255,255,255,0) 78%),radial-gradient(ellipse 52% 52% at 50% 116%,rgba(0,20,50,.28),rgba(0,0,0,0) 74%),linear-gradient(158deg,#8FD0FF 0%,#1D9BF0 48%,#084C86 100%)}
+    /* The mark inside the card seal is the same crisp check the badges carry,
+       so the card reads as a real verified seal instead of a plain dot. */
+    .sbc-bullet{width:19px;height:19px;border-radius:0;background:#7B1E2B;-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.6 12.9 9.3 17.6 19.4 6.4' fill='none' stroke='%23fff' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.6 12.9 9.3 17.6 19.4 6.4' fill='none' stroke='%23fff' stroke-width='3.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;filter:drop-shadow(0 .5px .6px rgba(0,0,0,.30))}
+    .sbc-star.is-blue .sbc-bullet,.sbc-star.is-ultra .sbc-bullet,.sbc-star.is-official .sbc-bullet{background:#fff}
+    .sbc-star.is-purple .sbc-bullet{background:#0B0B0C}
+    .sbc-star.is-violet .sbc-bullet{background:#fff}
+    .sbc-head-copy{min-width:0;flex:1}
     .sbc-head b{display:block;font-size:13.5px;font-weight:900;color:#fff}
     .sbc-head span{display:block;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.62);margin-top:2px}
+    .sbc-active{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;background:rgba(34,197,94,.18);border:1px solid rgba(34,197,94,.55);color:#86EFAC;font-size:9.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+    .sbc-active:before{content:"";width:5px;height:5px;border-radius:50%;background:#22C55E}
     .sbc-copy{margin:10px 0 0;font-size:11.5px;line-height:1.55;color:rgba(255,255,255,.72)}
     .sbc-preview{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
     .sbc-preview>span{display:inline-flex;align-items:center;gap:2px;padding:5px 10px;border-radius:999px;background:rgba(15,23,42,.5);border:1px solid rgba(255,255,255,.14);font-size:11px;font-weight:800;color:#fff}
@@ -94,6 +163,58 @@
     .sbc-status{margin-top:8px;font-size:11px;font-weight:700;color:rgba(255,255,255,.7);min-height:14px}
     .sbc-status.is-error{color:#FCA5A5}
     .sbc-status.is-ok{color:#86EFAC}
+    /* Verification seals (.bh-badge-star / .bh-badge-check) are defined once in
+       the shared SPARK_BADGE_RUNTIME that core.py injects into every page, so a
+       seal looks identical here, on the homepage and on Sparks. Only the
+       page-specific sizing below lives in this file. */
+    /* ── Badge preview: what others see vs what you see ──────────── */
+    .sbc-preview-toggle{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin:10px 0 0;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,255,255,.28);background:rgba(255,255,255,.05);color:#E2E8F0;font:inherit;font-size:12px;font-weight:800;cursor:pointer;transition:background .18s ease,border-color .18s ease}
+    .sbc-preview-toggle:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.45)}
+    .sbc-preview-toggle.is-open{border-style:solid;border-color:rgba(34,197,94,.55);background:rgba(34,197,94,.12);color:#BBF7D0}
+    .sbc-preview{display:grid;gap:9px;margin-top:10px}
+    .sbc-preview[hidden]{display:none}
+    .sbc-preview-card{padding:11px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+    .sbc-preview-card.is-you{background:rgba(34,197,94,.08);border-color:rgba(34,197,94,.28)}
+    .sbc-preview-kicker{display:flex;align-items:center;gap:6px;font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#94A3B8}
+    .sbc-preview-card.is-you .sbc-preview-kicker{color:#86EFAC}
+    .sbc-preview-kicker em{font-style:normal;padding:1px 6px;border-radius:999px;background:rgba(255,255,255,.12);color:#E2E8F0;font-size:8px;letter-spacing:.08em}
+    .sbc-preview-head{display:flex;align-items:center;gap:9px;margin-top:8px}
+    .sbc-preview-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px;font-weight:900;color:#0B1220;background:linear-gradient(150deg,#FDE68A,#F6C75E)}
+    .sbc-preview-lines{display:flex;flex-direction:column;gap:2px;min-width:0}
+    .sbc-preview-line{display:flex;align-items:center;gap:2px;font-size:13px;font-weight:900;color:#F8FAFC;line-height:1.2}
+    .sbc-preview-line.is-store{font-size:11px;font-weight:700;color:#CBD5E1}
+    .sbc-preview-note{margin:8px 0 0;font-size:10.5px;line-height:1.45;color:#94A3B8}
+    /* ── Badge modal ─────────────────────────────────────────────── */
+    .sbc-modal{position:fixed;inset:0;z-index:100700;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:rgba(4,8,16,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .sbc-modal[hidden]{display:none!important}
+    .sbc-modal-card{width:min(430px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;padding:18px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,#141d2e,#0b1220 70%);box-shadow:0 28px 70px rgba(0,0,0,.55);color:#fff}
+    .sbc-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+    .sbc-modal-kicker{display:block;font-size:9.5px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#F6C75E}
+    .sbc-modal-head h3{margin:4px 0 0;font-size:16px;font-weight:900;line-height:1.25}
+    .sbc-modal-close{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:#fff;font-size:17px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
+    .sbc-modal-copy{margin:10px 0 0;font-size:11.5px;line-height:1.55;color:rgba(255,255,255,.68)}
+    .sbc-tiers{display:grid;gap:8px;margin-top:12px}
+    .sbc-tier{display:flex;align-items:center;gap:10px;width:100%;padding:10px 11px;border-radius:13px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#fff;text-align:left;cursor:pointer;font:inherit}
+    .sbc-tier.is-selected{border-color:#F6C75E;background:rgba(246,199,94,.12);box-shadow:0 0 0 1px rgba(246,199,94,.45) inset}
+    .sbc-tier-seal{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:50%}
+    .sbc-tier-seal i{width:7px;height:7px;border-radius:50%;display:block}
+    .sbc-tier-copy{min-width:0;flex:1}
+    .sbc-tier-copy b{display:block;font-size:12.5px;font-weight:900}
+    .sbc-tier-copy span{display:block;font-size:10.5px;color:rgba(255,255,255,.6);margin-top:1px}
+    .sbc-tier-price{flex:none;font-size:12px;font-weight:900;color:#FDE68A;white-space:nowrap}
+    .sbc-pay-row{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+    .sbc-pay-note{flex:1;min-width:120px;font-size:10.5px;font-weight:700;color:rgba(255,255,255,.62)}
+    .sbc-pay-row .sbc-btn{flex:0 0 auto;min-width:190px}
+    .sbc-modal-status{margin-top:9px;font-size:11px;font-weight:700;min-height:14px;color:rgba(255,255,255,.7)}
+    .sbc-modal-status.is-error{color:#FCA5A5}
+    .sbc-modal-status.is-ok{color:#86EFAC}
+    .sbc-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+    .sbc-detail-grid>div{padding:9px 10px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+    .sbc-detail-grid span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+    .sbc-detail-grid b{display:block;margin-top:3px;font-size:11.5px;font-weight:900;line-height:1.35}
+    .sbc-detail-actions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+    .sbc-toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:100800;display:flex;align-items:center;gap:8px;padding:10px 15px;border-radius:999px;background:#0F2A1B;border:1px solid rgba(34,197,94,.55);color:#BBF7D0;font-size:12px;font-weight:800;box-shadow:0 16px 40px rgba(0,0,0,.4);opacity:0;transition:opacity .2s ease,transform .2s ease;pointer-events:none;max-width:calc(100vw - 28px)}
+    .sbc-toast.is-on{opacity:1;transform:translateX(-50%) translateY(2px)}
     .upload-symbol{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);border-radius:13px;background:rgba(255,255,255,.09);font-size:18px}
     .tips-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
     .tip{padding:12px;border:1px solid rgba(255,255,255,.09);border-radius:13px;background:rgba(255,255,255,.04);color:#bac5d4;font-size:11px;line-height:1.5}
@@ -122,7 +243,7 @@
     .room-footer-links a:hover{color:#ffd77e}
     .viewer-page .room-footer{display:none}
     .countdown-pill.urgent{border-color:rgba(255,77,97,.55);background:rgba(255,77,97,.18);color:#ffd9de;animation:countdownPulse 1.4s ease-in-out infinite}
-    @keyframes countdownPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,77,97,.38)}50%{box-shadow:0 0 0 7px rgba(255,77,97,0)}}
+    @keyframes countdownPulse{0%,100%{opacity:1}50%{opacity:.78}}
     @media(max-width:560px){.viewer-video-panel .live-title-row{flex-direction:row;align-items:flex-start;gap:8px}.viewer-video-panel .live-title-row>div:first-child{flex:1;min-width:0}.viewer-video-panel h2{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.viewer-video-panel .countdown-pill{flex:none;font-size:11px;padding:6px 9px}}
     .viewer-page{height:100dvh;min-height:100dvh;overflow:hidden;background:#000;color:#111}
     .viewer-page .studio-header{position:absolute;inset:0 0 auto;z-index:20;border:0;background:linear-gradient(180deg,rgba(0,0,0,.7),transparent);backdrop-filter:none}
@@ -144,7 +265,7 @@
     .viewer-video-panel .room-caption{position:absolute;z-index:3;left:16px;right:16px;bottom:15px;margin:0;padding:9px 12px;border:0;border-radius:12px;background:rgba(0,0,0,.48);color:#f2f4f7;font-size:11px;backdrop-filter:blur(10px)}
     .viewer-video-panel #endLive{position:absolute;z-index:4;right:16px;bottom:72px;padding:10px 13px}
     .viewer-page .notice.error{position:absolute;z-index:5;top:calc(124px + env(safe-area-inset-top));left:14px;right:14px;margin:0}
-    .chat-sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;height:58dvh;min-height:320px;max-height:82dvh;display:flex;flex-direction:column;gap:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(17,24,39,.88),rgba(8,12,20,.94));color:#f8fafc;box-shadow:0 -18px 50px rgba(0,0,0,.45);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
+    .chat-sheet{position:fixed;z-index:12;left:0;right:0;bottom:0;height:58dvh;min-height:280px;max-height:min(82dvh,calc(100dvh - env(safe-area-inset-top,0px) - 12px));display:flex;flex-direction:column;gap:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border:1px solid rgba(255,255,255,.14);border-radius:22px 22px 0 0;background:linear-gradient(160deg,rgba(17,24,39,.88),rgba(8,12,20,.94));color:#f8fafc;box-shadow:0 -18px 50px rgba(0,0,0,.45);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);transition:transform .32s cubic-bezier(.2,.8,.2,1);will-change:transform;overflow:hidden}
     /* The gift block used to push the composer below the viewport. It now
        shrinks and scrolls, so the reply box is always reachable. */
     .chat-sheet .bh-gift-area{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
@@ -154,7 +275,7 @@
     .pinned-reply .pr-parent{color:rgba(255,255,255,.6);font-size:11px;margin-bottom:5px;padding-left:8px;border-left:2px solid rgba(255,255,255,.2);overflow-wrap:anywhere}
     .pinned-reply .pr-reply{display:flex;gap:7px;align-items:flex-start;font-weight:800;overflow-wrap:anywhere}
     .pr-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none;margin-top:5px;animation:prBlink 1.1s ease-in-out infinite}
-    @keyframes prBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(34,197,94,.75)}50%{opacity:.3;box-shadow:0 0 0 5px rgba(34,197,94,0)}}
+    @keyframes prBlink{0%,100%{opacity:1}50%{opacity:.3}}
     .reply-bar{flex:none;display:flex;align-items:center;gap:8px;margin:6px 14px 0;padding:6px 10px;border-radius:9px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:11px}
     .reply-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .reply-bar button{border:0;background:transparent;color:#1e3a8a;font-weight:800;font-size:11px;cursor:pointer}
@@ -244,7 +365,7 @@
       animation:audiencePulse 2.2s ease-in-out infinite;
       box-shadow:0 0 0 0 rgba(33,184,117,.55);
     }
-    @keyframes audiencePulse{0%,100%{box-shadow:0 0 0 0 rgba(33,184,117,.5)}50%{box-shadow:0 0 0 5px rgba(33,184,117,0)}}
+    @keyframes audiencePulse{0%,100%{opacity:1}50%{opacity:.72}}
     .chat-sheet-subtitle{color:rgba(255,255,255,.58);letter-spacing:.01em}
     .chat-sheet #commentList{
       padding:12px 17px 14px;
@@ -388,7 +509,7 @@
     .live-featured-strip.is-host{right:110px;bottom:72px}
     .live-featured-strip.is-visible{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto}
     .live-featured-strip::-webkit-scrollbar{display:none}
-    .live-featured-track{display:flex;gap:0;width:max-content;animation:featuredMarquee 16s linear infinite;will-change:transform}
+    .live-featured-track{display:flex;gap:0;width:max-content;animation:featuredMarquee 16s linear infinite}
     .live-featured-strip[data-count="1"]{justify-content:center}
     .live-featured-strip[data-count="1"] .live-featured-track{width:auto;animation:none}
     .live-featured-strip[data-count="1"] .live-featured-card{margin-right:0}
@@ -398,6 +519,7 @@
     .live-featured-strip.is-host .live-featured-card{width:min(240px,calc(100vw - 140px))}
     .live-featured-strip.is-leaving{visibility:visible;pointer-events:none;animation:featuredFlash .5s ease forwards}
     @keyframes featuredFlash{0%{opacity:1;transform:translateY(0)}30%{opacity:.25;transform:translateY(0) scale(.985)}55%{opacity:1}100%{opacity:0;transform:translateY(10px) scale(.985)}}
+    @media(max-width:767px){.live-featured-card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}.audience-count{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}}
     .show-featured-btn{position:absolute;z-index:5;right:16px;bottom:72px;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(10,14,24,.78);color:#fff;font:inherit;font-size:11px;font-weight:800;letter-spacing:.01em;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.35);transition:transform .2s ease,background .2s ease}
     .show-featured-btn:hover{background:rgba(246,199,94,.22);transform:translateY(-1px)}
     .show-featured-btn:active{transform:translateY(0)}
@@ -450,6 +572,13 @@
     .spark-editor-stage[hidden]{display:none}
     #sparkImageCanvas{width:100%;max-height:46dvh;border-radius:14px;background:#000;object-fit:contain;display:block}
     .studio-grid.admin-text-only{grid-template-columns:minmax(0,1fr)}
+    .text-spark-open{width:100%;min-height:44px;margin-top:4px;border-radius:12px;border:1px solid rgba(251,191,36,.55);background:linear-gradient(145deg,rgba(251,191,36,.22),rgba(251,191,36,.10));color:#FDE68A;font:inherit;font-size:13px;font-weight:900;cursor:pointer}
+    .text-spark-modal{position:fixed;inset:0;z-index:100700;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background:rgba(4,8,16,.74);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .text-spark-modal[hidden]{display:none!important}
+    .text-spark-modal-card{width:min(440px,100%);max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;padding:16px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(160deg,#141d2e,#0b1220 70%);box-shadow:0 28px 70px rgba(0,0,0,.55);color:#fff}
+    .text-spark-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .text-spark-modal-head h3{margin:4px 0 0;font-size:16px;font-weight:900}
+    .text-spark-modal-close{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.08);color:#fff;font-size:17px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0}
     .text-spark-form{display:grid;gap:12px}
     .text-spark-form textarea{width:100%;min-height:110px;padding:12px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(15,23,42,.55);color:#fff;font:inherit;resize:vertical}
     .text-spark-colors{display:flex;flex-wrap:wrap;gap:8px}
@@ -508,7 +637,7 @@
     .host-badge{display:inline-block;margin-left:5px;padding:1px 6px;border-radius:999px;background:rgba(246,199,94,.18);border:1px solid rgba(246,199,94,.4);color:#f6c75e;font-size:9px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;vertical-align:middle}
     .chat-sheet .row .voice-toggle{display:grid;place-items:center;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.14)}
     .chat-sheet .row .voice-toggle.is-recording{background:#ef4444;color:#fff;border-color:#fca5a5;animation:voicePulse 1.2s ease-in-out infinite}
-    @keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}
+    @keyframes voicePulse{0%,100%{opacity:1}50%{opacity:.7}}
     .voice-tray{flex:none;display:flex;flex-direction:column;gap:6px;margin:6px 14px 0;padding:9px 11px;border-radius:14px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff}
     .voice-tray[hidden]{display:none}
     .voice-tray-main{display:flex;align-items:center;gap:8px;min-width:0}
@@ -559,6 +688,31 @@
   </style>
 
   {% include "_glass_emoji_assets.html" %}
+<style id="bh-live-mobile-hardening">
+/* Pull-to-refresh used to drag the page body away from the fixed header and
+   leave a white band. Containing the overscroll keeps the header glued on. */
+html{overscroll-behavior-y:contain;height:100%}
+body{overscroll-behavior-y:contain;min-height:100%;overflow-x:hidden}
+/* Keep the top of the page clear of the notch / status bar. */
+@supports(padding:max(0px)){
+  /* The sticky header carries the notch inset itself, so the page never
+     starts under the status bar and the header never slides beneath it. */
+  body{padding-top:0}
+  .header-inner{padding-top:calc(10px + env(safe-area-inset-top))}
+}
+/* Payment method picker inside the badge sheet. */
+.sbc-methods{display:flex;gap:8px;margin:10px 0 8px}
+.sbc-method{flex:1;padding:9px 6px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:12.5px;cursor:pointer;transition:border-color .15s,background .15s}
+.sbc-method.is-selected{border-color:#A855F7;background:rgba(168,85,247,.18);font-weight:600}
+.sbc-method:disabled{opacity:.5;cursor:not-allowed}
+/* Gift tray folds up or down so it never eats the composer on small screens. */
+.bh-gift-top{cursor:pointer;user-select:none}
+.bh-gift-top::after{content:"\25BE";margin-left:auto;font-size:11px;opacity:.65;transition:transform .18s}
+.bh-gift-area.is-collapsed .bh-gift-top::after{transform:rotate(-90deg)}
+.bh-gift-area.is-collapsed .bh-gift-grid,
+.bh-gift-area.is-collapsed .bh-custom-gift{display:none}
+.bh-gift-area.is-collapsed{padding-bottom:8px}
+</style>
 </head>
 
 <body class="{% if studio %}studio-page{% else %}viewer-page{% endif %}">
@@ -730,24 +884,97 @@
 
       <div class="spark-badge-card" id="sparkBadgeCard">
         <div class="sbc-head">
-          <span class="sbc-star is-gold" id="sparkBadgeStar" aria-hidden="true">&#9733;</span>
-          <div>
+          <span class="sbc-star is-blue" id="sparkBadgeStar" aria-hidden="true"><span class="sbc-bullet" id="sparkBadgeBullet"></span></span>
+          <div class="sbc-head-copy">
             <b>Verified Spark badge</b>
-            <span>GH&#8373;10 &middot; 30 days &middot; auto-renews</span>
+            <span id="sparkBadgeSub">Blue GH&#8373;15 &middot; Green &amp; Black GH&#8373;20 &middot; Violet GH&#8373;25 &middot; Gold GH&#8373;30 &middot; Ultra GH&#8373;35 &middot; 30 days</span>
           </div>
+          <span class="sbc-active" id="sparkBadgeActive" hidden>Active</span>
         </div>
-        <p class="sbc-copy" id="sparkBadgeCopy">Show a gold star beside your seller name and a gold check beside your store name on every Spark.</p>
+        <p class="sbc-copy" id="sparkBadgeCopy">Choose a verification badge for your seller name and store name on every Spark.</p>
         <div class="sbc-preview" aria-hidden="true">
           <span>Your store <span class="bh-badge-check is-gold" id="sparkBadgePreviewCheck">&#10003;</span></span>
-          <span>@you <span class="bh-badge-star is-gold" id="sparkBadgePreviewStar">&#9733;</span></span>
+          <span>You <span class="bh-badge-star is-gold" id="sparkBadgePreviewStar">&#9733;</span></span>
         </div>
         <div class="sbc-actions">
-          <button type="button" class="sbc-btn" id="sparkBadgeAction">Activate badge &middot; GH&#8373;10</button>
-          <button type="button" class="sbc-btn ghost" id="sparkBadgeCancel" hidden>Turn off auto-renew</button>
+          <button type="button" class="sbc-btn" id="sparkBadgeAction">Choose and activate a verified badge</button>
         </div>
         <div class="sbc-status" id="sparkBadgeStatus" role="status" aria-live="polite"></div>
       </div>
     </section>
+
+    <div id="sparkBadgeModal" class="sbc-modal" role="dialog" aria-modal="true" aria-labelledby="sparkBadgeModalTitle" hidden>
+      <div class="sbc-modal-card">
+        <div class="sbc-modal-head">
+          <div>
+            <span class="sbc-modal-kicker" id="sparkBadgeModalKicker">Verification</span>
+            <h3 id="sparkBadgeModalTitle">Choose and activate a verified badge</h3>
+          </div>
+          <button type="button" class="sbc-modal-close" id="sparkBadgeModalClose" aria-label="Close badge window">&times;</button>
+        </div>
+
+        <div id="sparkBadgeChooseView">
+          <p class="sbc-modal-copy" id="sparkBadgeChooseCopy">Pick the seal you want beside your name and store on every Spark. The fee is charged from your BizHub Wallet and renews every 30 days until you turn auto-renew off.</p>
+          <div class="sbc-tiers" id="sparkBadgeTiers" role="radiogroup" aria-label="Verification badge style"></div>
+
+          <button type="button" class="sbc-preview-toggle is-open" id="sparkBadgePreviewToggle" aria-expanded="true" aria-controls="sparkBadgePreview">
+            <span aria-hidden="true">&#128065;</span> Preview on my name &amp; store
+          </button>
+          <div class="sbc-preview" id="sparkBadgePreview">
+            <div class="sbc-preview-card">
+              <span class="sbc-preview-kicker">What others see</span>
+              <div class="sbc-preview-head">
+                <span class="sbc-preview-avatar" id="sparkBadgePreviewAvatar">B</span>
+                <span class="sbc-preview-lines">
+                  <span class="sbc-preview-line"><b id="sparkBadgePreviewName">@you</b><span class="bh-badge-star is-blue" id="sparkBadgePreviewStarOther" aria-hidden="true">&#9733;</span></span>
+                  <span class="sbc-preview-line is-store"><span id="sparkBadgePreviewStore">Your store</span><span class="bh-badge-check is-blue" id="sparkBadgePreviewCheckOther" aria-hidden="true">&#10003;</span></span>
+                </span>
+              </div>
+              <p class="sbc-preview-note">Your seller name carries the star and your store or kitchen carries the tick on every Spark.</p>
+            </div>
+            <div class="sbc-preview-card is-you">
+              <span class="sbc-preview-kicker">What you see <em>Only you</em></span>
+              <div class="sbc-preview-head">
+                <span class="sbc-preview-avatar" id="sparkBadgePreviewAvatarYou">B</span>
+                <span class="sbc-preview-lines">
+                  <span class="sbc-preview-line"><b>You</b><span class="bh-badge-star is-blue" id="sparkBadgePreviewStarYou" aria-hidden="true">&#9733;</span></span>
+                  <span class="sbc-preview-line is-store"><span id="sparkBadgePreviewStoreYou">Your store</span><span class="bh-badge-check is-blue" id="sparkBadgePreviewCheckYou" aria-hidden="true">&#10003;</span></span>
+                </span>
+              </div>
+              <p class="sbc-preview-note">On your own Sparks the name reads &ldquo;You&rdquo; instead of your handle.</p>
+            </div>
+          </div>
+          <div class="sbc-pay-row">
+            <div class="sbc-methods" id="sparkBadgeMethods" role="radiogroup" aria-label="Payment method">
+              <button type="button" class="sbc-method is-selected" data-channel="wallet" role="radio" aria-checked="true">Wallet</button>
+              <button type="button" class="sbc-method" data-channel="momo" role="radio" aria-checked="false">Mobile money</button>
+              <button type="button" class="sbc-method" data-channel="card" role="radio" aria-checked="false">Card</button>
+            </div>
+            <div class="sbc-pay-note" id="sparkBadgePayNote">Wallet balance: GH&#8373;0.00</div>
+            <button type="button" class="sbc-btn" id="sparkBadgePay">Pay GH&#8373;15.00 via wallet</button>
+          </div>
+          <div class="sbc-modal-status" id="sparkBadgeModalStatus" role="status" aria-live="polite"></div>
+        </div>
+
+        <div id="sparkBadgeDetailsView" hidden>
+          <div class="sbc-detail-grid">
+            <div><span>Activated</span><b id="sparkBadgeStarted">&mdash;</b></div>
+            <div><span>Expires</span><b id="sparkBadgeExpires">&mdash;</b></div>
+            <div><span>Amount paid</span><b id="sparkBadgeAmount">&mdash;</b></div>
+            <div><span>Auto-renew</span><b id="sparkBadgeAutoRenew">&mdash;</b></div>
+            <div id="sparkBadgePendingRow" hidden><span>Queued next</span><b id="sparkBadgePending">&mdash;</b></div>
+          </div>
+          <div class="sbc-detail-actions">
+            <button type="button" class="sbc-btn" id="sparkBadgeChange">Change badge style</button>
+            <button type="button" class="sbc-btn" id="sparkBadgeExtend">Extend for 30 more days</button>
+            <button type="button" class="sbc-btn ghost" id="sparkBadgeToggleRenew">Turn off auto renewal</button>
+          </div>
+          <div class="sbc-modal-status" id="sparkBadgeDetailStatus" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sparkBadgeToast" class="sbc-toast" role="status" aria-live="polite"></div>
 
     <div id="sparkEditor" class="spark-editor" role="dialog" aria-modal="true" aria-labelledby="sparkEditorTitle">
       <div class="spark-editor-panel">
@@ -793,53 +1020,62 @@
     <section class="panel" id="textSparkPanel">
       <div class="panel-head">
         <div><span class="panel-kicker">WhatsApp-style status</span><h2>Publish a text-only Spark</h2></div>
-        <div style="display:flex;align-items:center;gap:8px">
-          <span class="upload-symbol">✎</span>
-          <button type="button" id="textSparkClose" aria-label="Close text Spark composer" title="Close" style="width:30px;height:30px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(15,23,42,.45);color:#fff;font-size:15px;font-weight:900;cursor:pointer;display:grid;place-items:center;padding:0">×</button>
-        </div>
+        <span class="upload-symbol">&#9998;</span>
       </div>
       <p class="muted">Share a short message on a colour background. It appears as its own Spark and expires after 24 hours.</p>
-      <button type="button" id="textSparkReopen" hidden style="margin:0 0 10px;border:1px solid rgba(251,191,36,.5);background:rgba(251,191,36,.12);color:#FDE68A;border-radius:999px;padding:8px 14px;font-size:12px;font-weight:900;cursor:pointer">✎ Write a text Spark</button>
-      <form id="textSparkForm" class="text-spark-form">
-        <label for="textSparkContent">Your message</label>
-        <textarea id="textSparkContent" maxlength="180" required placeholder="Write a short update for your customers…"></textarea>
-        <div>
-          <label>Background colour</label>
-          <div class="text-spark-colors" id="textSparkBackgrounds" role="group" aria-label="Spark background colour">
-            <button type="button" class="is-active" data-color="#1F2C34" style="background:#1F2C34;color:#fff" aria-label="Dark slate background">Slate</button>
-            <button type="button" data-color="#0B192C" style="background:#0B192C;color:#fff" aria-label="Navy background">Navy</button>
-            <button type="button" data-color="#4A1D6A" style="background:#4A1D6A;color:#fff" aria-label="Purple background">Purple</button>
-            <button type="button" data-color="#7A1F4B" style="background:#7A1F4B;color:#fff" aria-label="Pink background">Pink</button>
-            <button type="button" data-color="#0B4F3F" style="background:#0B4F3F;color:#fff" aria-label="Green background">Green</button>
-            <button type="button" data-color="#1D4ED8" style="background:#1D4ED8;color:#fff" aria-label="Blue background">Blue</button>
-            <button type="button" data-color="#8A5A00" style="background:#8A5A00;color:#fff" aria-label="Gold background">Gold</button>
-          </div>
-        </div>
-        <div>
-          <label>Text colour</label>
-          <div class="text-spark-colors" id="textSparkTextColors" role="group" aria-label="Spark text colour">
-            <button type="button" class="is-active" data-color="#FFFFFF" style="background:#fff;color:#111827" aria-label="White text">White</button>
-            <button type="button" data-color="#38BDF8" style="background:#38BDF8;color:#082f49" aria-label="Blue text">Blue</button>
-          </div>
-        </div>
-        <div>
-          <label>Font family</label>
-          <div class="text-spark-colors" id="textSparkFonts" role="group" aria-label="Spark font family">
-            <button type="button" class="is-active" data-font="bold" style="font-family:-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:700">Bold</button>
-            <button type="button" data-font="elegant" style="font-family:Georgia,'Times New Roman',serif;font-weight:700">Elegant</button>
-            <button type="button" data-font="clean" style="font-family:Inter,'Segoe UI',system-ui,sans-serif;font-weight:500">Clean</button>
-            <button type="button" data-font="mono" style="font-family:Consolas,Menlo,monospace;font-weight:600">Mono</button>
-          </div>
-        </div>
-        <div class="text-spark-preview" id="textSparkPreview" style="background:#1F2C34;color:#fff">
-          <div class="tsp-top"><span class="tsp-avatar">💬</span><span class="tsp-name">{{ session.get('company_name') or session.get('username') or 'Your store' }}</span><span class="tsp-time">now</span></div>
-          <div class="tsp-body"><span class="tsp-text" id="textSparkPreviewText">Your message preview</span></div>
-          <div class="tsp-foot">BizHub</div>
-        </div>
-        <button type="submit" class="gold primary-action">Publish text Spark</button>
-        <span id="textSparkMessage" class="status-line" role="status"></span>
-      </form>
+      <button type="button" id="textSparkOpen" class="text-spark-open">&#9998; Write a text Spark</button>
     </section>
+
+    <div id="textSparkModal" class="text-spark-modal" role="dialog" aria-modal="true" aria-labelledby="textSparkModalTitle" hidden>
+      <div class="text-spark-modal-card">
+        <div class="text-spark-modal-head">
+          <div><span class="panel-kicker">WhatsApp-style status</span><h3 id="textSparkModalTitle">Write a text Spark</h3></div>
+          <button type="button" id="textSparkClose" class="text-spark-modal-close" aria-label="Close text Spark composer">&times;</button>
+        </div>
+        <form id="textSparkForm" class="text-spark-form">
+          <label for="textSparkContent">Your message</label>
+          <textarea id="textSparkContent" maxlength="180" required placeholder="Write a short update for your customers&hellip;"></textarea>
+          <div>
+            <label>Background colour</label>
+            <div class="text-spark-colors" id="textSparkBackgrounds" role="group" aria-label="Spark background colour">
+              <button type="button" class="is-active" data-color="#1F2C34" style="background:#1F2C34;color:#fff" aria-label="Dark slate background">Slate</button>
+              <button type="button" data-color="#0B192C" style="background:#0B192C;color:#fff" aria-label="Navy background">Navy</button>
+              <button type="button" data-color="#4A1D6A" style="background:#4A1D6A;color:#fff" aria-label="Purple background">Purple</button>
+              <button type="button" data-color="#7A1F4B" style="background:#7A1F4B;color:#fff" aria-label="Pink background">Pink</button>
+              <button type="button" data-color="#0B4F3F" style="background:#0B4F3F;color:#fff" aria-label="Green background">Green</button>
+              <button type="button" data-color="#1D4ED8" style="background:#1D4ED8;color:#fff" aria-label="Blue background">Blue</button>
+              <button type="button" data-color="#8A5A00" style="background:#8A5A00;color:#fff" aria-label="Gold background">Gold</button>
+              <button type="button" data-color="#FFFFFF" style="background:#FFFFFF;color:#111827;border-color:rgba(15,23,42,.25)" aria-label="White background">White</button>
+              <button type="button" data-color="#F97316" style="background:#F97316;color:#fff" aria-label="Orange background">Orange</button>
+            </div>
+          </div>
+          <div>
+            <label>Text colour</label>
+            <div class="text-spark-colors" id="textSparkTextColors" role="group" aria-label="Spark text colour">
+              <button type="button" class="is-active" data-color="#FFFFFF" style="background:#fff;color:#111827" aria-label="White text">White</button>
+              <button type="button" data-color="#38BDF8" style="background:#38BDF8;color:#082f49" aria-label="Blue text">Blue</button>
+              <button type="button" data-color="#111111" style="background:#111111;color:#fff" aria-label="Black text">Black</button>
+            </div>
+          </div>
+          <div>
+            <label>Font family</label>
+            <div class="text-spark-colors" id="textSparkFonts" role="group" aria-label="Spark font family">
+              <button type="button" class="is-active" data-font="bold" style="font-family:-apple-system,'Segoe UI',Roboto,sans-serif;font-weight:700">Bold</button>
+              <button type="button" data-font="elegant" style="font-family:Georgia,'Times New Roman',serif;font-weight:700">Elegant</button>
+              <button type="button" data-font="clean" style="font-family:Inter,'Segoe UI',system-ui,sans-serif;font-weight:500">Clean</button>
+              <button type="button" data-font="mono" style="font-family:Consolas,Menlo,monospace;font-weight:600">Mono</button>
+            </div>
+          </div>
+          <div class="text-spark-preview" id="textSparkPreview" style="background:#1F2C34;color:#fff">
+            <div class="tsp-top"><span class="tsp-avatar">&#128172;</span><span class="tsp-name">{{ session.get('company_name') or session.get('username') or 'Your store' }}</span><span class="tsp-time">now</span></div>
+            <div class="tsp-body"><span class="tsp-text" id="textSparkPreviewText">Your message preview</span></div>
+            <div class="tsp-foot">BizHub</div>
+          </div>
+          <button type="submit" class="gold primary-action">Publish text Spark</button>
+          <span id="textSparkMessage" class="status-line" role="status"></span>
+        </form>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1448,12 +1684,22 @@
     document.getElementById("sparkForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (sparkPublishInProgress) return;
-      sparkPublishInProgress = true;
 
       const status = document.getElementById("sparkMessage");
       const button = event.target.querySelector("button[type=submit]");
       const file = sparkEditedFile || document.getElementById("sparkMedia").files[0];
-      if (!file) return;
+      if (!file) {
+        // Returning here used to leave the in-progress flag latched, so every
+        // later tap on "Publish Spark" was ignored until a full reload.
+        status.textContent = "Choose a photo or video first.";
+        return;
+      }
+      sparkPublishInProgress = true;
+      // A stalled upload must never leave the button dead for the rest of the visit.
+      const publishWatchdog = setTimeout(function () {
+        sparkPublishInProgress = false;
+        if (button) button.disabled = false;
+      }, 180000);
 
       status.textContent = "Uploading Spark…";
       if (button) button.disabled = true;
@@ -1478,37 +1724,52 @@
           uploadFile = await compressImage(file);
         }
 
-        let mediaUrl;
+        let mediaUrl = "";
         let mediaType = resourceType;
-        let signature;
+        let signature = null;
+        let signatureError = null;
         try {
           signature = await getFreshSparkSignature(resourceType);
-        } catch (signatureError) {
-          // Local BizHub storage is used only when Cloudinary is not configured.
-          if (signatureError.message.toLowerCase().includes("not configured")) {
-            const stored = await uploadToBizHub(uploadFile);
-            mediaUrl = stored.media_url;
-            mediaType = stored.media_type || resourceType;
-          } else {
-            throw signatureError;
-          }
+        } catch (error) {
+          signatureError = error;
         }
 
-        if (!mediaUrl && signature) {
+        if (signature) {
           status.textContent = "Uploading Spark… 0%";
           try {
             mediaUrl = await uploadToCloudinary(uploadFile, resourceType, signature, percent => {
               status.textContent = `Uploading Spark… ${percent}%`;
             });
           } catch (uploadError) {
-            if (!/stale request|reported time.*more than 1 hour/i.test(uploadError.message)) throw uploadError;
-            status.textContent = "Refreshing secure upload link…";
-            const freshSignature = await getFreshSparkSignature(resourceType);
-            status.textContent = "Retrying upload… 0%";
-            mediaUrl = await uploadToCloudinary(uploadFile, resourceType, freshSignature, percent => {
-              status.textContent = `Retrying upload… ${percent}%`;
-            });
+            if (/stale request|reported time.*more than 1 hour/i.test(uploadError.message)) {
+              status.textContent = "Refreshing secure upload link…";
+              const freshSignature = await getFreshSparkSignature(resourceType);
+              status.textContent = "Retrying upload… 0%";
+              mediaUrl = await uploadToCloudinary(uploadFile, resourceType, freshSignature, percent => {
+                status.textContent = `Retrying upload… ${percent}%`;
+              });
+            } else {
+              // Cloudinary refused the file (quota, network, expired signature).
+              // BizHub's own storage is the safety net, so a Spark is never lost
+              // and the seller never sees a silent "broken" upload.
+              status.textContent = "Saving to BizHub storage…";
+              const stored = await uploadToBizHub(uploadFile);
+              mediaUrl = stored.media_url;
+              mediaType = stored.media_type || resourceType;
+            }
           }
+        } else {
+          status.textContent = "Saving to BizHub storage…";
+          const stored = await uploadToBizHub(uploadFile);
+          mediaUrl = stored.media_url;
+          mediaType = stored.media_type || resourceType;
+        }
+
+        if (!mediaUrl) {
+          throw new Error(
+            (signatureError && signatureError.message) ||
+            "The media could not be uploaded. Please check your connection and try again."
+          );
         }
 
         status.textContent = "Publishing Spark…";
@@ -1541,6 +1802,7 @@
       } catch (error) {
         status.textContent = error.message;
       } finally {
+        clearTimeout(publishWatchdog);
         sparkPublishInProgress = false;
         if (button) button.disabled = false;
       }
@@ -1586,20 +1848,29 @@
         updateTextSparkPreview();
       });
     });
-    const textSparkPanel = document.getElementById("textSparkPanel");
+    const textSparkModal = document.getElementById("textSparkModal");
+    const textSparkOpen = document.getElementById("textSparkOpen");
     const textSparkClose = document.getElementById("textSparkClose");
-    const textSparkReopen = document.getElementById("textSparkReopen");
-    if (textSparkClose && textSparkPanel && textSparkReopen) {
-      textSparkClose.addEventListener("click", () => {
-        textSparkPanel.style.display = "none";
-        textSparkReopen.hidden = false;
-        textSparkReopen.focus();
+    if (textSparkModal && textSparkOpen && textSparkClose) {
+      const openTextSpark = () => {
+        textSparkModal.hidden = false;
+        document.body.style.overflow = "hidden";
+        if (textSparkContent) textSparkContent.focus({ preventScroll: true });
+      };
+      const closeTextSpark = () => {
+        textSparkModal.hidden = true;
+        document.body.style.overflow = "";
+        textSparkOpen.focus({ preventScroll: true });
+      };
+      textSparkOpen.addEventListener("click", openTextSpark);
+      textSparkClose.addEventListener("click", closeTextSpark);
+      textSparkModal.addEventListener("click", event => {
+        if (event.target === textSparkModal) closeTextSpark();
       });
-      textSparkReopen.addEventListener("click", () => {
-        textSparkPanel.style.display = "";
-        textSparkReopen.hidden = true;
-        textSparkContent.focus();
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !textSparkModal.hidden) closeTextSpark();
       });
+      window.closeTextSparkModal = closeTextSpark;
     }
 
     textSparkForm.addEventListener("submit", async event => {
@@ -1689,92 +1960,469 @@
       });
     }
 
-    // ---- Spark verification badge (GH\u20b510 / 30 days from the wallet) ----
+    // ---- Spark verification badge: choose, pay from the wallet, manage ----
     (function () {
       const card = document.getElementById("sparkBadgeCard");
       if (!card) return;
       const star = document.getElementById("sparkBadgeStar");
+      const bullet = document.getElementById("sparkBadgeBullet");
+      const sub = document.getElementById("sparkBadgeSub");
       const copy = document.getElementById("sparkBadgeCopy");
+      const activePill = document.getElementById("sparkBadgeActive");
       const previewStar = document.getElementById("sparkBadgePreviewStar");
       const previewCheck = document.getElementById("sparkBadgePreviewCheck");
       const action = document.getElementById("sparkBadgeAction");
-      const cancel = document.getElementById("sparkBadgeCancel");
       const status = document.getElementById("sparkBadgeStatus");
+      const modal = document.getElementById("sparkBadgeModal");
+      const modalTitle = document.getElementById("sparkBadgeModalTitle");
+      const modalKicker = document.getElementById("sparkBadgeModalKicker");
+      const pendingRow = document.getElementById("sparkBadgePendingRow");
+      const pendingValue = document.getElementById("sparkBadgePending");
+      const chooseView = document.getElementById("sparkBadgeChooseView");
+      const detailsView = document.getElementById("sparkBadgeDetailsView");
+      const tiersBox = document.getElementById("sparkBadgeTiers");
+      const payNote = document.getElementById("sparkBadgePayNote");
+      const payBtn = document.getElementById("sparkBadgePay");
+      const methodsBox = document.getElementById("sparkBadgeMethods");
+      const modalStatus = document.getElementById("sparkBadgeModalStatus");
+      const chooseCopy = document.getElementById("sparkBadgeChooseCopy");
+      const detailStatus = document.getElementById("sparkBadgeDetailStatus");
+      const startedEl = document.getElementById("sparkBadgeStarted");
+      const expiresEl = document.getElementById("sparkBadgeExpires");
+      const amountEl = document.getElementById("sparkBadgeAmount");
+      const renewEl = document.getElementById("sparkBadgeAutoRenew");
+      const extendBtn = document.getElementById("sparkBadgeExtend");
+      const toggleBtn = document.getElementById("sparkBadgeToggleRenew");
+      const toast = document.getElementById("sparkBadgeToast");
       let state = null;
+      let chosenTier = "blue";
+      let toastTimer = null;
+      let changeMode = false;
+      const BADGE_CACHE_KEY = "bh-spark-badge-v1";
+      const SELLER_HANDLE = {{ (session.get('username') or '')|tojson }};
+      const SELLER_STORE = {{ (session.get('company_name') or session.get('username') or 'Your store')|tojson }};
+
+      function readBadgeCache() {
+        try {
+          const raw = localStorage.getItem(BADGE_CACHE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          if (!parsed || !parsed.data) return null;
+          if (Date.now() - (parsed.at || 0) > 7 * 86400000) return null;
+          return parsed.data;
+        } catch (e) { return null; }
+      }
+
+      function writeBadgeCache(data) {
+        try { localStorage.setItem(BADGE_CACHE_KEY, JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
+      }
+
+      const money = value => "GH\u20b5" + Number(value || 0).toFixed(2);
+      const tierClass = tier => tier === "gold" ? "is-gold" : (tier === "ultra" ? "is-ultra" : (tier === "purple" ? "is-purple" : (tier === "violet" ? "is-violet" : (tier === "official" ? "is-official" : "is-blue"))));
+
+      const previewBox = document.getElementById("sparkBadgePreview");
+      const previewToggle = document.getElementById("sparkBadgePreviewToggle");
+      const previewName = document.getElementById("sparkBadgePreviewName");
+      const previewStore = document.getElementById("sparkBadgePreviewStore");
+      const previewStoreYou = document.getElementById("sparkBadgePreviewStoreYou");
+      const previewAvatar = document.getElementById("sparkBadgePreviewAvatar");
+      const previewAvatarYou = document.getElementById("sparkBadgePreviewAvatarYou");
+      const previewSeals = [
+        document.getElementById("sparkBadgePreviewStarOther"),
+        document.getElementById("sparkBadgePreviewCheckOther"),
+        document.getElementById("sparkBadgePreviewStarYou"),
+        document.getElementById("sparkBadgePreviewCheckYou")
+      ].filter(Boolean);
+
+      function paintPreview(tier) {
+        const cls = tierClass(tier);
+        previewSeals.forEach(function (el) {
+          el.classList.remove("is-gold", "is-blue", "is-ultra", "is-purple", "is-violet", "is-official");
+          el.classList.add(cls);
+        });
+        const handle = SELLER_HANDLE ? "@" + SELLER_HANDLE : "@you";
+        const store = SELLER_STORE || "Your store";
+        const initial = String(store).trim().slice(0, 1).toUpperCase() || "B";
+        if (previewName) previewName.textContent = handle;
+        if (previewStore) previewStore.textContent = store;
+        if (previewStoreYou) previewStoreYou.textContent = store;
+        if (previewAvatar) previewAvatar.textContent = initial;
+        if (previewAvatarYou) previewAvatarYou.textContent = initial;
+      }
+
+      if (previewToggle && previewBox) {
+        previewToggle.addEventListener("click", function () {
+          const open = previewBox.hidden;
+          previewBox.hidden = !open;
+          previewToggle.classList.toggle("is-open", open);
+          previewToggle.setAttribute("aria-expanded", open ? "true" : "false");
+        });
+      }
+
+      function flash(message) {
+        if (!toast) return;
+        toast.textContent = message;
+        toast.classList.add("is-on");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toast.classList.remove("is-on"); }, 2600);
+      }
+
+      function paintSeal(tier) {
+        const cls = tierClass(tier);
+        [star, previewStar, previewCheck].forEach(function (el) {
+          if (!el) return;
+          el.classList.remove("is-gold", "is-blue", "is-ultra", "is-purple", "is-violet", "is-official");
+          el.classList.add(cls);
+        });
+        if (bullet) {
+          const meta = (state && state.tiers && state.tiers[tier]) || {};
+          bullet.style.background = meta.bullet || (tier === "gold" ? "#7B1E2B" : (tier === "purple" ? "#0B0B0C" : "#FFFFFF"));
+        }
+        // Only sync the preview to the active badge when the picker is closed;
+        // while the modal is open the preview must follow the tapped tier.
+        if (!modal || modal.hidden) paintPreview(tier);
+      }
 
       function paint(data) {
         state = data;
         const badge = data.badge;
-        const tier = (badge && badge.tier) || data.tier || "gold";
-        const blue = tier === "blue";
-        [star, previewStar, previewCheck].forEach(function (el) {
-          if (!el) return;
-          el.classList.toggle("is-blue", blue);
-          el.classList.toggle("is-gold", !blue);
-        });
+        const tiers = data.tiers || {};
+        const tier = (badge && badge.tier) || "blue";
+        paintSeal(tier);
         if (badge) {
-          copy.textContent = "Your " + badge.label + " badge is live on every Spark. Renews " +
-            (badge.renews_label || "in 30 days") + " \u00b7 GH\u20b5" +
-            Number(badge.amount_ghs || 10).toFixed(2) + " per 30 days.";
-          action.textContent = "Renew now";
-          action.hidden = false;
-          cancel.hidden = !badge.auto_renew;
-        } else if (!data.tier) {
-          copy.textContent = "Spark verification badges are part of the Premium and Super plans. Upgrade your plan to unlock a blue or gold badge.";
+          activePill.hidden = !badge.live;
+          const label = badge.label || (tiers[tier] && tiers[tier].label) || "Blue";
+          if (badge.live) {
+            copy.textContent = "Your " + label + " badge is live on every Spark. Activated " +
+              (badge.started_label || "today") + " \u00b7 renews " + (badge.renews_label || "in 30 days") +
+              " \u00b7 " + money(badge.amount_ghs || badge.price_ghs) + " per 30 days.";
+          } else {
+            copy.textContent = "Your " + label + " badge has expired. Extend it for 30 more days to put it back on your name and store.";
+          }
+          sub.textContent = label + " \u00b7 " + money(badge.price_ghs) + " per 30 days" +
+            (badge.auto_renew ? " \u00b7 auto-renews" : " \u00b7 auto-renew off");
+          action.textContent = "View badge details";
+          action.dataset.mode = "details";
+        } else if (!data.plan_allows) {
+          activePill.hidden = true;
+          copy.textContent = "Verification badges are available to Premium and Super subscribers. Upgrade your plan to choose Blue, Green & Black, Violet, Gold or Ultra Black & White.";
+          sub.textContent = "Premium and Super subscribers only";
           action.textContent = "View plans";
-          action.hidden = false;
-          cancel.hidden = true;
+          action.dataset.mode = "plans";
         } else {
-          copy.textContent = "Show a " + (blue ? "blue" : "gold") + " star beside your seller name and a " +
-            (blue ? "blue" : "gold") + " check beside your store name on every Spark. GH\u20b510 for 30 days, charged from your BizHub Wallet. You get an email, phone push and SMS receipt the moment it activates.";
-          action.textContent = "Activate badge \u00b7 GH\u20b510";
-          action.hidden = false;
-          cancel.hidden = true;
+          activePill.hidden = true;
+          copy.textContent = "Choose a verification badge for your seller name and store name on every Spark. Blue " +
+            money((tiers.blue || {}).price_ghs || 15) + " \u00b7 Green & Black " + money((tiers.purple || {}).price_ghs || 20) +
+            " \u00b7 Violet " + money((tiers.violet || {}).price_ghs || 25) +
+            " \u00b7 Gold " + money((tiers.gold || {}).price_ghs || 30) +
+            " \u00b7 Ultra " + money((tiers.ultra || {}).price_ghs || 35) + " per 30 days.";
+          sub.textContent = "Blue " + money((tiers.blue || {}).price_ghs || 15) + " \u00b7 Green & Black " +
+            money((tiers.purple || {}).price_ghs || 20) + " \u00b7 Violet " +
+            money((tiers.violet || {}).price_ghs || 25) + " \u00b7 Gold " +
+            money((tiers.gold || {}).price_ghs || 30) + " \u00b7 Ultra " +
+            money((tiers.ultra || {}).price_ghs || 35) + " \u00b7 30 days";
+          action.textContent = "Choose and activate a verified badge";
+          action.dataset.mode = "choose";
         }
         status.className = "sbc-status";
         status.textContent = data.wallet_balance_ghs != null
-          ? "Wallet balance: GH\u20b5" + Number(data.wallet_balance_ghs).toFixed(2) : "";
+          ? "Wallet balance: " + money(data.wallet_balance_ghs) : "";
       }
 
-      async function load() {
+      function buildTiers() {
+        if (!tiersBox || !state) return;
+        const tiers = state.tiers || {};
+        const order = state.tier_order || ["blue", "purple", "violet", "gold", "ultra"];
+        tiersBox.replaceChildren();
+        order.forEach(function (key) {
+          const meta = tiers[key];
+          if (!meta) return;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "sbc-tier" + (key === chosenTier ? " is-selected" : "");
+          button.setAttribute("role", "radio");
+          button.setAttribute("aria-checked", key === chosenTier ? "true" : "false");
+          button.dataset.tier = key;
+          const seal = document.createElement("span");
+          seal.className = "sbc-tier-seal";
+          seal.style.background = meta.colour;
+          const dot = document.createElement("i");
+          dot.style.background = meta.bullet || "#fff";
+          seal.appendChild(dot);
+          const body = document.createElement("span");
+          body.className = "sbc-tier-copy";
+          const name = document.createElement("b");
+          name.textContent = meta.label;
+          const blurb = document.createElement("span");
+          blurb.textContent = meta.blurb || "";
+          body.append(name, blurb);
+          const price = document.createElement("span");
+          price.className = "sbc-tier-price";
+          price.textContent = money(meta.price_ghs) + " / 30d";
+          button.append(seal, body, price);
+          button.addEventListener("click", function () {
+            chosenTier = key;
+            tiersBox.querySelectorAll(".sbc-tier").forEach(function (el) {
+              const on = el.dataset.tier === key;
+              el.classList.toggle("is-selected", on);
+              el.setAttribute("aria-checked", on ? "true" : "false");
+            });
+            paintPreview(key);
+            paintPay();
+          });
+          tiersBox.appendChild(button);
+        });
+        paintPay();
+      }
+
+      let chosenChannel = "wallet";
+
+      function paintPay() {
+        if (!state) return;
+        const meta = (state.tiers || {})[chosenTier] || {};
+        const label = chosenChannel === "momo" ? "mobile money"
+          : chosenChannel === "card" ? "card" : "wallet";
+        if (payBtn) {
+          payBtn.textContent = changeMode
+            ? "Queue " + (meta.label || "badge") + " \u00b7 " + money(meta.price_ghs)
+            : "Pay " + money(meta.price_ghs) + " via " + label;
+        }
+        if (payNote) {
+          if (chosenChannel === "wallet") {
+            const balance = Number(state.wallet_balance_ghs || 0);
+            const price = Number(meta.price_ghs || 0);
+            payNote.textContent = "Wallet balance: " + money(balance) +
+              (balance + 0.001 < price ? " \u00b7 top up to pay" : "");
+          } else {
+            payNote.textContent = chosenChannel === "momo"
+              ? "You will approve the charge on your phone."
+              : "You will enter your card on Paystack.";
+          }
+        }
+      }
+
+      if (methodsBox) {
+        methodsBox.addEventListener("click", function (event) {
+          const button = event.target.closest(".sbc-method");
+          if (!button) return;
+          chosenChannel = button.dataset.channel || "wallet";
+          methodsBox.querySelectorAll(".sbc-method").forEach(function (el) {
+            const on = el === button;
+            el.classList.toggle("is-selected", on);
+            el.setAttribute("aria-checked", on ? "true" : "false");
+          });
+          paintPay();
+        });
+      }
+
+      function paintPending(badge) {
+        if (!pendingRow || !pendingValue) return;
+        const label = badge && badge.pending_label;
+        if (!label) {
+          pendingRow.hidden = true;
+          pendingValue.textContent = "\u2014";
+          return;
+        }
+        pendingRow.hidden = false;
+        pendingValue.textContent = label +
+          (badge.pending_starts_label ? " from " + badge.pending_starts_label : "");
+      }
+
+      function openModal(mode) {
+        if (!modal) return;
+        const badge = state && state.badge;
+        const showDetails = mode === "details" && badge;
+        const live = !!(badge && badge.live);
+        changeMode = !showDetails && live;
+        chooseView.hidden = !!showDetails;
+        detailsView.hidden = !showDetails;
+        modalKicker.textContent = showDetails ? "Your badge" : (changeMode ? "Queued change" : "Verification");
+        modalTitle.textContent = showDetails ? "View badge details"
+          : (changeMode ? "Change your badge style" : "Choose and activate a verified badge");
+        if (chooseCopy) {
+          chooseCopy.textContent = changeMode
+            ? "Pick a new seal. It starts on " + (badge.renews_label || "the day your current badge ends") +
+              " \u2014 every day you already paid for stays active, so nothing is lost."
+            : "Pick the seal you want beside your name and store on every Spark. The fee is charged from your BizHub Wallet and renews every 30 days until you turn auto-renew off.";
+        }
+        modalStatus.textContent = "";
+        modalStatus.className = "sbc-modal-status";
+        paintPending(showDetails ? badge : null);
+        detailStatus.textContent = "";
+        detailStatus.className = "sbc-modal-status";
+        if (showDetails) {
+          startedEl.textContent = badge.started_label || "\u2014";
+          expiresEl.textContent = badge.renews_label || "\u2014";
+          amountEl.textContent = money(badge.amount_ghs || badge.price_ghs);
+          renewEl.textContent = badge.auto_renew ? "On \u00b7 every 30 days" : "Off";
+          extendBtn.textContent = "Extend for 30 more days \u00b7 " + money(badge.price_ghs);
+          toggleBtn.textContent = badge.auto_renew ? "Turn off auto renewal" : "Allow auto renew";
+          toggleBtn.dataset.action = badge.auto_renew ? "cancel" : "resume";
+        } else {
+          chosenTier = (badge && badge.tier) || chosenTier || "blue";
+          buildTiers();
+          paintPreview(chosenTier);
+          if (previewBox && previewToggle) {
+            previewBox.hidden = false;
+            previewToggle.classList.add("is-open");
+            previewToggle.setAttribute("aria-expanded", "true");
+          }
+        }
+        modal.hidden = false;
+        document.body.style.overflow = "hidden";
+        const focusTarget = showDetails ? extendBtn : (tiersBox.querySelector(".sbc-tier") || payBtn);
+        if (focusTarget) focusTarget.focus({ preventScroll: true });
+      }
+
+      function closeModal() {
+        if (!modal) return;
+        modal.hidden = true;
+        document.body.style.overflow = "";
+      }
+
+      async function load(attempt) {
+        attempt = attempt || 0;
         try {
-          const res = await fetch("/api/sparks/badge", { headers: { "Accept": "application/json" } });
-          if (!res.ok) return;
-          paint(await res.json());
-        } catch (e) {}
+          const res = await fetch("/api/sparks/badge", {
+            headers: { "Accept": "application/json" },
+            cache: "no-store"
+          });
+          if (!res.ok) throw new Error("status " + res.status);
+          const data = await res.json();
+          if (!data || !data.success) throw new Error((data && data.error) || "badge unavailable");
+          paint(data);
+          writeBadgeCache(data);
+          return true;
+        } catch (e) {
+          if (attempt < 2) {
+            await new Promise(function (r) { setTimeout(r, 600 * (attempt + 1)); });
+            return load(attempt + 1);
+          }
+          if (!state) {
+            // A refresh must never make a paying seller look brand new: paint
+            // the last known badge, and if there is none say so plainly.
+            const cached = readBadgeCache();
+            if (cached) { paint(cached); return false; }
+            copy.textContent = "We could not load your badge just now. Tap below to try again.";
+            sub.textContent = "Badge status unavailable";
+            action.textContent = "Retry badge status";
+            action.dataset.mode = "retry";
+          }
+          return false;
+        }
       }
 
-      async function post(url) {
-        action.disabled = true;
-        status.className = "sbc-status";
-        status.textContent = "Working\u2026";
+      async function post(url, body, options) {
+        const opts = options || {};
+        const button = opts.button || payBtn;
+        if (button) button.disabled = true;
+        const box = opts.status || modalStatus;
+        box.className = "sbc-modal-status";
+        box.textContent = "Working\u2026";
         try {
           const res = await fetch(url, {
             method: "POST",
             headers: { "Accept": "application/json", "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-            body: "{}"
+            body: JSON.stringify(body || {})
           });
           const data = await res.json().catch(function () { return {}; });
           if (!res.ok || !data.success) throw new Error(data.error || "Could not update the badge.");
           await load();
-          status.className = "sbc-status is-ok";
-          status.textContent = /\/api\/sparks\/badge$/.test(url)
-            ? "Badge is live. Receipt sent to your email, phone push and SMS."
-            : "Badge updated.";
+          const successText = typeof opts.success === "function"
+            ? opts.success(data)
+            : (opts.success || "Badge updated.");
+          box.className = "sbc-modal-status is-ok";
+          box.textContent = successText;
+          if (opts.closeAfter) {
+            flash(successText);
+            setTimeout(closeModal, 900);
+          }
+          return data;
         } catch (err) {
-          status.className = "sbc-status is-error";
-          status.textContent = err.message;
+          box.className = "sbc-modal-status is-error";
+          box.textContent = err.message;
+          return null;
         } finally {
-          action.disabled = false;
+          if (button) button.disabled = false;
         }
       }
 
       action.addEventListener("click", function () {
-        if (state && !state.tier) { window.location.href = "/pricing"; return; }
-        post("/api/sparks/badge");
+        const mode = action.dataset.mode || "choose";
+        if (mode === "plans") { window.location.href = "/pricing"; return; }
+        if (mode === "retry") {
+          action.textContent = "Checking\u2026";
+          load().then(function (ok) { if (!ok) action.textContent = "Retry badge status"; });
+          return;
+        }
+        openModal(mode);
       });
-      cancel.addEventListener("click", function () { post("/api/sparks/badge/cancel"); });
+      document.getElementById("sparkBadgeModalClose").addEventListener("click", closeModal);
+      modal.addEventListener("click", function (event) { if (event.target === modal) closeModal(); });
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && !modal.hidden) closeModal();
+      });
+
+      payBtn.addEventListener("click", function () {
+        const meta = (state && state.tiers && state.tiers[chosenTier]) || {};
+        post("/api/sparks/badge", { tier: chosenTier, auto_renew: 1, channel: chosenChannel }, {
+          button: payBtn,
+          status: modalStatus,
+          closeAfter: chosenChannel === "wallet",
+          success: function (data) {
+            if (data && data.queued) {
+              return (meta.label || "Your") + " badge queued. It starts on " +
+                (data.pending_starts_label || "the day your current badge ends") +
+                " \u2014 your remaining days stay active.";
+            }
+            return (meta.label || "Your") + " verification badge activated. It is now live on your Sparks and renews every 30 days.";
+          }
+        }).then(function (data) {
+          if (data && data.pending_payment && data.authorization_url) {
+            modalStatus.className = "sbc-modal-status";
+            modalStatus.textContent = "Taking you to Paystack\u2026";
+            window.location.href = data.authorization_url;
+          }
+        });
+      });
+
+      const changeBtn = document.getElementById("sparkBadgeChange");
+      if (changeBtn) {
+        changeBtn.addEventListener("click", function () {
+          openModal("change");
+        });
+      }
+
+      extendBtn.addEventListener("click", function () {
+        post("/api/sparks/badge/extend", {}, {
+          button: extendBtn,
+          status: detailStatus,
+          success: "30 more days added to your badge."
+        });
+      });
+
+      toggleBtn.addEventListener("click", function () {
+        const actionName = toggleBtn.dataset.action === "resume" ? "resume" : "cancel";
+        post("/api/sparks/badge/" + actionName, {}, {
+          button: toggleBtn,
+          status: detailStatus,
+          success: actionName === "resume"
+            ? "Auto-renew is on. Your badge renews every 30 days."
+            : "Auto-renew is off. Your badge runs to the end of the paid period."
+        });
+      });
+
       load();
+
+      // Coming back from the back-forward cache used to restore a half-open
+      // overlay and a latched publish flag, which read as "the page is dead".
+      window.addEventListener("pageshow", function (event) {
+        if (!event.persisted) return;
+        document.body.style.overflow = "";
+        sparkPublishInProgress = false;
+        if (modal) modal.hidden = true;
+        load();
+      });
     })();
   </script>
 
@@ -2743,7 +3391,7 @@
     injectGiftStyles();
     mountGiftSoundToggle();
     pollGifts();
-    setInterval(pollGifts, 3000);
+    setInterval(function () { if (!document.hidden) pollGifts(); }, 6000);
 
     /* ==================================================
        AGORA LIVE VIDEO
@@ -2816,7 +3464,7 @@
         } catch (_) {}
       };
       refreshViewerCount();
-      setInterval(refreshViewerCount, 5000);
+      setInterval(function () { if (!document.hidden) refreshViewerCount(); }, 15000);
       if (!details.is_host) {
         const sendHeartbeat = () => {
           fetch(`/api/live/${liveId}/viewer-heartbeat`, {
@@ -2826,7 +3474,7 @@
           }).catch(() => {});
         };
         sendHeartbeat();
-        setInterval(sendHeartbeat, 10000);
+        setInterval(function () { if (!document.hidden) sendHeartbeat(); }, 20000);
       }
 
       if (details.is_host) {
@@ -3062,7 +3710,7 @@
     }
 
     loadComments();
-    setInterval(loadComments, 2500);
+    setInterval(function () { if (!document.hidden) loadComments(); }, 6000);
 
     const commentForm = document.getElementById("commentForm");
 
@@ -3416,6 +4064,25 @@
   }).observe(list, {childList:true});
 })();
 </script>
+<script id="bh-gift-tray-toggle">
+(function(){
+  // Delegated so it keeps working after the chat sheet re-renders.
+  document.addEventListener("click", function(event){
+    var top = event.target.closest && event.target.closest(".bh-gift-top");
+    if (!top) return;
+    var area = top.closest(".bh-gift-area");
+    if (!area) return;
+    area.classList.toggle("is-collapsed");
+    try {
+      localStorage.setItem("bh-gift-tray-collapsed", area.classList.contains("is-collapsed") ? "1" : "0");
+    } catch (e) {}
+  });
+  try {
+    if (localStorage.getItem("bh-gift-tray-collapsed") === "1") {
+      document.querySelectorAll(".bh-gift-area").forEach(function(el){ el.classList.add("is-collapsed"); });
+    }
+  } catch (e) {}
+})();
+</script>
 </body>
 </html>
-

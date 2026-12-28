@@ -45,6 +45,7 @@ for _name in (
     "_notify_vendor_order_paid",
     "_order_deep_link",
     "_paystack_api",
+    "_platform_fee_minor",
     "_post_gift_wrap_fee_to_ledger",
     "_prune_cart",
     "_record_gift_wrap_payment",
@@ -104,6 +105,11 @@ def add_to_cart(product_id):
     if not product:
         return cart_add_failure("That item is no longer in the catalogue.")
 
+    # A seller can never buy from their own store. Blocking it here keeps the
+    # cart, the checkout and the vendor's own order list honest.
+    if session.get("username") and str(product.get("seller") or "") == session["username"]:
+        return cart_add_failure("This is your own listing — sellers can't buy their own items.")
+
     is_food = bool(product.get("category") == "Fast Food")
 
     if is_food:
@@ -152,13 +158,14 @@ def add_to_cart(product_id):
     serving_note = _clean_serving_note(request.form.get("serving_note"))
     if serving_note:
         _set_cart_note(product_id, serving_note)
+    # Cart history is written when the order is paid, not when an item is
+    # added: an item only becomes "history" once it has been bought. A re-add
+    # still records its lock so the button stays closed until payment.
     if user:
-        query_db(
-            "INSERT INTO cart_history (user_id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (user["id"], product["id"], product["title"], product["seller"], float(product["price"]), requested_qty, cart[key], datetime.now(timezone.utc).isoformat())
+        _record_cart_history(
+            user["id"], product, requested_qty, cart[key],
+            is_readd=(request.form.get("readd") == "1"),
         )
-        # Bloat control: keep only latest 200 per user
-        query_db("DELETE FROM cart_history WHERE id NOT IN (SELECT id FROM cart_history WHERE user_id = ? ORDER BY id DESC LIMIT 200) AND user_id = ?", (user["id"], user["id"]))
     # AJAX Amazon-like support - return JSON if X-Requested-With
     if wants_json():
         cart_count = _cart_units(cart)
@@ -240,6 +247,8 @@ def add_to_cart_alias(product_id=None):
         )
         if not product:
             return jsonify({"success": False, "error": "product not found"}), 404
+        if session.get("username") and str(product.get("seller") or "") == session["username"]:
+            return jsonify({"success": False, "error": "This is your own listing — sellers can't buy their own items."}), 400
         is_food = product.get("category") == "Fast Food"
         if not is_food and (int(product.get("stock_quantity") or 0) < 1 or product.get("status") == "Sold"):
             return jsonify({"success": False, "error": "sold out"}), 400
@@ -260,12 +269,15 @@ def add_to_cart_alias(product_id=None):
         )
         if serving_note:
             _set_cart_note(product_id, serving_note)
+        # Cart history is written when the order is paid, not when an item is
+        # added: an item only becomes "history" once it has been bought. A
+        # re-add still records its lock so the button stays closed until payment.
         if session.get("username"):
             user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
             if user:
-                query_db(
-                    "INSERT INTO cart_history (user_id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (user["id"], product["id"], product["title"], product["seller"], float(product["price"]), qty, cart[key], datetime.now(timezone.utc).isoformat()),
+                _record_cart_history(
+                    user["id"], product, qty, cart[key],
+                    is_readd=(request.form.get("readd") == "1" or (request.is_json and (data or {}).get("readd"))),
                 )
         cart_count = _cart_units(cart)
         return jsonify({"success": True, "cart_count": cart_count, "product_id": product_id,
@@ -413,6 +425,76 @@ def save_cart_delivery_address():
         session.pop("cart_lng", None)
     session.modified = True
     return jsonify({"success": True, "delivery_address": session.get("cart_address") or ""})
+
+
+def _region_town_from_address(address):
+    """Best-effort region/town for a typed delivery address.
+
+    The cart no longer asks the buyer to pick a region and town, so the
+    coverage check reads them from the address they entered at the map /
+    Places field. A town name found in the text wins; the region is the one
+    that town belongs to.
+    """
+    text = (address or "").strip().lower()
+    if not text:
+        return "", ""
+    for region in GHANA_REGIONS:
+        for town in towns_for(region):
+            if town and town.lower() in text:
+                return region, town
+    for region in GHANA_REGIONS:
+        if region and region.lower() in text:
+            return region, ""
+    return "", ""
+
+
+@app.route("/cart/check-coverage", methods=["POST"])
+def cart_check_coverage():
+    """Return one coverage verdict per seller for the entered address.
+
+    Called as the buyer types/selects their delivery address so the
+    out-of-coverage warning appears right there, and the continue-to-order
+    button can be disabled before they submit.
+    """
+    payload = request.get_json(silent=True) or request.form
+    address = (payload.get("delivery_address") or "").strip()
+    region, town = _region_town_from_address(address)
+    if region or town:
+        session["cart_region"] = region
+        session["cart_town"] = town
+        session.modified = True
+    cart = _normalise_cart(session.get("cart") or {})
+    ids = [int(k) for k in cart.keys() if str(k).isdigit()]
+    sellers = []
+    if ids:
+        placeholders = ",".join("?" for _ in ids)
+        rows = query_db(
+            f"SELECT DISTINCT seller FROM products WHERE id IN ({placeholders})", ids
+        ) or []
+        for row in rows:
+            seller_name = row["seller"]
+            seller_row = query_db(
+                "SELECT * FROM users WHERE username = ?", (seller_name,), one=True
+            )
+            serves = vendor_serves(seller_row, region, town) if seller_row else True
+            sellers.append({
+                "seller": seller_name,
+                "serves": bool(serves),
+                "store": (seller_row or {}).get("company_name") or seller_name,
+            })
+    blocked = [s for s in sellers if not s["serves"]]
+    return jsonify({
+        "success": True,
+        "region": region,
+        "town": town,
+        "sellers": sellers,
+        "blocked": blocked,
+        "can_order": not blocked,
+        "message": (
+            "This seller does not take orders from your location."
+            if blocked else ""
+        ),
+    })
 
 
 @app.route("/api/bh/cart", methods=["GET"], endpoint="bh_cart_api")
@@ -645,8 +727,7 @@ def cart_page():
         seller_order["out_of_area_wa_url"] = ""
         if not info["serves"]:
             seller_order["coverage_note"] = (
-                "This seller does not take orders from your location. "
-                "Chat the vendor first to be sure of this."
+                "This seller does not take orders from your location."
             )
             message = build_out_of_area_message(
                 info["store"],
@@ -674,7 +755,24 @@ def cart_page():
     history = []
     if not is_guest and user.get("id"):
         try:
-            history = query_db("SELECT id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at FROM cart_history WHERE user_id = ? ORDER BY id DESC LIMIT 200", (user["id"],)) or []
+            rows = query_db("SELECT id, product_id, title, seller, price, quantity_added, cart_quantity_after, added_at FROM cart_history WHERE user_id = ? ORDER BY id DESC LIMIT 200", (user["id"],)) or []
+            events = {}
+            try:
+                for ev in query_db("SELECT product_id, readded_at FROM cart_readd_events WHERE user_id = ? ORDER BY id ASC", (user["id"],)) or []:
+                    events.setdefault(ev["product_id"], []).append(ev["readded_at"])
+            except Exception:
+                events = {}
+            seen = set()
+            for row in rows:
+                pid = row.get("product_id")
+                if pid in seen:
+                    continue
+                seen.add(pid)
+                row = dict(row)
+                row["readd_times"] = events.get(pid, [])
+                row["readd_count"] = len(row["readd_times"])
+                row["readd_locked"] = row["readd_count"] > 0
+                history.append(row)
         except: history = []
     vendor_notification_count = 0
     customer_notification_count = 0
@@ -1100,7 +1198,8 @@ def clear_cart():
     session.pop("cart", None)
     session.pop("cart_notes", None)
     session.pop("coupon_code", None)
-    return redirect(url_for("home"))
+    # Emptying the basket keeps the buyer on the cart page and confirms it.
+    return redirect(url_for("cart_page", emptied="1"))
 
 
 @app.route("/clear-cart-history", methods=["POST"])
@@ -1110,7 +1209,30 @@ def clear_cart_history():
     user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
     if user:
         query_db("DELETE FROM cart_history WHERE user_id = ?", (user["id"],))
+        try:
+            query_db("DELETE FROM cart_readd_events WHERE user_id = ?", (user["id"],))
+        except Exception:
+            pass
     return redirect(url_for("cart_page"))
+
+
+def _record_cart_history(user_id, product, qty, cart_qty, is_readd=False):
+    """Record a re-add so the button stays closed until the item is bought.
+
+    Cart history itself is written when an order is paid (see
+    ``_record_paid_order_cart_history`` in core), so this only keeps the
+    re-add lock. A plain add writes nothing.
+    """
+    if not user_id or not product or not is_readd:
+        return
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        query_db(
+            "INSERT INTO cart_readd_events (user_id, product_id, readded_at) VALUES (?, ?, ?)",
+            (user_id, product["id"], now),
+        )
+    except Exception:
+        logger.debug("cart re-add lock write failed", exc_info=True)
 
 
 @app.route("/apply-coupon", methods=["POST"])
@@ -1210,6 +1332,8 @@ def _coupon_order_guard(order_id):
         return None, "This order is already paid."
     if str(order.get("status") or "") == "Cancelled":
         return None, "This order was cancelled."
+    if (order.get("approval_status") or "") != "Approved":
+        return None, "The seller has not approved this order yet. You can use a coupon once they approve it."
     return order, ""
 
 
@@ -1596,8 +1720,6 @@ def pay_marketplace_order(order_id):
             return redirect(url_for("order_history", error="Choose your mobile money network: MTN, Telecel (Vodafone) or AirtelTigo."))
         if len(momo_number) < 9:
             return redirect(url_for("order_history", error="Enter the mobile money number that will pay for this order."))
-        if not account_name:
-            return redirect(url_for("order_history", error="Enter the name registered on the mobile money account."))
 
     vendor_rows = query_db("SELECT DISTINCT seller FROM order_items WHERE order_id = ?", (order_id,)) or []
     if len(vendor_rows) != 1:
@@ -1652,6 +1774,7 @@ def pay_marketplace_order(order_id):
             "reference": reference,
             "callback_url": callback,
             "subaccount": vendor["paystack_subaccount_code"],
+            "transaction_charge": _platform_fee_minor(int(round(float(order["total"]) * 100))),
             "metadata": {
                 "order_id": order_id,
                 "vendor_id": vendor["id"],
@@ -1739,7 +1862,7 @@ def pay_marketplace_order_from_wallet(order_id):
         one=True,
     )
     amount_minor = int(round(total * 100))
-    commission_minor = engine.fee_for("marketplace", amount_minor)
+    commission_minor = _platform_fee_minor(amount_minor)
 
     try:
         intent = engine.pay_from_wallet(
@@ -1775,6 +1898,10 @@ def pay_marketplace_order_from_wallet(order_id):
     _notify_vendor_order_paid(paid_order)
     notify_buyer_payment_settled(paid_order, method="BizHub Wallet")
     _redeem_order_coupon(paid_order)
+    try:
+        unlock_readd_for_order(paid_order)
+    except Exception:
+        pass
 
     recovered = int(intent.get("debt_recovered_minor") or 0)
     if recovered and vendor:
@@ -1805,10 +1932,20 @@ def pay_marketplace_order_from_wallet(order_id):
         except Exception:
             logger.warning("Debt recovery notification failed for vendor %s", vendor["id"])
 
+    success_message = "Paid GH₵%.2f from your BizHub Wallet. The seller has been notified." % total
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        # The buyer stays on the order they just paid — no reload, no jump to
+        # the top of the page. The card is repainted in place.
+        return jsonify({
+            "success": True,
+            "message": success_message,
+            "order_id": order_id,
+            "stage": "paid",
+        })
     return redirect(
         url_for(
             "order_history",
-            success="Paid GH₵%.2f from your BizHub Wallet. The seller has been notified." % total,
+            success=success_message,
             highlight_order=order_id,
             tab="customer",
         )
@@ -1906,10 +2043,12 @@ def _order_for_viewer(order_id):
     return user, order, {"is_buyer": is_buyer, "is_seller": is_seller, "is_admin": is_admin()}
 
 
-def _action_response(ok, message, tab="customer"):
+def _action_response(ok, message, tab="customer", **extra):
     """Answer JSON for the in-place card, redirect for a plain form post."""
     if request.headers.get("X-Requested-With") == "XMLHttpRequest":
-        return jsonify({"success": ok, "message": message}), (200 if ok else 400)
+        payload = {"success": ok, "message": message}
+        payload.update(extra)
+        return jsonify(payload), (200 if ok else 400)
     if ok:
         return redirect(url_for("order_history", success=message, tab=tab))
     return redirect(url_for("order_history", error=message, tab=tab))
@@ -2013,10 +2152,13 @@ def request_order_refund(order_id):
     notify_admins(
         "💸 Refund requested · Order #%s" % order_id,
         detail, _order_deep_link(order_id),
+        channels=("inapp", "whatsapp"),
     )
+    wa = notify_admin_whatsapp("Refund Request · Order #%s" % order_id, detail)
     return _action_response(
         True,
-        "Refund request sent. The seller has been notified and will respond shortly.",
+        "Refund request sent. Administrators are notified and will get back to you shortly.",
+        admin_whatsapp_link=wa.get("link") or "",
     )
 
 
@@ -2203,9 +2345,12 @@ def raise_order_dispute(order_id):
     notify_admins(
         "⚠ Dispute opened · Order #%s" % order_id,
         body, _order_deep_link(order_id),
+        channels=("inapp", "whatsapp"),
     )
+    wa = notify_admin_whatsapp("Dispute · Order #%s" % order_id, body)
     return _action_response(
-        True, "Dispute opened. The seller and our team have been notified."
+        True, "Dispute opened. Administrators are notified and will get back to you shortly.",
+        admin_whatsapp_link=wa.get("link") or "",
     )
 
 
@@ -2252,7 +2397,8 @@ def reply_to_dispute(dispute_id):
         if target and target != user["username"]:
             notify_username(target, title, message, link)
     if not is_admin():
-        notify_admins(title, message, link)
+        notify_admins(title, message, link, channels=("inapp", "whatsapp"))
+        notify_admin_whatsapp("Dispute · Order #%s" % order["id"], message)
     return _action_response(True, "Reply sent.")
 
 
@@ -2328,11 +2474,23 @@ def place_order():
             return redirect(url_for("cart_page", guest_error="Enter your WhatsApp number to check out as a guest."))
         if "@" not in guest_email:
             return redirect(url_for("cart_page", guest_error="Enter an email address so Paystack can send your receipt."))
-        customer_username = f"guest_{guest_digits}"
+        # The guest's handle comes from the name they typed, never their phone
+        # number: "@guest_teamily" for "teamily". Sellers see this handle in
+        # the order notification, so it must not leak a contact number.
+        guest_slug = re.sub(r"[^a-z0-9]+", "_", guest_name.lower()).strip("_") or "buyer"
+        customer_username = f"guest_{guest_slug}"
         is_guest_order = True
         guest_region = (session.get("cart_region") or "").strip()
         guest_town = (session.get("cart_town") or "").strip()
-        existing_guest = query_db("SELECT id FROM users WHERE username = ?", (customer_username,), one=True)
+        existing_guest = query_db("SELECT id, email FROM users WHERE username = ?", (customer_username,), one=True)
+        if existing_guest and (existing_guest.get("email") or "").strip().lower() != guest_email.lower():
+            # Another guest already uses this name: keep both accounts apart
+            # instead of overwriting the first one's details.
+            _suffix = 2
+            while query_db("SELECT id FROM users WHERE username = ?", (f"{customer_username}_{_suffix}",), one=True):
+                _suffix += 1
+            customer_username = f"{customer_username}_{_suffix}"
+            existing_guest = None
         if existing_guest:
             query_db(
                 "UPDATE users SET email = ?, whatsapp_number = ?, company_name = ?, delivery_region = ?, delivery_town = ? WHERE id = ?",
@@ -2346,6 +2504,9 @@ def place_order():
         session["username"] = customer_username
         session["role"] = "Customer"
         session["guest_checkout"] = True
+        # Remember the name the guest typed so the login page can prefill the
+        # "Desired Username" field if they later register as a customer/vendor.
+        session["guest_prefill_username"] = guest_slug
     delivery_address = (request.form.get("delivery_address") or "").strip()[:500]
     if not delivery_address:
         return redirect(url_for("cart_page", guest_error="Enter a delivery address before continuing to Paystack."))
@@ -2374,6 +2535,19 @@ def place_order():
     ids = [int(k) for k in cart]
     placeholders = ",".join("?" for _ in ids)
     items = query_db(f"SELECT * FROM products WHERE id IN ({placeholders}) AND status = 'Available'", ids) or []
+    # A stale cart may still hold the seller's own listings. Drop them rather
+    # than letting a vendor buy from themselves.
+    if session.get("username"):
+        own_ids = {int(item["id"]) for item in items if str(item["seller"]) == session["username"]}
+        if own_ids:
+            items = [item for item in items if int(item["id"]) not in own_ids]
+            cart = {k: v for k, v in cart.items() if int(k) not in own_ids}
+            session["cart"] = cart
+            session.modified = True
+            if not items:
+                return redirect(url_for("cart_page", guest_error="Sellers can't buy their own listings. Remove them from your cart to continue."))
+            ids = [int(k) for k in cart]
+            placeholders = ",".join("?" for _ in ids)
     by_id = {int(item["id"]): item for item in items}
     if len(by_id) != len(ids):
         return redirect(url_for("home", listing_error="One or more cart items are no longer available."))
@@ -2477,6 +2651,7 @@ def place_order():
         # single batch and the seller sees a single buyer.
         checkout_group = "CHK-" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + "-" + secrets.token_hex(3).upper()
         external_vendor_notifications = []
+        vendor_live_publishes = []
         created_order_ids = []
         coupon_order_id = None
         gift_order_id = None
@@ -2531,7 +2706,10 @@ def place_order():
                 (seller_username,),
             ).fetchone()
             if vendor:
-                buyer_label = f"{guest_name} ({guest_phone})" if is_guest_order else customer_username
+                # Contact details stay hidden until the buyer has paid: a
+                # seller who can phone the buyer could settle off-platform
+                # and BizHub would lose its 2% fee.
+                buyer_label = customer_username
                 message = (
                     "New order from @%s — %d item%s, GH₵%.2f total.\n%s\n"
                     "Buyer location: %s.\nOrder #%s placed %s · %s.\n"
@@ -2559,6 +2737,7 @@ def place_order():
                     )
                 )
                 external_vendor_notifications.append((vendor["id"], "New order", message, order_id))
+                vendor_live_publishes.append((vendor["id"], created_at))
         if active_coupon and coupon_order_id:
             customer = conn.execute("SELECT id FROM users WHERE username = ?", (customer_username,)).fetchone()
             if not customer:
@@ -2584,6 +2763,12 @@ def place_order():
         gift_details["wrap_fee_charged"] = True
         session["gift"] = gift_details
         session.modified = True
+    for vendor_id, stamp in vendor_live_publishes:
+        # Flash the seller's open tabs the moment the order is committed.
+        try:
+            _core._live_publish_vendor_row(vendor_id, stamp)
+        except Exception:
+            logger.debug("Vendor live banner publish skipped", exc_info=True)
     for recipient_id, title, message, order_id in external_vendor_notifications:
         # Deep-link straight to the order so tapping the push or the in-app
         # alert lands the vendor on the exact order, not a generic list.
@@ -2612,7 +2797,16 @@ def place_order():
                 f"Order requests sent to {len(created_order_ids)} sellers ({refs}). "
                 "Each seller approves their own items — you'll be notified as they do, then you can pay."
             )
-        return redirect(url_for("order_history", success=success_message, group=checkout_group))
+        # Land the buyer on the order that was just created, not the top of the
+        # list: the first order of the checkout is opened and the "Order sent"
+        # note renders inside that order's own box.
+        return redirect(url_for(
+            "order_history",
+            success=success_message,
+            group=checkout_group,
+            highlight_order=created_order_ids[0] if created_order_ids else "",
+            tab="customer",
+        ))
     return redirect(url_for("pay_marketplace_order", order_id=order_id))
 
 
@@ -2792,20 +2986,66 @@ def orders_live_state():
     if not user:
         return jsonify({"ok": False, "error": "signed_out"}), 401
     is_vendor = user["role"] in ("Vendor", "Fast Food")
-    rows = []
+    vendor_rows = []
     if is_vendor:
-        rows += query_db(
+        vendor_rows = query_db(
             "SELECT DISTINCT o.* FROM orders o JOIN order_items oi ON oi.order_id = o.id "
             "WHERE oi.seller = ? ORDER BY o.id DESC",
             (user["username"],),
         ) or []
-    rows += query_db(
+    buyer_rows = query_db(
         "SELECT * FROM orders WHERE customer_username = ? ORDER BY id DESC",
         (user["username"],),
     ) or []
     payload = {}
-    counts = {"all": 0, "pending": 0, "marked_paid": 0, "confirmed": 0}
-    for row in rows:
+    vendor_counts = {"all": 0, "pending": 0, "marked_paid": 0, "confirmed": 0}
+    buyer_counts = {"all": 0, "pending": 0, "marked_paid": 0, "confirmed": 0}
+    progress = {"placed": 0, "approved": 0, "paid": 0, "moving": 0, "delivered": 0, "cancelled": 0, "total": 0}
+
+    def _count(bucket, stage):
+        bucket["all"] += 1
+        if stage in ("pending", "awaiting_payment"):
+            bucket["pending"] += 1
+        elif stage in ("marked_paid", "paid"):
+            bucket["marked_paid"] += 1
+        elif stage in ("delivered", "confirmed"):
+            bucket["confirmed"] += 1
+
+    for row in vendor_rows:
+        _count(vendor_counts, order_stage_key(row))
+    vendor_progress = {"placed": 0, "approved": 0, "paid": 0, "moving": 0, "delivered": 0, "cancelled": 0, "total": len(vendor_rows)}
+    for row in vendor_rows:
+        stage = order_stage_key(row)
+        if stage in ("cancelled", "declined"):
+            vendor_progress["cancelled"] += 1
+        elif stage == "confirmed":
+            vendor_progress["delivered"] += 1
+        elif stage == "delivered":
+            vendor_progress["moving"] += 1
+        elif stage in ("paid", "marked_paid"):
+            vendor_progress["paid"] += 1
+        elif stage == "awaiting_payment":
+            vendor_progress["approved"] += 1
+        else:
+            vendor_progress["placed"] += 1
+    for row in buyer_rows:
+        stage = order_stage_key(row)
+        _count(buyer_counts, stage)
+        progress["total"] += 1
+        if stage in ("cancelled", "declined"):
+            progress["cancelled"] += 1
+        elif stage == "confirmed":
+            progress["delivered"] += 1
+        elif stage == "delivered":
+            progress["moving"] += 1
+        elif stage in ("paid", "marked_paid"):
+            progress["paid"] += 1
+        elif stage == "awaiting_payment":
+            progress["approved"] += 1
+        else:
+            progress["placed"] += 1
+
+    for row in vendor_rows + buyer_rows:
         order_id = int(row["id"])
         if str(order_id) in payload:
             continue
@@ -2827,19 +3067,41 @@ def orders_live_state():
             "seller_delivered_at": row.get("seller_delivered_at") or "",
             "buyer_confirmed_at": row.get("buyer_confirmed_at") or "",
         }
-        counts["all"] += 1
-        if stage in ("pending", "awaiting_payment"):
-            counts["pending"] += 1
-        elif stage in ("marked_paid", "paid", "delivered"):
-            counts["marked_paid"] += 1
-        elif stage == "confirmed":
-            counts["confirmed"] += 1
     fingerprint = "|".join(
-        "%s:%s:%s:%s" % (key, value["stage"], value["payment"], value["approval"])
+        "%s:%s:%s:%s:%s:%s" % (
+            key, value["stage"], value["payment"], value["approval"],
+            value["seller_delivered_at"], value["buyer_confirmed_at"],
+        )
         for key, value in sorted(payload.items())
     )
     version = hashlib.sha1(fingerprint.encode("utf-8")).hexdigest()[:16]
-    return jsonify({"ok": True, "version": version, "orders": payload, "counts": counts})
+    unread = {"vendor": 0, "buyer": 0}
+    try:
+        row = query_db(
+            "SELECT COUNT(*) AS count FROM vendor_notifications "
+            "WHERE vendor_id = ? AND is_read = 0 AND order_id IS NOT NULL",
+            (user["id"],), one=True,
+        )
+        unread["vendor"] = int((row or {}).get("count") or 0)
+        row = query_db(
+            "SELECT COUNT(*) AS count FROM notifications WHERE recipient_id = ? AND is_read = 0 "
+            "AND notification_type IN ('order', 'delivery')",
+            (user["id"],), one=True,
+        )
+        unread["buyer"] = int((row or {}).get("count") or 0)
+    except Exception:
+        pass
+    return jsonify({
+        "ok": True,
+        "version": version,
+        "orders": payload,
+        "counts": vendor_counts,
+        "vendor_counts": vendor_counts,
+        "buyer_counts": buyer_counts,
+        "progress": progress,
+        "vendor_progress": vendor_progress,
+        "unread": unread,
+    })
 
 
 @app.route("/vendor/orders/latest")
@@ -2901,6 +3163,7 @@ def _paystack_order_callback_view():
             success="Payment received for order #%s. The seller has been notified." % order["id"],
             highlight_order=order["id"],
             tab="customer",
+            paid=1,
         )
     )
 
@@ -2915,6 +3178,53 @@ if "paystack_order_callback" not in app.view_functions:
         view_func=_paystack_order_callback_view,
         methods=["GET"],
     )
+
+
+def _ensure_order_user_state_table():
+    """Per-user order state: 'deleted' (gone) or 'archived' (order history).
+
+    One row per (order, username) so a buyer deleting an order never hides it
+    from the seller, and vice versa.
+    """
+    try:
+        query_db(
+            "CREATE TABLE IF NOT EXISTS order_user_state ("
+            "order_id INTEGER NOT NULL, username TEXT NOT NULL, state TEXT NOT NULL, "
+            "updated_at TEXT, PRIMARY KEY (order_id, username))"
+        )
+    except Exception:
+        logger.debug("order_user_state table check skipped", exc_info=True)
+
+
+def _order_user_state_map(username):
+    """{order_id: 'deleted'|'archived'} for one user."""
+    _ensure_order_user_state_table()
+    out = {}
+    try:
+        for row in query_db(
+            "SELECT order_id, state FROM order_user_state WHERE username = ?",
+            (username,),
+        ) or []:
+            out[int(row["order_id"])] = row["state"]
+    except Exception:
+        logger.debug("Could not read order_user_state", exc_info=True)
+    return out
+
+
+def _contact_unlocked(order):
+    """True only once the order is approved AND paid.
+
+    Before that, neither side may see the other's phone, WhatsApp or email:
+    a buyer and seller who can talk directly could settle off-platform and
+    BizHub would lose its 2% platform fee.
+    """
+    if not order:
+        return False
+    approval = (order.get("approval_status") or "").strip()
+    payment = (order.get("payment_status") or "").strip().lower()
+    status = (order.get("status") or "").strip().lower()
+    paid = payment in ("paid", "confirmed") or status in ("confirmed", "completed")
+    return approval == "Approved" and paid
 
 
 @app.route("/orders")
@@ -2947,7 +3257,9 @@ def order_history():
         placeholders = ",".join("?" for _ in all_ids)
         for item in query_db(
             "SELECT oi.*, p.image_file AS image, p.location, "
-            "COALESCE(u.company_name, u.username) AS vendor_name, u.id AS vendor_id "
+            "COALESCE(u.company_name, u.username) AS vendor_name, u.id AS vendor_id, "
+            "u.whatsapp_number AS vendor_whatsapp, u.business_location AS vendor_location, "
+            "u.role AS vendor_role "
             "FROM order_items oi "
             "LEFT JOIN products p ON p.id = oi.product_id "
             "LEFT JOIN users u ON u.username = oi.seller "
@@ -2961,7 +3273,7 @@ def order_history():
     if buyer_usernames:
         placeholders = ",".join("?" for _ in buyer_usernames)
         for row in query_db(
-            "SELECT username, whatsapp_number, alternate_phone, email, company_name "
+            "SELECT username, whatsapp_number, alternate_phone, email, company_name, role "
             "FROM users WHERE username IN (%s)" % placeholders,
             tuple(buyer_usernames),
         ) or []:
@@ -3003,7 +3315,7 @@ def order_history():
             "dispute_messages": dispute_messages_by_dispute.get(int(dispute["id"]), []) if dispute else [],
         }
 
-    def _item_view(item, with_vendor=True):
+    def _item_view(item, with_vendor=True, unlocked=False):
         view = {
             "name": item["title"],
             "price": item["price"],
@@ -3014,6 +3326,14 @@ def order_history():
         if with_vendor:
             view["vendor_name"] = item.get("vendor_name") or item["seller"]
             view["vendor_id"] = item.get("vendor_id") or item["seller"]
+            view["vendor_location"] = item.get("vendor_location") or ""
+            view["vendor_role"] = item.get("vendor_role") or ""
+            view["vendor_username"] = item.get("seller") or ""
+            # The seller's WhatsApp is a contact channel: hidden until the
+            # buyer has paid, so the two cannot settle off-platform.
+            view["vendor_whatsapp"] = (
+                normalize_whatsapp_number(item.get("vendor_whatsapp") or "") if unlocked else ""
+            )
         return view
 
     vendor_orders = []
@@ -3021,14 +3341,18 @@ def order_history():
         items = [i for i in items_by_order.get(int(order["id"]), []) if i.get("seller") == user["username"]]
         customer = buyers.get(order.get("customer_username")) or {}
         order_view = dict(order)
+        unlocked = _contact_unlocked(order)
         order_view.update({
             "items": [_item_view(i, with_vendor=False) for i in items],
             "total": sum(float(i["price"]) * int(i["quantity"]) for i in items),
             "location": next((i.get("location") for i in items if i.get("location")), None),
-            "customer_whatsapp": customer.get("whatsapp_number"),
-            "customer_phone": customer.get("whatsapp_number") or customer.get("alternate_phone"),
-            "customer_email": customer.get("email"),
+            "contact_unlocked": unlocked,
+            "customer_whatsapp": customer.get("whatsapp_number") if unlocked else None,
+            "customer_phone": (customer.get("whatsapp_number") or customer.get("alternate_phone")) if unlocked else None,
+            "customer_email": customer.get("email") if unlocked else None,
             "customer_name": customer.get("company_name") or order["customer_username"],
+            "customer_role": customer.get("role") or "",
+            "customer_is_vendor": (customer.get("role") or "") in ("Vendor", "Fast Food"),
         })
         order_view["stage"] = order_stage_key(order_view)
         order_view.update(_case_view(order["id"]))
@@ -3066,8 +3390,9 @@ def order_history():
         items = items_by_order.get(int(order["id"]), [])
         order_view = dict(order)
         order_view.update({
-            "items": [_item_view(i) for i in items],
+            "items": [_item_view(i, unlocked=_contact_unlocked(order)) for i in items],
             "location": next((i.get("location") for i in items if i.get("location")), None),
+            "contact_unlocked": _contact_unlocked(order),
         })
         order_view["stage"] = order_stage_key(order_view)
         order_view.update(_case_view(order["id"]))
@@ -3078,7 +3403,110 @@ def order_history():
         order_view["coupon_pct"] = coupon_pct_by_code.get(
             str(order.get("coupon_code") or "").strip().upper(), 0.0
         )
+        # A coupon code is only revealed once the seller has approved the
+        # order for payment. Before that the buyer sees the discounted total
+        # but never the code itself. has_coupon keeps the (hidden) coupon box
+        # in the DOM so the live poll can reveal it the moment approval lands.
+        order_view["has_coupon"] = bool(order.get("coupon_code"))
+        if (order.get("approval_status") or "") != "Approved":
+            order_view["coupon_code"] = None
+            order_view["coupon_pct"] = 0.0
         customer_orders.append(order_view)
+    orders = vendor_orders if is_vendor else customer_orders
+
+    # ── Per-user delete / archive ─────────────────────────────────────────
+    # A deleted order disappears from every list. An archived order leaves the
+    # live lists and lives in Order history, alongside cancelled and completed
+    # orders. State is per user, so one side's action never hides the other's.
+    _state_map = _order_user_state_map(user["username"])
+    _deleted_ids = {oid for oid, st in _state_map.items() if st == "deleted"}
+    _archived_ids = {oid for oid, st in _state_map.items() if st == "archived"}
+
+    def _is_history(order):
+        oid = int(order.get("id") or 0)
+        if oid in _archived_ids:
+            return True
+        return (order.get("stage") or "") == "cancelled"
+
+    # A vendor's history covers both sides of the counter: orders they
+    # received (as the seller) and orders they placed (as a buyer). Each row
+    # carries a direction so the two are never confused.
+    if is_vendor:
+        history_orders = []
+        for o in vendor_orders:
+            if int(o.get("id") or 0) in _deleted_ids or not _is_history(o):
+                continue
+            row = dict(o)
+            row["direction"] = "received"
+            history_orders.append(row)
+        for o in customer_orders:
+            if int(o.get("id") or 0) in _deleted_ids or not _is_history(o):
+                continue
+            row = dict(o)
+            row["direction"] = "placed"
+            history_orders.append(row)
+        history_orders.sort(key=lambda r: int(r.get("id") or 0), reverse=True)
+    else:
+        history_orders = [
+            o for o in customer_orders
+            if int(o.get("id") or 0) not in _deleted_ids and _is_history(o)
+        ]
+    # ── History detail: cancellation facts and gift recipient ──────────────
+    # A cancelled order must say which item was cancelled and why, and a gift
+    # order must say who it was bought for. The gift note is buyer-only: a
+    # seller never sees it, here or in any notification.
+    if history_orders:
+        _hist_ids = sorted({int(o.get("id") or 0) for o in history_orders if o.get("id")})
+        _cancel_by_order = {}
+        if _hist_ids:
+            _ph = ",".join("?" for _ in _hist_ids)
+            try:
+                for ev in query_db(
+                    "SELECT order_id, actor_username, status, reason, created_at FROM order_events "
+                    "WHERE order_id IN (%s) AND status = 'Cancelled' ORDER BY id DESC" % _ph,
+                    tuple(_hist_ids),
+                ) or []:
+                    _cancel_by_order.setdefault(int(ev["order_id"]), dict(ev))
+            except Exception:
+                logger.debug("Could not load cancellation events for history", exc_info=True)
+        for row in history_orders:
+            oid = int(row.get("id") or 0)
+            ev = _cancel_by_order.get(oid)
+            if ev:
+                actor = (ev.get("actor_username") or "").strip()
+                row["cancelled_by"] = actor
+                row["cancelled_by_role"] = (
+                    "buyer" if actor and actor == (row.get("customer_username") or "") else "seller"
+                )
+                row["cancel_reason"] = ev.get("reason") or ""
+                row["cancelled_at"] = ev.get("created_at") or ""
+                # Which items the canceller pulled: a seller cancels only
+                # their own lines, a buyer cancels the whole order.
+                if row.get("cancelled_by_role") == "seller" and actor:
+                    row["cancelled_items"] = [
+                        i.get("name") for i in (row.get("items") or [])
+                        if (i.get("vendor_username") or i.get("vendor_name") or "") in (actor,)
+                    ] or [i.get("name") for i in (row.get("items") or [])]
+                else:
+                    row["cancelled_items"] = [i.get("name") for i in (row.get("items") or [])]
+            gift = gifts_by_order.get(oid)
+            if gift is None:
+                try:
+                    gift = _core._gift_for_order(oid)
+                except Exception:
+                    gift = None
+            if gift:
+                row["gift"] = {
+                    "recipient_name": gift.get("recipient_name") or "",
+                    "recipient_phone": gift.get("recipient_phone") or "",
+                    "recipient_address": gift.get("recipient_address") or "",
+                    "wrap": gift.get("wrap") or "",
+                    "wrap_fee": gift.get("wrap_fee") or 0,
+                    # The note is the buyer's private message to the receiver.
+                    "note": (gift.get("note") or "") if row.get("direction") != "received" else "",
+                }
+    vendor_orders = [o for o in vendor_orders if int(o.get("id") or 0) not in _deleted_ids and not _is_history(o)]
+    customer_orders = [o for o in customer_orders if int(o.get("id") or 0) not in _deleted_ids and not _is_history(o)]
     orders = vendor_orders if is_vendor else customer_orders
 
     # ── Buyer view: one row per order, batched by the checkout that created it.
@@ -3119,6 +3547,7 @@ def order_history():
             bucket = {
                 "buyer_username": key,
                 "buyer_name": order.get("customer_name") or key,
+                "buyer_is_vendor": bool(order.get("customer_is_vendor")),
                 "buyer_phone": order.get("customer_phone") or "",
                 "buyer_whatsapp": order.get("customer_whatsapp") or "",
                 "buyer_email": order.get("customer_email") or "",
@@ -3155,6 +3584,13 @@ def order_history():
             bucket["delivery_latitude"] = order.get("delivery_latitude")
             bucket["delivery_longitude"] = order.get("delivery_longitude")
     for bucket in vendor_buyer_groups:
+        # Contact details on the seller's card unlock only once the buyer has
+        # paid. Until then the card shows the order but no phone/WhatsApp/email.
+        bucket["contact_unlocked"] = any(o.get("contact_unlocked") for o in bucket["orders"])
+        if not bucket["contact_unlocked"]:
+            bucket["buyer_phone"] = ""
+            bucket["buyer_whatsapp"] = ""
+            bucket["buyer_email"] = ""
         bucket["order_count"] = len(bucket["orders"])
         bucket["item_count"] = len(bucket["items"])
         bucket["can_approve"] = bucket["awaiting"] > 0
@@ -3216,9 +3652,11 @@ def order_history():
     vendor_notification_count = 0
     vendor_notifications = []
     if is_vendor:
-        vendor_notification_count_row = query_db("SELECT COUNT(*) AS count FROM vendor_notifications WHERE vendor_id = ? AND is_read = 0", (user["id"],), one=True)
+        # The Orders feed is for orders only. Favourites, hearts and follower
+        # alerts live in Biz Alerts, not here.
+        vendor_notification_count_row = query_db("SELECT COUNT(*) AS count FROM vendor_notifications WHERE vendor_id = ? AND is_read = 0 AND order_id IS NOT NULL", (user["id"],), one=True)
         vendor_notification_count = vendor_notification_count_row["count"] if vendor_notification_count_row else 0
-        for row in query_db("SELECT * FROM vendor_notifications WHERE vendor_id = ? ORDER BY id DESC LIMIT 30", (user["id"],)) or []:
+        for row in query_db("SELECT * FROM vendor_notifications WHERE vendor_id = ? AND order_id IS NOT NULL ORDER BY id DESC LIMIT 30", (user["id"],)) or []:
             item = dict(row)
             target = _notification_target(item.get("order_id"))
             item["target_tab"] = target["tab"] or "vendor"
@@ -3226,18 +3664,21 @@ def order_history():
             vendor_notifications.append(item)
     customer_notification_count = 0
     row = query_db(
-        "SELECT COUNT(*) AS count FROM notifications WHERE recipient_id = ? AND is_read = 0",
+        "SELECT COUNT(*) AS count FROM notifications WHERE recipient_id = ? AND is_read = 0 "
+        "AND notification_type IN ('order', 'delivery')",
         (user["id"],),
         one=True,
     )
     customer_notification_count = row["count"] if row else 0
 
     # The buyer's own alerts (including orders a vendor placed as a buyer).
-    # Each one carries the tab and order it must open, so "Open" is exact.
+    # Only order and delivery messages belong in this feed — announcements,
+    # coupons and wallet notices stay in Biz Alerts.
     customer_notifications = []
     for row in query_db(
         "SELECT id, notification_type, title, message, link, is_read, created_at "
-        "FROM notifications WHERE recipient_id = ? ORDER BY id DESC LIMIT 20",
+        "FROM notifications WHERE recipient_id = ? AND notification_type IN ('order', 'delivery') "
+        "ORDER BY id DESC LIMIT 20",
         (user["id"],),
     ) or []:
         item = dict(row)
@@ -3247,6 +3688,18 @@ def order_history():
         item["target_order"] = target["order_id"]
         customer_notifications.append(item)
 
+    coupon_notifications = []
+    for row in query_db(
+        "SELECT id, title, message, link, is_read, created_at FROM notifications "
+        "WHERE recipient_id = ? AND notification_type = 'coupon' ORDER BY id DESC LIMIT 20",
+        (user["id"],),
+    ) or []:
+        item = dict(row)
+        item["target_order"] = ""
+        item["target_tab"] = "customer"
+        coupon_notifications.append(item)
+    coupon_unread_count = sum(1 for n in coupon_notifications if not n["is_read"])
+
     active_tab = (request.args.get("tab") or "").strip().lower()
     if active_tab not in ("vendor", "customer"):
         active_tab = ""
@@ -3255,6 +3708,42 @@ def order_history():
     open_order = (request.args.get("open_order") or "").strip()
     if not open_order:
         open_order = (request.args.get("highlight_order") or "").strip()
+    # Landing on an order from an alert means the alert has been read. Clear
+    # the NEW flag on any order notification that points at this order, so a
+    # buyer or seller who opened it never sees it still marked new.
+    if open_order:
+        try:
+            _open_id = int(open_order)
+        except (TypeError, ValueError):
+            _open_id = 0
+        if _open_id:
+            try:
+                for _n in query_db(
+                    "SELECT id, message, link FROM notifications WHERE recipient_id = ? "
+                    "AND is_read = 0 AND notification_type IN ('order', 'delivery')",
+                    (user["id"],),
+                ) or []:
+                    _nid = _order_id_from_text(_n.get("message"), _n.get("link")) if _order_id_from_text else None
+                    if _nid and int(_nid) == _open_id:
+                        query_db("UPDATE notifications SET is_read = 1 WHERE id = ?", (_n["id"],))
+                for _vn in query_db(
+                    "SELECT id FROM vendor_notifications WHERE vendor_id = ? AND is_read = 0 "
+                    "AND order_id = ?",
+                    (user["id"], _open_id),
+                ) or []:
+                    query_db("UPDATE vendor_notifications SET is_read = 1 WHERE id = ?", (_vn["id"],))
+            except Exception:
+                logger.debug("Could not mark order notifications read on open", exc_info=True)
+            # Reflect the change in the lists already built for this render,
+            # so the page does not show NEW on the alert it just opened.
+            for _item in customer_notifications:
+                if str(_item.get("target_order") or "") == str(_open_id):
+                    _item["is_read"] = 1
+            for _item in vendor_notifications:
+                if str(_item.get("target_order") or "") == str(_open_id):
+                    _item["is_read"] = 1
+            customer_notification_count = sum(1 for n in customer_notifications if not n["is_read"])
+            vendor_notification_count = sum(1 for n in vendor_notifications if not n["is_read"])
     _wallet_balance = 0.0
     try:
         _engine = bh_payments()
@@ -3294,13 +3783,17 @@ def order_history():
         notifications=vendor_notifications,
         unread_notifications_count=vendor_notification_count,
         customer_notification_count=customer_notification_count,
+        customer_unread_count=customer_notification_count,
         customer_notifications=customer_notifications,
+        coupon_notifications=coupon_notifications,
+        coupon_unread_count=coupon_unread_count,
         active_tab=active_tab,
         open_order=open_order,
         customer_orders=customer_orders,
         vendor_orders=vendor_orders,
         customer_order_groups=customer_order_groups,
         vendor_buyer_groups=vendor_buyer_groups,
+        history_orders=history_orders,
         stage_counts=stage_counts,
         buyer_stage_counts=buyer_stage_counts,
         highlight_group=(request.args.get("group") or "").strip(),
@@ -3315,6 +3808,80 @@ def order_history():
     )
 
 
+@app.route("/orders/delivery-history")
+def order_delivery_history():
+    """JSON feed behind the Delivery history modal.
+
+    Every order the signed-in account placed, plus — for a vendor — every
+    order they received. Each row carries the date, the amount, the rail the
+    money came through, the seller, the receiver and whether it was a gift.
+    """
+    if "username" not in session:
+        return jsonify({"ok": False, "error": "signed_out"}), 401
+    user = query_db("SELECT * FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return jsonify({"ok": False, "error": "signed_out"}), 401
+    is_vendor = user["role"] in ("Vendor", "Fast Food")
+
+    def _gift_for(order_id):
+        try:
+            return query_db("SELECT * FROM order_gifts WHERE order_id = ?", (order_id,), one=True)
+        except Exception:
+            return None
+
+    def _row(order, direction):
+        gift = _gift_for(order["id"]) or {}
+        items = query_db(
+            "SELECT title, quantity, price, seller FROM order_items WHERE order_id = ? ORDER BY id ASC",
+            (order["id"],),
+        ) or []
+        if direction == "received":
+            mine = [i for i in items if str(i.get("seller")) == user["username"]]
+            amount = sum(float(i.get("price") or 0) * int(i.get("quantity") or 1) for i in mine)
+            seller = user.get("company_name") or user["username"]
+        else:
+            amount = float(order.get("total") or 0)
+            seller = order.get("vendor_username") or (items[0].get("seller") if items else "")
+        receiver = (gift.get("recipient_name") or "").strip() or order.get("customer_username") or ""
+        stamp = order.get("paystack_paid_at") or order.get("created_at") or ""
+        return {
+            "id": order["id"],
+            "direction": direction,
+            "date": format_bh_date(stamp),
+            "time": format_bh_time(stamp),
+            "amount": round(amount, 2),
+            "paid_via": payment_source_label(order),
+            "seller": seller,
+            "buyer": order.get("customer_username") or "",
+            "receiver": receiver,
+            "gift": bool(gift),
+            "gift_wrap": (gift.get("wrap") or "") if gift else "",
+            # The gift note is buyer-only: a seller never sees it.
+            "gift_note": (gift.get("note") or "") if (gift and direction != "received") else "",
+            "stage": order_stage_key(order),
+            "status": order.get("status") or "Pending",
+            "payment_status": order.get("payment_status") or "Unpaid",
+            "delivered_at": order.get("seller_delivered_at") or "",
+            "confirmed_at": order.get("buyer_confirmed_at") or "",
+        }
+
+    placed = []
+    for order in query_db(
+        "SELECT * FROM orders WHERE customer_username = ? ORDER BY id DESC LIMIT 200",
+        (user["username"],),
+    ) or []:
+        placed.append(_row(order, "placed"))
+    received = []
+    if is_vendor:
+        for order in query_db(
+            "SELECT DISTINCT o.* FROM orders o JOIN order_items oi ON oi.order_id = o.id "
+            "WHERE oi.seller = ? ORDER BY o.id DESC LIMIT 200",
+            (user["username"],),
+        ) or []:
+            received.append(_row(order, "received"))
+    return jsonify({"ok": True, "placed": placed, "received": received, "is_vendor": is_vendor})
+
+
 @app.route("/orders/<int:order_id>/reorder", methods=["POST"])
 def reorder_order(order_id):
     """One-click reorder: put every still-available item back in the cart."""
@@ -3326,27 +3893,55 @@ def reorder_order(order_id):
     order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
     if not order or order.get("customer_username") != user["username"]:
         return redirect(url_for("order_history", error="That order is not yours."))
-    if (order.get("payment_status") or "") != "Paid":
-        return redirect(url_for("order_history", error="You can reorder once this order has been paid."))
-    items = query_db("SELECT product_id, quantity FROM order_items WHERE order_id = ?", (order_id,)) or []
+    # Re-ordering is allowed for cancelled, declined, confirmed and delivered
+    # orders as well as paid ones. Only an order still awaiting approval or
+    # payment has nothing to re-order yet.
+    stage = order_stage_key(order)
+    if stage in ("pending", "awaiting_payment"):
+        return redirect(url_for("order_history", error="You can reorder once this order has been paid or closed."))
+    # An order with an open refund dispute cannot be re-ordered: the money and
+    # the items are still being argued over.
+    try:
+        open_dispute = query_db(
+            "SELECT id FROM disputes WHERE order_id = ? AND status IN ('Pending', 'Under review') "
+            "ORDER BY id DESC LIMIT 1",
+            (order_id,), one=True,
+        )
+    except Exception:
+        open_dispute = None
+    if open_dispute:
+        return redirect(url_for(
+            "order_history",
+            error="This order has a refund dispute open. You can re-order once it is resolved.",
+        ))
+    items = query_db(
+        "SELECT product_id, quantity, title FROM order_items WHERE order_id = ?",
+        (order_id,),
+    ) or []
     cart = session.get("cart") or {}
     if isinstance(cart, list):
         cart = {str(pid): 1 for pid in cart}
     added = 0
     skipped = 0
+    skipped_names = []
     for item in items:
         product = query_db(
-            "SELECT id, stock_quantity, status, category FROM products WHERE id = ?",
+            "SELECT id, title, stock_quantity, status, category FROM products WHERE id = ?",
             (item["product_id"],), one=True,
         )
-        if not product or product.get("status") == "Sold":
+        # A general (non-fast-food) item must still be on the market: the
+        # listing has to exist, be Available, and have stock left. Fast food
+        # is made to order, so it only needs the listing to be live.
+        if not product or (product.get("status") or "") != "Available":
             skipped += 1
+            skipped_names.append(item.get("title") or "Item")
             continue
         qty = max(1, int(item.get("quantity") or 1))
         if product.get("category") != "Fast Food":
             stock = int(product.get("stock_quantity") or 0)
             if stock <= 0:
                 skipped += 1
+                skipped_names.append(item.get("title") or "Item")
                 continue
             qty = min(qty, stock)
         key = str(product["id"])
@@ -3355,11 +3950,21 @@ def reorder_order(order_id):
     session["cart"] = cart
     session.modified = True
     if not added:
-        return redirect(url_for("order_history", error="None of those items are available right now."))
+        return redirect(url_for(
+            "cart_page",
+            error="None of those items are available right now.",
+            reorder_skipped=", ".join(skipped_names),
+            reorder_skipped_count=str(len(skipped_names)),
+        ))
     message = f"{added} item{'s' if added != 1 else ''} added back to your cart"
     if skipped:
         message += f" · {skipped} unavailable"
-    return redirect(url_for("cart_page", reordered=message))
+    return redirect(url_for(
+        "cart_page",
+        reordered=message,
+        reorder_skipped=", ".join(skipped_names) if skipped_names else None,
+        reorder_skipped_count=str(len(skipped_names)) if skipped_names else None,
+    ))
 
 
 @app.route("/orders/<int:order_id>/kitchen-ticket")
@@ -3782,38 +4387,209 @@ def notifications_mark_read(notification_id):
     return jsonify({"ok": True})
 
 
+def _order_notification_source():
+    """Which feed a notification action belongs to: vendor or buyer."""
+    source = (request.form.get("source") or request.args.get("source") or "").strip().lower()
+    if source in ("vendor", "buyer", "coupon"):
+        return source
+    return "vendor" if session.get("role") in ("Vendor", "Fast Food") else "buyer"
+
+
+def _order_notification_tab(source):
+    return "vendor" if source == "vendor" else "customer"
+
+
+def _order_notification_wants_json():
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _set_order_notification_state(notification_id, source, is_read):
+    user = query_db("SELECT id FROM users WHERE username = ?", (session.get("username"),), one=True)
+    if not user:
+        return False
+    if source == "vendor":
+        query_db(
+            "UPDATE vendor_notifications SET is_read = ? WHERE id = ? AND vendor_id = ?",
+            (1 if is_read else 0, notification_id, user["id"]),
+        )
+    elif source == "coupon":
+        query_db(
+            "UPDATE notifications SET is_read = ? WHERE id = ? AND recipient_id = ? "
+            "AND notification_type = 'coupon'",
+            (1 if is_read else 0, notification_id, user["id"]),
+        )
+    else:
+        query_db(
+            "UPDATE notifications SET is_read = ? WHERE id = ? AND recipient_id = ?",
+            (1 if is_read else 0, notification_id, user["id"]),
+        )
+    return True
+
+
 @app.route("/orders/notifications/read-all", methods=["POST"])
 def mark_all_order_notifications_read():
-    if session.get("role") not in ["Vendor", "Fast Food"]:
+    if "username" not in session:
         return redirect(url_for("login"))
-    vendor = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
-    if vendor:
-        query_db("UPDATE vendor_notifications SET is_read = 1 WHERE vendor_id = ?", (vendor["id"],))
-    return redirect(safe_internal_referrer("order_history"))
+    user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return redirect(url_for("login"))
+    source = _order_notification_source()
+    if source == "vendor":
+        query_db(
+            "UPDATE vendor_notifications SET is_read = 1 "
+            "WHERE vendor_id = ? AND order_id IS NOT NULL",
+            (user["id"],),
+        )
+    elif source == "coupon":
+        query_db(
+            "UPDATE notifications SET is_read = 1 "
+            "WHERE recipient_id = ? AND notification_type = 'coupon'",
+            (user["id"],),
+        )
+    else:
+        query_db(
+            "UPDATE notifications SET is_read = 1 "
+            "WHERE recipient_id = ? AND notification_type IN ('order', 'delivery')",
+            (user["id"],),
+        )
+    if _order_notification_wants_json():
+        return jsonify({"success": True, "message": "All order notifications marked read."})
+    return redirect(url_for("order_history", tab=_order_notification_tab(source)))
 
 
 @app.route("/orders/notifications/<int:notification_id>/read", methods=["POST"])
 def mark_order_notification_read(notification_id):
-    if session.get("role") not in ["Vendor", "Fast Food"]:
+    if "username" not in session:
         return redirect(url_for("login"))
-    vendor = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
-    order_id = None
-    if vendor:
-        notification = query_db(
-            "SELECT order_id FROM vendor_notifications WHERE id = ? AND vendor_id = ?",
-            (notification_id, vendor["id"]),
-            one=True,
-        )
-        order_id = (notification or {}).get("order_id")
-        query_db("UPDATE vendor_notifications SET is_read = 1 WHERE id = ? AND vendor_id = ?", (notification_id, vendor["id"]))
-    if order_id:
-        return redirect(url_for(
-            "order_history",
-            tab="vendor",
-            open_order=order_id,
-            _anchor=f"vendor-order-{order_id}",
+    source = _order_notification_source()
+    _set_order_notification_state(notification_id, source, True)
+    if _order_notification_wants_json():
+        return jsonify({"success": True, "is_read": True, "message": "Marked as read."})
+    return redirect(url_for("order_history", tab=_order_notification_tab(source)))
+
+
+@app.route("/orders/notifications/<int:notification_id>/unread", methods=["POST"])
+def mark_order_notification_unread(notification_id):
+    if "username" not in session:
+        return redirect(url_for("login"))
+    source = _order_notification_source()
+    _set_order_notification_state(notification_id, source, False)
+    if _order_notification_wants_json():
+        return jsonify({"success": True, "is_read": False, "message": "Marked as unread."})
+    return redirect(url_for("order_history", tab=_order_notification_tab(source)))
+
+
+@app.route("/orders/notifications/delete", methods=["POST"])
+def delete_order_notifications():
+    """Delete the selected notifications for the signed-in user.
+
+    Accepts a comma-separated `ids` list and a `source` (vendor / buyer /
+    coupon). Only rows owned by the current user are touched.
+    """
+    if "username" not in session:
+        return jsonify({"success": False, "error": "Please sign in again."}), 401
+    user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return jsonify({"success": False, "error": "Please sign in again."}), 401
+    source = _order_notification_source()
+    raw_ids = (request.form.get("ids") or request.args.get("ids") or "").split(",")
+    ids = []
+    for chunk in raw_ids:
+        chunk = chunk.strip()
+        if chunk.isdigit():
+            ids.append(int(chunk))
+    if not ids:
+        return jsonify({"success": False, "error": "No notifications selected."}), 400
+    placeholders = ",".join("?" for _ in ids)
+    try:
+        if source == "vendor":
+            query_db(
+                "DELETE FROM vendor_notifications WHERE vendor_id = ? AND id IN (%s)" % placeholders,
+                tuple([user["id"]] + ids),
+            )
+        elif source == "coupon":
+            query_db(
+                "DELETE FROM notifications WHERE recipient_id = ? AND notification_type = 'coupon' "
+                "AND id IN (%s)" % placeholders,
+                tuple([user["id"]] + ids),
+            )
+        else:
+            query_db(
+                "DELETE FROM notifications WHERE recipient_id = ? AND id IN (%s)" % placeholders,
+                tuple([user["id"]] + ids),
+            )
+    except Exception:
+        logger.exception("Could not delete notifications")
+        return jsonify({"success": False, "error": "Could not delete those notifications."}), 500
+    return jsonify({"success": True, "deleted": len(ids)})
+
+
+def _order_state_action(order_id, state):
+    """Shared handler for deleting or archiving one order for the current user."""
+    if "username" not in session:
+        return jsonify({"success": False, "error": "Please sign in again."}), 401
+    user = query_db("SELECT * FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return jsonify({"success": False, "error": "Please sign in again."}), 401
+    order = query_db("SELECT * FROM orders WHERE id = ?", (order_id,), one=True)
+    if not order:
+        return jsonify({"success": False, "error": "That order no longer exists."}), 404
+    is_vendor = user["role"] in ("Vendor", "Fast Food")
+    owns = (
+        (order.get("customer_username") or "") == user["username"]
+        or (order.get("vendor_username") or "") == user["username"]
+        or bool(query_db(
+            "SELECT id FROM order_items WHERE order_id = ? AND seller = ? LIMIT 1",
+            (order_id, user["username"]), one=True,
         ))
-    return redirect(url_for("order_history", tab="vendor"))
+    )
+    if not owns:
+        return jsonify({"success": False, "error": "You cannot change that order."}), 403
+    # Pending / new orders are exclusive: they cannot be deleted or archived.
+    stage = order_stage_key(dict(order))
+    if stage in ("pending", "awaiting_payment"):
+        return jsonify({
+            "success": False,
+            "error": "Pending orders cannot be deleted or archived. Cancel the order instead.",
+        }), 400
+    _ensure_order_user_state_table()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        query_db(
+            "INSERT INTO order_user_state (order_id, username, state, updated_at) VALUES (?, ?, ?, ?) "
+            "ON CONFLICT(order_id, username) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at",
+            (order_id, user["username"], state, now),
+        )
+    except Exception:
+        logger.exception("Could not set order state")
+        return jsonify({"success": False, "error": "Could not update that order."}), 500
+    return jsonify({
+        "success": True,
+        "order_id": order_id,
+        "state": state,
+        "message": "Order #%s archived to Order history." % order_id if state == "archived"
+                   else "Order #%s deleted." % order_id,
+    })
+
+
+@app.route("/orders/<int:order_id>/delete", methods=["POST"])
+def delete_order(order_id):
+    return _order_state_action(order_id, "deleted")
+
+
+@app.route("/orders/<order_id>/archive", methods=["POST"])
+def archive_order_bad_id(order_id):
+    """Catch non-numeric ids (e.g. the literal string 'undefined').
+
+    Without this the int converter rejects the URL and Flask logs a 404,
+    which hides the real problem: the caller never had an order id.
+    """
+    return jsonify({"ok": False, "error": "Invalid order id: %r" % order_id}), 400
+
+
+@app.route("/orders/<int:order_id>/archive", methods=["POST"])
+def archive_order(order_id):
+    return _order_state_action(order_id, "archived")
 
 
 @app.route("/orders/<int:order_id>/status", methods=["POST"])
@@ -3901,6 +4677,13 @@ def confirm_order(order_id):
             wa_text = f"🔔 *BizHub Order Update!*\n\nHello @{customer['username']}, your order #{order_id} from *{v_label}* has been verified and confirmed! 🎉\n\n*How was your experience?* Please click below to rate our service:\n👉 {request.host_url.rstrip('/')}{url_for('vendor_profile', username=session['username'])}"
             session["payment_confirm_wa_redirect"] = f"https://wa.me{cust_phone}?text={quote(wa_text)}"
             
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return jsonify({
+            "success": True,
+            "message": "Payment confirmed for order #%s." % order_id,
+            "order_id": order_id,
+            "stage": "paid",
+        })
     return redirect(url_for("order_history"))
 
 
@@ -4307,6 +5090,64 @@ def _product_page_context(product):
     """
     product = dict(product or {})
     product_id = int(product.get("id") or 0)
+    # Promo publishing details, so a sponsored promo item can tell its full
+    # campaign story on this page (title, prices, schedule, ad video).
+    try:
+        _promo = query_db(
+            "SELECT id, title, promo_price, main_price, discount, starts_at, ends_at, "
+            "video_file, promo_stock_quantity, description FROM promotions "
+            "WHERE product_id = ? AND active = 1 ORDER BY id DESC",
+            (product_id,), one=True,
+        )
+    except Exception:
+        _promo = None
+    if _promo:
+        _promo = dict(_promo)
+        product["is_promo"] = True
+        product["promo_id"] = _promo.get("id")
+        product["promo_title"] = _promo.get("title") or ""
+        product["promo_price"] = _promo.get("promo_price")
+        product["promo_starts_at"] = _promo.get("starts_at") or ""
+        product["promo_ends_at"] = _promo.get("ends_at") or ""
+        _promo_video = _promo.get("video_file") or ""
+        product["promo_video"] = product_video_url(_promo_video) if _promo_video else ""
+
+    # Showcase images added after publishing must show up here too, so the
+    # full-screen viewer on this page can swipe through them.
+    try:
+        _showcase = query_db(
+            "SELECT media_url, media_kind FROM product_media "
+            "WHERE product_id = ? ORDER BY position, id",
+            (product_id,),
+        ) or []
+    except Exception:
+        _showcase = []
+    if _showcase:
+        _media = product.get("media")
+        if not isinstance(_media, list):
+            _media = []
+        for _row in _showcase:
+            _row = dict(_row)
+            _url = _row.get("media_url") or ""
+            if not _url:
+                continue
+            _kind = (_row.get("media_kind") or "image").lower()
+            _media.append({
+                "type": "video" if _kind == "video" else "image",
+                "url": _url,
+                "thumb": _url,
+            })
+        product["media"] = _media
+    # Promo fields belong to the promo block above: a product with no active
+    # promo has _promo = None, and reading it here raised AttributeError and
+    # turned every non-promo product page into a 500.
+    if _promo:
+        product["promo_stock_quantity"] = _promo.get("promo_stock_quantity")
+        product["promo_description"] = _promo.get("description") or ""
+        if _promo.get("main_price"):
+            product["original_price"] = _promo.get("main_price")
+        if _promo.get("discount"):
+            product["discount_percent"] = _promo.get("discount")
     seller = product.get("seller") or ""
     vendor = query_db(
         "SELECT id, username, company_name, company_logo, business_location, whatsapp_number, "
@@ -4339,6 +5180,16 @@ def _product_page_context(product):
             "motto": "",
             "tick": "",
         }
+    # Live coupon the viewer can actually use on this listing.
+    try:
+        _badges = vendor_coupon_badges(vendor.get("id") or 0, session.get("username"))
+        _badge = coupon_badge_for_product(_badges, product_id)
+    except Exception:
+        _badge = None
+    if _badge:
+        product["coupon_code"] = _badge.get("code") or ""
+        product["coupon_pct"] = _badge.get("discount") or 0
+
     reviews = query_db(
         "SELECT r.rating, r.comment, r.created_at, u.username, u.company_name "
         "FROM reviews r JOIN users u ON u.id = r.reviewer_id "
@@ -4349,16 +5200,21 @@ def _product_page_context(product):
     rating_count = len(reviews)
     rating_avg = round(sum(float(r.get("rating") or 0) for r in reviews) / rating_count, 2) if rating_count else 0
     product_reviews = _product_review_summary(product_id)
+    # Related rail: every live listing is eligible, but featured vendors lead,
+    # then same-category items, then the newest of the rest.
     related = query_db(
         "SELECT p.*, u.company_name FROM products p "
         "LEFT JOIN users u ON u.username = p.seller "
-        "WHERE p.category = ? AND p.id <> ? AND p.status = 'Available' "
-        "ORDER BY CASE WHEN lower(COALESCE(u.plan, '')) = 'super' "
+        "WHERE p.id <> ? AND p.status = 'Available' "
+        "ORDER BY "
+        "CASE WHEN lower(COALESCE(u.plan, '')) IN ('super', 'premium') "
         "AND COALESCE(u.subscription_expires_at, '') > ? "
         "AND u.role IN ('Vendor', 'Fast Food') "
         "AND COALESCE(u.account_status, 'Active') NOT IN ('Suspended', 'Terminated') "
-        "THEN 0 ELSE 1 END, p.id DESC LIMIT 8",
-        (product.get("category") or "", product_id, datetime.now(timezone.utc).isoformat()),
+        "THEN 0 ELSE 1 END, "
+        "CASE WHEN p.category = ? THEN 0 ELSE 1 END, "
+        "p.id DESC LIMIT 8",
+        (product_id, datetime.now(timezone.utc).isoformat(), product.get("category") or ""),
     ) or []
     related = [dict(row) for row in related]
     promo = None

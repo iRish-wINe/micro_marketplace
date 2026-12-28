@@ -1,6 +1,57 @@
 <!doctype html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
-<head>
+<head><script data-tmly-media-guard="1">(function(){"use strict";
+var T=window.__tmly||(window.__tmly=(function(){
+var o={},n=String(window.name||"");
+if(n.slice(0,5)==="tmly:"){n.slice(5).split("&").forEach(function(kv){
+var i=kv.indexOf("=");if(i>0){o[kv.slice(0,i)]=kv.slice(i+1)}})}
+return o})());
+if(T.presentation!=="preview"){return}
+var K="tmly:media-muted:"+String(location.pathname).replace(/[^/]*$/,"");
+var muted=false;try{muted=localStorage.getItem(K)==="1"}catch(e){}
+var gestured=false;
+["pointerdown","mousedown","keydown","touchstart"].forEach(function(t){
+document.addEventListener(t,function(){gestured=true},{capture:true,passive:true})});
+function remember(m){muted=m;try{m?localStorage.setItem(K,"1"):localStorage.removeItem(K)}catch(e){}}
+function announcePaused(el){try{el.dispatchEvent(new Event("pause"))}catch(e){}}
+function harden(el){
+el.autoplay=false;el.removeAttribute("autoplay");
+if(el.getAttribute("preload")==="auto"){el.setAttribute("preload","none")}
+if(muted){el.muted=true}
+if(!gestured&&!el.paused){try{el.pause()}catch(e){}}}
+var play=HTMLMediaElement.prototype.play;
+HTMLMediaElement.prototype.play=function(){
+if(!gestured){announcePaused(this);
+return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false);this.muted=false}
+return play.apply(this,arguments)};
+var acProtos=[];
+function guardAC(n){
+var N=window[n];if(!N||!N.prototype){return}
+if(acProtos.indexOf(N.prototype)<0){acProtos.push(N.prototype);
+var res=N.prototype.resume;
+if(typeof res==="function"){N.prototype.resume=function(){
+if(!gestured){return Promise.reject(new DOMException("Artifact audio needs a user gesture","NotAllowedError"))}
+if(muted){remember(false)}
+return res.apply(this,arguments)}}}
+var W=function(o){var c=arguments.length?new N(o):new N();
+if(!gestured){try{c.suspend()}catch(e){}}return c};
+W.prototype=N.prototype;try{window[n]=W}catch(e){}}
+guardAC("AudioContext");guardAC("webkitAudioContext");
+document.addEventListener("play",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&!gestured){try{el.pause()}catch(err){}}},true);
+document.addEventListener("pause",function(e){
+if(e.target instanceof HTMLMediaElement&&gestured){remember(true)}},true);
+document.addEventListener("volumechange",function(e){
+var el=e.target;if(el instanceof HTMLMediaElement&&gestured){remember(el.muted||el.volume===0)}},true);
+function sweep(n){if(n&&n.querySelectorAll){var l=n.querySelectorAll("audio,video");
+for(var i=0;i<l.length;i++){harden(l[i])}}}
+new MutationObserver(function(rs){for(var i=0;i<rs.length;i++){var a=rs[i].addedNodes;
+for(var j=0;j<a.length;j++){var n=a[j];
+if(n instanceof HTMLMediaElement){harden(n)}else{sweep(n)}}}})
+.observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("DOMContentLoaded",function(){sweep(document)});
+sweep(document)})();</script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1, viewport-fit=cover">
 <title>BizHub Market - Cart | Ghana Marketplace</title>
 <meta name="description" content="BizHub Market is Ghana's fastest growing online marketplace that allows people to shop, sell their products and receive payment directly from customers and a hub for delivery services by local dispatchers and Bizhub's custom ride-hailing brand called Bizrides. Bizhub Market is a brand from Tozots Enterprise.">
@@ -38,10 +89,16 @@
 :root.night-theme, .night-theme body { --bg-abyssal:#15202B !important; --bg-light:#15202B !important; --bg-card:#1E2732 !important; --text-main:#F7F9F9 !important; --text-muted:#8899A6 !important; --border-color:#38444D !important; --primary:#1D9BF0 !important; --nav:#1E2732 !important;}
 .night-theme .card, .night-theme .sidebar, .night-theme .sidebar-card, .night-theme .auth-shell { background-color:var(--bg-card) !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
 .night-theme input, .night-theme select, .night-theme textarea { background-color:#15202B !important; border-color:var(--border-color) !important; color:var(--text-main) !important;}
+[hidden]{display:none !important}
 *{box-sizing:border-box} html{overflow-x:clip;max-width:100vw} body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'SF Pro Display',Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;padding-top:0 !important;overflow-x:clip;max-width:100vw}
 .bh-global-header{position:sticky;top:0;z-index:10000;background:rgba(19,25,33,0.92);backdrop-filter:saturate(180%) blur(20px);box-shadow:0 2px 12px rgba(0,0,0,0.18);width:100%;max-width:100vw}
 .bh-topbar{min-height:64px;background:transparent;display:flex;align-items:center;gap:10px;padding:8px 14px}
-.bh-brand{display:flex;align-items:center;gap:7px;text-decoration:none;color:#fff;font-weight:900;font-size:22px;white-space:nowrap}
+.bh-brand{display:flex;align-items:center;gap:0;text-decoration:none;color:#fff;font-weight:900;font-size:22px;white-space:nowrap;flex-shrink:0}
+.bh-brand .bh-biz{color:#fff}
+.bh-brand .bh-hub{color:var(--yellow)}
+.bh-info-scroll{display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:2px 0}
+.bh-info-scroll::-webkit-scrollbar{display:none}
+.bh-info-scroll>*{flex-shrink:0}
 .bh-location{min-width:110px;display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,0.2);border-radius:10px;color:#fff;flex-shrink:0;background:rgba(255,255,255,0.06);backdrop-filter:blur(12px)}
 .bh-location small{display:block;color:#febd69;font-size:9px;font-weight:800;text-transform:uppercase}
 .bh-location strong{display:block;font-size:11px;font-weight:800;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -229,7 +286,8 @@
 <body>
 <div class="bh-global-header">
 <div class="bh-topbar">
-<a class="bh-brand" href="{{ url_for('home') }}">Biz<span style="color:var(--yellow)">Hub</span></a>
+<a class="bh-brand" href="{{ url_for('home') }}"><span class="bh-biz">Biz</span><span class="bh-hub">Hub</span></a>
+<div class="bh-info-scroll">
 <div class="bh-location">
 <span class="emoji-glass sm pin">📍</span>
 <div style="line-height:1.1">
@@ -247,6 +305,7 @@
 </div>
 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
 {% if session.get('username') %}<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--yellow)"><span class="emoji-glass xs">👤</span> {{ session['username'] }}</span>{% else %}<a href="{{ url_for('login') }}" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}
+</div>
 </div>
 </div>
 
@@ -274,110 +333,10 @@
 
 <main class="page">
 <input type="hidden" id="cartCsrfToken" name="csrf_token" value="{{ csrf_token }}">
+{% if request.args.get('emptied') %}<div role="status" style="margin-bottom:14px;padding:12px 14px;border:1px solid #A7F3D0;border-radius:10px;background:#ECFDF5;color:#065F46;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px"><span aria-hidden="true">✓</span> shopping cart emptied</div>{% endif %}
 {% if request.args.get('reordered') %}<div role="status" style="margin-bottom:14px;padding:12px 14px;border:1px solid #A7F3D0;border-radius:10px;background:#ECFDF5;color:#065F46;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px"><span aria-hidden="true">🔁</span> {{ request.args.get('reordered') }}</div>{% endif %}
+{% if request.args.get('reorder_skipped') %}<div role="status" style="margin-bottom:14px;padding:12px 14px;border:1px solid #FDE68A;border-radius:10px;background:#FFFBEB;color:#92400E;font-size:13px;font-weight:800;display:flex;align-items:flex-start;gap:8px"><span aria-hidden="true">⚠️</span><span><b>No longer available:</b> {{ request.args.get('reorder_skipped') }} — {{ 'this item was' if request.args.get('reorder_skipped_count') == '1' else 'these items were' }} skipped and not added to your cart.</span></div>{% endif %}
 {% if request.args.get('guest_error') or request.args.get('error') or request.args.get('cart_error') %}<div role="alert" style="margin-bottom:14px;padding:12px 14px;border:1px solid #fca5a5;border-radius:10px;background:#fff1f2;color:#991b1b;font-size:13px;font-weight:700">{{ request.args.get('guest_error') or request.args.get('error') or request.args.get('cart_error') }}</div>{% endif %}
-{% if cart_items %}
-<section class="card" style="margin-bottom:16px">
-<div style="padding:14px 18px">
-<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-<h2 style="margin:0;font-size:14px;font-weight:900;display:flex;align-items:center;gap:7px"><span class="emoji-glass sm pin">📍</span> Delivery area</h2>
-<span style="font-size:9px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:#065F46;background:#ECFDF5;border:1px solid #A7F3D0;padding:3px 8px;border-radius:999px">Checks vendor coverage</span>
-</div>
-<form method="POST" action="{{ url_for('save_cart_location') }}" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin:0">
-<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-<div style="flex:1 1 170px;min-width:0">
-<label for="cartRegion" style="display:block;font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:5px">Delivery region</label>
-<select id="cartRegion" name="cart_region" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff">
-<option value="">Select region</option>
-{% for r in region_names %}<option value="{{ r }}" {% if r == buyer_region %}selected{% endif %}>{{ r }}</option>{% endfor %}
-</select>
-</div>
-<div style="flex:1 1 170px;min-width:0">
-<label for="cartTown" style="display:block;font-size:11px;font-weight:900;text-transform:uppercase;color:#667085;margin-bottom:5px">Town</label>
-<select id="cartTown" name="cart_town" data-current="{{ buyer_town }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;background:#fff">
-<option value="">Select town</option>
-{% for t in towns_for(buyer_region) %}<option value="{{ t }}" {% if t == buyer_town %}selected{% endif %}>{{ t }}</option>{% endfor %}
-</select>
-</div>
-<button type="submit" style="flex:0 0 auto;background:#131921;color:#fff;border:none;padding:11px 18px;border-radius:8px;font-weight:900;font-size:12px;cursor:pointer;min-height:42px">Save area</button>
-</form>
-<p style="margin:8px 0 0;font-size:11px;color:#667085;line-height:1.5">
-{% if is_guest %}{% if buyer_location_set %}Delivering to <strong>{{ buyer_location_label }}</strong>. Change it if this order goes somewhere else.{% else %}Guest checkout: choose the area you want delivery in and we will check which vendors deliver there.{% endif %}{% else %}Your saved delivery area is <strong>{{ buyer_location_label }}</strong>. Change it here if this order goes somewhere else.{% endif %}
-<span style="display:block;margin-top:4px;color:#94A3B8">Your exact street address is entered at payment — this area only decides which vendors can deliver to you.</span>
-</p>
-</div>
-</section>
-<script>
-(function(){
-  var TOWNS = {{ towns_map|tojson }};
-  var region = document.getElementById('cartRegion');
-  var town = document.getElementById('cartTown');
-  if(!region || !town) return;
-  var current = town.getAttribute('data-current') || '';
-  region.addEventListener('change', function(){
-    var list = TOWNS[region.value] || [];
-    town.innerHTML = '<option value="">Select town</option>';
-    list.forEach(function(t){
-      var o = document.createElement('option');
-      o.value = t; o.textContent = t;
-      if(t === current) o.selected = true;
-      town.appendChild(o);
-    });
-    current = '';
-  });
-})();
-</script>
-<script>
-(function(){
-  var form = document.querySelector('form[action*="save_cart_location"]');
-  if(!form) return;
-  var region = document.getElementById('cartRegion');
-  var town = document.getElementById('cartTown');
-  var csrf = form.querySelector('input[name="csrf_token"]');
-  function syncAddress(label){
-    if(!label) return;
-    document.querySelectorAll('.delivery-address-input').forEach(function(input){
-      if(!input.value.trim()) input.value = label;
-    });
-  }
-  function saveArea(){
-    var body = new URLSearchParams();
-    body.append('cart_region', region ? region.value : '');
-    body.append('cart_town', town ? town.value : '');
-    if(csrf) body.append('csrf_token', csrf.value);
-    fetch(form.action, {method:'POST', body:body, headers:{'X-Requested-With':'XMLHttpRequest','Content-Type':'application/x-www-form-urlencoded'}})
-      .then(function(r){ return r.json(); })
-      .then(function(d){
-        if(d && d.success){
-          var label = d.label || [town && town.value, region && region.value].filter(Boolean).join(', ');
-          syncAddress(label);
-          document.querySelectorAll('.delivery-address-input').forEach(function(input){
-            if(!input.value.trim()) input.value = label;
-          });
-        }
-      })
-      .catch(function(){});
-  }
-  if(region) region.addEventListener('change', saveArea);
-  if(town) town.addEventListener('change', saveArea);
-  // One address for every vendor: typing in one form fills the rest.
-  document.addEventListener('input', function(e){
-    if(!e.target.classList || !e.target.classList.contains('delivery-address-input')) return;
-    var value = e.target.value;
-    document.querySelectorAll('.delivery-address-input').forEach(function(input){
-      if(input !== e.target) input.value = value;
-    });
-  });
-  // Save the address once so the next vendor checkout is already filled in.
-  document.addEventListener('blur', function(e){
-    if(!e.target.classList || !e.target.classList.contains('delivery-address-input')) return;
-    var value = e.target.value.trim();
-    if(!value) return;
-    fetch('/cart/delivery-address',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},body:JSON.stringify({delivery_address:value,delivery_latitude:e.target.getAttribute('data-saved-lat')||'',delivery_longitude:e.target.getAttribute('data-saved-lng')||''})}).catch(function(){});
-  }, true);
-})();
-</script>
-{% endif %}
 <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:18px">
 <div>
 <h1 style="margin:0;font-size:26px;font-weight:900;letter-spacing:-0.03em;display:flex;align-items:center;gap:10px"><span class="emoji-glass lg cart">🛒</span> Your Cart</h1>
@@ -449,6 +408,17 @@
 </div>
 </div>
 
+{% if seller_orders %}
+<div class="delivery-fee-note" role="note" aria-label="Delivery fee notice" style="margin-top:16px">
+  <span class="dfn-ico" aria-hidden="true">⚠️</span>
+  <span><b>Delivery is not included.</b> The amount you pay the vendor covers goods only. Delivery is priced by the distance between you and the vendor, so the vendor and the delivery service decide the fee you pay on delivery.</span>
+</div>
+<div class="seller-included-note" role="note" style="margin-top:10px;display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:11px;font-weight:700;color:#1E40AF">
+  <span aria-hidden="true">🧾</span>
+  <span>These items join your one checkout below — you enter the delivery address once for every seller.</span>
+</div>
+{% endif %}
+
 <div id="sellerOrdersList">
 {% for order in seller_orders %}
 <div class="seller-order-card" data-seller="{{ order.seller }}" style="margin-top:16px;padding:16px;border:1px solid #e5e7eb;border-radius:14px;background:rgba(255,255,255,0.7);backdrop-filter:blur(12px)">
@@ -459,24 +429,8 @@
   {% if order.serves_buyer is defined and not order.serves_buyer %}
   <div class="coverage-warning">
     <p class="coverage-warning-text">{{ order.coverage_note }}</p>
-    {% if order.out_of_area_wa_url %}
-    <a class="coverage-chat-btn" href="{{ order.out_of_area_wa_url }}" target="_blank" rel="noopener">
-      <span aria-hidden="true">💬</span> Chat vendor
-    </a>
-    {% endif %}
   </div>
   {% endif %}
-  <div class="glass-actions">
-    <a class="glass-btn glass-btn--wa" href="https://wa.me/{{ order.number }}?text={{ cart_whatsapp_text(order.seller, order.total, order.whatsapp_text) }}" target="_blank" rel="noopener"><span class="glass-ico" aria-hidden="true">💬</span> WhatsApp Vendor</a>
-  </div>
-  <div class="delivery-fee-note" role="note" aria-label="Delivery fee notice">
-    <span class="dfn-ico" aria-hidden="true">⚠️</span>
-    <span><b>Delivery is not included.</b> The amount you pay the vendor covers goods only. Delivery is priced by the distance between you and the vendor, so the vendor and the delivery service decide the fee you pay on delivery.</span>
-  </div>
-  <div class="seller-included-note" role="note" style="margin-top:10px;display:flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:11px;font-weight:700;color:#1E40AF">
-    <span aria-hidden="true">🧾</span>
-    <span>These items join your one checkout below — you enter the delivery address once for every seller.</span>
-  </div>
 </div>
 {% endfor %}
 </div>
@@ -494,17 +448,23 @@
 
   <div id="unifiedSellerRows" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px">
     {% for order in seller_orders %}
+    {% for item in order['items'] %}
     <div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #E5E7EB">
-      <span style="font-weight:800;color:#334155">🏪 @{{ order.seller }} <span style="font-weight:600;color:#94A3B8">· {{ order['items']|length }} item{{ '' if order['items']|length == 1 else 's' }}</span></span>
-      <span style="font-weight:900;color:#0F172A">GH₵{{ "%.2f"|format(order.total) }}</span>
+      <span style="font-weight:800;color:#334155">🏪 @{{ order.seller }} <span style="font-weight:600;color:#94A3B8">· {{ item.title }} × {{ item.cart_quantity }}</span></span>
+      <span style="font-weight:900;color:#0F172A">GH₵{{ "%.2f"|format(item.discounted_line_total) }}</span>
     </div>
     {% endfor %}
+    {% endfor %}
+    <div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:9px 10px;border-radius:9px;background:#F1F5F9;border:1px solid #CBD5E1;margin-top:2px">
+      <span style="font-weight:900;color:#0F172A">Grand total</span>
+      <span style="font-weight:900;color:#0F172A">GH₵{{ "%.2f"|format(cart_total) }}</span>
+    </div>
   </div>
 
   {% if is_guest %}
   <div style="background:rgba(255,251,235,0.9);border:1px solid #fde68a;padding:10px;border-radius:8px;margin-bottom:10px">
     <b style="font-size:11px;display:flex;align-items:center;gap:5px"><span class="emoji-glass xs">🚀</span> Checkout as Guest</b>
-    <input name="guest_name" placeholder="Your Name" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
+    <input name="guest_name" placeholder="enter a name" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
     <input name="guest_whatsapp" placeholder="WhatsApp 024..." required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
     <input name="guest_email" type="email" placeholder="Email for your receipt" required style="width:100%;padding:9px;margin-top:6px;border:1px solid #e5e7eb;border-radius:8px;font-size:12px">
     <p style="font-size:10px;color:#92400e;margin:6px 0 0">We'll send each order to its seller on WhatsApp. Register later with this phone or email and your history follows you.</p>
@@ -514,6 +474,9 @@
   <input type="hidden" name="delivery_longitude" class="delivery-longitude">
   <label for="delivery-address-unified" style="display:block;font-size:11px;font-weight:800;margin:0 0 6px">Delivery address <span style="color:#667085;font-weight:600">(used for every seller)</span></label>
   <input id="delivery-address-unified" class="delivery-address-input" name="delivery_address" autocomplete="street-address" placeholder="Enter and select your delivery address" required value="{{ buyer_address|e }}" data-saved-lat="{{ buyer_lat if buyer_lat is not none else '' }}" data-saved-lng="{{ buyer_lng if buyer_lng is not none else '' }}" style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;font-size:12px">
+  <div id="deliveryCoverageWarning" class="coverage-warning" role="alert" style="display:none;margin-top:8px">
+    <p class="coverage-warning-text" id="deliveryCoverageWarningText"></p>
+  </div>
   <div class="delivery-map-tools">
     <button type="button" class="map-style-btn is-active" data-style="streets">🗺️ Streets</button>
     <button type="button" class="map-style-btn" data-style="satellite">🛰️ Satellite</button>
@@ -522,7 +485,8 @@
   <div class="delivery-map" aria-label="Delivery location map" style="height:210px;margin-top:8px;border-radius:10px;overflow:hidden;background:#e5e7eb"></div>
   {% if not google_places_api_key or not mapbox_access_token %}<div style="font-size:10px;color:#667085;margin-top:6px">Address suggestions and map pin need Google Places and Mapbox keys configured by BizHub.</div>{% endif %}
   <input type="hidden" name="defer_payment" value="1">
-  <button type="submit" name="payment_method" value="order_request" class="continue-to-order-btn" data-total="{{ cart_total }}" style="width:100%;margin-top:12px;background:linear-gradient(135deg,#0B192C,#1E3A8A);color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(30,58,138,.9)">Place order with {{ seller_orders|length }} seller{{ '' if seller_orders|length == 1 else 's' }} · GH₵{{ "%.2f"|format(cart_total) }}</button>
+  {% set any_blocked = seller_orders|selectattr('serves_buyer', 'defined')|rejectattr('serves_buyer')|list|length > 0 %}
+  <button type="submit" name="payment_method" value="order_request" class="continue-to-order-btn" data-total="{{ cart_total }}"{% if any_blocked %} disabled aria-disabled="true"{% endif %} style="width:100%;margin-top:12px;background:linear-gradient(135deg,#0B192C,#1E3A8A);color:#fff;border:none;padding:14px;border-radius:12px;font-weight:900;font-size:13.5px;cursor:pointer;box-shadow:0 12px 26px -16px rgba(30,58,138,.9){% if any_blocked %};opacity:.5;cursor:not-allowed;filter:grayscale(.4){% endif %}">Place order with {{ seller_orders|length }} seller{{ '' if seller_orders|length == 1 else 's' }} · GH₵{{ "%.2f"|format(cart_total) }}</button>
   <p class="continue-order-note" role="note" style="margin:8px 0 0;padding:9px 11px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:10.5px;line-height:1.55;color:#92400E;font-weight:700">One tap sends an order request to every seller in your basket. Each seller approves their own items, then you pay each order from the Orders page.</p>
 </form>
 {% endif %}
@@ -552,18 +516,19 @@
 {% if history %}
 <div style="max-height:420px;overflow-y:auto">
 {% for h in history %}
-<div class="history-row">
+<div class="history-row" data-history-product="{{ h.product_id }}" onclick="openHistoryDetail(this)" style="cursor:pointer">
 <div>
 <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
 <span style="font-weight:800;font-size:13px">{{ h.title }}</span>
 {% if h.quantity_added>0 %}<span class="history-badge badge-add">+{{ h.quantity_added }} Added</span>{% else %}<span class="history-badge badge-remove">{{ h.quantity_added }} Removed</span>{% endif %}
+{% if h.readd_count %}<span class="history-badge" style="background:#EFF6FF;color:#1D4ED8">Re-added {{ h.readd_count }}×</span>{% endif %}
 <span style="font-size:10px;color:#667085">Seller: @{{ h.seller }}</span>
 </div>
 <div style="font-size:11px;color:#667085;margin-top:2px">Cart after: {{ h.cart_quantity_after }} • {{ h.added_at[:19] }}</div>
 </div>
 <div style="display:flex;gap:6px">
 {% if h.product_id %}
-<button type="button" class="readd-btn" data-product-id="{{ h.product_id }}" onclick="readdToCart(this)" style="background:#FFD814;border:1px solid #FCD200;color:#111;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🔄</span> <span class="readd-label">Re-Add</span></button>
+<button type="button" class="readd-btn" data-product-id="{{ h.product_id }}" onclick="event.stopPropagation();readdToCart(this)"{% if h.readd_locked %} disabled aria-disabled="true"{% endif %} style="background:#FFD814;border:1px solid #FCD200;color:#111;padding:6px 10px;border-radius:8px;font-size:11px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:4px{% if h.readd_locked %};opacity:.45;cursor:not-allowed;filter:grayscale(.5){% endif %}"><span class="emoji-glass xs" style="background:transparent;border:none;box-shadow:none">🔄</span> <span class="readd-label">{{ 'Re-added' if h.readd_locked else 'Re-Add' }}</span></button>
 {% endif %}
 </div>
 </div>
@@ -573,6 +538,54 @@
 <div style="padding:30px;text-align:center;color:#667085"><div style="display:flex;justify-content:center"><span class="emoji-glass lg">📜</span></div><p style="font-size:13px;font-weight:600;margin:8px 0 0 0">No cart history yet</p></div>
 {% endif %}
 </section>
+
+<div id="historyDetailModal" class="pay-modal" hidden style="position:fixed;inset:0;z-index:13000;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:16px">
+  <div role="dialog" aria-modal="true" aria-labelledby="historyDetailTitle" style="background:#fff;border-radius:18px;padding:20px 18px;width:100%;max-width:420px;max-height:80vh;overflow-y:auto;position:relative">
+    <button type="button" onclick="closeHistoryDetail()" aria-label="Close" style="position:absolute;top:12px;right:12px;border:0;background:#F1F5F9;border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;color:#475467">✕</button>
+    <h3 id="historyDetailTitle" style="font-size:15px;font-weight:900;margin:0 0 4px"></h3>
+    <p id="historyDetailSeller" style="font-size:11px;color:#667085;margin:0 0 12px"></p>
+    <div id="historyDetailBody" style="font-size:12px;color:#334155;line-height:1.7"></div>
+  </div>
+</div>
+<script>
+var CART_HISTORY = {{ history|tojson }};
+function fmtHistoryStamp(iso){
+  if(!iso) return '';
+  var d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso).replace('T',' ').slice(0,19);
+  var date = d.toLocaleDateString(undefined, {day:'2-digit', month:'short', year:'numeric'});
+  var time = d.toLocaleTimeString(undefined, {hour:'2-digit', minute:'2-digit'});
+  return date + ' · ' + time;
+}
+function openHistoryDetail(row){
+  var pid = row.getAttribute('data-history-product');
+  var item = (CART_HISTORY || []).find(function(h){ return String(h.product_id) === String(pid); });
+  if(!item) return;
+  document.getElementById('historyDetailTitle').textContent = item.title || 'Item';
+  document.getElementById('historyDetailSeller').textContent = 'Seller: @' + (item.seller || '');
+  var html = '<div style="margin-bottom:10px"><b>First added</b><br>' + fmtHistoryStamp(item.added_at) + '</div>';
+  var times = item.readd_times || [];
+  html += '<div><b>Re-added ' + times.length + ' time' + (times.length === 1 ? '' : 's') + '</b>';
+  if(times.length){
+    html += '<ol style="margin:6px 0 0;padding-left:18px">';
+    times.forEach(function(t){ html += '<li style="margin-bottom:4px">' + fmtHistoryStamp(t) + '</li>'; });
+    html += '</ol>';
+  }
+  html += '</div>';
+  document.getElementById('historyDetailBody').innerHTML = html;
+  var modal = document.getElementById('historyDetailModal');
+  modal.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeHistoryDetail(){
+  var modal = document.getElementById('historyDetailModal');
+  if(modal) modal.hidden = true;
+  document.body.style.overflow = '';
+}
+document.getElementById('historyDetailModal').addEventListener('click', function(e){
+  if(e.target === this) closeHistoryDetail();
+});
+</script>
 
 </main>
 <footer class="bizhub-contact-footer"><div class="contact-footer-bottom">© 2026 BizHub Market · Cart · from Tozots Enterprise</div></footer>
@@ -621,12 +634,18 @@ function syncUnifiedCheckout(sellerOrders){
   }
   var rows = document.getElementById('unifiedSellerRows');
   if(rows){
-    rows.innerHTML = sellerOrders.map(function(order){
-      var items = (order.items || []).length;
-      return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #E5E7EB">' +
-        '<span style="font-weight:800;color:#334155">🏪 @' + order.seller + ' <span style="font-weight:600;color:#94A3B8">· ' + items + ' item' + (items === 1 ? '' : 's') + '</span></span>' +
-        '<span style="font-weight:900;color:#0F172A">GH₵' + cartDisplayNumber(order.total) + '</span></div>';
-    }).join('');
+    var html = '';
+    sellerOrders.forEach(function(order){
+      (order.items || []).forEach(function(item){
+        html += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:11.5px;padding:7px 10px;border-radius:9px;background:#fff;border:1px solid #E5E7EB">' +
+          '<span style="font-weight:800;color:#334155">🏪 @' + order.seller + ' <span style="font-weight:600;color:#94A3B8">· ' + (item.title || '') + ' × ' + (item.cart_quantity || 1) + '</span></span>' +
+          '<span style="font-weight:900;color:#0F172A">GH₵' + cartDisplayNumber(item.discounted_line_total != null ? item.discounted_line_total : item.cart_line_total) + '</span></div>';
+      });
+    });
+    html += '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:9px 10px;border-radius:9px;background:#F1F5F9;border:1px solid #CBD5E1;margin-top:2px">' +
+      '<span style="font-weight:900;color:#0F172A">Grand total</span>' +
+      '<span style="font-weight:900;color:#0F172A">GH₵' + cartDisplayNumber(total) + '</span></div>';
+    rows.innerHTML = html;
   }
 }
 
@@ -843,6 +862,24 @@ function patchCart(doc, highlightId){
   var freshSummaryEmpty = doc.getElementById('cartSummaryEmpty');
   if(summaryEmpty && freshSummaryEmpty) summaryEmpty.style.display = freshSummaryEmpty.style.display;
 
+  /* The one-checkout form lists every line and the grand total. A re-add
+     changes both, so refresh just those parts and leave the address field
+     and the live map untouched. */
+  var checkoutRows = document.getElementById('unifiedSellerRows');
+  var freshCheckoutRows = doc.getElementById('unifiedSellerRows');
+  if(checkoutRows && freshCheckoutRows){
+    checkoutRows.innerHTML = freshCheckoutRows.innerHTML;
+  }
+  var checkoutTotal = document.querySelector('.unified-checkout-total');
+  var freshCheckoutTotal = doc.querySelector('.unified-checkout-total');
+  if(checkoutTotal && freshCheckoutTotal) checkoutTotal.textContent = freshCheckoutTotal.textContent;
+  var placeBtn = document.querySelector('#unifiedCheckoutForm .continue-to-order-btn');
+  var freshPlaceBtn = doc.querySelector('#unifiedCheckoutForm .continue-to-order-btn');
+  if(placeBtn && freshPlaceBtn){
+    placeBtn.textContent = freshPlaceBtn.textContent;
+    placeBtn.setAttribute('data-total', freshPlaceBtn.getAttribute('data-total'));
+  }
+
   var orders = document.getElementById('sellerOrdersList');
   var freshOrders = doc.getElementById('sellerOrdersList');
   if(orders && freshOrders){
@@ -912,7 +949,7 @@ function readdToCart(button){
       'Accept':'application/json'
     },
     credentials:'same-origin',
-    body:'csrf_token=' + encodeURIComponent(cartCsrf()) + '&quantity=1&return_to=cart'
+    body:'csrf_token=' + encodeURIComponent(cartCsrf()) + '&quantity=1&return_to=cart&readd=1'
   }).then(function(response){
     return response.json();
   }).then(function(data){
@@ -921,12 +958,26 @@ function readdToCart(button){
       return;
     }
     showCartToast((data.title || 'Item') + ' added to your cart');
+    // The re-add button stays closed until this item is bought and paid for.
+    button.disabled = true;
+    button.setAttribute('aria-disabled', 'true');
+    button.style.opacity = '0.45';
+    button.style.cursor = 'not-allowed';
+    if(label) label.textContent = 'Re-added';
     // The item is already in the cart; if only the visual refresh fails,
     // reload this same page rather than sending the buyer anywhere else.
-    return syncCartFromServer(productId).catch(function(){ location.reload(); });
+    return syncCartFromServer(productId).then(function(){
+      // Re-adding must bring back the "enter delivery location" checkout
+      // just as adding an item from the marketplace does. If the checkout
+      // form was not on the page (empty cart), reload so it appears.
+      if(!document.getElementById('unifiedCheckoutForm')) location.reload();
+    }).catch(function(){ location.reload(); });
   }).catch(function(){
     showCartToast('Could not add that item to your cart.', true);
   }).then(function(){
+    // Only re-open the button when the add failed; a successful re-add keeps
+    // it closed until the item is bought and paid for.
+    if(button.getAttribute('aria-disabled') === 'true') return;
     button.disabled = false;
     button.style.opacity = '1';
     if(label) label.textContent = original;
@@ -969,6 +1020,57 @@ function geocodeWithMapbox(query){
   }).catch(function(){ return null; });
 }
 
+/* Coverage check at the delivery address field: as soon as the buyer types
+   or picks an address, ask the server whether every seller in the basket
+   delivers there. Out-of-coverage shows the warning right here and disables
+   the continue-to-order button. */
+var coverageTimer = null;
+function applyCoverageResult(data){
+  var warn = document.getElementById('deliveryCoverageWarning');
+  var warnText = document.getElementById('deliveryCoverageWarningText');
+  var btn = document.querySelector('#unifiedCheckoutForm .continue-to-order-btn');
+  var blocked = (data && data.blocked) || [];
+  if(blocked.length){
+    if(warnText){
+      var names = blocked.map(function(s){ return s.store || s.seller; }).join(', ');
+      warnText.textContent = 'This seller does not take orders from your location' +
+        (names ? ' (' + names + ')' : '') + '.';
+    }
+    if(warn) warn.style.display = 'flex';
+    if(btn){
+      btn.disabled = true;
+      btn.setAttribute('aria-disabled', 'true');
+      btn.style.opacity = '0.5';
+      btn.style.cursor = 'not-allowed';
+      btn.style.filter = 'grayscale(0.4)';
+    }
+  } else {
+    if(warn) warn.style.display = 'none';
+    if(btn){
+      btn.disabled = false;
+      btn.removeAttribute('aria-disabled');
+      btn.style.opacity = '';
+      btn.style.cursor = 'pointer';
+      btn.style.filter = '';
+    }
+  }
+}
+function checkDeliveryCoverage(address){
+  if(!address || address.trim().length < 3) return;
+  fetch('/cart/check-coverage', {
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+    credentials:'same-origin',
+    body:JSON.stringify({delivery_address: address})
+  }).then(function(r){ return r.json(); }).then(function(data){
+    if(data && data.success) applyCoverageResult(data);
+  }).catch(function(){});
+}
+function scheduleCoverageCheck(address){
+  clearTimeout(coverageTimer);
+  coverageTimer = setTimeout(function(){ checkDeliveryCoverage(address); }, 400);
+}
+
 function initCheckoutMaps(){
   document.querySelectorAll('.delivery-address-input').forEach(function(input){
     var form = input.closest('form');
@@ -988,6 +1090,7 @@ function initCheckoutMaps(){
         if(!place.geometry || !place.geometry.location) return;
         input.value = place.formatted_address || input.value;
         setCheckoutPin(form,{lat:place.geometry.location.lat(),lng:place.geometry.location.lng()}, place.name || '');
+        scheduleCoverageCheck(input.value);
       });
     }
 
@@ -1027,8 +1130,12 @@ function initCheckoutMaps(){
         geocodeWithMapbox(query).then(function(result){
           if(!result) return;
           setCheckoutPin(form, {lat: result.lat, lng: result.lng}, result.label ? result.label.split(',')[0] : '');
+          scheduleCoverageCheck(input.value);
         });
       }
+      input.addEventListener('input', function(){
+        scheduleCoverageCheck(input.value);
+      });
       input.addEventListener('blur', function(){
         clearTimeout(geocodeTimer);
         geocodeTimer = setTimeout(geocodeTypedAddress, 350);
