@@ -3974,5 +3974,187 @@ document.addEventListener('keydown', event => {
   }catch(err){}
 })();
 </script>
+<div id="bhStreakPop" role="status" aria-live="polite" hidden>
+  <div class="bhsp__card" id="bhspCard">
+    <div class="bhsp__top">
+      <span class="bhsp__flame" aria-hidden="true">🔥</span>
+      <div class="bhsp__copy">
+        <b id="bhspTitle">You're 2 days locked in</b>
+        <span id="bhspSub">Tap to see your streak.</span>
+      </div>
+      <button type="button" class="bhsp__x" id="bhspClose" aria-label="Dismiss">✕</button>
+    </div>
+    <svg class="bhsp__zig" viewBox="0 0 140 28" aria-hidden="true">
+      <path class="bhsp__track" d="M4 22 L22 6 L40 22 L58 6 L76 22 L94 6 L112 22 L130 6"/>
+      <path class="bhsp__fill" id="bhspFill" d="M4 22 L22 6 L40 22 L58 6 L76 22 L94 6 L112 22 L130 6"/>
+    </svg>
+    <div class="bhsp__days" id="bhspDays"></div>
+    <div class="bhsp__hint" id="bhspHint">Tap to open</div>
+
+    <div class="bhsp__panel" id="bhspPanel">
+      <div class="bhsp__ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="bhsp__ringTrack" cx="60" cy="60" r="52"/>
+          <circle class="bhsp__ringFill" id="bhspRing" cx="60" cy="60" r="52"/>
+        </svg>
+        <div class="bhsp__ringNum"><b id="bhspBig">2/7</b><span>days</span></div>
+      </div>
+      <h3 class="bhsp__panelTitle" id="bhspPanelTitle">Two days in a row</h3>
+      <p class="bhsp__panelBody" id="bhspPanelBody">Buy anything from any vendor tomorrow to keep the streak alive. Seven days in a row wins you 100 loyalty points.</p>
+      <div class="bhsp__panelDays" id="bhspPanelDays"></div>
+      <button type="button" class="bhsp__cta" id="bhspCta">Keep shopping</button>
+    </div>
+    <div class="bhsp__confetti" id="bhspConfetti" aria-hidden="true"></div>
+  </div>
+</div>
+<style>
+#bhStreakPop{position:fixed;left:0;right:0;top:0;z-index:2147483200;display:flex;justify-content:center;padding:10px 12px 0;pointer-events:none}
+#bhStreakPop[hidden]{display:none}
+.bhsp__card{pointer-events:auto;position:relative;overflow:hidden;width:100%;max-width:430px;border-radius:18px;padding:13px 14px 12px;color:#fff;background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 55%,#0B192C 100%);box-shadow:0 22px 50px -24px rgba(76,29,149,.95);transform:translateY(-120%);opacity:0;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .3s ease,max-width .34s cubic-bezier(.22,1,.36,1),padding .34s ease;cursor:pointer}
+#bhStreakPop.is-on .bhsp__card{transform:translateY(0);opacity:1}
+.bhsp__top{display:flex;align-items:flex-start;gap:10px}
+.bhsp__flame{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);font-size:16px;flex:none}
+.bhsp__copy{min-width:0;flex:1}
+.bhsp__copy b{display:block;font-size:13px;font-weight:900;letter-spacing:-.01em}
+.bhsp__copy span{display:block;font-size:11px;color:#DDD6FE;margin-top:2px;line-height:1.45}
+.bhsp__x{width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:11px;cursor:pointer;flex:none}
+.bhsp__zig{width:100%;height:30px;margin-top:9px;display:block}
+.bhsp__track{fill:none;stroke:rgba(255,255,255,.24);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.bhsp__fill{fill:none;stroke:#C4B5FD;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:400;stroke-dashoffset:400;transition:stroke-dashoffset 1.1s cubic-bezier(.22,1,.36,1)}
+.bhsp__days{display:flex;justify-content:space-between;margin-top:2px;font-size:9px;font-weight:900;letter-spacing:.06em;color:rgba(255,255,255,.55)}
+.bhsp__days span.is-on{color:#FDE68A}
+.bhsp__hint{margin-top:7px;text-align:center;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.bhsp__panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .42s cubic-bezier(.22,1,.36,1),opacity .3s ease,margin .3s ease}
+.bhsp__card.is-open{cursor:default;max-width:470px;padding-bottom:16px}
+.bhsp__card.is-open .bhsp__panel{max-height:520px;opacity:1;margin-top:12px}
+.bhsp__card.is-open .bhsp__hint{display:none}
+.bhsp__ring{position:relative;width:132px;height:132px;margin:2px auto 6px}
+.bhsp__ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.bhsp__ringTrack{fill:none;stroke:rgba(255,255,255,.16);stroke-width:9}
+.bhsp__ringFill{fill:none;stroke:#FDE68A;stroke-width:9;stroke-linecap:round;stroke-dasharray:327;stroke-dashoffset:327;transition:stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1)}
+.bhsp__ringNum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.bhsp__ringNum b{display:block;font-size:30px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.bhsp__ringNum span{display:block;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#DDD6FE;margin-top:3px}
+.bhsp__panelTitle{margin:0 0 5px;font-size:15px;font-weight:900;letter-spacing:-.02em;text-align:center}
+.bhsp__panelBody{margin:0 0 11px;font-size:11.5px;line-height:1.55;color:#DDD6FE;text-align:center}
+.bhsp__panelDays{display:flex;justify-content:center;gap:5px;margin-bottom:13px;flex-wrap:wrap}
+.bhsp__panelDays i{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:10px;font-weight:900;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.55)}
+.bhsp__panelDays i.is-on{background:#FDE68A;border-color:#FDE68A;color:#4C1D95}
+.bhsp__cta{display:block;width:100%;padding:11px;border:0;border-radius:12px;background:#FDE68A;color:#4C1D95;font-size:12.5px;font-weight:900;letter-spacing:.01em;cursor:pointer}
+.bhsp__confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bhsp__confetti i{position:absolute;top:-12px;width:7px;height:11px;border-radius:2px;opacity:0;animation:bhspFall 1.5s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes bhspFall{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(230px) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.bhsp__card,.bhsp__fill,.bhsp__panel,.bhsp__ringFill{transition:none}.bhsp__confetti i{animation:none;display:none}}
+</style>
+<script>
+(function(){
+  window.BH_CSRF = window.BH_CSRF || "{{ csrf_token }}";
+  var pop=document.getElementById('bhStreakPop');
+  if(!pop) return;
+  var card=document.getElementById('bhspCard');
+  var fill=document.getElementById('bhspFill');
+  var title=document.getElementById('bhspTitle');
+  var sub=document.getElementById('bhspSub');
+  var daysEl=document.getElementById('bhspDays');
+  var closeBtn=document.getElementById('bhspClose');
+  var panelDays=document.getElementById('bhspPanelDays');
+  var big=document.getElementById('bhspBig');
+  var ring=document.getElementById('bhspRing');
+  var panelTitle=document.getElementById('bhspPanelTitle');
+  var panelBody=document.getElementById('bhspPanelBody');
+  var cta=document.getElementById('bhspCta');
+  var confetti=document.getElementById('bhspConfetti');
+  var timer=null, current=null, open=false;
+  var TARGET=7;
+
+  function buzz(p){try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){}}
+  function hide(){
+    pop.classList.remove('is-on');
+    clearTimeout(timer);
+    setTimeout(function(){pop.hidden=true;card.classList.remove('is-open');open=false;},420);
+  }
+  function markSeen(id){
+    try{
+      fetch('/loyalty/streak/seen',{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':(window.BH_CSRF||'')},body:JSON.stringify({id:id})});
+    }catch(e){}
+  }
+  function burst(){
+    if(!confetti) return;
+    var colors=['#FDE68A','#C4B5FD','#F472B6','#34D399','#60A5FA','#FBBF24'];
+    confetti.innerHTML='';
+    for(var i=0;i<26;i++){
+      var bit=document.createElement('i');
+      bit.style.left=(Math.random()*100)+'%';
+      bit.style.background=colors[i%colors.length];
+      bit.style.animationDelay=(Math.random()*0.35)+'s';
+      bit.style.transform='rotate('+(Math.random()*180)+'deg)';
+      confetti.appendChild(bit);
+    }
+    setTimeout(function(){confetti.innerHTML='';},2100);
+  }
+  function expand(){
+    if(open||!current) return;
+    open=true;
+    card.classList.add('is-open');
+    clearTimeout(timer);
+    buzz([12,30,12]);
+    burst();
+    try{
+      var len=ring.getTotalLength();
+      ring.style.strokeDasharray=String(len);
+      ring.style.strokeDashoffset=String(len);
+      requestAnimationFrame(function(){
+        ring.style.strokeDashoffset=String(len-(len*Math.min(1,(parseInt(current.day_count,10)||2)/TARGET)));
+      });
+    }catch(e){}
+  }
+  function show(event){
+    current=event;
+    var day=Math.min(TARGET,parseInt(event.day_count,10)||2);
+    title.textContent="You're "+day+" days locked in";
+    sub.textContent='Tap to see your streak.';
+    var chips='';
+    for(var i=1;i<=TARGET;i++){chips+='<span class="'+(i<=day?'is-on':'')+'">D'+i+'</span>';}
+    daysEl.innerHTML=chips;
+    big.textContent=day+'/'+TARGET;
+    var pd='';
+    for(var j=1;j<=TARGET;j++){pd+='<i class="'+(j<=day?'is-on':'')+'">'+j+'</i>';}
+    panelDays.innerHTML=pd;
+    panelTitle.textContent=day>=TARGET?'Seven days straight!':'Day '+day+' of '+TARGET;
+    panelBody.textContent=day>=TARGET
+      ? 'You shopped seven days in a row and earned 100 loyalty points. Start again tomorrow to build a new streak.'
+      : 'Buy anything from any vendor tomorrow to keep it alive. Seven days in a row wins you 100 loyalty points.';
+    pop.hidden=false;
+    requestAnimationFrame(function(){
+      pop.classList.add('is-on');
+      try{
+        var len=fill.getTotalLength();
+        fill.style.strokeDasharray=String(len);
+        fill.style.strokeDashoffset=String(len);
+        requestAnimationFrame(function(){
+          fill.style.strokeDashoffset=String(len-(len*Math.min(1,day/TARGET)));
+        });
+      }catch(e){}
+    });
+    buzz([18,40,18]);
+    clearTimeout(timer);
+    timer=setTimeout(function(){ if(!open){ hide(); markSeen(event.id); } },5500);
+  }
+  card.addEventListener('click',function(e){
+    if(e.target===closeBtn||e.target===cta) return;
+    expand();
+  });
+  closeBtn.addEventListener('click',function(e){e.stopPropagation();hide();if(current)markSeen(current.id);});
+  cta.addEventListener('click',function(e){e.stopPropagation();hide();if(current)markSeen(current.id);});
+
+  fetch('/loyalty/streak/pending',{headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||!d.success||!d.events||!d.events.length) return;
+      setTimeout(function(){show(d.events[0]);},700);
+    })
+    .catch(function(){});
+})();
+</script>
 </body>
 </html>

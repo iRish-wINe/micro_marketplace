@@ -1824,7 +1824,7 @@ def pay_marketplace_order_from_wallet(order_id):
 
     No provider round-trip: the balance is already inside BizHub, so the ledger
     moves it from the customer's wallet to the vendor's payable and books the
-    2% commission as Tozots Wallet revenue in the same breath.
+    3% commission as Tozots Wallet revenue in the same breath.
     """
     if not session.get("username"):
         return redirect(url_for("login"))
@@ -1988,7 +1988,7 @@ def refund_marketplace_order(order_id):
 
     if vendor:
         total_minor = int(round(float(order.get("total") or 0) * 100))
-        vendor_share = total_minor - int(round(total_minor * 0.02))
+        vendor_share = total_minor - _platform_fee_minor(total_minor)
         held = engine.ledger.payable_balance(vendor["id"])
         if held < vendor_share:
             return redirect(
@@ -2072,7 +2072,7 @@ def _try_refund_order(order, reason):
     )
     if vendor:
         total_minor = int(round(float(order.get("total") or 0) * 100))
-        vendor_share = total_minor - int(round(total_minor * 0.02))
+        vendor_share = total_minor - _platform_fee_minor(total_minor)
         try:
             held = engine.ledger.payable_balance(vendor["id"])
         except Exception:
@@ -2607,6 +2607,28 @@ def place_order():
     # must never run while this connection holds a write lock.
     if session.get("gift") and _ensure_gift_table:
         _ensure_gift_table()
+    # Loyalty reward: one item, capped, applied to the vendor order that holds it.
+    loyalty_preview = None
+    loyalty_target_id = None
+    try:
+        import loyalty_engine
+        _loyalty_lines = [
+            {
+                "id": item["id"],
+                "title": item["title"],
+                "discounted_line_total": order_unit_prices[int(item["id"])] * cart[str(item["id"])],
+            }
+            for item in items
+        ]
+        _buyer = query_db("SELECT id FROM users WHERE username = ?", (customer_username,), one=True)
+        if _buyer:
+            loyalty_preview = loyalty_engine.preview_cart_discount(_buyer["id"], _loyalty_lines)
+            if loyalty_preview:
+                loyalty_target_id = loyalty_preview.get("item_id")
+    except Exception:
+        logger.warning("Loyalty preview failed", exc_info=True)
+        loyalty_preview = None
+        loyalty_target_id = None
     conn = open_db()
     try:
         conn.execute("BEGIN")
@@ -2655,6 +2677,7 @@ def place_order():
         created_order_ids = []
         coupon_order_id = None
         gift_order_id = None
+        loyalty_order_id = None
         for seller_username, seller_items in vendor_groups.items():
             seller_subtotal = sum(
                 order_unit_prices[int(item["id"])] * cart[str(item["id"])] for item in seller_items
@@ -2667,13 +2690,26 @@ def place_order():
                 )
             is_first_order = gift_order_id is None
             seller_gift_fee = gift_wrap_fee if is_first_order else 0.0
-            seller_total = max(0.0, seller_subtotal - seller_discount) + seller_gift_fee
+            # A loyalty reward covers exactly one item, so it lands on the
+            # vendor order that actually contains that item.
+            seller_loyalty = 0.0
+            if loyalty_preview and loyalty_target_id is not None and any(
+                str(item["id"]) == str(loyalty_target_id) for item in seller_items
+            ):
+                seller_loyalty = float(loyalty_preview.get("amount") or 0)
+            seller_total = max(0.0, seller_subtotal - seller_discount - seller_loyalty) + seller_gift_fee
             cur = conn.execute(
                 "INSERT INTO orders (customer_username, total, status, payment_status, coupon_code, discount_amount, created_at, delivery_address, delivery_latitude, delivery_longitude, delivery_region, delivery_town, vendor_username, approval_status, gift_wrap_fee, checkout_group) VALUES (?, ?, 'Pending', 'Unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting vendor approval', ?, ?)",
                 (customer_username, round(seller_total, 2), active_coupon["code"] if active_coupon and seller_discount > 0 else None, round(seller_discount, 2), created_at, delivery_address, delivery_latitude, delivery_longitude, order_region, order_town, seller_username, round(seller_gift_fee, 2), checkout_group)
             )
             order_id = cur.lastrowid
             created_order_ids.append(order_id)
+            if seller_loyalty > 0:
+                conn.execute(
+                    "UPDATE orders SET loyalty_discount = ?, loyalty_token = ? WHERE id = ?",
+                    (round(seller_loyalty, 2), loyalty_preview.get("token"), order_id),
+                )
+                loyalty_order_id = order_id
             if is_first_order:
                 # The gift note and wrap belong to the checkout, not to one
                 # seller, so they ride on the first order it creates.
@@ -2708,7 +2744,7 @@ def place_order():
             if vendor:
                 # Contact details stay hidden until the buyer has paid: a
                 # seller who can phone the buyer could settle off-platform
-                # and BizHub would lose its 2% fee.
+                # and BizHub would lose its 3% fee.
                 buyer_label = customer_username
                 message = (
                     "New order from @%s — %d item%s, GH₵%.2f total.\n%s\n"
@@ -2758,6 +2794,20 @@ def place_order():
         raise
     finally:
         conn.close()
+    # The reward is marked spent only after the order is safely committed, so a
+    # failed checkout never burns a member's benefit.
+    if loyalty_order_id and loyalty_preview:
+        try:
+            import loyalty_engine
+            _buyer = query_db("SELECT id FROM users WHERE username = ?", (customer_username,), one=True)
+            if _buyer:
+                loyalty_engine.redeem_on_order(
+                    _buyer["id"], loyalty_order_id,
+                    float(loyalty_preview.get("amount") or 0),
+                    loyalty_preview.get("token"),
+                )
+        except Exception:
+            logger.warning("Loyalty redemption failed for order %s", loyalty_order_id, exc_info=True)
     if gift_wrap_fee > 0 and gift_order_id:
         _post_gift_wrap_fee_to_ledger(gift_order_id, gift_details.get("wrap") or "gift", gift_wrap_fee)
         gift_details["wrap_fee_charged"] = True
@@ -3216,7 +3266,7 @@ def _contact_unlocked(order):
 
     Before that, neither side may see the other's phone, WhatsApp or email:
     a buyer and seller who can talk directly could settle off-platform and
-    BizHub would lose its 2% platform fee.
+    BizHub would lose its 3% platform fee.
     """
     if not order:
         return False
@@ -4604,6 +4654,13 @@ def update_order_status(order_id):
     owns = query_db("SELECT id FROM order_items WHERE order_id = ? AND seller = ? LIMIT 1", (order_id, session["username"]), one=True)
     if order and owns:
         query_db("UPDATE orders SET status = ? WHERE id = ?", (status, order_id))
+        if status == "Cancelled":
+            # A cancelled order must not eat the member's loyalty reward.
+            try:
+                import loyalty_engine
+                loyalty_engine.release_order_benefit(order_id)
+            except Exception:
+                logger.warning("Loyalty release failed for order %s", order_id, exc_info=True)
         query_db("INSERT INTO order_events (order_id, actor_username, status, reason, created_at) VALUES (?, ?, ?, ?, ?)", (order_id, session["username"], status, "Vendor status update", datetime.now(timezone.utc).isoformat()))
         customer = query_db("SELECT id FROM users WHERE username = ?", (order["customer_username"],), one=True)
         if customer:
@@ -5025,6 +5082,13 @@ def submit_review(vendor_id):
 
     # Save the rating even when the customer leaves the comment empty.
     query_db("INSERT INTO reviews (reviewer_id, vendor_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(reviewer_id, vendor_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at", (reviewer["id"], vendor["id"], rating, comment, datetime.now(timezone.utc).isoformat()))
+
+    # A vendor earns loyalty points for the ratings customers leave them.
+    try:
+        import loyalty_engine
+        loyalty_engine.record_rating_points(vendor["id"], "vendor_review", reviewer["id"], rating)
+    except Exception:
+        logger.warning("Vendor rating points failed", exc_info=True)
 
     # 🗓️ QUARTERLY AUTOMATED BRAND TRACKING SYSTEM FOR MERCHANT STORES
     current_month = datetime.now(timezone.utc).month
@@ -5602,6 +5666,12 @@ def bh_wishlist_toggle(product_id):
             (product_id, customer["id"], datetime.now(timezone.utc).isoformat()),
         )
         saved = True
+        # Saving something to the wishlist is the "being active" earning method.
+        try:
+            import loyalty_engine
+            loyalty_engine.record_activity(customer["id"], "wishlist")
+        except Exception:
+            logger.warning("Wishlist activity points failed", exc_info=True)
     return jsonify({"ok": True, "saved": saved})
 
 

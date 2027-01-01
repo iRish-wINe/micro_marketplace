@@ -1,3 +1,10 @@
+{# bh_analytics_defaults: the analytics panel must never take the page down. #}
+{% set analytics = analytics or {
+  'listings': 0, 'views': 0, 'sold_units': 0, 'in_stock_pct': 0, 'in_stock': 0,
+  'stock_units': 0, 'out_of_stock': 0, 'low_stock': 0, 'stock_value': 0,
+  'top_viewed_views': 0, 'top_viewed_title': '', 'avg_views': 0,
+  'conversion': 0, 'top_sold_title': '', 'top_sold_units': 0, 'avg_sold': 0
+} %}
 {% set wizard_products = vendor_products if vendor_products is defined else (products if products is defined else []) %}
 <!DOCTYPE html>
 <html lang="en" class="{% if app_theme == 'night' %}night-theme{% endif %}">
@@ -202,23 +209,433 @@ html,body{max-width:100vw;overflow-x:hidden}
 <div class="meta-tabs-wrap">
 <div class="meta-tabs" id="metaTabs">
 <button class="meta-tab active" data-target="tab-loyalty">🪙 Loyalty</button>
+{% if session.get('role') in ['Vendor','Fast Food'] %}
 <button class="meta-tab" data-target="tab-analytics">📈 Analytics</button>
 <button class="meta-tab" data-target="tab-logistics">🚚 Logistics</button>
 <button class="meta-tab" data-target="tab-reviews">📋 Reviews</button>
+{% endif %}
 </div>
 </div>
 
 <!-- TAB: LOYALTY -->
 <div class="ajax-section active" id="tab-loyalty">
-<div class="card">
-<h2>🪙 Corporate Loyalty Rewards Status</h2>
-<div style="background:linear-gradient(135deg,#FFFBEB,#FFF7ED);border:1px solid #FDE68A;padding:18px;border-radius:14px;display:inline-flex;flex-direction:column;gap:4px;min-width:240px;margin-bottom:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6)">
-<span style="font-size:11px;font-weight:800;color:#92400E;text-transform:uppercase;letter-spacing:0.05em">BizHub Member Wallet</span>
-<b style="font-size:28px;color:#D97706;letter-spacing:-0.02em">{{ loyalty.points }} Points</b>
-<span style="font-size:11px;color:#B45309;font-weight:600">Member since 2026 · Level: Gold</span>
+<div class="loy" id="loyRoot">
+  <div class="loy__hero">
+    <div class="loy__heroTop">
+      <span class="loy__eyebrow">BizHub loyalty</span>
+      <span class="loy__role" id="loyRole">Member</span>
+    </div>
+    <div class="loy__points"><b id="loyPoints">0</b><span>points</span></div>
+    <div class="loy__bar"><i id="loyBar" style="width:0%"></i></div>
+    <p class="loy__next" id="loyNext">Loading your rewards…</p>
+    <div class="loy__streak" id="loyStreak" hidden>
+      <svg class="loy__zig" viewBox="0 0 120 26" aria-hidden="true">
+        <path class="loy__zigTrack" d="M2 20 L18 6 L34 20 L50 6 L66 20 L82 6 L98 20 L114 6"/>
+        <path class="loy__zigFill" id="loyZigFill" d="M2 20 L18 6 L34 20 L50 6 L66 20 L82 6 L98 20 L114 6"/>
+      </svg>
+      <span id="loyStreakText">0 of 7 days</span>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+      <a href="{{ url_for('loyalty.loyalty_leaderboard') }}" style="flex:1;min-width:130px;text-align:center;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:11.5px;font-weight:800;text-decoration:none">🏆 Streak leaderboard</a>
+      <a href="{{ url_for('loyalty.loyalty_history') }}" style="flex:1;min-width:130px;text-align:center;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;font-size:11.5px;font-weight:800;text-decoration:none">🧾 Points history</a>
+    </div>
+  </div>
+
+  <section class="loy__card">
+    <button type="button" class="loy__fold" id="loyEarnBtn" aria-expanded="true" aria-controls="loyEarnBody">
+      <span class="loy__foldIco" aria-hidden="true">🎯</span>
+      <span class="loy__foldText">
+        <b>How loyalty points are earned</b>
+        <small id="loyEarnSub">Loading…</small>
+      </span>
+      <svg class="loy__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="loy__foldBody" id="loyEarnBody">
+      <div class="loy__methods" id="loyMethods"></div>
+    </div>
+  </section>
+
+  <section class="loy__card">
+    <div class="loy__head">
+      <h3>Rewards you can unlock</h3>
+      <p>A reward unlocks only when your points reach its tally. Each tier is claimed once.</p>
+    </div>
+    <div class="loy__tiers" id="loyTiers"></div>
+  </section>
+
+  <section class="loy__card">
+    <div class="loy__head">
+      <h3>My rewards</h3>
+      <p>Discounts are used at checkout and stay valid for 30 days.</p>
+    </div>
+    <div class="loy__benefits" id="loyBenefits"></div>
+  </section>
 </div>
-<p style="margin:0;font-size:12.5px;color:var(--muted);background:#F0F2F5;border-radius:8px;padding:8px 10px">💡 1 point per whole currency unit of completed order. Duplicate rewards locked out.</p>
+
+<div class="loymodal" id="loyModal" hidden>
+  <div class="loymodal__backdrop" data-loy-close></div>
+  <div class="loymodal__card" role="dialog" aria-modal="true" aria-labelledby="loyModalTitle">
+    <div class="loymodal__head">
+      <span class="loymodal__ico" aria-hidden="true">🎁</span>
+      <div style="min-width:0">
+        <h3 class="loymodal__title" id="loyModalTitle">Choose your reward</h3>
+        <p class="loymodal__sub" id="loyModalSub"></p>
+      </div>
+      <button type="button" class="loymodal__x" data-loy-close aria-label="Close">✕</button>
+    </div>
+    <div class="loymodal__body" id="loyModalBody"></div>
+    <div class="loymodal__foot">
+      <button type="button" class="loymodal__cancel" data-loy-close>Cancel</button>
+      <button type="button" class="loymodal__apply" id="loyModalApply" disabled>Claim reward</button>
+    </div>
+  </div>
 </div>
+<div id="loyToast" role="status" aria-live="polite"></div>
+
+<style>
+.loy{display:flex;flex-direction:column;gap:14px;font-family:inherit}
+.loy__hero{position:relative;overflow:hidden;border-radius:20px;padding:18px 18px 16px;color:#fff;background:linear-gradient(135deg,#4C1D95 0%,#6D28D9 45%,#0B192C 100%);box-shadow:0 20px 44px -30px rgba(76,29,149,.9)}
+.loy__hero::after{content:"";position:absolute;right:-40px;top:-60px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.22),transparent 70%)}
+.loy__heroTop{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.loy__eyebrow{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:#DDD6FE}
+.loy__role{margin-left:auto;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);font-size:10px;font-weight:900;letter-spacing:.04em}
+.loy__points{display:flex;align-items:baseline;gap:7px;margin-top:10px;position:relative;z-index:1}
+.loy__points b{font-size:38px;font-weight:900;letter-spacing:-.03em;line-height:1}
+.loy__points span{font-size:12px;font-weight:800;color:#DDD6FE;text-transform:uppercase;letter-spacing:.08em}
+.loy__bar{height:7px;border-radius:999px;background:rgba(255,255,255,.18);margin-top:12px;overflow:hidden;position:relative;z-index:1}
+.loy__bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#FDE68A,#F59E0B);transition:width .6s cubic-bezier(.22,1,.36,1)}
+.loy__next{margin:8px 0 0;font-size:11.5px;font-weight:700;color:#EDE9FE;position:relative;z-index:1}
+.loy__streak{display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);position:relative;z-index:1}
+.loy__zig{width:96px;height:22px;flex:none}
+.loy__zigTrack{fill:none;stroke:rgba(255,255,255,.28);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.loy__zigFill{fill:none;stroke:#C4B5FD;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:200;stroke-dashoffset:200;transition:stroke-dashoffset .8s ease}
+.loy__streak span{font-size:11px;font-weight:800;color:#EDE9FE}
+.loy__card{background:#fff;border:1px solid #E4E9F0;border-radius:18px;overflow:hidden;box-shadow:0 12px 30px -26px rgba(11,25,44,.5)}
+.loy__fold{display:flex;align-items:center;gap:11px;width:100%;padding:14px 16px;border:0;background:#fff;cursor:pointer;text-align:left;font:inherit}
+.loy__fold:hover{background:#FAF8FF}
+.loy__foldIco{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#F5F3FF;border:1px solid #DDD6FE;font-size:16px;flex:none}
+.loy__foldText{display:flex;flex-direction:column;gap:2px;min-width:0}
+.loy__foldText b{font-size:13.5px;font-weight:900;color:#0B192C;letter-spacing:-.01em}
+.loy__foldText small{font-size:11px;color:#667085;font-weight:600}
+.loy__chev{width:18px;height:18px;margin-left:auto;fill:none;stroke:#98A2B3;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s ease;flex:none}
+.loy__fold[aria-expanded="false"] .loy__chev{transform:rotate(-90deg)}
+.loy__foldBody{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease}
+.loy__foldBody.is-closed{grid-template-rows:0fr}
+.loy__foldBody>div{overflow:hidden}
+.loy__methods{display:flex;flex-direction:column;gap:9px;padding:0 16px 16px}
+.loy__method{display:flex;gap:11px;padding:12px;border-radius:13px;background:#FAFAFB;border:1px solid #EEF1F5}
+.loy__methodIco{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#fff;border:1px solid #E4E9F0;font-size:15px;flex:none}
+.loy__method b{display:block;font-size:12.5px;font-weight:900;color:#0B192C;margin-bottom:2px}
+.loy__method p{margin:0;font-size:11.5px;line-height:1.55;color:#475467}
+.loy__head{padding:15px 16px 0}
+.loy__head h3{margin:0;font-size:13.5px;font-weight:900;color:#0B192C;letter-spacing:-.01em}
+.loy__head p{margin:3px 0 0;font-size:11px;color:#667085;line-height:1.5}
+.loy__tiers{display:flex;flex-direction:column;gap:9px;padding:13px 16px 16px}
+.loy__tier{border:1.5px solid #E4E9F0;border-radius:14px;padding:12px 13px;background:#fff;transition:border-color .18s,box-shadow .18s}
+.loy__tier.is-reached{border-color:#C4B5FD;background:linear-gradient(180deg,#FCFBFF,#fff);box-shadow:0 10px 24px -22px rgba(109,40,217,.8)}
+.loy__tier.is-claimed{border-color:#A7F3D0;background:linear-gradient(180deg,#F0FDF9,#fff)}
+.loy__tierTop{display:flex;align-items:center;gap:8px}
+.loy__tierPts{font-size:15px;font-weight:900;color:#5B21B6;letter-spacing:-.02em}
+.loy__tierName{font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.07em;color:#98A2B3}
+.loy__tierState{margin-left:auto;font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;padding:3px 8px;border-radius:999px;background:#F2F4F7;color:#667085}
+.loy__tier.is-reached .loy__tierState{background:#EDE9FE;color:#5B21B6}
+.loy__tier.is-claimed .loy__tierState{background:#D1FAE5;color:#047857}
+.loy__opts{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:5px}
+.loy__opts li{display:flex;gap:7px;font-size:11.5px;line-height:1.5;color:#344054}
+.loy__opts li::before{content:"•";color:#7C3AED;font-weight:900;flex:none}
+.loy__bonus{margin-top:7px;padding:7px 9px;border-radius:9px;background:#0B192C;color:#FDE68A;font-size:10.5px;font-weight:800;line-height:1.45}
+.loy__claim{margin-top:10px;width:100%;padding:10px;border-radius:11px;border:0;background:linear-gradient(135deg,#7C3AED,#5B21B6);color:#fff;font-size:12px;font-weight:900;cursor:pointer;transition:filter .16s,transform .16s}
+.loy__claim:hover{filter:brightness(1.08)}
+.loy__claim:active{transform:scale(.985)}
+.loy__claim:disabled{background:#EEF1F5;color:#98A2B3;cursor:not-allowed}
+.loy__benefits{display:flex;flex-direction:column;gap:9px;padding:13px 16px 16px}
+.loy__benefit{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;border:1px solid #E4E9F0;background:#fff}
+.loy__benefit.is-used{opacity:.62}
+.loy__benefitMain{min-width:0;flex:1}
+.loy__benefitMain b{display:block;font-size:12px;font-weight:900;color:#0B192C}
+.loy__benefitMain small{display:block;font-size:10.5px;color:#667085;margin-top:2px}
+.loy__chip{font-size:9px;font-weight:900;text-transform:uppercase;letter-spacing:.05em;padding:3px 7px;border-radius:999px;background:#EDE9FE;color:#5B21B6;flex:none}
+.loy__chip.is-used{background:#D1FAE5;color:#047857}
+.loy__chip.is-expired{background:#FEE2E2;color:#B91C1C}
+.loy__use{padding:8px 12px;border-radius:10px;border:0;background:#0B192C;color:#fff;font-size:11px;font-weight:900;cursor:pointer;flex:none}
+.loy__use:hover{background:#1F2C34}
+.loy__empty{padding:16px;text-align:center;font-size:11.5px;color:#98A2B3;line-height:1.6}
+.loymodal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:18px}
+.loymodal[hidden]{display:none}
+.loymodal__backdrop{position:absolute;inset:0;background:rgba(11,25,44,.55);backdrop-filter:blur(4px)}
+.loymodal__card{position:relative;width:100%;max-width:420px;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(11,25,44,.7);animation:loyPop .22s ease}
+@keyframes loyPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.loymodal__head{display:flex;align-items:flex-start;gap:10px;padding:15px 16px;background:linear-gradient(135deg,#0B192C,#1F2C34);color:#fff}
+.loymodal__ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:15px;flex:none}
+.loymodal__title{margin:0;font-size:14px;font-weight:900}
+.loymodal__sub{margin:3px 0 0;font-size:11px;color:#CBD5E1;line-height:1.5}
+.loymodal__x{margin-left:auto;width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:13px;cursor:pointer;flex:none}
+.loymodal__body{padding:14px 16px 4px;display:flex;flex-direction:column;gap:8px}
+.loyopt{display:flex;gap:10px;padding:12px;border-radius:12px;border:1.5px solid #E4E9F0;background:#fff;cursor:pointer;text-align:left;font:inherit;transition:border-color .16s,background .16s}
+.loyopt:hover{border-color:#C4B5FD;background:#FAF5FF}
+.loyopt.is-on{border-color:#7C3AED;background:#F5F3FF;box-shadow:0 10px 22px -18px rgba(124,58,237,.9)}
+.loyopt b{display:block;font-size:12px;font-weight:900;color:#0B192C}
+.loyopt small{display:block;font-size:10.5px;color:#667085;margin-top:2px}
+.loy__select{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #E4E9F0;background:#fff;font:inherit;font-size:12.5px;font-weight:700;color:#0B192C}
+.loymodal__foot{display:flex;align-items:center;gap:8px;padding:14px 16px 16px}
+.loymodal__cancel{margin-left:auto;padding:10px 15px;border-radius:12px;border:1px solid #E4E9F0;background:#fff;color:#475467;font-size:12px;font-weight:900;cursor:pointer}
+.loymodal__apply{padding:10px 22px;border-radius:12px;border:0;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:12.5px;font-weight:900;cursor:pointer}
+.loymodal__apply:disabled{background:#E4E9F0;color:#98A2B3;cursor:not-allowed}
+#loyToast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);z-index:2147483600;padding:11px 16px;border-radius:12px;background:#0B192C;color:#fff;font-size:12px;font-weight:800;box-shadow:0 18px 40px -20px rgba(11,25,44,.9);opacity:0;pointer-events:none;transition:opacity .22s,transform .22s;max-width:min(430px,92vw);text-align:center;line-height:1.5}
+#loyToast.is-on{opacity:1;transform:translate(-50%,0)}
+#loyToast.is-err{background:#B91C1C}
+@media (max-width:560px){
+  .loy__points b{font-size:32px}
+  .loy__methods,.loy__tiers,.loy__benefits{padding-left:13px;padding-right:13px}
+}
+</style>
+
+<script>
+(function(){
+  var root=document.getElementById('loyRoot');
+  if(!root) return;
+  var pointsEl=document.getElementById('loyPoints');
+  var barEl=document.getElementById('loyBar');
+  var nextEl=document.getElementById('loyNext');
+  var roleEl=document.getElementById('loyRole');
+  var streakEl=document.getElementById('loyStreak');
+  var streakText=document.getElementById('loyStreakText');
+  var zigFill=document.getElementById('loyZigFill');
+  var methodsEl=document.getElementById('loyMethods');
+  var earnSub=document.getElementById('loyEarnSub');
+  var earnBtn=document.getElementById('loyEarnBtn');
+  var earnBody=document.getElementById('loyEarnBody');
+  var tiersEl=document.getElementById('loyTiers');
+  var benefitsEl=document.getElementById('loyBenefits');
+  var modal=document.getElementById('loyModal');
+  var modalSub=document.getElementById('loyModalSub');
+  var modalBody=document.getElementById('loyModalBody');
+  var modalApply=document.getElementById('loyModalApply');
+  var toastEl=document.getElementById('loyToast');
+  var state=null, pendingTier=null, pendingKey=null, busy=false;
+
+  function esc(v){var d=document.createElement('div');d.textContent=v==null?'':String(v);return d.innerHTML;}
+  function money(n){return 'GH\u20b5'+Number(n||0).toFixed(2);}
+  function toast(msg,isErr){if(!toastEl)return;toastEl.textContent=msg;toastEl.className='is-on'+(isErr?' is-err':'');clearTimeout(toastEl._t);toastEl._t=setTimeout(function(){toastEl.className='';},4200);}
+  window.BH_CSRF = "{{ csrf_token }}";
+  function headers(){return {'Accept':'application/json','X-Requested-With':'XMLHttpRequest','X-CSRF-Token':window.BH_CSRF||''};}
+  function post(url,body){
+    var h=headers();h['Content-Type']='application/json';
+    return fetch(url,{method:'POST',headers:h,body:JSON.stringify(body||{})})
+      .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});});
+  }
+
+  /* ---------- fold ---------- */
+  function setOpen(open){
+    earnBtn.setAttribute('aria-expanded',open?'true':'false');
+    earnBody.classList.toggle('is-closed',!open);
+    try{localStorage.setItem('bhLoyEarnOpen',open?'1':'0');}catch(e){}
+  }
+  var stored=null;
+  try{stored=localStorage.getItem('bhLoyEarnOpen');}catch(e){}
+  setOpen(stored!=='0');
+  earnBtn.addEventListener('click',function(){setOpen(earnBtn.getAttribute('aria-expanded')!=='true');});
+
+  /* ---------- render ---------- */
+  function renderHero(){
+    pointsEl.textContent=String(state.points||0);
+    roleEl.textContent=state.role_label||'Member';
+    var tiers=state.tiers||[];
+    var reached=0;
+    tiers.forEach(function(t){if(t.reached)reached=t.points;});
+    var next=state.next_tier;
+    var pct=next?Math.min(100,Math.round((state.points/next)*100)):100;
+    barEl.style.width=pct+'%';
+    nextEl.textContent=next
+      ? (state.to_next+' more points to unlock the '+next+'-point reward')
+      : 'You have unlocked every reward tier. Legend.';
+    var streak=state.streak||{};
+    if(streak.days>0){
+      streakEl.hidden=false;
+      streakText.textContent=streak.days+' of '+(streak.target||7)+' days in your shopping streak';
+      var frac=Math.min(1,(streak.days||0)/(streak.target||7));
+      zigFill.style.strokeDashoffset=String(200-200*frac);
+    }else{
+      streakEl.hidden=true;
+    }
+  }
+  function renderMethods(){
+    var methods=state.methods||[];
+    earnSub.textContent=methods.length+' way'+(methods.length===1?'':'s')+' to earn on your account';
+    methodsEl.innerHTML=methods.map(function(m){
+      return '<div class="loy__method"><span class="loy__methodIco">'+esc(m.icon)+'</span>'
+        +'<div><b>'+esc(m.title)+'</b><p>'+esc(m.body)+'</p></div></div>';
+    }).join('');
+  }
+  function renderTiers(){
+    var tiers=state.tiers||[];
+    tiersEl.innerHTML=tiers.map(function(t){
+      var cls='loy__tier'+(t.claimed?' is-claimed':(t.reached?' is-reached':''));
+      var chip=t.claimed?'Claimed':(t.reached?'Ready':'Locked');
+      var opts=t.benefits.map(function(b){return '<li>'+esc(b.label)+'</li>';}).join('');
+      var bonus=(t.bonuses||[]).map(function(b){return '<div class="loy__bonus">Bonus: '+esc(b.label)+'</div>';}).join('');
+      var action='';
+      if(t.claimed){
+        var claim=(t.claims||[])[0];
+        action='<button type="button" class="loy__claim" disabled>'+esc(claim?claim.label:'Claimed')+'</button>';
+      }else if(t.reached){
+        action='<button type="button" class="loy__claim" data-claim="'+t.points+'">Claim reward</button>';
+      }else{
+        action='<button type="button" class="loy__claim" disabled>'+(t.points-state.points)+' points to go</button>';
+      }
+      return '<article class="'+cls+'">'
+        +'<div class="loy__tierTop"><span class="loy__tierPts">'+t.points+'</span>'
+        +'<span class="loy__tierName">'+esc(t.title)+'</span>'
+        +'<span class="loy__tierState">'+chip+'</span></div>'
+        +'<ul class="loy__opts">'+opts+'</ul>'+bonus+action+'</article>';
+    }).join('');
+  }
+  function renderBenefits(){
+    var rows=state.benefits||[];
+    if(!rows.length){
+      benefitsEl.innerHTML='<div class="loy__empty">No rewards yet. Reach 500 points to claim your first one.</div>';
+      return;
+    }
+    benefitsEl.innerHTML=rows.map(function(b){
+      var status=b.status||'issued';
+      var chipCls=status==='used'?' is-used':(status==='expired'?' is-expired':'');
+      var when='';
+      if(status==='issued'&&b.expires_at){when='Expires '+String(b.expires_at).slice(0,10);}
+      else if(status==='used'&&b.order_id){when='Used on order #'+b.order_id;}
+      else if(status==='expired'){when='Expired';}
+      var use='';
+      if(status==='issued'&&b.benefit_type==='discount'){
+        use='<button type="button" class="loy__use" data-use="'+esc(b.token)+'">Use at checkout</button>';
+      }else if(status==='issued'&&(b.benefit_type==='sponsor'||b.benefit_type==='bundle')){
+        use='<button type="button" class="loy__use" data-sponsor="'+esc(b.token)+'">Feature a product</button>';
+      }else if(status==='issued'&&b.benefit_type==='subscription'){
+        use='<button type="button" class="loy__use" data-sub="'+esc(b.token)+'">Activate free months</button>';
+      }
+      return '<div class="loy__benefit'+(status==='used'?' is-used':'')+'">'
+        +'<div class="loy__benefitMain"><b>'+esc(b.label)+'</b><small>'+esc(when)+'</small></div>'
+        +'<span class="loy__chip'+chipCls+'">'+esc(status)+'</span>'+use+'</div>';
+    }).join('');
+  }
+  function render(){renderHero();renderMethods();renderTiers();renderBenefits();}
+
+  /* ---------- claim ---------- */
+  function openChooser(tier){
+    var t=(state.tiers||[]).filter(function(x){return x.points===tier;})[0];
+    if(!t)return;
+    pendingTier=tier;pendingKey=null;
+    modalSub.textContent='Pick the '+tier+'-point reward you want. You can only claim this tier once.';
+    modalBody.innerHTML=t.benefits.map(function(b){
+      return '<button type="button" class="loyopt" data-opt="'+esc(b.key)+'">'
+        +'<div><b>'+esc(b.label)+'</b><small>'+esc(b.type==='discount'?'Discount applied at checkout':(b.type==='window'?'Runs for '+b.days+' days after you claim':'Added to your account'))+'</small></div></button>';
+    }).join('');
+    modalApply.disabled=true;
+    modal.hidden=false;
+    document.body.style.overflow='hidden';
+  }
+  function closeModal(){
+    modal.hidden=true;document.body.style.overflow='';
+    pendingTier=null;pendingKey=null;busy=false;
+  }
+  function claim(tier,key){
+    if(busy)return;
+    busy=true;
+    post('/loyalty/claim',{tier:tier,benefit:key||''}).then(function(out){
+      busy=false;
+      if(!out.ok||!out.data.success)throw new Error((out.data&&out.data.error)||'Could not claim that reward.');
+      closeModal();
+      toast('🎉 '+out.data.benefit+' is now in My rewards.');
+      load();
+    }).catch(function(err){
+      busy=false;
+      toast(err&&err.message?err.message:'Could not claim that reward.',true);
+    });
+  }
+  tiersEl.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-claim]');
+    if(!btn)return;
+    var tier=parseInt(btn.getAttribute('data-claim'),10);
+    var t=(state.tiers||[]).filter(function(x){return x.points===tier;})[0];
+    if(!t)return;
+    if((t.benefits||[]).length>1){openChooser(tier);return;}
+    claim(tier,(t.benefits[0]||{}).key);
+  });
+  modalBody.addEventListener('click',function(e){
+    var opt=e.target.closest('[data-opt]');
+    if(!opt)return;
+    pendingKey=opt.getAttribute('data-opt');
+    Array.prototype.forEach.call(modalBody.children,function(c){c.classList.toggle('is-on',c===opt);});
+    modalApply.disabled=false;
+  });
+  modalApply.addEventListener('click',function(){
+    if(!pendingTier||!pendingKey)return;
+    modalApply.disabled=true;
+    claim(pendingTier,pendingKey);
+  });
+  modal.addEventListener('click',function(e){if(e.target.closest('[data-loy-close]'))closeModal();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)closeModal();});
+
+  /* ---------- use at checkout ---------- */
+  benefitsEl.addEventListener('click',function(e){
+    var btn=e.target.closest('[data-use]');
+    if(!btn)return;
+    post('/loyalty/use',{token:btn.getAttribute('data-use')}).then(function(out){
+      if(!out.ok||!out.data.success)throw new Error((out.data&&out.data.error)||'Could not apply that reward.');
+      toast('✅ '+out.data.label+' will be applied at checkout.');
+    }).catch(function(err){toast(err&&err.message?err.message:'Could not apply that reward.',true);});
+  });
+
+  /* ---------- sponsorship picker ---------- */
+  function openSponsor(token){
+    fetch('/loyalty/my-products',{headers:headers()})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var products=(d&&d.products)||[];
+        if(!products.length){toast('Add a product first, then feature it.',true);return;}
+        pendingTier=null;pendingKey=null;
+        modalSub.textContent='Pick the product you want featured for one week.';
+        modalBody.innerHTML='<select id="loyProductPick" class="loy__select">'
+          +products.map(function(p){return '<option value="'+esc(p.id)+'">'+esc(p.title)+'</option>';}).join('')
+          +'</select>';
+        modalApply.disabled=false;
+        modalApply.textContent='Feature it';
+        modal.hidden=false;
+        document.body.style.overflow='hidden';
+        modalApply.onclick=function(){
+          var sel=document.getElementById('loyProductPick');
+          if(!sel)return;
+          modalApply.disabled=true;
+          post('/loyalty/sponsor',{token:token,product_id:sel.value}).then(function(out){
+            if(!out.ok||!out.data.success)throw new Error((out.data&&out.data.error)||'Could not feature that product.');
+            closeModal();toast('⭐ '+out.data.message);load();
+          }).catch(function(err){modalApply.disabled=false;toast(err&&err.message?err.message:'Could not feature that product.',true);});
+        };
+      })
+      .catch(function(){toast('Could not load your products.',true);});
+  }
+  benefitsEl.addEventListener('click',function(e){
+    var sp=e.target.closest('[data-sponsor]');
+    if(sp){openSponsor(sp.getAttribute('data-sponsor'));return;}
+    var sub=e.target.closest('[data-sub]');
+    if(!sub)return;
+    post('/loyalty/subscription',{token:sub.getAttribute('data-sub')}).then(function(out){
+      if(!out.ok||!out.data.success)throw new Error((out.data&&out.data.error)||'Could not activate that reward.');
+      toast('✅ '+out.data.message);load();
+    }).catch(function(err){toast(err&&err.message?err.message:'Could not activate that reward.',true);});
+  });
+
+  /* ---------- load ---------- */
+  function load(){
+    fetch('/loyalty/overview',{headers:headers()})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        if(!d||!d.success){nextEl.textContent='Sign in to see your loyalty rewards.';return;}
+        state=d;render();
+      })
+      .catch(function(){nextEl.textContent='Could not load your loyalty rewards.';});
+  }
+  load();
+})();
+</script>
 </div>
 
 <!-- TAB: ANALYTICS -->
@@ -456,8 +873,13 @@ body.an-lock{overflow:hidden}
 <!-- Available quantity (0 = unlimited) -->
 <input type="number" name="max_redemptions" id="couponQty" placeholder="Enter available Qty" min="0" value="0" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
 
-<!-- Expiry date calendar box -->
-<input type="text" name="expires_at" id="couponExpiry" placeholder="Expiry Date (YYYY-MM-DD)" onfocus="(this.type='date')" onblur="(this.type=this.value?'date':'text')" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+<!-- Start date & time -->
+<label for="couponStarts" style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Starts</label>
+<input type="datetime-local" name="starts_at" id="couponStarts" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+
+<!-- End date & time -->
+<label for="couponExpiry" style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Ends</label>
+<input type="datetime-local" name="expires_at" id="couponExpiry" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
 </div>
 <p style="margin:0;font-size:11.5px;color:var(--muted);line-height:1.45">Next you'll choose whether this coupon covers all your listings or only the ones you pick, then whether everyone sees it or only your favourited customers.</p>
 <button type="submit" class="submit-btn" style="align-self:flex-start">+ Create Coupon</button>
@@ -564,6 +986,15 @@ body.an-lock{overflow:hidden}
 
 <script>
 (function(){
+  // Default the coupon window: starts now, ends in seven days.
+  (function(){
+    var st=document.getElementById('couponStarts'), en=document.getElementById('couponExpiry');
+    if(!st||!en)return;
+    function pad(n){return String(n).padStart(2,'0');}
+    function local(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());}
+    if(!st.value){var now=new Date();st.value=local(now);}
+    if(!en.value){var end=new Date(Date.now()+7*864e5);en.value=local(end);}
+  })();
   const form = document.getElementById('couponCreateForm');
   const wizard = document.getElementById('couponWizard');
   if(!form || !wizard) return;
@@ -648,6 +1079,7 @@ body.an-lock{overflow:hidden}
       discount: el('couponDiscountInput').value,
       description: el('couponDescription').value.trim(),
       max_redemptions: el('couponQty').value || 0,
+      starts_at: el('couponStarts').value || '',
       expires_at: el('couponExpiry').value || '',
       scope: state.scope,
       product_ids: state.scope === 'items' ? Array.from(state.selected) : [],
@@ -1054,7 +1486,10 @@ document.getElementById('couponDiscount').addEventListener('input', updateCoupon
 // === AJAX TABS ===
 const tabs = document.querySelectorAll('.meta-tab');
 const sections = document.querySelectorAll('.ajax-section');
+const BH_VENDOR_ONLY = ['tab-analytics','tab-logistics','tab-reviews'];
+const BH_IS_VENDOR = {% if session.get('role') in ['Vendor','Fast Food'] %}true{% else %}false{% endif %};
 function showTab(targetId){
+if(!BH_IS_VENDOR && BH_VENDOR_ONLY.indexOf(targetId) >= 0) targetId = 'tab-loyalty';
 tabs.forEach(t=>t.classList.remove('active'));
 sections.forEach(s=>s.classList.remove('active'));
 document.querySelector(`[data-target="${targetId}"]`)?.classList.add('active');

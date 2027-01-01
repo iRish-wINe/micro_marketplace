@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streak leaderboard · BizHub Market</title>
+<style>
+  :root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--purple:#6D28D9;--gold:#B45309}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px}
+  .wrap{max-width:720px;margin:0 auto}
+  a.back{display:inline-block;margin-bottom:14px;font-size:12.5px;font-weight:800;color:var(--purple);text-decoration:none}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .me{background:linear-gradient(135deg,#4C1D95,#6D28D9);color:#fff;border-radius:14px;padding:13px 15px;margin-bottom:16px;font-size:13px;font-weight:800}
+  .me span{color:#DDD6FE;font-weight:600}
+  .row{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+  .rank{width:26px;font-size:13px;font-weight:900;color:var(--muted);text-align:center;flex:none}
+  .rank.top{color:var(--gold)}
+  .av{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:900;color:#fff;background:linear-gradient(135deg,#6D28D9,#4C1D95);overflow:hidden}
+  .av img{width:100%;height:100%;object-fit:cover}
+  .who{flex:1;min-width:0}
+  .who b{display:block;font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{font-size:11px;color:var(--muted);font-weight:600}
+  .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#0F9D58;margin-right:4px;vertical-align:middle}
+  .dot.off{background:#CBD5E1}
+  .days{text-align:right;flex:none}
+  .days b{display:block;font-size:17px;font-weight:900;letter-spacing:-.02em;color:var(--purple)}
+  .days span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/features#tab-loyalty">← Back to loyalty</a>
+  <h1>Streak leaderboard</h1>
+  <p class="sub">Members ranked by their longest current shopping streak. Buy from any vendor on {{ target }} days in a row to top this board.</p>
+
+  {% if my_rank %}<div class="me">You are #{{ my_rank }} on the board. <span>Keep buying daily to climb.</span></div>{% endif %}
+
+  {% if board %}
+    {% for r in board %}
+    <div class="row">
+      <div class="rank {% if loop.index <= 3 %}top{% endif %}">{{ loop.index }}</div>
+      <div class="av">{% if r.photo %}<img src="{{ r.photo }}" alt="">{% else %}{{ r.initials }}{% endif %}</div>
+      <div class="who">
+        <b>{{ r.name }}</b>
+        <small><span class="dot {% if not r.active %}off{% endif %}"></span>{% if r.active %}On a streak now{% else %}Streak ended{% endif %} · best {{ r.best }} days</small>
+      </div>
+      <div class="days"><b>{{ r.days }}</b><span>days</span></div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No streaks yet. The first member to shop seven days running will appear here.</div>
+  {% endif %}
+</div>
+</body>
+</html>

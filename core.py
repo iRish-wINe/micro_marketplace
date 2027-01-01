@@ -978,22 +978,42 @@ NOTIFICATION_TYPES = {
     "gift": "Gift orders",
     "subscription": "Subscription update",
     "wallet": "Wallet activity",
+    "listing": "Listing review",
 }
+
+
+# Public support address shown to users. A dedicated mailbox, not the admin
+# inbox: a buyer writing to support must never land in the money-alert queue.
+SUPPORT_EMAIL = (os.environ.get("SUPPORT_EMAIL") or "support@bizhubmarket.shop").strip()
 
 
 # Where the admin is told about money that needs paying out.
 # ADMIN_EMAIL is the single source of truth. The old hardcoded Tozots mailbox
-# is gone: a deployment that only sets ADMIN_EMAIL now receives every alert.
+# is gone, and so is the no-reply sender: an alert delivered to a mailbox
+# nobody reads is the same as no alert at all, so the fallback is support.
 TOZOTS_ADMIN_EMAIL = (
     os.environ.get("ADMIN_EMAIL")
     or os.environ.get("TOZOTS_ADMIN_EMAIL")
-    or os.environ.get("BIZ_HUB_SMTP_FROM")
-    or "noreply@bizhubmarket.shop"
+    or SUPPORT_EMAIL
 ).strip()
 
 
-# Public support address shown to users (falls back to the admin inbox).
-SUPPORT_EMAIL = (os.environ.get("SUPPORT_EMAIL") or TOZOTS_ADMIN_EMAIL).strip()
+# Where a vendor sends a complaint about a review decision. Kept apart from
+# support so the review desk can answer appeals without reading order tickets.
+REVIEWS_EMAIL = (os.environ.get("REVIEWS_EMAIL") or "reviews@bizhubmarket.shop").strip()
+
+
+# The person who signs every review-desk message. A real name, not "admin":
+# a vendor reading a decision should know a person stands behind it.
+REVIEW_TEAM_SIGNER = (os.environ.get("REVIEW_TEAM_SIGNER") or "Akua Amakyewaa").strip()
+
+
+# The logo every outgoing email carries, and the marker that separates a
+# message body from its signature so the email can style the two differently.
+BIZHUB_EMAIL_LOGO = "/static/uploads/bizhub-app-icon.png"
+
+
+REVIEW_TEAM_SIGNATURE_MARKER = "Kind regards,"
 
 
 # The From: address for outgoing mail. Independent of the admin inbox, so
@@ -6430,9 +6450,17 @@ def send_email_via_resend(to_email, subject, html_body, text_body=None):
 
 def send_password_reset_email(user, reset_link):
     subject = "Reset your BizHub password"
-    html = f"<div style='font-family:Inter,Arial;max-width:480px;margin:0 auto;background:#fff;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden'><div style='background:#131921;padding:16px 20px'><div style='color:#fff;font-weight:900'>Biz<span style='color:#ff9900'>Hub</span></div></div><div style='padding:20px'><h2>Reset your password</h2><p>Hi {user['username']},</p><p>Click below - expires in 60 min.</p><a href='{reset_link}' style='display:inline-block;background:#111827;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700'>Reset Password</a><p style='font-size:11px;color:#9ca3af'>If you didn't request, ignore.</p></div></div>"
-    txt = f"Reset: {reset_link} (60 min)"
-    return send_email_via_resend(user['email'], subject, html, txt)
+    body_html = (
+        "<p style='margin:0 0 10px'>Hi %s,</p>"
+        "<p style='margin:0'>Use the button below to choose a new password. "
+        "The link expires in 60 minutes.</p>"
+        "<p style='margin:14px 0 0;font-size:12px;color:#94a3b8'>"
+        "If you did not ask for this, you can ignore this email — your password stays the same.</p>"
+        % html.escape(str(user.get("username") or "there"))
+    )
+    html_body = _branded_email_html("Reset your password", body_html, reset_link)
+    txt = "Reset your BizHub password: %s (expires in 60 minutes)%s" % (reset_link, _email_text_footer())
+    return send_email_via_resend(user['email'], subject, html_body, txt)
 
 
 _NOTIFY_QUEUE = queue.Queue(maxsize=20000)
@@ -6444,30 +6472,231 @@ _NOTIFY_WORKER = None
 _NOTIFY_WORKER_LOCK = threading.Lock()
 
 
-def _notification_email_html(title, message, link):
-    """Branded HTML body so the email never ends with a bare path."""
-    safe_title = html.escape(str(title or "BizHub"))
-    safe_message = html.escape(str(message or "")).replace("\n", "<br>")
+_SYSTEM_HANDLES = {
+    "admin", "administrator", "super admin", "superadmin", "root", "system",
+    "bizhub", "bizhub official", "staff", "moderator", "mod", "support",
+}
+
+
+def _review_signer_name(admin_username=None):
+    """The name that signs a review message.
+
+    The console stores a login handle ("admin", "AkuaA"), which reads badly at
+    the end of a decision. Only a real person's name is used: two words, no
+    digits, no address, not a system handle. Anything else falls back to the
+    review-team signer, and an empty signer drops the name line entirely
+    rather than printing "Kind regards," over a blank line.
+    """
+    name = " ".join(str(admin_username or "").split())
+    if (
+        name
+        and " " in name
+        and "@" not in name
+        and not any(ch.isdigit() for ch in name)
+        and name.lower() not in _SYSTEM_HANDLES
+    ):
+        return name
+    return REVIEW_TEAM_SIGNER
+
+
+def review_team_signature(admin_username=None):
+    """The professional closing every review-desk message ends with.
+
+    One source of truth: the in-app card, the push payload, the email body and
+    the plain-text part all read the same words, so a vendor never receives two
+    different versions of the same decision.
+    """
+    signer = _review_signer_name(admin_username)
+    lines = [REVIEW_TEAM_SIGNATURE_MARKER]
+    if signer:
+        lines.append(signer)
+    lines.append("BizHub Review Team")
+    lines.append("")
+    lines.append(
+        "If you have any complaints about this message, please send them to %s. "
+        "For anything else, our support team is at %s." % (REVIEWS_EMAIL, SUPPORT_EMAIL)
+    )
+    return "\n".join(lines)
+
+
+def _email_logo_url():
+    """Absolute logo URL so the header renders in every mail client."""
+    base = (os.environ.get("BIZHUB_PUBLIC_URL") or "").strip().rstrip("/")
+    if not base:
+        try:
+            base = request.url_root.rstrip("/")
+        except Exception:
+            # No request context (background worker): a relative path still
+            # renders in most clients, and BIZHUB_PUBLIC_URL fixes the rest.
+            base = ""
+    return (base + BIZHUB_EMAIL_LOGO) if base else BIZHUB_EMAIL_LOGO
+
+
+def _email_footer_html():
+    """Support address and the "do not reply" note under every email body."""
+    support = html.escape(SUPPORT_EMAIL)
+    reviews = html.escape(REVIEWS_EMAIL)
+    return (
+        "<div style='margin-top:22px;padding-top:16px;border-top:1px solid #e5e7eb'>"
+        "<p style='margin:0 0 7px;font-size:12px;line-height:1.6;color:#475467'>"
+        "Need a hand? Reach us at <a href='mailto:" + support + "' style='color:#0B192C;"
+        "font-weight:700;text-decoration:none'>" + support + "</a>.</p>"
+        "<p style='margin:0 0 7px;font-size:12px;line-height:1.6;color:#475467'>"
+        "Complaints about a review decision go to <a href='mailto:" + reviews + "' "
+        "style='color:#0B192C;font-weight:700;text-decoration:none'>" + reviews + "</a>.</p>"
+        "<p style='margin:0;font-size:11px;line-height:1.6;color:#94a3b8'>"
+        "This is an automated message from BizHub. Replies to this address are not monitored.</p>"
+        "</div>"
+    )
+
+
+def _email_text_footer():
+    """The plain-text twin of the HTML footer."""
+    return (
+        "\n\n--\n"
+        "BizHub · %s\n"
+        "Complaints about a review decision: %s\n"
+        "This is an automated message; replies to this address are not monitored."
+        % (SUPPORT_EMAIL, REVIEWS_EMAIL)
+    )
+
+
+def _split_signature(message):
+    """Split a message into its body and its signature block."""
+    text = str(message or "")
+    marker = REVIEW_TEAM_SIGNATURE_MARKER
+    if marker not in text:
+        return text, ""
+    body, signature = text.split(marker, 1)
+    return body.rstrip(), marker + signature
+
+
+def _sms_signature(name=""):
+    """The one-line sign-off SMS carries instead of the full block.
+
+    The full signature would push every decision into a second billed segment,
+    but dropping it left SMS as the only channel with no sign-off at all. One
+    line keeps the sender, the team and the complaints address.
+    """
+    parts = [name] if name else []
+    parts.append("BizHub Review Team")
+    parts.append(REVIEWS_EMAIL)
+    return "— " + " · ".join(parts)
+
+
+def _sms_body(text, limit=480):
+    """SMS keeps a one-line sign-off; the full block would cost extra segments."""
+    body = str(text or "")
+    marker = REVIEW_TEAM_SIGNATURE_MARKER
+    signature = ""
+    if marker in body:
+        head, tail = body.split(marker, 1)
+        lines = [line.strip() for line in tail.split("\n") if line.strip()]
+        name = lines[0] if lines and lines[0] != "BizHub Review Team" else ""
+        body = head
+        signature = _sms_signature(name)
+    body = re.sub(r"\n{3,}", "\n\n", body).strip()
+    if not signature:
+        return body[:limit]
+    # Trim the body, never the sign-off: the vendor must always see who sent it.
+    room = max(0, limit - len(signature) - 2)
+    return body[:room].rstrip() + "\n\n" + signature
+
+
+def app_icon_url():
+    """The BizHub app icon, but only when the file is really on disk.
+
+    The old header pointed every email at ``/static/uploads/bizhub-app-icon.png``
+    whether or not that file had ever been uploaded. On a fresh deployment the
+    request 404s and every mail client paints the broken-image glyph in the
+    shell header. Returning "" lets the caller fall back to a drawn mark that
+    can never break.
+    """
+    try:
+        path = os.path.join(app.root_path, BIZHUB_EMAIL_LOGO.lstrip("/"))
+        if os.path.isfile(path) and os.path.getsize(path) > 0:
+            return _email_logo_url()
+    except Exception:
+        logger.debug("Could not resolve the BizHub app icon", exc_info=True)
+    return ""
+
+
+def _email_brand_mark():
+    """The header mark: the real icon when it exists, a drawn tile otherwise.
+
+    A table keeps the tile and the wordmark on one line in Outlook, which
+    ignores ``inline-block`` on a div. The drawn tile is pure CSS, so the
+    header renders identically in every client with no image request at all.
+    """
+    icon = app_icon_url()
+    if icon:
+        mark = (
+            "<img src='" + html.escape(icon) + "' alt='BizHub' width='34' height='34' "
+            "style='display:block;width:34px;height:34px;border-radius:9px;border:0;background:#F7CA00'>"
+        )
+    else:
+        mark = (
+            "<div style='width:34px;height:34px;border-radius:9px;background:#F7CA00;"
+            "font-family:Inter,Arial,sans-serif;font-size:19px;font-weight:900;color:#0B192C;"
+            "line-height:34px;text-align:center;mso-line-height-rule:exactly'>B</div>"
+        )
+    return (
+        "<table role='presentation' cellpadding='0' cellspacing='0' border='0' "
+        "style='border-collapse:collapse'><tr>"
+        "<td width='34' height='34' valign='middle' style='width:34px;height:34px;padding:0'>"
+        + mark + "</td>"
+        "<td valign='middle' style='padding:0 0 0 10px;font-family:Inter,Arial,sans-serif;"
+        "font-size:16px;font-weight:900;color:#ffffff;white-space:nowrap'>"
+        "Biz<span style='color:#F7CA00'>Hub</span></td>"
+        "</tr></table>"
+    )
+
+
+def _branded_email_html(title, body_html, link=None, signature=""):
+    """The one shell every BizHub email wears: mark, body, signature, footer."""
     button = ""
     if link:
+        safe_link = html.escape(str(link))
+        # Yellow is the BizHub action colour. ``background-color`` is repeated
+        # because Outlook drops the shorthand, and the border keeps the button
+        # readable when a client forces its own colours.
         button = (
-            "<a href='" + html.escape(str(link)) + "' style='display:inline-block;margin-top:18px;"
-            "background:#F7CA00;color:#111;padding:11px 20px;border-radius:8px;text-decoration:none;"
-            "font-weight:800'>Open BizHub</a>"
+            "<a href='" + safe_link + "' style='display:inline-block;margin-top:18px;"
+            "background-color:#F7CA00;background:#F7CA00;color:#111111;padding:12px 22px;"
+            "border:1px solid #E0B400;border-radius:8px;text-decoration:none;"
+            "font-family:Inter,Arial,sans-serif;font-size:14px;font-weight:800;line-height:1.2'>"
+            "Open BizHub</a>"
+            "<div style='margin-top:10px;font-size:11px;line-height:1.5;color:#94a3b8;"
+            "word-break:break-all'>Button not working? Paste this link into your browser:<br>"
+            "<a href='" + safe_link + "' style='color:#0B192C;text-decoration:underline'>"
+            + safe_link + "</a></div>"
+        )
+    signature_html = ""
+    if signature:
+        signature_html = (
+            "<div style='margin-top:18px;padding:12px 14px;border-left:3px solid #F7CA00;"
+            "background:#FFFBEB;border-radius:0 8px 8px 0;font-size:13px;line-height:1.65;color:#475467'>"
+            + "<br>".join(html.escape(line) for line in signature.split("\n"))
+            + "</div>"
         )
     return (
         "<div style='font-family:Inter,Arial,sans-serif;max-width:520px;margin:0 auto;background:#fff;"
         "border:1px solid #e5e7eb;border-radius:12px;overflow:hidden'>"
-        "<div style='background:#0B192C;padding:16px 20px;color:#fff;font-weight:900;font-size:16px'>"
-        "Biz<span style='color:#F7CA00'>Hub</span></div>"
+        "<div style='background:#0B192C;padding:14px 20px'>" + _email_brand_mark() + "</div>"
         "<div style='padding:20px'>"
-        "<h2 style='margin:0 0 10px;font-size:17px;color:#0F172A'>" + safe_title + "</h2>"
-        "<p style='margin:0;font-size:14px;line-height:1.6;color:#334155'>" + safe_message + "</p>"
-        + button +
-        "<p style='margin:18px 0 0;font-size:11px;color:#94a3b8'>"
-        "You are receiving this because you have a BizHub account.</p>"
+        "<h2 style='margin:0 0 10px;font-size:17px;color:#0F172A'>"
+        + html.escape(str(title or "BizHub")) + "</h2>"
+        "<p style='margin:0;font-size:14px;line-height:1.6;color:#334155'>" + body_html + "</p>"
+        + button + signature_html + _email_footer_html() +
         "</div></div>"
     )
+
+
+def _notification_email_html(title, message, link):
+    """Branded HTML body so the email never ends with a bare path."""
+    body, signature = _split_signature(message)
+    body_html = html.escape(body).replace("\n", "<br>")
+    return _branded_email_html(title, body_html, link, signature)
 
 
 def _notify_worker_loop():
@@ -6544,6 +6773,18 @@ _EMAIL_ADDRESS_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2
 _UNDELIVERABLE_EMAIL_DOMAINS = ("bizhub.local", ".local", ".invalid", ".test", "localhost")
 
 
+def _is_placeholder_email(value):
+    """True for the "<name>@bizhub.local" addresses older builds invented.
+
+    Those rows can never receive mail, so anything that reads an address has
+    to treat them as missing rather than as a real mailbox.
+    """
+    text = str(value or "").strip().lower()
+    if not text:
+        return True
+    return any(bad in text for bad in _UNDELIVERABLE_EMAIL_DOMAINS)
+
+
 def _clean_email_address(raw):
     """Return a deliverable address, or "" when the stored value cannot be used.
 
@@ -6580,6 +6821,10 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
     text = f"{title}\n\n{message}"
     if link:
         text += f"\n\nOpen BizHub: {link}"
+    # Email carries the branded footer; SMS is billed per segment, so it gets
+    # the bare message with the signature stripped.
+    email_text = text + _email_text_footer()
+    sms_text = _sms_body(text)
     # WhatsApp is click-to-chat by default: the message travels as a wa.me
     # deep link the recipient taps, so their own WhatsApp sends it. No
     # WhatsApp Business Cloud API, no per-message fee, no template approval.
@@ -6600,7 +6845,7 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
             # HTTPS 443 is reachable from hosts that block outbound SMTP 587.
             # That block is what produced "Connection unexpectedly closed:
             # timed out" on every alert, so the HTTP API is tried first.
-            if not send_email_via_resend(recipient, title, html_body, text):
+            if not send_email_via_resend(recipient, title, html_body, email_text):
                 _smtp_note_failure()
         elif smtp_host and smtp_user and smtp_password:
             try:
@@ -6611,7 +6856,7 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
                     or "BizHub <no-reply@bizhubmarket.shop>"
                 )
                 email["To"] = recipient
-                email.set_content(text)
+                email.set_content(email_text)
                 email.add_alternative(html_body, subtype="html")
                 with smtplib.SMTP(
                     smtp_host,
@@ -6660,7 +6905,7 @@ def _deliver_external_notification(user, title, message, link=None, channels=Non
             import requests
             response = requests.post(
                 f"https://api.twilio.com/2010-04-01/Accounts/{twilio_sid}/Messages.json",
-                data={"From": sms_from, "To": f"+{sms_to}", "Body": text[:480]},
+                data={"From": sms_from, "To": f"+{sms_to}", "Body": sms_text},
                 auth=(twilio_sid, twilio_token),
                 timeout=15,
             )
@@ -7502,7 +7747,102 @@ if "notifications_restore_read" not in app.view_functions:
         return _notification_reply(user, restored=restored)
 
 
-def create_notification(recipient_id, notification_type, title, message, link=None, channels=None):
+
+_NOTIFICATION_ENTITY_SCHEMA_READY = False
+
+
+def _ensure_notification_entity_schema():
+    """Give notifications a place to carry the thing they are about."""
+    global _NOTIFICATION_ENTITY_SCHEMA_READY
+    if _NOTIFICATION_ENTITY_SCHEMA_READY:
+        return
+    for statement in (
+        "ALTER TABLE notifications ADD COLUMN entity_type TEXT",
+        "ALTER TABLE notifications ADD COLUMN entity_id INTEGER",
+        "ALTER TABLE notifications ADD COLUMN entity_image TEXT",
+        "ALTER TABLE notifications ADD COLUMN entity_meta TEXT",
+    ):
+        try:
+            query_db(statement)
+        except Exception:
+            pass
+    _NOTIFICATION_ENTITY_SCHEMA_READY = True
+
+
+def notification_details(recipient_id, limit=40):
+    """Recent notifications with the listing or Spark they are about."""
+    _ensure_notification_entity_schema()
+    rows = query_db(
+        "SELECT * FROM notifications WHERE recipient_id = ? ORDER BY id DESC LIMIT ?",
+        (int(recipient_id), int(limit)),
+    ) or []
+    out = []
+    for row in rows:
+        item = dict(row)
+        meta = {}
+        if item.get("entity_meta"):
+            try:
+                meta = json.loads(item["entity_meta"]) or {}
+            except Exception:
+                meta = {}
+        item["meta"] = meta
+        item["when_label"] = _moderation_label(item.get("created_at"))
+        out.append(item)
+    return out
+
+
+def _notification_entity_for_product(product, vendor=None):
+    """The card payload a vendor sees when a listing is acted on."""
+    product = product or {}
+    image = product.get("image_file") or ""
+    if image:
+        try:
+            image = product_image_url(image, 320, watermark=False)
+        except Exception:
+            image = product.get("image_file") or ""
+    return {
+        "type": "listing",
+        "id": product.get("id"),
+        "image": image,
+        "meta": {
+            "title": product.get("title") or "Listing",
+            "price": float(product.get("price") or 0),
+            "category": product.get("category") or "",
+            "menu_type": product.get("menu_type") or "",
+            "stock": int(product.get("stock_quantity") or 0),
+            "location": product.get("location") or "",
+            "status": product.get("status") or "",
+            "description": (product.get("description") or "")[:280],
+            "video": bool(product.get("video_file")),
+            "vendor": (vendor or {}).get("company_name") or (vendor or {}).get("username") or "",
+        },
+    }
+
+
+def _notification_entity_for_live(live, vendor=None):
+    """The card payload a vendor sees when a live or its replay is acted on."""
+    live = live or {}
+    poster = ""
+    video_id = (live.get("youtube_video_id") or "").strip()
+    if video_id:
+        poster = "https://i.ytimg.com/vi/%s/hqdefault.jpg" % video_id
+    return {
+        "type": "spark",
+        "id": live.get("id"),
+        "image": poster,
+        "meta": {
+            "title": live.get("title") or "Your live",
+            "price": 0,
+            "category": "Live" if (live.get("stream_source") or "agora") != "youtube" else "YouTube live",
+            "location": "",
+            "status": live.get("status") or "ended",
+            "description": (live.get("end_note") or live.get("end_reason") or "")[:280],
+            "vendor": (vendor or {}).get("company_name") or (vendor or {}).get("username") or "",
+        },
+    }
+
+
+def create_notification(recipient_id, notification_type, title, message, link=None, channels=None, entity=None):
     """Write an in-app notification and fan it out to the requested channels.
 
     ``channels`` defaults to all four so existing callers keep their behaviour.
@@ -7519,9 +7859,22 @@ def create_notification(recipient_id, notification_type, title, message, link=No
     channels = tuple(channels or ("inapp", "email", "whatsapp", "push"))
     if "inapp" in channels:
         created_at = datetime.now(timezone.utc).isoformat()
+        _ensure_notification_entity_schema()
+        entity = entity or {}
+        entity_meta = None
+        if entity.get("meta"):
+            try:
+                entity_meta = json.dumps(entity.get("meta"), ensure_ascii=False, default=str)[:2000]
+            except Exception:
+                entity_meta = None
         query_db(
-            "INSERT INTO notifications (recipient_id, notification_type, title, message, link, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-            (recipient_id, notification_type, title, message, link, created_at)
+            "INSERT INTO notifications (recipient_id, notification_type, title, message, link, created_at, "
+            "entity_type, entity_id, entity_image, entity_meta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (recipient_id, notification_type, title, message, link, created_at,
+             (entity.get("type") or "")[:40] or None,
+             entity.get("id") or None,
+             (entity.get("image") or "")[:400] or None,
+             entity_meta)
         )
         # Flash the banner in every open tab for this user. The insert is
         # committed above, so the row is already readable when the stream
@@ -7728,7 +8081,7 @@ def notify_account_enforcement(user_id, action, reason):
     }
     title, intro = labels.get(action, ("Account update", f"Your BizHub account status is now {action}."))
     detail = (reason or "No additional reason was provided.").strip()
-    message = f"{intro} Reason: {detail}"
+    message = f"{intro} Reason: {detail}\n\n{review_team_signature()}"
     link = url_for("rules") if action in {"Suspended", "Terminated"} else url_for("notifications")
     create_notification(user_id, "announcement", title, message, link)
 
@@ -8259,7 +8612,7 @@ def _admin_account():
             "VALUES (?, ?, ?, 'Admin', ?)",
             (
                 username,
-                TOZOTS_ADMIN_EMAIL or (username.lower().replace(" ", ".") + "@bizhub.local"),
+                TOZOTS_ADMIN_EMAIL or SUPPORT_EMAIL,
                 "!",
                 datetime.now(timezone.utc).isoformat(),
             ),
@@ -10788,7 +11141,7 @@ VENDOR_GUIDE_KNOWLEDGE = """
 2. HANDLE ORDERS — Open Orders to review orders for your items and accept or decline before the customer pays.
    Confirm stock, communicate with the buyer, and keep order status current so customers are notified.
 3. SET UP PAYOUTS — Connect your momo or bank payout account in Settings. Marketplace Paystack checkout sends the
-   vendor payout share to that account and the 2% platform commission to BizHub after confirmation.
+   vendor payout share to that account and the 3% platform commission to BizHub after confirmation.
 4. KEEP YOUR PROFILE USEFUL — Set location, WhatsApp number, logo and working hours in Settings so customers know
    where you operate and when you are open.
 5. PROMOTE YOUR BUSINESS — Use Launch Promotions for a scheduled discount campaign. Use Go Live / Sparks for live
@@ -11829,7 +12182,9 @@ def _send_mail(to_email, subject, body):
         return False
     for name in ("send_email", "_send_email", "send_mail", "_send_mail"):
         fn = globals().get(name)
-        if callable(fn):
+        # ``_send_mail`` is in the list above, so skip it: calling itself only
+        # recursed until RecursionError before falling through to SMTP.
+        if callable(fn) and fn is not _send_mail:
             try:
                 fn(to_email, subject, body)
                 return True
@@ -11838,6 +12193,7 @@ def _send_mail(to_email, subject, body):
     try:
         import smtplib
         from email.mime.text import MIMEText
+        from email.mime.multipart import MIMEMultipart
         host = os.environ.get("MAIL_SERVER") or os.environ.get("SMTP_HOST")
         port = int(os.environ.get("MAIL_PORT") or os.environ.get("SMTP_PORT") or 587)
         user = os.environ.get("MAIL_USERNAME") or os.environ.get("SMTP_USER")
@@ -11846,10 +12202,13 @@ def _send_mail(to_email, subject, body):
         if not host or not user or not pwd:
             logger.warning("Gift email to %s skipped: SMTP not configured", to_email)
             return False
-        msg = MIMEText(body, "plain", "utf-8")
+        # Same branded shell as every other BizHub email: logo, body, footer.
+        msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
         msg["From"] = sender
         msg["To"] = to_email
+        msg.attach(MIMEText(str(body or "") + _email_text_footer(), "plain", "utf-8"))
+        msg.attach(MIMEText(_notification_email_html(subject, body, None), "html", "utf-8"))
         with smtplib.SMTP(host, port, timeout=12) as server:
             server.starttls()
             server.login(user, pwd)
@@ -11860,15 +12219,178 @@ def _send_mail(to_email, subject, body):
         return False
 
 
-def _ensure_referral_table():
+# The answers offered by the “How did you hear about us?” badge. The keys are
+# what the admin panel groups on, so they must stay stable.
+REFERRAL_SOURCE_LABELS = {
+    "bizhub_ads": "BizHub ads",
+    "friend": "Friend referral",
+    "customer": "Customer referral",
+    "vendor": "Vendor referral",
+    "google": "Google search",
+    "ai_search": "AI search",
+    "social": "Social media",
+    "other": "Other",
+}
+
+# Only a real person can be thanked for a referral. Ads, Google, AI search and
+# social media have nobody to reward, so the admin "Take action" button is
+# hidden for them.
+REFERRAL_USER_SOURCES = ("friend", "customer", "vendor")
+
+# The point values an admin may hand out for a referral.
+REFERRAL_REWARD_POINTS = (10, 20, 30, 40, 50)
+
+_REFERRAL_SOURCE_ALIASES = {
+    "friend": "friend", "friends": "friend", "friend_referral": "friend",
+    "customer": "customer", "customers": "customer", "customer_referral": "customer",
+    "vendor": "vendor", "vendors": "vendor", "vendor_referral": "vendor",
+    "google": "google", "google_search": "google", "search": "google",
+    "ai_search": "ai_search", "ai": "ai_search", "chatgpt": "ai_search",
+    "gemini": "ai_search", "ai_assistant": "ai_search",
+    "social": "social", "social_media": "social", "facebook": "social",
+    "instagram": "social", "tiktok": "social", "whatsapp": "social", "x": "social",
+    "bizhub_ads": "bizhub_ads", "ads": "bizhub_ads", "ad": "bizhub_ads",
+    "advert": "bizhub_ads", "advertisement": "bizhub_ads", "billboard": "bizhub_ads",
+    "other": "other",
+}
+
+# Columns the referral panel reads. An older database gets them added here so a
+# query can never name a column the table does not have.
+_REFERRAL_COLUMNS = (
+    ("seen", "INTEGER NOT NULL DEFAULT 0"),
+    ("rewarded", "INTEGER NOT NULL DEFAULT 0"),
+    ("reward_points", "INTEGER NOT NULL DEFAULT 0"),
+    ("rewarded_at", "TEXT"),
+    ("rewarded_by", "TEXT"),
+    ("referrer_user_id", "INTEGER"),
+    ("referred_user_id", "INTEGER"),
+)
+
+
+def normalise_referral_source(value):
+    """Map any spelling of an answer onto one of the eight stable keys."""
+    key = re.sub(r"[^a-z0-9]+", "_", str(value or "").strip().lower()).strip("_")
+    return _REFERRAL_SOURCE_ALIASES.get(key, "other")
+
+
+_referral_table_ready = False
+
+
+def _ensure_referral_table(force=False):
+    global _referral_table_ready
+    if _referral_table_ready and not force:
+        return
     try:
         query_db(
             "CREATE TABLE IF NOT EXISTS referral_sources ("
             "id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, source TEXT, "
-            "referrer TEXT, created_at TEXT)"
+            "referrer TEXT, created_at TEXT, seen INTEGER NOT NULL DEFAULT 0, "
+            "rewarded INTEGER NOT NULL DEFAULT 0, reward_points INTEGER NOT NULL DEFAULT 0, "
+            "rewarded_at TEXT, rewarded_by TEXT, referrer_user_id INTEGER, "
+            "referred_user_id INTEGER)"
         )
     except Exception:
         pass
+    for column, ddl in _REFERRAL_COLUMNS:
+        try:
+            query_db(f"ALTER TABLE referral_sources ADD COLUMN {column} {ddl}")
+        except Exception:
+            # Already present on this database — nothing to do.
+            pass
+    _referral_table_ready = True
+
+
+def _referral_source_route_registered():
+    try:
+        return any(str(rule) == "/referral/source" for rule in app.url_map.iter_rules())
+    except Exception:
+        return False
+
+
+if not _referral_source_route_registered():
+
+    @app.route("/referral/source", methods=["POST"])
+    def referral_source_beacon():
+        """Record the “How did you hear about us?” answer for the admin panel.
+
+        One row per member: answering again updates the row instead of piling
+        up duplicates, and only a genuinely different answer makes it "new"
+        again so the admin's purple counter stays honest.
+        """
+        _ensure_referral_table()
+        payload = request.get_json(silent=True) or {}
+        username = str(
+            payload.get("username")
+            or request.form.get("username")
+            or session.get("username")
+            or ""
+        ).strip()
+        if not username:
+            return jsonify({"success": False, "error": "Sign in first."}), 400
+        source = normalise_referral_source(
+            payload.get("source") or request.form.get("source")
+        )
+        referrer = str(
+            payload.get("referrer") or request.form.get("referrer") or ""
+        ).strip().lstrip("@")
+        if referrer.lower() == username.lower():
+            referrer = ""
+        referred_row = query_db(
+            "SELECT id FROM users WHERE lower(username) = lower(?)", (username,), one=True
+        )
+        referrer_row = None
+        if referrer:
+            referrer_row = query_db(
+                "SELECT id FROM users WHERE lower(username) = lower(?)", (referrer,), one=True
+            )
+            if not referrer_row:
+                referrer = ""
+        now = datetime.now(timezone.utc).isoformat()
+        existing = query_db(
+            "SELECT id, source, referrer, seen FROM referral_sources "
+            "WHERE lower(username) = lower(?) ORDER BY id DESC",
+            (username,), one=True,
+        )
+        if existing:
+            changed = (existing.get("source") or "") != source or (
+                existing.get("referrer") or ""
+            ) != referrer
+            query_db(
+                "UPDATE referral_sources SET source = ?, referrer = ?, referrer_user_id = ?, "
+                "referred_user_id = ?, seen = ? WHERE id = ?",
+                (
+                    source,
+                    referrer,
+                    (referrer_row or {}).get("id"),
+                    (referred_row or {}).get("id"),
+                    0 if changed else int(existing.get("seen") or 0),
+                    existing["id"],
+                ),
+            )
+            referral_id = existing["id"]
+        else:
+            query_db(
+                "INSERT INTO referral_sources (username, source, referrer, created_at, seen, "
+                "rewarded, reward_points, referrer_user_id, referred_user_id) "
+                "VALUES (?, ?, ?, ?, 0, 0, 0, ?, ?)",
+                (
+                    username,
+                    source,
+                    referrer,
+                    now,
+                    (referrer_row or {}).get("id"),
+                    (referred_row or {}).get("id"),
+                ),
+            )
+            saved = query_db(
+                "SELECT id FROM referral_sources WHERE lower(username) = lower(?) "
+                "ORDER BY id DESC",
+                (username,), one=True,
+            )
+            referral_id = (saved or {}).get("id")
+        return jsonify(
+            {"success": True, "id": referral_id, "source": source, "referrer": referrer}
+        )
 
 
 # Every column the gift flow writes. The table is created with all of them and
@@ -12494,7 +13016,7 @@ def _post_marketplace_commission_to_ledger(order, reference, commission):
     """Mirror a Paystack-settled order into the BizHub ledger.
 
     The customer paid by card or MoMo, so the money arrives through Paystack
-    clearing rather than the wallet. The 2% commission still lands in Tozots
+    clearing rather than the wallet. The 3% commission still lands in Tozots
     Wallet because it is credited to commission revenue.
     """
     engine = bh_payments()
@@ -12531,12 +13053,15 @@ def _post_marketplace_commission_to_ledger(order, reference, commission):
         logger.warning("Ledger mirror failed for order %s: %s", order.get("id"), exc)
 
 
+PLATFORM_COMMISSION_RATE = 0.03
+
+
 def _platform_fee_minor(total_minor):
-    """The 2% marketplace commission in minor units.
+    """The 3% marketplace commission in minor units.
 
     Reads the configured fee rule first; when no rule is seeded (fee_for
-    returns 0/None) it falls back to the 2% platform fee, so the seller is
-    always credited 98% and BizHub keeps 2%.
+    returns 0/None) it falls back to PLATFORM_COMMISSION_RATE, so the seller
+    is always credited 97% and BizHub keeps 3%.
     """
     try:
         total_minor = int(total_minor or 0)
@@ -12552,7 +13077,7 @@ def _platform_fee_minor(total_minor):
         except Exception:
             fee = 0
     if fee <= 0 or fee > total_minor:
-        fee = int(round(total_minor * 0.02))
+        fee = int(round(total_minor * PLATFORM_COMMISSION_RATE))
     return fee
 
 
@@ -12766,7 +13291,7 @@ def send_order_paid_sms(order):
             if vendor:
                 vendor_phone = vendor.get("phone_number") or vendor.get("whatsapp_number")
                 if vendor_phone:
-                    commission = round(total * 0.02, 2)
+                    commission = round(total * PLATFORM_COMMISSION_RATE, 2)
                     net = round(total - commission, 2)
                     send_sms(
                         vendor_phone,
@@ -12818,7 +13343,7 @@ def _notify_vendor_order_paid(order):
             return
 
         total = float(order.get("total") or 0)
-        commission = round(total * 0.02, 2)
+        commission = round(total * PLATFORM_COMMISSION_RATE, 2)
         net = round(total - commission, 2)
         source = payment_source_label(order)
         destination = payment_destination_label(order, vendor)
@@ -12904,9 +13429,10 @@ def _complete_marketplace_order_payment(reference, verified_data):
     if order.get("payment_status") == "Paid":
         return True, order
     now = datetime.now(timezone.utc).isoformat()
-    # The subaccount is configured with percentage_charge=2, so 2% of the
-    # verified order total is BizHub's platform commission. Read the rate from
-    # fee_rules so a change there applies to card and wallet sales alike.
+    # BizHub keeps PLATFORM_COMMISSION_RATE (3%) of the verified order total.
+    # The rate is read from fee_rules first so a change there applies to card
+    # and wallet sales alike. NOTE: the Paystack subaccount's
+    # percentage_charge must be set to 3 in the Paystack dashboard to match.
     engine = bh_payments()
     total_minor = int(round(float(order.get("total") or 0) * 100))
     commission_minor = _platform_fee_minor(total_minor)
@@ -14012,17 +14538,25 @@ def _ensure_admin_user_row(username):
     if not username:
         return
     try:
-        existing = query_db("SELECT id, role FROM users WHERE lower(username) = lower(?)", (username,), one=True)
+        existing = query_db(
+            "SELECT id, role, email FROM users WHERE lower(username) = lower(?)",
+            (username,), one=True,
+        )
         if existing:
             # A plain customer row with the admin's name would make the admin
             # look like a shopper on every public page. Promote it, but never
             # overwrite a real vendor/delivery account that shares the name.
             if (existing.get("role") or "Customer") in ("Customer", "Admin"):
                 query_db("UPDATE users SET role = 'Admin' WHERE id = ?", (existing["id"],))
+            # Older builds stored "akua amakyewaa@bizhub.local" here. That
+            # address can never receive mail, so every admin alert bounced.
+            # Point it at the support mailbox instead of leaving it broken.
+            if _is_placeholder_email(existing.get("email")):
+                query_db("UPDATE users SET email = ? WHERE id = ?", (SUPPORT_EMAIL, existing["id"]))
             return
         query_db(
             "INSERT INTO users (username, email, password_hash, role, registered_at) VALUES (?,?,?,?,?)",
-            (username, username.lower() + "@bizhub.local", "!", "Admin",
+            (username, SUPPORT_EMAIL, "!", "Admin",
              datetime.now(timezone.utc).isoformat()),
         )
     except Exception:
@@ -14464,8 +14998,8 @@ def _purge_user_data(user, actor="Admin"):
     run("DELETE FROM cart_history WHERE user_id = ?", (user_id,))
     run("DELETE FROM saved_carts WHERE user_id = ?", (user_id,))
     run("DELETE FROM push_subscriptions WHERE user_id = ?", (user_id,))
-    run("DELETE FROM referral_rewards WHERE referrer_id = ? OR referee_id = ?", (user_id, user_id))
-    run("DELETE FROM referral_sources WHERE user_id = ?", (user_id,))
+    run("DELETE FROM referral_rewards WHERE referrer = ? OR referred = ?", (username, username))
+    run("DELETE FROM referral_sources WHERE username = ? OR referrer = ?", (username, username))
     run("DELETE FROM brand_awards WHERE vendor_id = ?", (user_id,))
     run("DELETE FROM youtube_connections WHERE user_id = ?", (user_id,))
     run("DELETE FROM youtube_live_cache WHERE vendor_id = ?", (user_id,))
@@ -20521,7 +21055,7 @@ def _ensure_official_spark_account():
         query_db(
             "INSERT INTO users (username, email, password_hash, role, company_name, registered_at) "
             "VALUES (?,?,?,?,?,?)",
-            (OFFICIAL_SPARK_USERNAME, "official@bizhub.local", "!", "Admin",
+            (OFFICIAL_SPARK_USERNAME, SUPPORT_EMAIL, "!", "Admin",
              OFFICIAL_SPARK_LABEL, datetime.now(timezone.utc).isoformat()),
         )
         return query_db(
@@ -21120,7 +21654,7 @@ def _buyer_pays_from_platform_wallet(buyer):
 def _complete_marketplace_order_wallet(order_id, buyer):
     """Pay for an order from the buyer's BizHub wallet.
 
-    Mirrors the Paystack path exactly: the same 2% commission is credited to
+    Mirrors the Paystack path exactly: the same 3% commission is credited to
     commission revenue (which is what the Tozots Wallet reads), the same stock
     and sold_quantity updates run, and the order flips to Paid only after the
     ledger post succeeds. A failed post leaves the order untouched.
@@ -21176,7 +21710,7 @@ def _complete_marketplace_order_wallet(order_id, buyer):
     if pays_from_platform:
         # The owner is buying from a vendor with the platform's own money, so
         # the draw comes out of equity (3020), never the member wallet (2000).
-        # The vendor still pays the 2% marketplace commission, which is why
+        # The vendor still pays the 3% marketplace commission, which is why
         # 4010 is credited: the platform's net outflow is the vendor's share.
         lines = [
             ("3020", 0, DEBIT, total_minor),
@@ -22418,6 +22952,13 @@ def _ensure_spark_text_route():
             return jsonify({"error": "Please sign in again."}), 401
         if (user.get("account_status") or "Active") in ("Suspended", "Terminated"):
             return jsonify({"error": "Your account cannot publish right now."}), 403
+        spark_block = active_publishing_block(user["id"], "spark")
+        if spark_block:
+            return jsonify({
+                "error": publishing_block_message(spark_block, "spark"),
+                "blocked": True,
+                "reason": spark_block.get("reason") or "Policy violation",
+            }), 403
         payload = request.get_json(silent=True) or request.form
         text = (payload.get("text") or payload.get("caption") or "").strip()
         if not text:
@@ -24435,7 +24976,19 @@ def vendor_coupon_create():
         max_redemptions = max(0, int(float(data.get("max_redemptions") or 0)))
     except (TypeError, ValueError):
         max_redemptions = 0
-    expires_at = str(data.get("expires_at") or "").strip()[:10]
+    def _coupon_moment(raw):
+        """Accept a date, a datetime-local value, or a full timestamp."""
+        text = str(raw or "").strip().replace("T", " ")
+        if not text:
+            return ""
+        if len(text) == 10:
+            text += " 23:59"
+        elif len(text) == 16:
+            text += ":00"
+        return text[:19]
+
+    starts_at = _coupon_moment(data.get("starts_at"))
+    expires_at = _coupon_moment(data.get("expires_at"))
     scope = "items" if str(data.get("scope") or "any").lower() in ("items", "item", "selected") else "any"
     audience = (
         COUPON_AUDIENCE_FAVORITES
@@ -24453,6 +25006,8 @@ def vendor_coupon_create():
         return fail("Use a coupon code of at least 3 letters or numbers.")
     if not (0 < discount <= 100):
         return fail("Discount must be between 1% and 100%.")
+    if starts_at and expires_at and expires_at <= starts_at:
+        return fail("The coupon has to end after it starts.")
     if not description:
         return fail("Add a short description so buyers know what the coupon is for.")
     if query_db("SELECT id FROM coupons WHERE code = ?", (code,), one=True):
@@ -24485,13 +25040,17 @@ def vendor_coupon_create():
 
     now = datetime.now(timezone.utc).isoformat()
     try:
+        query_db("ALTER TABLE coupons ADD COLUMN starts_at TEXT")
+    except Exception:
+        pass
+    try:
         query_db(
             "INSERT INTO coupons (vendor_id, code, description, discount, active, max_redemptions, "
-            "expires_at, created_at, scope, product_id, audience, notify_channels) "
-            "VALUES (?,?,?,?,1,?,?,?,?,?,?,?)",
+            "starts_at, expires_at, created_at, scope, product_id, audience, notify_channels) "
+            "VALUES (?,?,?,?,1,?,?,?,?,?,?,?,?)",
             (
                 vendor["id"], code, description, discount, max_redemptions,
-                expires_at or None, now, scope,
+                starts_at or None, expires_at or None, now, scope,
                 product_ids[0] if product_ids else None,
                 audience,
                 "inapp,push,email,whatsapp" if broadcast else "",
@@ -25038,3 +25597,2410 @@ app.jinja_env.globals["coupon_created_label"] = coupon_created_label
 app.jinja_env.globals["now_stamp"] = now_stamp
 app.jinja_env.globals["pct_label"] = pct_label
 app.jinja_env.globals["vendor_coupons_for"] = vendor_coupons_for
+
+# ==========================================================================
+# 🛡️ SPARKS & LIVE CONTROL ROOM
+# --------------------------------------------------------------------------
+# One moderation surface for everything a vendor can broadcast: 24-hour
+# Sparks (image / video / text) and live shopping sessions, including the
+# recorded replays that stay in the public "Live Replay" zone.
+#
+# Three rules keep this honest:
+#   * a publishing block is checked on the server for every publish path,
+#     never in the browser;
+#   * ending a live always leaves a reason behind, so the vendor is told why
+#     in-app, by push and by email instead of the stream just vanishing;
+#   * every destructive action lands in admin_audit_log with the admin name.
+# ==========================================================================
+
+PUBLISHING_BLOCK_SCOPES = {
+    "spark": "Publishing Sparks",
+    "live": "Going live",
+    "both": "Sparks and live",
+}
+
+PUBLISHING_BLOCK_DURATIONS = {
+    "24h": ("24 hours", 24),
+    "7d": ("7 days", 24 * 7),
+    "30d": ("30 days", 24 * 30),
+    "permanent": ("Permanent", None),
+}
+
+LIVE_END_REASONS = (
+    "Policy violation",
+    "Unsafe or adult content",
+    "Counterfeit or prohibited goods",
+    "Harassment or hate speech",
+    "Misleading claims or pricing",
+    "Technical or stream quality issue",
+    "Other reason (explained below)",
+)
+
+_MODERATION_SCHEMA_READY = False
+
+
+def _ensure_moderation_schema():
+    """Create the moderation tables once per process.
+
+    Called lazily from every helper so a deployment that upgrades core.py
+    without re-running the full schema bootstrap still gets the tables.
+    """
+    global _MODERATION_SCHEMA_READY
+    if _MODERATION_SCHEMA_READY:
+        return
+    try:
+        query_db("""
+            CREATE TABLE IF NOT EXISTS publishing_blocks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                scope TEXT NOT NULL DEFAULT 'both',
+                reason TEXT NOT NULL,
+                note TEXT,
+                blocked_by TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                expires_at TEXT,
+                lifted_at TEXT,
+                lifted_by TEXT
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_publishing_blocks_user ON publishing_blocks(user_id, lifted_at)")
+        query_db("""
+            CREATE TABLE IF NOT EXISTS live_moderation_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                live_session_id INTEGER NOT NULL,
+                vendor_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                note TEXT,
+                admin_username TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_live_moderation_session ON live_moderation_events(live_session_id, id)")
+        # ------------------------------------------------------------------
+        # Recycle bin
+        # A moderation delete used to be final: the row and its media were
+        # gone before the vendor could even read the reason. Every delete now
+        # lands here first, so an admin can call a Spark, a recorded live or a
+        # listing back. Media is only destroyed on an explicit purge.
+        # ------------------------------------------------------------------
+        query_db("""
+            CREATE TABLE IF NOT EXISTS moderation_trash (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind TEXT NOT NULL,
+                target_id INTEGER NOT NULL,
+                vendor_id INTEGER,
+                vendor_username TEXT,
+                title TEXT,
+                payload TEXT,
+                media_url TEXT,
+                media_type TEXT,
+                reason TEXT,
+                note TEXT,
+                deleted_by TEXT,
+                deleted_at TEXT NOT NULL,
+                restored_at TEXT,
+                restored_by TEXT,
+                purged_at TEXT,
+                purged_by TEXT
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_moderation_trash_kind ON moderation_trash(kind, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_moderation_trash_target ON moderation_trash(kind, target_id)")
+        # ------------------------------------------------------------------
+        # Warnings with a deadline
+        # A warning is a promise: fix this within the window or the listing,
+        # Spark or live is taken down automatically. The sweep below enforces
+        # it, so a warning never becomes a note nobody acted on.
+        # ------------------------------------------------------------------
+        query_db("""
+            CREATE TABLE IF NOT EXISTS moderation_warnings (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                target_type TEXT NOT NULL,
+                target_id INTEGER NOT NULL,
+                vendor_id INTEGER,
+                vendor_username TEXT,
+                title TEXT,
+                reason TEXT NOT NULL,
+                note TEXT,
+                channels TEXT,
+                action TEXT NOT NULL,
+                grace_hours INTEGER NOT NULL DEFAULT 48,
+                deadline_at TEXT,
+                status TEXT NOT NULL DEFAULT 'open',
+                issued_by TEXT,
+                created_at TEXT NOT NULL,
+                acknowledged_at TEXT,
+                enforced_at TEXT,
+                enforced_action TEXT,
+                closed_at TEXT,
+                closed_by TEXT,
+                close_note TEXT
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_moderation_warnings_status ON moderation_warnings(status, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_moderation_warnings_target ON moderation_warnings(target_type, target_id)")
+        query_db("""
+            CREATE TABLE IF NOT EXISTS moderation_warning_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                warning_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                actor TEXT,
+                detail TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_moderation_warning_events ON moderation_warning_events(warning_id, id)")
+        for statement in (
+            "ALTER TABLE live_sessions ADD COLUMN ended_by TEXT",
+            "ALTER TABLE live_sessions ADD COLUMN end_reason TEXT",
+            "ALTER TABLE live_sessions ADD COLUMN end_note TEXT",
+            "ALTER TABLE live_sessions ADD COLUMN moderation_state TEXT NOT NULL DEFAULT 'ok'",
+            # Who is watching, not just how many. The heartbeat fills this in
+            # for signed-in viewers; guests keep a null user_id.
+            "ALTER TABLE live_viewers ADD COLUMN user_id INTEGER",
+        ):
+            try:
+                query_db(statement)
+            except Exception:
+                pass  # Column already exists.
+        _MODERATION_SCHEMA_READY = True
+    except Exception:
+        logger.warning("Could not prepare the Sparks & Live moderation tables", exc_info=True)
+
+
+def _moderation_now():
+    return datetime.now(timezone.utc)
+
+
+def _moderation_dt(value):
+    """Parse a stored timestamp without ever raising on legacy rows."""
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed
+
+
+def _moderation_label(value):
+    parsed = _moderation_dt(value)
+    if not parsed:
+        return ""
+    return parsed.strftime("%d %b %Y, %I:%M %p")
+
+
+def active_publishing_block(user_id, scope):
+    """Return the block that stops this user publishing ``scope``, if any.
+
+    ``scope`` is "spark" or "live". A "both" block stops either one. Expired
+    blocks are ignored without being rewritten, so the history stays intact.
+    """
+    try:
+        user_id = int(user_id or 0)
+    except (TypeError, ValueError):
+        return None
+    scope = (scope or "").strip().lower()
+    if not user_id or scope not in {"spark", "live"}:
+        return None
+    _ensure_moderation_schema()
+    rows = query_db(
+        "SELECT * FROM publishing_blocks WHERE user_id = ? AND lifted_at IS NULL "
+        "AND scope IN (?, 'both') ORDER BY id DESC",
+        (user_id, scope),
+    ) or []
+    now = _moderation_now()
+    for row in rows:
+        expires = _moderation_dt(row.get("expires_at"))
+        if expires and expires <= now:
+            continue
+        return row
+    return None
+
+
+def publishing_block_message(block, scope="spark"):
+    """The sentence a blocked vendor sees, in the same words everywhere."""
+    if not block:
+        return ""
+    action = "publishing Sparks" if scope == "spark" else "going live"
+    reason = (block.get("reason") or "Policy violation").strip()
+    expires = _moderation_dt(block.get("expires_at"))
+    window = "until %s" % expires.strftime("%d %b %Y, %I:%M %p") if expires else "permanently"
+    return (
+        "The BizHub team has stopped you from %s %s. Reason: %s. "
+        "Check your alerts for the full explanation." % (action, window, reason)
+    )
+
+
+def create_publishing_block(user_id, scope, reason, note, admin_username, duration_key="7d"):
+    """Stop a user publishing Sparks, going live, or both."""
+    _ensure_moderation_schema()
+    scope = (scope or "both").strip().lower()
+    if scope not in PUBLISHING_BLOCK_SCOPES:
+        scope = "both"
+    reason = (reason or "").strip()[:180] or "Policy violation"
+    note = (note or "").strip()[:600]
+    label, hours = PUBLISHING_BLOCK_DURATIONS.get(
+        (duration_key or "7d").strip().lower(), PUBLISHING_BLOCK_DURATIONS["7d"]
+    )
+    now = _moderation_now()
+    expires_at = (now + timedelta(hours=hours)).isoformat() if hours else None
+    query_db(
+        "INSERT INTO publishing_blocks (user_id, scope, reason, note, blocked_by, created_at, expires_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (int(user_id), scope, reason, note, admin_username or "admin", now.isoformat(), expires_at),
+    )
+    row = query_db(
+        "SELECT * FROM publishing_blocks WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (int(user_id),), one=True,
+    )
+    return row, label
+
+
+def lift_publishing_block(block_id, admin_username):
+    """Let a blocked user publish again. Returns the block that was lifted."""
+    _ensure_moderation_schema()
+    row = query_db("SELECT * FROM publishing_blocks WHERE id = ?", (int(block_id),), one=True)
+    if not row or row.get("lifted_at"):
+        return row
+    query_db(
+        "UPDATE publishing_blocks SET lifted_at = ?, lifted_by = ? WHERE id = ? AND lifted_at IS NULL",
+        (_moderation_now().isoformat(), admin_username or "admin", int(block_id)),
+    )
+    return row
+
+# --------------------------------------------------------------------------
+# Recycle bin
+# A moderation delete used to be final: the row and its media were gone before
+# the vendor could read the reason. Every delete now lands here first, so an
+# admin can call a Spark, a recorded live or a listing back. Media is only
+# destroyed on an explicit purge.
+# --------------------------------------------------------------------------
+MODERATION_TRASH_KINDS = {
+    "spark": "Spark",
+    "live": "Recorded live",
+    "listing": "Listing",
+}
+
+_SPARK_COLUMNS = (
+    "id", "vendor_id", "media_url", "media_type", "caption", "created_at", "expires_at",
+    "badge_tier", "trim_start", "trim_end", "is_official", "view_count",
+    "text_background", "text_color", "text_font",
+)
+_LIVE_COLUMNS = (
+    "id", "vendor_id", "channel_name", "title", "status", "started_at", "ends_at", "ended_at",
+    "stream_source", "replay_url", "replay_public_id", "replay_status", "replay_uploaded_at",
+    "moderation_state", "ended_by", "end_reason", "end_note", "youtube_channel_id",
+    "youtube_video_id",
+)
+_PRODUCT_COLUMNS = (
+    "id", "title", "price", "description", "image_file", "video_file", "stock_quantity",
+    "status", "seller", "seller_email", "seller_whatsapp", "location", "business_label",
+    "category", "views", "menu_type", "sold_quantity", "initial_stock_quantity",
+    "served_with", "sold_days", "ai_moderation_status", "ai_moderation_reason",
+    "ai_enhanced_description", "ai_suggested_tags", "ai_tags",
+)
+
+
+def _insert_archived_row(table, data, columns):
+    """Re-insert one archived row, keeping only columns the table really has."""
+    values = {key: data.get(key) for key in columns if key in data}
+    if not values:
+        return False, "The saved copy of that item is empty."
+    keys = list(values.keys())
+    sql = "INSERT INTO %s (%s) VALUES (%s)" % (
+        table, ", ".join(keys), ", ".join("?" for _ in keys)
+    )
+    try:
+        query_db(sql, tuple(values[key] for key in keys))
+        return True, ""
+    except Exception:
+        logger.warning("Could not put a %s row back", table, exc_info=True)
+        return False, "That item could not be put back. Its saved copy is incomplete."
+
+
+def archive_moderation_target(kind, target_id, row, reason="", note="",
+                              admin_username="admin", title="", media_url="", media_type=""):
+    """Save a copy of a row before it is deleted, so it can be called back."""
+    _ensure_moderation_schema()
+    kind = (kind or "").strip().lower()
+    if kind not in MODERATION_TRASH_KINDS or not row:
+        return None
+    try:
+        target_id = int(target_id)
+    except (TypeError, ValueError):
+        return None
+    now = _moderation_now().isoformat()
+    try:
+        payload = json.dumps(dict(row), ensure_ascii=False, default=str)
+    except Exception:
+        payload = "{}"
+    vendor_id = row.get("vendor_id")
+    vendor_username = row.get("username") or row.get("seller") or ""
+    existing = query_db(
+        "SELECT id FROM moderation_trash WHERE kind = ? AND target_id = ? "
+        "AND restored_at IS NULL AND purged_at IS NULL ORDER BY id DESC LIMIT 1",
+        (kind, target_id), one=True,
+    )
+    if existing:
+        query_db(
+            "UPDATE moderation_trash SET payload=?, reason=?, note=?, deleted_by=?, deleted_at=?, "
+            "title=?, media_url=?, media_type=?, vendor_id=?, vendor_username=? WHERE id=?",
+            (payload, (reason or "")[:180], (note or "")[:600], admin_username or "admin", now,
+             (title or "")[:180], media_url or "", media_type or "", vendor_id, vendor_username,
+             int(existing["id"])),
+        )
+        return query_db("SELECT * FROM moderation_trash WHERE id = ?", (int(existing["id"]),), one=True)
+    query_db(
+        "INSERT INTO moderation_trash (kind, target_id, vendor_id, vendor_username, title, payload, "
+        "media_url, media_type, reason, note, deleted_by, deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+        (kind, target_id, vendor_id, vendor_username, (title or "")[:180], payload,
+         media_url or "", media_type or "", (reason or "")[:180], (note or "")[:600],
+         admin_username or "admin", now),
+    )
+    return query_db(
+        "SELECT * FROM moderation_trash WHERE kind = ? AND target_id = ? ORDER BY id DESC LIMIT 1",
+        (kind, target_id), one=True,
+    )
+
+
+def moderation_trash_items(kind=None, limit=80):
+    """Everything sitting in the recycle bin, newest first."""
+    _ensure_moderation_schema()
+    clauses = ["restored_at IS NULL", "purged_at IS NULL"]
+    args = []
+    kind = (kind or "").strip().lower()
+    if kind in MODERATION_TRASH_KINDS:
+        clauses.append("kind = ?")
+        args.append(kind)
+    args.append(int(limit))
+    rows = query_db(
+        "SELECT * FROM moderation_trash WHERE " + " AND ".join(clauses) +
+        " ORDER BY id DESC LIMIT ?", tuple(args),
+    ) or []
+    items = []
+    for row in rows:
+        item = dict(row)
+        try:
+            payload = json.loads(item.get("payload") or "{}")
+        except Exception:
+            payload = {}
+        item["kind_label"] = MODERATION_TRASH_KINDS.get(item.get("kind"), "Item")
+        item["deleted_label"] = _moderation_label(item.get("deleted_at"))
+        item["vendor_name"] = item.get("vendor_username") or "Vendor"
+        item["caption"] = payload.get("caption") or payload.get("title") or item.get("title") or ""
+        item["expires_label"] = _moderation_label(payload.get("expires_at"))
+        item["media_type"] = item.get("media_type") or payload.get("media_type") or ""
+        item["media_url"] = item.get("media_url") or payload.get("media_url") or ""
+        items.append(item)
+    return items
+
+
+def _restore_spark_payload(payload, target_id):
+    if not payload:
+        return False, "The saved copy of that Spark is empty."
+    if query_db("SELECT id FROM sparks WHERE id = ?", (target_id,), one=True):
+        return False, "That Spark is already back on the strip."
+    data = dict(payload)
+    data["id"] = target_id
+    expires = _moderation_dt(data.get("expires_at"))
+    if not expires or expires <= _moderation_now():
+        # A restored Spark that is already expired would vanish on the next
+        # sweep, which looks like the restore failed. Give it a fresh day.
+        data["expires_at"] = (_moderation_now() + timedelta(hours=24)).isoformat()
+    return _insert_archived_row("sparks", data, _SPARK_COLUMNS)
+
+
+def _restore_live_payload(payload, target_id):
+    if not payload:
+        return False, "The saved copy of that live is empty."
+    if query_db("SELECT id FROM live_sessions WHERE id = ?", (target_id,), one=True):
+        return False, "That recorded live is already back."
+    data = dict(payload)
+    data["id"] = target_id
+    data["status"] = "ended"
+    if data.get("replay_url"):
+        data["replay_status"] = "ready"
+    return _insert_archived_row("live_sessions", data, _LIVE_COLUMNS)
+
+
+def _restore_listing_payload(payload, target_id, admin_username):
+    product = query_db("SELECT * FROM products WHERE id = ?", (target_id,), one=True)
+    if product:
+        _, error = set_listing_review_state(
+            target_id, "approved", "Restored from the recycle bin", "", admin_username
+        )
+        return (not error), (error or "")
+    if not payload:
+        return False, "The saved copy of that listing is empty."
+    data = dict(payload)
+    data["id"] = target_id
+    data["status"] = "Available"
+    ok, error = _insert_archived_row("products", data, _PRODUCT_COLUMNS)
+    if ok:
+        set_listing_review_state(
+            target_id, "approved", "Restored from the recycle bin", "", admin_username
+        )
+    return ok, error
+
+
+def restore_moderation_target(trash_id, admin_username="admin"):
+    """Put an archived Spark, recorded live or listing back where it was."""
+    _ensure_moderation_schema()
+    try:
+        trash_id = int(trash_id)
+    except (TypeError, ValueError):
+        return None, "That item is no longer in the recycle bin."
+    row = query_db("SELECT * FROM moderation_trash WHERE id = ?", (trash_id,), one=True)
+    if not row:
+        return None, "That item is no longer in the recycle bin."
+    if row.get("restored_at"):
+        return None, "That item was already restored."
+    if row.get("purged_at"):
+        return None, "That item was purged and cannot be restored."
+    kind = (row.get("kind") or "").lower()
+    try:
+        payload = json.loads(row.get("payload") or "{}")
+    except Exception:
+        payload = {}
+    target_id = int(row.get("target_id") or 0)
+    if kind == "spark":
+        ok, error = _restore_spark_payload(payload, target_id)
+    elif kind == "live":
+        ok, error = _restore_live_payload(payload, target_id)
+    elif kind == "listing":
+        ok, error = _restore_listing_payload(payload, target_id, admin_username)
+    else:
+        return None, "That kind of item cannot be restored."
+    if not ok:
+        return None, error
+    now = _moderation_now().isoformat()
+    query_db(
+        "UPDATE moderation_trash SET restored_at = ?, restored_by = ? WHERE id = ?",
+        (now, admin_username or "admin", trash_id),
+    )
+    label = MODERATION_TRASH_KINDS.get(kind, "Item")
+    _moderation_audit(
+        admin_username, "%s restored" % label, row.get("vendor_id"),
+        "%s #%s '%s' was called back from the recycle bin." % (
+            label, target_id, row.get("title") or ""
+        ),
+        activity={
+            "target_type": kind,
+            "target_id": target_id,
+            "target_label": row.get("title") or "%s #%s" % (label, target_id),
+        },
+    )
+    vendor = None
+    if row.get("vendor_id"):
+        vendor = query_db("SELECT * FROM users WHERE id = ?", (int(row["vendor_id"]),), one=True)
+    if vendor:
+        message = "The BizHub team put your %s \"%s\" back. It is live again." % (
+            label.lower(), row.get("title") or "item"
+        )
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "announcement", "Your %s is back" % label.lower(),
+                message, "/notifications", channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning("Could not tell vendor %s about the restore", vendor.get("id"), exc_info=True)
+    return row, None
+
+
+def purge_moderation_target(trash_id, admin_username="admin"):
+    """Destroy an archived item and its media for good."""
+    _ensure_moderation_schema()
+    try:
+        trash_id = int(trash_id)
+    except (TypeError, ValueError):
+        return None, "That item is no longer in the recycle bin."
+    row = query_db("SELECT * FROM moderation_trash WHERE id = ?", (trash_id,), one=True)
+    if not row:
+        return None, "That item is no longer in the recycle bin."
+    if row.get("purged_at"):
+        return None, "That item was already purged."
+    kind = (row.get("kind") or "").lower()
+    try:
+        payload = json.loads(row.get("payload") or "{}")
+    except Exception:
+        payload = {}
+    if kind == "spark":
+        media_url = row.get("media_url") or payload.get("media_url")
+        media_type = (row.get("media_type") or payload.get("media_type") or "").lower()
+        try:
+            if media_type == "video":
+                _delete_cloudinary_video_url(media_url)
+            elif media_type == "image":
+                _delete_cloudinary_image_url(media_url)
+            _delete_local_spark_url(media_url)
+        except Exception:
+            logger.warning("Spark media cleanup skipped on purge #%s", trash_id, exc_info=True)
+    elif kind == "live":
+        public_id = payload.get("replay_public_id")
+        if public_id:
+            try:
+                import cloudinary.uploader
+                cloudinary.uploader.destroy(public_id, resource_type="video", invalidate=True)
+            except Exception:
+                logger.warning("Could not purge replay %s", public_id)
+        if payload.get("replay_url"):
+            try:
+                _delete_cloudinary_video_url(payload.get("replay_url"))
+            except Exception:
+                logger.warning("Could not purge the replay URL for trash #%s", trash_id, exc_info=True)
+    now = _moderation_now().isoformat()
+    query_db(
+        "UPDATE moderation_trash SET purged_at = ?, purged_by = ? WHERE id = ?",
+        (now, admin_username or "admin", trash_id),
+    )
+    label = MODERATION_TRASH_KINDS.get(kind, "Item")
+    _moderation_audit(
+        admin_username, "%s purged" % label, row.get("vendor_id"),
+        "%s #%s '%s' was purged from the recycle bin." % (
+            label, row.get("target_id"), row.get("title") or ""
+        ),
+    )
+    return row, None
+
+
+# --------------------------------------------------------------------------
+# Warnings with a deadline
+# A warning is a promise: fix this inside the window or the listing, Spark or
+# live is taken down automatically. The sweep enforces it, so a warning never
+# becomes a note nobody acted on.
+# --------------------------------------------------------------------------
+MODERATION_WARNING_CHANNELS = {
+    "inapp": "In-app alert",
+    "push": "Phone push",
+    "email": "Email",
+    "sms": "SMS",
+}
+
+MODERATION_WARNING_GRACE = {
+    "24h": ("24 hours", 24),
+    "48h": ("48 hours", 48),
+    "72h": ("3 days", 72),
+    "7d": ("7 days", 168),
+    "none": ("No grace — enforce now", 0),
+}
+
+MODERATION_WARNING_ACTIONS = {
+    "listing": {"hide": "Hide the listing", "remove": "Remove the listing"},
+    "spark": {"delete": "Delete the Spark"},
+    "live": {"end": "End the live", "delete": "Delete the recorded live"},
+}
+
+MODERATION_WARNING_STATUS = {
+    "open": "Waiting on the vendor",
+    "acknowledged": "Vendor acknowledged",
+    "enforced": "Enforced",
+    "resolved": "Resolved",
+    "cancelled": "Cancelled",
+}
+
+_WARNING_TARGET_TYPES = ("listing", "spark", "live")
+
+
+def _warning_target(target_type, target_id):
+    """Resolve the thing a warning is about: (row, title, vendor, error)."""
+    target_type = (target_type or "").strip().lower()
+    try:
+        target_id = int(target_id or 0)
+    except (TypeError, ValueError):
+        return None, "", None, "Choose what the warning is about."
+    if target_type == "listing":
+        row = query_db("SELECT * FROM products WHERE id = ?", (target_id,), one=True)
+        if not row:
+            return None, "", None, "That listing no longer exists."
+        vendor = query_db("SELECT * FROM users WHERE username = ?", (row.get("seller") or "",), one=True)
+        return row, row.get("title") or "Listing #%s" % target_id, vendor, ""
+    if target_type == "spark":
+        row = query_db("SELECT * FROM sparks WHERE id = ?", (target_id,), one=True)
+        if not row:
+            return None, "", None, "That Spark no longer exists."
+        vendor = query_db("SELECT * FROM users WHERE id = ?", (int(row.get("vendor_id") or 0),), one=True)
+        caption = (row.get("caption") or "").strip()
+        return row, caption[:80] or "Spark #%s" % target_id, vendor, ""
+    if target_type == "live":
+        row = query_db("SELECT * FROM live_sessions WHERE id = ?", (target_id,), one=True)
+        if not row:
+            return None, "", None, "That live session no longer exists."
+        vendor = query_db("SELECT * FROM users WHERE id = ?", (int(row.get("vendor_id") or 0),), one=True)
+        return row, row.get("title") or "Live #%s" % target_id, vendor, ""
+    return None, "", None, "Choose what the warning is about."
+
+
+def _warning_event(warning_id, action, actor, detail=""):
+    try:
+        query_db(
+            "INSERT INTO moderation_warning_events (warning_id, action, actor, detail, created_at) "
+            "VALUES (?,?,?,?,?)",
+            (int(warning_id), action, actor or "admin", (detail or "")[:600],
+             _moderation_now().isoformat()),
+        )
+    except Exception:
+        logger.warning("Could not record a warning event", exc_info=True)
+
+
+def _warning_action_label(target_type, action):
+    return MODERATION_WARNING_ACTIONS.get(target_type, {}).get(action, "Take it down")
+
+
+def _warning_deadline_text(warning):
+    deadline = _moderation_dt(warning.get("deadline_at"))
+    if not deadline:
+        return "no deadline"
+    return deadline.strftime("%d %b %Y, %I:%M %p")
+
+
+def issue_moderation_warning(target_type, target_id, reason, note="", channels=None,
+                             grace_key="48h", action="", admin_username="admin"):
+    """Warn a vendor on every channel and start the clock on enforcement."""
+    _ensure_moderation_schema()
+    target_type = (target_type or "").strip().lower()
+    if target_type not in _WARNING_TARGET_TYPES:
+        return None, "Choose what the warning is about."
+    row, title, vendor, error = _warning_target(target_type, target_id)
+    if error:
+        return None, error
+    reason = (reason or "").strip()[:180] or "Policy violation"
+    note = (note or "").strip()[:600]
+    allowed_actions = MODERATION_WARNING_ACTIONS.get(target_type, {})
+    action = (action or "").strip().lower()
+    if action not in allowed_actions:
+        action = "hide" if target_type == "listing" else ("delete" if target_type == "spark" else "end")
+    channels = [channel for channel in (channels or []) if channel in MODERATION_WARNING_CHANNELS]
+    if not channels:
+        channels = ["inapp", "push", "email", "sms"]
+    label, hours = MODERATION_WARNING_GRACE.get(
+        (grace_key or "48h").strip().lower(), MODERATION_WARNING_GRACE["48h"]
+    )
+    now = _moderation_now()
+    deadline = now + timedelta(hours=hours)
+    query_db(
+        "INSERT INTO moderation_warnings (target_type, target_id, vendor_id, vendor_username, title, "
+        "reason, note, channels, action, grace_hours, deadline_at, status, issued_by, created_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (target_type, int(target_id), (vendor or {}).get("id"),
+         (vendor or {}).get("username") or "", title[:180], reason, note,
+         ",".join(channels), action, int(hours), deadline.isoformat(), "open",
+         admin_username or "admin", now.isoformat()),
+    )
+    warning = query_db(
+        "SELECT * FROM moderation_warnings WHERE target_type = ? AND target_id = ? "
+        "ORDER BY id DESC LIMIT 1", (target_type, int(target_id)), one=True,
+    )
+    if not warning:
+        return None, "The warning could not be saved."
+    _warning_event(
+        warning["id"], "issued", admin_username,
+        "Warning issued. Grace: %s. Action if ignored: %s." % (
+            label, _warning_action_label(target_type, action)
+        ),
+    )
+    if vendor:
+        message = (
+            "The BizHub team has warned you about \"%s\". Reason: %s." % (title, reason)
+        )
+        if note:
+            message += " %s" % note
+        if hours:
+            message += (
+                "\n\nFix this by %s or we will %s automatically. You can fix it by editing and "
+                "resubmitting the listing, deleting the Spark, or ending the live." % (
+                    _warning_deadline_text(warning),
+                    _warning_action_label(target_type, action).lower(),
+                )
+            )
+        else:
+            message += "\n\nThe team is applying the action now."
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "announcement", "Warning from BizHub — action needed",
+                message, "/notifications", channels=tuple(channels),
+            )
+        except Exception:
+            logger.warning("Could not send the warning to vendor %s", vendor.get("id"), exc_info=True)
+    _moderation_audit(
+        admin_username, "Vendor warned", (vendor or {}).get("id"),
+        "Warning on %s #%s '%s'. Reason: %s. Grace: %s. Channels: %s." % (
+            target_type, target_id, title, reason, label, ", ".join(channels)
+        ),
+        activity={
+            "target_type": target_type,
+            "target_id": int(target_id),
+            "target_label": title,
+            "note": note,
+        },
+    )
+    if not hours:
+        enforce_moderation_warning(warning["id"], admin_username, action, note)
+        warning = query_db("SELECT * FROM moderation_warnings WHERE id = ?", (int(warning["id"]),), one=True)
+    return warning, None
+
+
+def _warning_target_resolved(warning):
+    """True when the vendor already fixed what the warning was about."""
+    target_type = (warning.get("target_type") or "").lower()
+    target_id = int(warning.get("target_id") or 0)
+    created = _moderation_dt(warning.get("created_at"))
+    if target_type == "listing":
+        product = query_db("SELECT * FROM products WHERE id = ?", (target_id,), one=True)
+        if not product:
+            return False
+        if (product.get("status") or "").strip().lower() != "available":
+            return False
+        review = query_db("SELECT * FROM listing_reviews WHERE product_id = ?", (target_id,), one=True)
+        if review and (review.get("state") or "").lower() not in ("approved", "pending"):
+            return False
+        updated = _moderation_dt((review or {}).get("updated_at"))
+        return bool(created and updated and updated > created)
+    if target_type == "spark":
+        return not query_db("SELECT id FROM sparks WHERE id = ?", (target_id,), one=True)
+    if target_type == "live":
+        live = query_db("SELECT status FROM live_sessions WHERE id = ?", (target_id,), one=True)
+        return bool(live and (live.get("status") or "") != "live")
+    return False
+
+
+def enforce_moderation_warning(warning_id, admin_username="admin", action="", note=""):
+    """Apply the action a warning promised. Returns (warning, error)."""
+    _ensure_moderation_schema()
+    try:
+        warning_id = int(warning_id)
+    except (TypeError, ValueError):
+        return None, "That warning no longer exists."
+    warning = query_db("SELECT * FROM moderation_warnings WHERE id = ?", (warning_id,), one=True)
+    if not warning:
+        return None, "That warning no longer exists."
+    if (warning.get("status") or "") in ("enforced", "resolved", "cancelled"):
+        return None, "That warning is already closed."
+    target_type = (warning.get("target_type") or "").lower()
+    target_id = int(warning.get("target_id") or 0)
+    action = (action or warning.get("action") or "").strip().lower()
+    if action not in MODERATION_WARNING_ACTIONS.get(target_type, {}):
+        action = warning.get("action") or ""
+    reason = warning.get("reason") or "Policy violation"
+    detail = (note or warning.get("note") or "").strip()
+    error = ""
+    if target_type == "listing":
+        state = "removed" if action == "remove" else "hidden"
+        _, error = set_listing_review_state(target_id, state, reason, detail, admin_username)
+    elif target_type == "spark":
+        if not delete_spark_by_admin(target_id, reason, detail, admin_username):
+            error = "That Spark no longer exists."
+    elif target_type == "live":
+        if action == "delete":
+            if not delete_live_session(target_id, reason, detail, admin_username):
+                error = "That live session no longer exists."
+        else:
+            if not end_live_by_admin(target_id, reason, detail, admin_username):
+                error = "That live session no longer exists."
+    else:
+        error = "That warning points at something unknown."
+    if error:
+        return None, error
+    now = _moderation_now().isoformat()
+    query_db(
+        "UPDATE moderation_warnings SET status='enforced', enforced_at=?, enforced_action=?, "
+        "closed_at=?, closed_by=? WHERE id=?",
+        (now, action, now, admin_username or "admin", warning_id),
+    )
+    _warning_event(
+        warning_id, "enforced", admin_username,
+        "Warning enforced: %s." % _warning_action_label(target_type, action)
+    )
+    vendor = None
+    if warning.get("vendor_id"):
+        vendor = query_db("SELECT * FROM users WHERE id = ?", (int(warning["vendor_id"]),), one=True)
+    if vendor:
+        message = "The deadline on your warning passed, so the BizHub team %s." % (
+            _warning_action_label(target_type, action).lower()
+        )
+        message += " Reason: %s." % reason
+        if detail:
+            message += " %s" % detail
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "announcement", "Warning enforced",
+                message, "/notifications", channels=("inapp", "push", "email", "sms"),
+            )
+        except Exception:
+            logger.warning("Could not tell vendor %s the warning was enforced", vendor.get("id"), exc_info=True)
+    _moderation_audit(
+        admin_username, "Warning enforced", warning.get("vendor_id"),
+        "Warning #%s on %s #%s enforced: %s." % (
+            warning_id, target_type, target_id, _warning_action_label(target_type, action)
+        ),
+        activity={
+            "target_type": target_type,
+            "target_id": target_id,
+            "target_label": warning.get("title") or "",
+        },
+    )
+    return query_db("SELECT * FROM moderation_warnings WHERE id = ?", (warning_id,), one=True), None
+
+
+def close_moderation_warning(warning_id, admin_username="admin", note="", status="resolved"):
+    """Close a warning without enforcing it — the vendor fixed it, or it was wrong."""
+    _ensure_moderation_schema()
+    try:
+        warning_id = int(warning_id)
+    except (TypeError, ValueError):
+        return None, "That warning no longer exists."
+    warning = query_db("SELECT * FROM moderation_warnings WHERE id = ?", (warning_id,), one=True)
+    if not warning:
+        return None, "That warning no longer exists."
+    if (warning.get("status") or "") in ("enforced", "resolved", "cancelled"):
+        return None, "That warning is already closed."
+    status = status if status in ("resolved", "cancelled") else "resolved"
+    now = _moderation_now().isoformat()
+    query_db(
+        "UPDATE moderation_warnings SET status=?, closed_at=?, closed_by=?, close_note=? WHERE id=?",
+        (status, now, admin_username or "admin", (note or "")[:600], warning_id),
+    )
+    _warning_event(warning_id, status, admin_username, note or "")
+    _moderation_audit(
+        admin_username, "Warning %s" % status, warning.get("vendor_id"),
+        "Warning #%s on %s #%s closed as %s. %s" % (
+            warning_id, warning.get("target_type"), warning.get("target_id"), status, note or ""
+        ),
+    )
+    return query_db("SELECT * FROM moderation_warnings WHERE id = ?", (warning_id,), one=True), None
+
+
+def sweep_due_warnings(limit=40):
+    """Enforce every warning whose deadline has passed. Never raises.
+
+    Called from the admin dashboard and the control-room refresh, so a warning
+    is enforced the next time anyone looks — no cron job required.
+    """
+    _ensure_moderation_schema()
+    now = _moderation_now()
+    result = {"checked": 0, "resolved": 0, "enforced": 0, "failed": 0}
+    try:
+        rows = query_db(
+            "SELECT * FROM moderation_warnings WHERE status IN ('open', 'acknowledged') "
+            "ORDER BY id ASC LIMIT ?", (int(limit),),
+        ) or []
+    except Exception:
+        logger.warning("Could not read the warning queue", exc_info=True)
+        return result
+    for warning in rows:
+        deadline = _moderation_dt(warning.get("deadline_at"))
+        if not deadline or deadline > now:
+            continue
+        result["checked"] += 1
+        try:
+            if _warning_target_resolved(warning):
+                close_moderation_warning(
+                    warning["id"], "system", "The vendor fixed it before the deadline.", "resolved"
+                )
+                result["resolved"] += 1
+                continue
+            _, error = enforce_moderation_warning(warning["id"], "system")
+            if error:
+                result["failed"] += 1
+            else:
+                result["enforced"] += 1
+        except Exception:
+            result["failed"] += 1
+            logger.warning("Could not enforce warning #%s", warning.get("id"), exc_info=True)
+    return result
+
+
+def moderation_warnings_snapshot(status="open", limit=120):
+    """The warning queue the console renders, with live countdowns."""
+    _ensure_moderation_schema()
+    now = _moderation_now()
+    clauses = []
+    args = []
+    status = (status or "open").strip().lower()
+    if status == "open":
+        clauses.append("status IN ('open', 'acknowledged')")
+    elif status in MODERATION_WARNING_STATUS:
+        clauses.append("status = ?")
+        args.append(status)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    args.append(int(limit))
+    rows = query_db(
+        "SELECT * FROM moderation_warnings" + where + " ORDER BY id DESC LIMIT ?", tuple(args)
+    ) or []
+    items = []
+    for row in rows:
+        item = dict(row)
+        deadline = _moderation_dt(item.get("deadline_at"))
+        item["status_label"] = MODERATION_WARNING_STATUS.get(item.get("status"), "Open")
+        item["issued_label"] = _moderation_label(item.get("created_at"))
+        item["deadline_label"] = _moderation_label(item.get("deadline_at"))
+        item["action_label"] = _warning_action_label(item.get("target_type"), item.get("action"))
+        item["channels_list"] = [
+            MODERATION_WARNING_CHANNELS.get(channel, channel)
+            for channel in (item.get("channels") or "").split(",") if channel
+        ]
+        item["is_overdue"] = bool(
+            deadline and deadline <= now and (item.get("status") or "") in ("open", "acknowledged")
+        )
+        if deadline and not item["is_overdue"]:
+            seconds = max(int((deadline - now).total_seconds()), 0)
+            hours, minutes = seconds // 3600, (seconds % 3600) // 60
+            item["remaining_label"] = ("%dh %02dm left" % (hours, minutes)) if hours else ("%dm left" % max(1, minutes))
+        elif item["is_overdue"]:
+            item["remaining_label"] = "Deadline passed"
+        else:
+            item["remaining_label"] = ""
+        item["vendor_name"] = item.get("vendor_username") or "Vendor"
+        items.append(item)
+    return items
+
+
+def notify_publishing_block(user, block, scope):
+    """Tell a blocked vendor why, for how long, and where to read the detail."""
+    if not user or not block:
+        return
+    action = "publish Sparks" if scope == "spark" else "go live"
+    message = publishing_block_message(block, scope)
+    if block.get("note"):
+        message += " Note from the team: %s" % block["note"]
+    message += "\n\n" + review_team_signature(block.get("blocked_by"))
+    try:
+        create_notification(
+            user["id"], "announcement",
+            "You cannot %s right now" % action,
+            message, "/notifications",
+            channels=("inapp", "push", "email"),
+        )
+    except Exception:
+        logger.warning("Could not notify user %s about a publishing block", user.get("id"), exc_info=True)
+
+
+def _moderation_audit(admin_username, action, target, details, activity=None):
+    try:
+        query_db(
+            "INSERT INTO admin_audit_log (admin_username, action, target_username, details, created_at) "
+            "VALUES (?,?,?,?,?)",
+            (admin_username or "admin", action, str(target or ""), details,
+             _moderation_now().isoformat()),
+        )
+    except Exception:
+        logger.warning("Could not write the moderation audit entry", exc_info=True)
+    # Mirror into the activity log so the console has one readable history.
+    try:
+        if activity is None:
+            activity = {
+                "target_type": "user",
+                "target_id": target,
+                "target_label": str(target or ""),
+            }
+        log_admin_activity(action, detail=details, actor=admin_username, **activity)
+    except Exception:
+        logger.warning("Could not mirror the audit entry into the activity log", exc_info=True)
+
+
+def end_live_by_admin(live_id, reason, note, admin_username):
+    """Stop a live instantly and tell the vendor exactly why.
+
+    Returns the updated live row, or None when the session is gone. The
+    vendor gets in-app + push + email so the reason survives even if they
+    closed the tab the moment the stream dropped.
+    """
+    _ensure_moderation_schema()
+    live = query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+    if not live:
+        return None
+    reason = (reason or "").strip()[:180] or "Policy violation"
+    note = (note or "").strip()[:600]
+    now = _moderation_now()
+    query_db(
+        "UPDATE live_sessions SET status='ended', ended_at=?, ended_by='admin', "
+        "end_reason=?, end_note=?, moderation_state='ended_by_admin' WHERE id=?",
+        (now.isoformat(), reason, note, int(live_id)),
+    )
+    query_db(
+        "INSERT INTO live_moderation_events (live_session_id, vendor_id, action, reason, note, admin_username, created_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (int(live_id), int(live["vendor_id"]), "ended", reason, note, admin_username or "admin", now.isoformat()),
+    )
+    _moderation_audit(
+        admin_username, "Live ended by admin", live["vendor_id"],
+        "Live #%s '%s' ended. Reason: %s%s" % (
+            live_id, live.get("title") or "", reason, (" - " + note) if note else ""
+        ),
+    )
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(live["vendor_id"]),), one=True)
+    if vendor:
+        message = "'%s' was ended by the BizHub team. Reason: %s." % (
+            live.get("title") or "Your live", reason
+        )
+        if note:
+            message += " %s" % note
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "live", "Live ended by BizHub team",
+                message, "/notifications", channels=("inapp", "push", "email"),
+                entity=_notification_entity_for_live(live, vendor),
+            )
+        except Exception:
+            logger.warning("Could not notify vendor %s about the ended live", vendor.get("id"), exc_info=True)
+    return query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+
+
+def live_moderation_notice(live):
+    """The payload the live page and the admin room both read."""
+    if not live:
+        return None
+    state = (live.get("moderation_state") or "ok").strip().lower()
+    if state != "ended_by_admin":
+        return None
+    return {
+        "state": state,
+        "title": "Live ended by BizHub team",
+        "message": "Live ended by BizHub team, check alerts for reason.",
+        "reason": live.get("end_reason") or "Policy violation",
+        "note": live.get("end_note") or "",
+        "ended_at": live.get("ended_at") or "",
+        "ended_at_label": _moderation_label(live.get("ended_at")),
+    }
+
+
+def take_down_live_replay(live_id, reason, note, admin_username):
+    """Pull a recorded live out of the public replay zone without deleting it.
+
+    The file is kept on purpose: the replay zone only shows rows whose
+    ``replay_status`` is ``ready``, so clearing that flag hides the replay
+    everywhere while leaving the admin a one-click restore.
+    """
+    _ensure_moderation_schema()
+    live = query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+    if not live:
+        return None
+    reason = (reason or "").strip()[:180] or "Policy violation"
+    note = (note or "").strip()[:600]
+    now = _moderation_now()
+    query_db(
+        "UPDATE live_sessions SET replay_status='removed', "
+        "moderation_state='replay_removed' WHERE id=?",
+        (int(live_id),),
+    )
+    query_db(
+        "INSERT INTO live_moderation_events (live_session_id, vendor_id, action, reason, note, admin_username, created_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (int(live_id), int(live["vendor_id"]), "replay_removed", reason, note, admin_username or "admin", now.isoformat()),
+    )
+    _moderation_audit(
+        admin_username, "Live replay taken down", live["vendor_id"],
+        "Replay for live #%s '%s' removed from the replay zone. Reason: %s%s" % (
+            live_id, live.get("title") or "", reason, (" - " + note) if note else ""
+        ),
+    )
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(live["vendor_id"]),), one=True)
+    if vendor:
+        message = "The replay of '%s' was removed from the Sparks replay zone. Reason: %s." % (
+            live.get("title") or "your live", reason
+        )
+        if note:
+            message += " %s" % note
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "live", "Your live replay was taken down",
+                message, "/notifications", channels=("inapp", "push", "email"),
+                entity=_notification_entity_for_live(live, vendor),
+            )
+        except Exception:
+            logger.warning("Could not notify vendor %s about the replay takedown", vendor.get("id"), exc_info=True)
+    return query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+
+
+def restore_live_replay(live_id, admin_username="admin", note=""):
+    """Put a taken-down replay back in the public replay zone."""
+    _ensure_moderation_schema()
+    live = query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+    if not live:
+        return None, "That recorded live no longer exists."
+    if not live.get("replay_url"):
+        return None, "That live has no replay file left to restore."
+    if (live.get("replay_status") or "") == "ready":
+        return None, "That replay is already in the replay zone."
+    query_db(
+        "UPDATE live_sessions SET replay_status='ready', moderation_state='ok' WHERE id=?",
+        (int(live_id),),
+    )
+    query_db(
+        "INSERT INTO live_moderation_events (live_session_id, vendor_id, action, reason, note, admin_username, created_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (int(live_id), int(live["vendor_id"]), "replay_restored", "Restored by the team",
+         (note or "")[:600], admin_username or "admin", _moderation_now().isoformat()),
+    )
+    _moderation_audit(
+        admin_username, "Live replay restored", live["vendor_id"],
+        "Replay for live #%s '%s' put back in the replay zone." % (live_id, live.get("title") or ""),
+        activity={
+            "target_type": "live",
+            "target_id": int(live_id),
+            "target_label": (live.get("title") or "Live #%s" % live_id)[:180],
+        },
+    )
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(live["vendor_id"]),), one=True)
+    if vendor:
+        message = "The replay of '%s' is back in the Sparks replay zone." % (live.get("title") or "your live")
+        if note:
+            message += " %s" % note
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "live", "Your live replay is back",
+                message, "/notifications", channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning("Could not tell vendor %s about the replay restore", vendor.get("id"), exc_info=True)
+    return query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True), None
+
+
+def delete_live_session(live_id, reason, note, admin_username):
+    """Delete a recorded live, keeping a copy in the recycle bin.
+
+    The replay file is left on disk so the delete can be undone. Purging the
+    item from the bin is what finally destroys the media.
+    """
+    _ensure_moderation_schema()
+    live = query_db("SELECT * FROM live_sessions WHERE id = ?", (int(live_id),), one=True)
+    if not live:
+        return None
+    reason = (reason or "").strip()[:180] or "Policy violation"
+    note = (note or "").strip()[:600]
+    archive_moderation_target(
+        "live", int(live_id), live, reason, note, admin_username,
+        title=(live.get("title") or "Live #%s" % live_id)[:180],
+        media_url=live.get("replay_url") or "",
+        media_type="video",
+    )
+    query_db(
+        "INSERT INTO live_moderation_events (live_session_id, vendor_id, action, reason, note, admin_username, created_at) "
+        "VALUES (?,?,?,?,?,?,?)",
+        (int(live_id), int(live["vendor_id"]), "deleted", reason, note, admin_username or "admin",
+         _moderation_now().isoformat()),
+    )
+    _moderation_audit(
+        admin_username, "Recorded live deleted", live["vendor_id"],
+        "Live #%s '%s' deleted. Reason: %s%s" % (
+            live_id, live.get("title") or "", reason, (" - " + note) if note else ""
+        ),
+        activity={
+            "target_type": "live",
+            "target_id": int(live_id),
+            "target_label": (live.get("title") or "Live #%s" % live_id)[:180],
+        },
+    )
+    query_db("DELETE FROM live_sessions WHERE id = ?", (int(live_id),))
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(live["vendor_id"]),), one=True)
+    if vendor:
+        message = "The recorded live '%s' was deleted by the BizHub team. Reason: %s." % (
+            live.get("title") or "your live", reason
+        )
+        if note:
+            message += " %s" % note
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "live", "Your recorded live was deleted",
+                message, "/notifications", channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning("Could not notify vendor %s about the deleted live", vendor.get("id"), exc_info=True)
+    return live
+
+
+def delete_spark_by_admin(spark_id, reason, note, admin_username):
+    """Take a Spark off the strip and keep a copy in the recycle bin.
+
+    The media is deliberately left alone: a delete that also destroys the file
+    can never be undone, and the admin console now offers a restore. Media is
+    only destroyed when the admin purges the item from the bin.
+    """
+    spark = query_db(
+        "SELECT s.*, u.username FROM sparks s LEFT JOIN users u ON u.id = s.vendor_id WHERE s.id = ?",
+        (int(spark_id),), one=True,
+    )
+    if not spark:
+        return None
+    archive_moderation_target(
+        "spark", int(spark_id), spark, reason, note, admin_username,
+        title=(spark.get("caption") or "Spark #%s" % spark_id)[:180],
+        media_url=spark.get("media_url") or "",
+        media_type=spark.get("media_type") or "",
+    )
+    query_db("DELETE FROM sparks WHERE id = ?", (int(spark_id),))
+    _moderation_audit(
+        admin_username, "Spark deleted", spark.get("vendor_id"),
+        "Spark #%s (%s) by %s deleted. Reason: %s%s" % (
+            spark_id, spark.get("media_type") or "media", spark.get("username") or "unknown",
+            (reason or "Policy violation"), (" - " + note) if note else ""
+        ),
+        activity={
+            "target_type": "spark",
+            "target_id": int(spark_id),
+            "target_label": (spark.get("caption") or "Spark #%s" % spark_id)[:180],
+        },
+    )
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(spark["vendor_id"]),), one=True)
+    if vendor:
+        message = "One of your Sparks was removed by the BizHub team. Reason: %s." % (reason or "Policy violation")
+        if note:
+            message += " %s" % note
+        message += "\n\n" + review_team_signature(admin_username)
+        try:
+            create_notification(
+                vendor["id"], "announcement", "Your Spark was removed",
+                message, "/notifications", channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning("Could not notify vendor %s about the removed Spark", vendor.get("id"), exc_info=True)
+    return spark
+
+
+# --------------------------------------------------------------------------
+# Listing review desk
+# Every vendor listing lands in one queue that is grouped by vendor, so an
+# admin reviews a store's new items inside a single card instead of one card
+# per item. Each decision writes the storefront status, keeps an audit trail
+# and tells the vendor why on every channel they have.
+# --------------------------------------------------------------------------
+# --------------------------------------------------------------------------
+# Admin activity log
+# One row per moderation action and per admin note, so the console can show a
+# single honest history of who did what to which listing, store, live or Spark.
+# --------------------------------------------------------------------------
+ACTIVITY_ACTION_GROUPS = {
+    "listing": "Listings",
+    "live": "Live & Sparks",
+    "report": "Reports",
+    "account": "Accounts",
+    "note": "Admin notes",
+    "other": "Other",
+}
+
+_ACTIVITY_GROUP_HINTS = (
+    ("note", ("note",)),
+    ("listing", ("listing", "product", "catalogue", "menu")),
+    ("live", ("live", "spark", "replay", "stream")),
+    ("report", ("report",)),
+    ("account", ("account", "user", "vendor", "suspend", "block", "warn", "enforce", "verify")),
+)
+
+
+def _activity_group_for(action):
+    """Bucket an action name so the console can filter the log."""
+    text = (action or "").strip().lower()
+    for group, hints in _ACTIVITY_GROUP_HINTS:
+        for hint in hints:
+            if hint in text:
+                return group
+    return "other"
+
+
+def _activity_ip():
+    try:
+        forwarded = request.headers.get("X-Forwarded-For", "")
+        if forwarded:
+            return forwarded.split(",")[0].strip()[:60]
+        return (request.remote_addr or "")[:60]
+    except Exception:
+        return ""
+
+
+def _ensure_activity_log_schema():
+    global _ACTIVITY_LOG_SCHEMA_READY
+    if _ACTIVITY_LOG_SCHEMA_READY:
+        return
+    try:
+        query_db("""
+            CREATE TABLE IF NOT EXISTS admin_activity_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                actor TEXT,
+                actor_role TEXT,
+                action TEXT NOT NULL,
+                action_group TEXT,
+                target_type TEXT,
+                target_id INTEGER,
+                target_label TEXT,
+                detail TEXT,
+                note TEXT,
+                ip TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_activity_log_group ON admin_activity_log(action_group, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_activity_log_actor ON admin_activity_log(actor, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_activity_log_target ON admin_activity_log(target_type, target_id)")
+        _ACTIVITY_LOG_SCHEMA_READY = True
+    except Exception:
+        logger.warning("Could not prepare the admin activity log", exc_info=True)
+
+
+def log_admin_activity(action, target_type="", target_id=None, target_label="",
+                       detail="", note="", actor=None, group=None):
+    """Record one moderation action or admin note. Never raises."""
+    _ensure_activity_log_schema()
+    try:
+        actor = (actor or "").strip() or "admin"
+        try:
+            target_id = int(target_id) if target_id not in (None, "") else None
+        except (TypeError, ValueError):
+            target_id = None
+        query_db(
+            "INSERT INTO admin_activity_log (actor, actor_role, action, action_group, target_type, "
+            "target_id, target_label, detail, note, ip, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (actor, "Admin", (action or "Action").strip()[:120],
+             group or _activity_group_for(action), (target_type or "").strip()[:40], target_id,
+             (target_label or "").strip()[:180], (detail or "").strip()[:900],
+             (note or "").strip()[:900], _activity_ip(), _listing_review_now()),
+        )
+        return True
+    except Exception:
+        logger.warning("Could not write the admin activity log", exc_info=True)
+        return False
+
+
+def activity_log_entries(group="all", actor="", search="", limit=200):
+    """Newest-first activity rows for the console table."""
+    _ensure_activity_log_schema()
+    clauses = []
+    args = []
+    if group and group != "all":
+        clauses.append("action_group = ?")
+        args.append(group)
+    if actor:
+        clauses.append("actor = ?")
+        args.append(actor)
+    if search:
+        clauses.append(
+            "(action LIKE ? OR target_label LIKE ? OR detail LIKE ? OR note LIKE ? OR actor LIKE ?)"
+        )
+        like = "%" + search + "%"
+        args.extend([like, like, like, like, like])
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    args.append(int(limit))
+    rows = query_db(
+        "SELECT * FROM admin_activity_log" + where + " ORDER BY id DESC LIMIT ?", tuple(args)
+    ) or []
+    for row in rows:
+        row["when_label"] = _moderation_label(row.get("created_at"))
+        row["group_label"] = ACTIVITY_ACTION_GROUPS.get(row.get("action_group") or "other", "Other")
+    return rows
+
+
+def activity_log_actors():
+    """Every admin who has ever acted, for the filter dropdown."""
+    _ensure_activity_log_schema()
+    try:
+        rows = query_db(
+            "SELECT DISTINCT actor FROM admin_activity_log WHERE actor IS NOT NULL ORDER BY actor"
+        ) or []
+    except Exception:
+        return []
+    return [row["actor"] for row in rows if row.get("actor")]
+
+
+def activity_log_counts():
+    """Totals per group, for the filter chips."""
+    _ensure_activity_log_schema()
+    counts = {key: 0 for key in ACTIVITY_ACTION_GROUPS}
+    try:
+        for row in query_db(
+            "SELECT action_group, COUNT(*) AS total FROM admin_activity_log GROUP BY action_group"
+        ) or []:
+            counts[row.get("action_group") or "other"] = int(row.get("total") or 0)
+    except Exception:
+        logger.warning("Could not count the activity log", exc_info=True)
+    counts["all"] = sum(counts.values())
+    return counts
+
+
+LISTING_REVIEW_STATES = {
+    "pending": "Awaiting review",
+    "approved": "Approved",
+    "flagged": "Needs changes",
+    "hidden": "Hidden from store",
+    "removed": "Removed",
+}
+
+LISTING_REVIEW_REASONS = (
+    "Looks good",
+    "Photos are missing or unclear",
+    "Price looks wrong or misleading",
+    "Description needs more detail",
+    "Wrong category or menu section",
+    "Counterfeit or prohibited item",
+    "Unsafe or adult content",
+    "Duplicate listing",
+    "Other reason (explained below)",
+)
+
+# The storefront reads products.status, so every review state maps onto it.
+# Flagged items leave the shelf until the vendor fixes them, which is what
+# "needs changes" means to a buyer who would otherwise see a broken listing.
+LISTING_REVIEW_PRODUCT_STATUS = {
+    "pending": "Available",
+    "approved": "Available",
+    "flagged": "Hidden",
+    "hidden": "Hidden",
+    "removed": "Removed",
+}
+
+# What the vendor reads when a decision lands.
+LISTING_REVIEW_DECISIONS = {
+    "approved": (
+        "Your listing is live",
+        "was approved and is now visible in your store.",
+    ),
+    "flagged": (
+        "Your listing needs changes",
+        "was sent back for changes. It is hidden from buyers until you fix it and resubmit.",
+    ),
+    "hidden": (
+        "Your listing was hidden",
+        "was hidden from the store by the BizHub team.",
+    ),
+    "removed": (
+        "Your listing was removed",
+        "was removed from BizHub by the team.",
+    ),
+    "pending": (
+        "Your listing is back in review",
+        "was restored and is waiting for review again.",
+    ),
+}
+
+_LISTING_REVIEW_SCHEMA_READY = False
+_ACTIVITY_LOG_SCHEMA_READY = False
+
+
+def _ensure_listing_review_schema():
+    """Create the listing review tables once per process."""
+    global _LISTING_REVIEW_SCHEMA_READY
+    if _LISTING_REVIEW_SCHEMA_READY:
+        return
+    try:
+        query_db("""
+            CREATE TABLE IF NOT EXISTS listing_reviews (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL UNIQUE,
+                vendor_id INTEGER,
+                vendor_username TEXT,
+                state TEXT NOT NULL DEFAULT 'pending',
+                source TEXT NOT NULL DEFAULT 'store',
+                reason TEXT,
+                note TEXT,
+                reviewed_by TEXT,
+                reviewed_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                restored_at TEXT,
+                restored_by TEXT
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_listing_reviews_state ON listing_reviews(state, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_listing_reviews_vendor ON listing_reviews(vendor_id, state)")
+        query_db("""
+            CREATE TABLE IF NOT EXISTS listing_review_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL,
+                vendor_id INTEGER,
+                action TEXT NOT NULL,
+                from_state TEXT,
+                to_state TEXT,
+                reason TEXT,
+                note TEXT,
+                admin_username TEXT,
+                created_at TEXT NOT NULL
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_listing_review_events_product ON listing_review_events(product_id, id)")
+        # Reports can point at one listing, not only at a whole account.
+        try:
+            query_db("ALTER TABLE reports ADD COLUMN product_id INTEGER")
+        except Exception:
+            pass
+        _LISTING_REVIEW_SCHEMA_READY = True
+    except Exception:
+        logger.warning("Could not prepare the listing review tables", exc_info=True)
+
+
+def _listing_review_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _listing_review_age(value, now=None):
+    """Compact age for a listing caption: 'just now', '12m ago', '3d ago'."""
+    moment = _moderation_dt(value)
+    if not moment:
+        return ""
+    now = now or datetime.now(timezone.utc)
+    seconds = max(int((now - moment).total_seconds()), 0)
+    if seconds < 60:
+        return "just now"
+    minutes = seconds // 60
+    if minutes < 60:
+        return "%dm ago" % minutes
+    hours = minutes // 60
+    if hours < 24:
+        return "%dh ago" % hours
+    return "%dd ago" % (hours // 24)
+
+
+def _listing_review_media(product):
+    """Browser-ready media for one listing card.
+
+    A video listing always carries a poster frame so the card never paints a
+    black box, and the poster is what the full-screen viewer shows until the
+    admin presses play.
+    """
+    product = product or {}
+    image = (product.get("image_file") or "").strip()
+    video = (product.get("video_file") or "").strip()
+    if video:
+        try:
+            src = product_video_url(video, 1280)
+        except Exception:
+            src = video
+        try:
+            poster = video_poster_url(video, 720)
+        except Exception:
+            poster = ""
+        thumb = poster
+        if not thumb and image:
+            try:
+                thumb = product_image_url(image, 480, watermark=False)
+            except Exception:
+                thumb = image
+        return {"kind": "video", "src": src, "poster": poster or "", "thumb": thumb or ""}
+    if image:
+        try:
+            src = product_image_url(image, 1400, watermark=False)
+            thumb = product_image_url(image, 480, watermark=False)
+        except Exception:
+            src = thumb = image
+        return {"kind": "image", "src": src, "poster": "", "thumb": thumb}
+    return {"kind": "none", "src": "", "poster": "", "thumb": ""}
+
+
+def _listing_review_admin_ids():
+    """Every account that can open the admin console."""
+    ids = []
+    try:
+        for row in query_db("SELECT id FROM users WHERE role = 'Admin'") or []:
+            try:
+                ids.append(int(row["id"]))
+            except (TypeError, ValueError):
+                continue
+    except Exception:
+        logger.warning("Could not list admin accounts for a listing alert", exc_info=True)
+    return ids
+
+
+def notify_admins_new_listing(product, vendor, source="store"):
+    """Alert every admin that a vendor published something.
+
+    In-app + push + email, so an admin who is offline still finds out. The
+    link lands straight on the review desk.
+    """
+    product = product or {}
+    vendor = vendor or {}
+    label = vendor.get("company_name") or vendor.get("username") or "A vendor"
+    title = product.get("title") or "a new listing"
+    try:
+        price = float(product.get("price") or 0)
+    except (TypeError, ValueError):
+        price = 0.0
+    where = "in a live" if source == "live" else "in the store"
+    message = (
+        "%s published \"%s\" %s for GH\u20b5%.2f. Open the listing review desk to "
+        "approve it, ask for changes, hide it or remove it." % (label, title, where, price)
+    )
+    for admin_id in _listing_review_admin_ids():
+        try:
+            create_notification(
+                admin_id, "listing", "New listing from %s" % label,
+                message, "/admin#listing-review",
+                channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning(
+                "Could not alert admin %s about listing #%s", admin_id, product.get("id"), exc_info=True
+            )
+
+
+def _listing_review_event(product_id, vendor_id, action, from_state, to_state,
+                          reason, note, admin_username):
+    try:
+        query_db(
+            "INSERT INTO listing_review_events (product_id, vendor_id, action, from_state, to_state, "
+            "reason, note, admin_username, created_at) VALUES (?,?,?,?,?,?,?,?,?)",
+            (int(product_id), vendor_id, action, from_state, to_state,
+             reason or "", note or "", admin_username or "system", _listing_review_now()),
+        )
+    except Exception:
+        logger.warning("Could not write the listing review event for #%s", product_id, exc_info=True)
+
+
+def register_listing_for_review(product_id, vendor, source="store"):
+    """Put a freshly published listing in front of the admins.
+
+    Called from every publish path. A listing that was already reviewed and
+    is published again goes back to 'pending' so the desk never shows a stale
+    approval for changed content.
+    """
+    _ensure_listing_review_schema()
+    try:
+        product_id = int(product_id or 0)
+    except (TypeError, ValueError):
+        return None
+    if not product_id:
+        return None
+    vendor = vendor or {}
+    try:
+        vendor_id = int(vendor.get("id") or 0) or None
+    except (TypeError, ValueError):
+        vendor_id = None
+    username = (vendor.get("username") or "").strip()
+    now = _listing_review_now()
+    existing = query_db("SELECT * FROM listing_reviews WHERE product_id = ?", (product_id,), one=True)
+    if existing:
+        query_db(
+            "UPDATE listing_reviews SET state='pending', source=?, vendor_id=?, vendor_username=?, "
+            "reason=NULL, note=NULL, reviewed_by=NULL, reviewed_at=NULL, updated_at=? WHERE product_id=?",
+            (source, vendor_id, username, now, product_id),
+        )
+    else:
+        query_db(
+            "INSERT INTO listing_reviews (product_id, vendor_id, vendor_username, state, source, "
+            "created_at, updated_at) VALUES (?,?,?,'pending',?,?,?)",
+            (product_id, vendor_id, username, source, now, now),
+        )
+    _listing_review_event(
+        product_id, vendor_id, "Submitted for review", None, "pending", "", "", username or "vendor"
+    )
+    product = query_db("SELECT * FROM products WHERE id = ?", (product_id,), one=True) or {}
+    notify_admins_new_listing(product, vendor, source)
+    return product
+
+
+def notify_vendor_listing_decision(product, vendor, state, reason, note, admin_username):
+    """Tell the vendor what happened to their listing on every channel."""
+    if not vendor:
+        return
+    headline, tail = LISTING_REVIEW_DECISIONS.get(
+        state, ("Your listing was reviewed", "was reviewed by the BizHub team.")
+    )
+    title = product.get("title") or "Your listing"
+    message = "\"%s\" %s" % (title, tail)
+    if reason:
+        message += " Reason: %s." % reason
+    if note:
+        message += " %s" % note
+    message += "\n\n" + review_team_signature(admin_username)
+    try:
+        create_notification(
+            vendor["id"], "listing", headline, message,
+            "/vendor/%s" % (vendor.get("username") or ""),
+            channels=("inapp", "push", "email", "sms"),
+            entity=_notification_entity_for_product(product, vendor),
+        )
+    except Exception:
+        logger.warning(
+            "Could not notify vendor %s about listing #%s", vendor.get("id"), product.get("id"), exc_info=True
+        )
+
+
+def set_listing_review_state(product_id, state, reason="", note="", admin_username="admin"):
+    """Move one listing through the review states.
+
+    Returns ``(product, error)``. The storefront status is written in the same
+    call so a hidden or removed listing leaves the shop immediately.
+    """
+    _ensure_listing_review_schema()
+    state = (state or "").strip().lower()
+    if state not in LISTING_REVIEW_STATES:
+        return None, "Choose a valid review action."
+    try:
+        product_id = int(product_id or 0)
+    except (TypeError, ValueError):
+        return None, "That listing no longer exists."
+    product = query_db("SELECT * FROM products WHERE id = ?", (product_id,), one=True)
+    if not product:
+        return None, "That listing no longer exists."
+    vendor = query_db("SELECT * FROM users WHERE username = ?", (product.get("seller") or "",), one=True)
+    row = query_db("SELECT * FROM listing_reviews WHERE product_id = ?", (product_id,), one=True)
+    from_state = (row or {}).get("state") or "pending"
+    now = _listing_review_now()
+    reason = (reason or "").strip()[:180]
+    note = (note or "").strip()[:600]
+    if state in ("flagged", "hidden", "removed") and not reason:
+        reason = "Policy violation"
+    status = LISTING_REVIEW_PRODUCT_STATUS.get(state, "Available")
+    query_db("UPDATE products SET status = ? WHERE id = ?", (status, product_id))
+    # The same decision has to reach every surface the listing appears on:
+    # today's deals and the promo marketplace read the promotions table, so a
+    # hidden or removed listing is switched off there in the same breath.
+    try:
+        if state in ("hidden", "removed", "flagged"):
+            query_db("UPDATE promotions SET active = 0 WHERE product_id = ?", (product_id,))
+        elif state in ("approved", "pending"):
+            query_db("UPDATE promotions SET active = 1 WHERE product_id = ?", (product_id,))
+    except Exception:
+        logger.warning("Could not sync promotions for listing #%s", product_id, exc_info=True)
+    # A removal keeps a snapshot in the recycle bin, so the listing can be
+    # called back even if the vendor deletes the product row afterwards.
+    if state == "removed":
+        try:
+            archive_moderation_target(
+                "listing", product_id, product, reason, note, admin_username,
+                title=(product.get("title") or "Listing #%s" % product_id)[:180],
+                media_url=product.get("image_file") or product.get("video_file") or "",
+                media_type="image" if product.get("image_file") else "video",
+            )
+        except Exception:
+            logger.warning("Could not archive listing #%s", product_id, exc_info=True)
+    elif state in ("approved", "pending"):
+        # Restoring a listing also clears its bin entry, so the recycle bin
+        # only ever shows things that are still down.
+        try:
+            query_db(
+                "UPDATE moderation_trash SET restored_at = ?, restored_by = ? "
+                "WHERE kind = 'listing' AND target_id = ? AND restored_at IS NULL AND purged_at IS NULL",
+                (now, admin_username, product_id),
+            )
+        except Exception:
+            logger.warning("Could not clear the bin entry for listing #%s", product_id, exc_info=True)
+    restored_at = now if state in ("approved", "pending") else (row or {}).get("restored_at")
+    restored_by = admin_username if state in ("approved", "pending") else (row or {}).get("restored_by")
+    if row:
+        query_db(
+            "UPDATE listing_reviews SET state=?, reason=?, note=?, reviewed_by=?, reviewed_at=?, "
+            "updated_at=?, restored_at=?, restored_by=? WHERE product_id=?",
+            (state, reason, note, admin_username, now, now, restored_at, restored_by, product_id),
+        )
+    else:
+        query_db(
+            "INSERT INTO listing_reviews (product_id, vendor_id, vendor_username, state, source, reason, "
+            "note, reviewed_by, reviewed_at, created_at, updated_at, restored_at, restored_by) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (product_id, (vendor or {}).get("id"), (vendor or {}).get("username"), state, "store",
+             reason, note, admin_username, now, now, now, restored_at, restored_by),
+        )
+    _listing_review_event(
+        product_id, (vendor or {}).get("id"), LISTING_REVIEW_STATES.get(state, state),
+        from_state, state, reason, note, admin_username,
+    )
+    _moderation_audit(
+        admin_username, "Listing %s" % state, (vendor or {}).get("id"),
+        "Listing #%s '%s' by %s moved from %s to %s. Reason: %s%s" % (
+            product_id, product.get("title") or "", product.get("seller") or "unknown",
+            from_state, state, reason or "-", (" - " + note) if note else ""
+        ),
+        activity={
+            "target_type": "listing",
+            "target_id": product_id,
+            "target_label": product.get("title") or "Listing #%s" % product_id,
+            "note": note,
+        },
+    )
+    notify_vendor_listing_decision(product, vendor, state, reason, note, admin_username)
+    return product, None
+
+
+def listing_review_snapshot(limit=150, feed_limit=10):
+    """Everything the review desk renders, grouped one card per vendor.
+
+    Covers the whole catalogue, not only listings that were queued: a product
+    with no review row is shown with the state its storefront status implies,
+    so an admin can act on anything a buyer can actually see.
+    """
+    _ensure_listing_review_schema()
+    now = datetime.now(timezone.utc)
+    rows = query_db(
+        """SELECT p.id AS product_id, p.title, p.price, p.description, p.category,
+                  p.menu_type, p.stock_quantity, p.location, p.status AS product_status,
+                  p.image_file, p.video_file, p.sold_quantity, p.views, p.seller,
+                  r.id AS review_id, r.state AS review_state, r.source AS review_source,
+                  r.reason AS review_reason, r.note AS review_note,
+                  r.reviewed_by AS review_reviewed_by, r.reviewed_at AS review_reviewed_at,
+                  r.created_at AS review_created_at,
+                  u.id AS vendor_id, u.username, u.company_name, u.company_logo,
+                  u.role AS vendor_role, u.account_status
+           FROM products p
+           LEFT JOIN listing_reviews r ON r.product_id = p.id
+           LEFT JOIN users u ON u.username = p.seller
+           ORDER BY CASE WHEN r.state = 'pending' THEN 0 ELSE 1 END, p.id DESC
+           LIMIT ?""",
+        (int(limit),),
+    ) or []
+    try:
+        badge_map = spark_badge_map() or {}
+    except Exception:
+        badge_map = {}
+
+    # Open reports, filed against one listing or against the store as a whole.
+    listing_reports = {}
+    vendor_reports = {}
+    try:
+        for rep in query_db(
+            """SELECT id, reporter_id, target_user_id, target_username, category,
+                      description, status, created_at, product_id
+               FROM reports WHERE status = 'Pending' ORDER BY id DESC LIMIT 400"""
+        ) or []:
+            product_ref = rep.get("product_id")
+            if product_ref:
+                listing_reports.setdefault(int(product_ref), []).append(rep)
+            target_ref = rep.get("target_user_id")
+            if target_ref:
+                vendor_reports.setdefault(int(target_ref), []).append(rep)
+    except Exception:
+        logger.warning("Could not read open reports for the review desk", exc_info=True)
+
+    vendors = {}
+    feed = []
+    stats = {"pending": 0, "approved": 0, "flagged": 0, "hidden": 0, "removed": 0}
+    for row in rows:
+        item = dict(row)
+        product_id = int(item.get("product_id") or 0)
+        if not product_id:
+            continue
+        review_state = (item.get("review_state") or "").strip().lower()
+        if review_state in LISTING_REVIEW_STATES:
+            state = review_state
+        else:
+            status = (item.get("product_status") or "Available").strip().lower()
+            state = "hidden" if status == "hidden" else ("removed" if status == "removed" else "approved")
+        stats[state] = stats.get(state, 0) + 1
+
+        username = (item.get("username") or item.get("seller") or "").strip()
+        vendor_id = int(item.get("vendor_id") or 0)
+        vendor_key = vendor_id or username or "unknown"
+        vendor_name = item.get("company_name") or username or "Vendor"
+        logo = item.get("company_logo") or ""
+        if logo:
+            try:
+                logo = product_image_url(logo, 96, watermark=False)
+            except Exception:
+                logo = item.get("company_logo") or ""
+
+        reports = listing_reports.get(product_id, [])
+        listing = {
+            "id": product_id,
+            "title": item.get("title") or "Untitled listing",
+            "price": float(item.get("price") or 0),
+            "description": item.get("description") or "",
+            "category": item.get("category") or "Other",
+            "menu_type": item.get("menu_type") or "",
+            "stock_quantity": int(item.get("stock_quantity") or 0),
+            "sold_quantity": int(item.get("sold_quantity") or 0),
+            "views": int(item.get("views") or 0),
+            "location": item.get("location") or "",
+            "product_status": item.get("product_status") or "",
+            "state": state,
+            "state_label": LISTING_REVIEW_STATES.get(state, state),
+            "queued": bool(item.get("review_id")),
+            "reason": item.get("review_reason") or "",
+            "note": item.get("review_note") or "",
+            "source": item.get("review_source") or "store",
+            "published_at": item.get("review_created_at") or "",
+            "published_label": _moderation_label(item.get("review_created_at")),
+            "published_short": _listing_review_age(item.get("review_created_at"), now),
+            "reviewed_by": item.get("review_reviewed_by") or "",
+            "reviewed_label": _moderation_label(item.get("review_reviewed_at")),
+            "media": _listing_review_media(item),
+            "vendor_id": vendor_id,
+            "vendor_name": vendor_name,
+            "username": username,
+            "reported": bool(reports),
+            "report_count": len(reports),
+            "report_reasons": " · ".join(
+                (rep.get("description") or rep.get("category") or "Reported")[:160]
+                for rep in reports[:3]
+            ),
+        }
+        group = vendors.get(vendor_key)
+        if group is None:
+            group = {
+                "vendor_id": vendor_id,
+                "vendor_name": vendor_name,
+                "username": username,
+                "logo": logo,
+                "role": item.get("vendor_role") or "",
+                "account_status": item.get("account_status") or "Active",
+                "badge": badge_map.get(username),
+                "pending_count": 0,
+                "total_count": 0,
+                "hidden_count": 0,
+                "reported_count": 0,
+                "open_reports": len(vendor_reports.get(vendor_id, [])),
+                "report_reasons": " · ".join(
+                    (rep.get("description") or rep.get("category") or "Reported")[:160]
+                    for rep in vendor_reports.get(vendor_id, [])[:3]
+                ),
+                "latest_at": item.get("review_created_at") or "",
+                "latest_short": _listing_review_age(item.get("review_created_at"), now),
+                "listings": [],
+            }
+            vendors[vendor_key] = group
+        group["listings"].append(listing)
+        group["total_count"] += 1
+        if state == "pending":
+            group["pending_count"] += 1
+        if state in ("hidden", "removed"):
+            group["hidden_count"] += 1
+        if listing["reported"]:
+            group["reported_count"] += 1
+        if (item.get("review_created_at") or "") > (group["latest_at"] or ""):
+            group["latest_at"] = item.get("review_created_at") or ""
+            group["latest_short"] = _listing_review_age(item.get("review_created_at"), now)
+        if state == "pending" and len(feed) < feed_limit:
+            feed.append({
+                "id": listing["id"],
+                "title": listing["title"],
+                "price": listing["price"],
+                "vendor_name": vendor_name,
+                "username": username,
+                "published_short": listing["published_short"] or "just now",
+                "thumb": listing["media"]["thumb"],
+                "kind": listing["media"]["kind"],
+            })
+    groups = list(vendors.values())
+    # Vendors with something waiting lead, then vendors with open reports.
+    groups.sort(key=lambda group: (
+        0 if group["pending_count"] else (1 if (group["reported_count"] or group["open_reports"]) else 2),
+        group["vendor_name"].lower(),
+    ))
+    reported_listings = sum(
+        1 for group in groups for item in group["listings"] if item["reported"]
+    )
+    return {
+        "generated_at": now.isoformat(),
+        "generated_label": now.strftime("%d %b %Y, %I:%M:%S %p"),
+        "vendors": groups,
+        "feed": feed,
+        "stats": stats,
+        "vendors_pending": len([group for group in groups if group["pending_count"]]),
+        "reasons": list(LISTING_REVIEW_REASONS),
+        "states": dict(LISTING_REVIEW_STATES),
+        "total_listings": sum(group["total_count"] for group in groups),
+        "reported_listings": reported_listings,
+        "reported_vendors": len([
+            group for group in groups if group["reported_count"] or group["open_reports"]
+        ]),
+        "open_reports": sum(group["open_reports"] for group in groups),
+    }
+
+
+def listing_review_events(product_id, limit=40):
+    """The audit trail for one listing, newest first."""
+    _ensure_listing_review_schema()
+    rows = query_db(
+        "SELECT * FROM listing_review_events WHERE product_id = ? ORDER BY id DESC LIMIT ?",
+        (int(product_id), int(limit)),
+    ) or []
+    for row in rows:
+        row["when_label"] = _moderation_label(row.get("created_at"))
+    return rows
+
+
+# --------------------------------------------------------------------------
+# Live page notice
+# The live room template is owned by another module, so the "ended by BizHub
+# team" notice is injected into /live/<id> HTML instead of edited into that
+# file. It polls a tiny status endpoint and covers the stream the moment an
+# admin ends it, so the vendor never keeps broadcasting into a dead room.
+# --------------------------------------------------------------------------
+LIVE_MODERATION_RUNTIME = """
+<style id="bh-live-moderation-css">
+  #bhLiveModeration{position:fixed;inset:0;z-index:2147483600;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(11,25,44,.88);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  #bhLiveModeration.is-open{display:flex}
+  .bh-lm-card{width:100%;max-width:430px;background:#fff;border-radius:20px;padding:26px 22px;text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.45);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+  .bh-lm-mark{width:58px;height:58px;margin:0 auto 14px;border-radius:18px;background:#FEF2F2;display:grid;place-items:center}
+  .bh-lm-mark svg{width:28px;height:28px;stroke:#DC2626;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .bh-lm-title{margin:0 0 6px;font-size:18px;font-weight:900;color:#0B192C;letter-spacing:-.01em}
+  .bh-lm-sub{margin:0 0 16px;font-size:13px;line-height:1.5;color:#475569}
+  .bh-lm-reason{background:#F8FAFC;border:1px solid #E2E8F0;border-radius:12px;padding:12px;text-align:left;margin-bottom:16px}
+  .bh-lm-reason b{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#94A3B8;margin-bottom:4px}
+  .bh-lm-reason span{font-size:13px;font-weight:800;color:#0B192C}
+  .bh-lm-note{margin:8px 0 0;font-size:12px;line-height:1.5;color:#475569}
+  .bh-lm-btn{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:#0B192C;color:#fff;font-size:13.5px;font-weight:900;text-decoration:none;cursor:pointer}
+  .bh-lm-brand{margin-top:14px;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#94A3B8}
+</style>
+<div id="bhLiveModeration" role="alertdialog" aria-modal="true" aria-labelledby="bhLmTitle">
+  <div class="bh-lm-card">
+    <div class="bh-lm-mark"><svg viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+    <h2 class="bh-lm-title" id="bhLmTitle">Live ended by BizHub team</h2>
+    <p class="bh-lm-sub" id="bhLmSub">Check your alerts for the reason.</p>
+    <div class="bh-lm-reason"><b>Reason</b><span id="bhLmReason">Policy violation</span><p class="bh-lm-note" id="bhLmNote" hidden></p></div>
+    <a class="bh-lm-btn" href="/notifications">Open my alerts</a>
+    <div class="bh-lm-brand">BizHub Market &middot; Trust &amp; Safety</div>
+  </div>
+</div>
+<script id="bh-live-moderation-js">
+(function(){
+  if(window.__bhLiveModeration) return;
+  window.__bhLiveModeration = true;
+  var match = location.pathname.match(/^\\/live\\/(\\d+)/);
+  if(!match) return;
+  var liveId = match[1];
+  var shown = false;
+  function stopStream(){
+    try{
+      document.querySelectorAll('video').forEach(function(v){
+        try{ v.pause(); v.removeAttribute('src'); v.load(); }catch(e){}
+      });
+    }catch(e){}
+    try{ if(window.agoraClient && window.agoraClient.leave) window.agoraClient.leave(); }catch(e){}
+    try{ if(window.__agoraClient && window.__agoraClient.leave) window.__agoraClient.leave(); }catch(e){}
+  }
+  function show(data){
+    if(shown) return;
+    shown = true;
+    stopStream();
+    var box = document.getElementById('bhLiveModeration');
+    if(!box) return;
+    var isHost = !!data.is_host;
+    document.getElementById('bhLmTitle').textContent = isHost ? 'Live ended by BizHub team' : 'This live has ended';
+    document.getElementById('bhLmSub').textContent = isHost
+      ? 'Live ended by BizHub team, check alerts for reason.'
+      : 'The BizHub team ended this live.';
+    document.getElementById('bhLmReason').textContent = data.reason || 'Policy violation';
+    var note = document.getElementById('bhLmNote');
+    if(data.note){ note.textContent = data.note; note.hidden = false; } else { note.hidden = true; }
+    box.classList.add('is-open');
+  }
+  function poll(){
+    fetch('/api/live/' + liveId + '/status', {headers:{'Accept':'application/json'}, cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(data){ if(data && data.ended_by_admin) show(data); })
+      .catch(function(){});
+  }
+  poll();
+  setInterval(poll, 6000);
+})();
+</script>
+"""
+
+
+@app.after_request
+def _inject_live_moderation_runtime(response):
+    """Add the moderation notice to live pages only.
+
+    Registered last so it runs before the gzip hook and still sees plain
+    HTML. Idempotent, and it never touches JSON, streams or error pages.
+    """
+    try:
+        if not request.path.startswith("/live/"):
+            return response
+        if response.direct_passthrough or response.is_streamed:
+            return response
+        if response.mimetype != "text/html" or response.status_code >= 400:
+            return response
+        if response.headers.get("Content-Encoding"):
+            return response
+        body = response.get_data(as_text=True)
+        if "bh-live-moderation-js" in body or "</body>" not in body:
+            return response
+        response.set_data(body.replace("</body>", LIVE_MODERATION_RUNTIME + "</body>", 1))
+    except Exception:
+        logger.warning("Could not inject the live moderation runtime", exc_info=True)
+    return response
+
+# --------------------------------------------------------------------------
+# Notification detail cards
+# A vendor who is told "your listing was hidden" should see the listing, not
+# just a sentence. The notifications page is owned by another module, so the
+# card strip is injected into its HTML and fed by /api/notifications/details.
+# --------------------------------------------------------------------------
+NOTIFICATION_DETAIL_RUNTIME = """
+<style id="bh-nd-css">
+#bhNotifDetails{margin:0 0 18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+#bhNotifDetails .bh-nd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+#bhNotifDetails .bh-nd-head b{font-size:13px;font-weight:900;color:#0B192C}
+#bhNotifDetails .bh-nd-head button{border:1px solid #E2E8F0;background:#fff;color:#475569;border-radius:8px;padding:5px 9px;font-size:10.5px;font-weight:900;cursor:pointer}
+#bhNotifDetails .bh-nd-list{display:flex;gap:9px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+#bhNotifDetails .bh-nd-card{flex:none;width:250px;border:1px solid #E2E8F0;border-radius:14px;background:#fff;overflow:hidden;text-decoration:none;color:inherit;display:block}
+#bhNotifDetails .bh-nd-media{width:100%;height:104px;background:#F2F4F7;display:grid;place-items:center;overflow:hidden}
+#bhNotifDetails .bh-nd-media img{width:100%;height:100%;object-fit:cover;display:block}
+#bhNotifDetails .bh-nd-media span{font-size:10px;font-weight:900;color:#94A3B8;letter-spacing:.06em;text-transform:uppercase}
+#bhNotifDetails .bh-nd-body{padding:9px 10px 11px}
+#bhNotifDetails .bh-nd-title{font-size:12px;font-weight:900;color:#0B192C;margin:0 0 3px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#bhNotifDetails .bh-nd-meta{font-size:10px;font-weight:700;color:#64748B;margin:0 0 5px}
+#bhNotifDetails .bh-nd-price{font-size:12px;font-weight:900;color:#065F46}
+#bhNotifDetails .bh-nd-state{display:inline-block;margin-left:6px;padding:2px 6px;border-radius:5px;font-size:8.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;background:#FEF2F2;color:#991B1B;border:1px solid #FECACA}
+#bhNotifDetails .bh-nd-state.is-ok{background:#ECFDF5;color:#065F46;border-color:#D1FAE5}
+#bhNotifDetails .bh-nd-desc{font-size:10.5px;line-height:1.45;color:#475569;margin:5px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+<div id="bhNotifDetails" hidden>
+  <div class="bh-nd-head"><b>What these are about</b><button type="button" id="bhNdHide">Hide</button></div>
+  <div class="bh-nd-list" id="bhNdList"></div>
+</div>
+<script>
+(function(){
+  var host = document.getElementById('bhNotifDetails');
+  var list = document.getElementById('bhNdList');
+  if(!host || !list) return;
+  var hideBtn = document.getElementById('bhNdHide');
+  if(hideBtn) hideBtn.addEventListener('click', function(){ host.hidden = true; });
+  function esc(v){ return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  fetch('/api/notifications/details', {headers:{'Accept':'application/json'}, cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(data){
+      var rows = (data && data.notifications) || [];
+      var cards = rows.filter(function(n){ return n.entity_type && n.meta && n.meta.title; }).slice(0, 12);
+      if(!cards.length) return;
+      list.innerHTML = cards.map(function(n){
+        var m = n.meta || {};
+        var ok = (m.status || '') === 'Available';
+        var media = n.entity_image
+          ? '<img src="' + esc(n.entity_image) + '" alt="" loading="lazy">'
+          : '<span>' + (n.entity_type === 'spark' ? 'Spark' : 'Listing') + '</span>';
+        return '<a class="bh-nd-card" href="' + esc(n.link || '#') + '">' +
+          '<div class="bh-nd-media">' + media + '</div>' +
+          '<div class="bh-nd-body">' +
+          '<p class="bh-nd-title">' + esc(m.title) + '</p>' +
+          '<p class="bh-nd-meta">' + esc(m.category || '') + (m.location ? ' · ' + esc(m.location) : '') + '</p>' +
+          '<span class="bh-nd-price">GH\\u20b5' + Number(m.price || 0).toFixed(2) + '</span>' +
+          '<span class="bh-nd-state' + (ok ? ' is-ok' : '') + '">' + esc(m.status || 'Reviewed') + '</span>' +
+          (m.description ? '<p class="bh-nd-desc">' + esc(m.description) + '</p>' : '') +
+          '</div></a>';
+      }).join('');
+      host.hidden = false;
+    })
+    .catch(function(){});
+})();
+</script>
+"""
+
+
+@app.after_request
+def _inject_notification_details(response):
+    """Add the detail strip to the notifications page only."""
+    try:
+        if request.path.rstrip("/") != "/notifications":
+            return response
+        if response.mimetype != "text/html" or response.direct_passthrough:
+            return response
+        body = response.get_data(as_text=True)
+        if "bhNotifDetails" in body or "</body>" not in body:
+            return response
+        response.set_data(body.replace("</body>", NOTIFICATION_DETAIL_RUNTIME + "</body>", 1))
+    except Exception:
+        logger.warning("Could not inject the notification detail strip", exc_info=True)
+    return response
+
+
+# --------------------------------------------------------------------------
+# Moderation appeals
+# A vendor who disagrees with a decision can appeal it straight from the
+# notification card that told them about it.
+# --------------------------------------------------------------------------
+_APPEAL_SCHEMA_READY = False
+
+APPEAL_STATES = {
+    "open": "Waiting for review",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "withdrawn": "Withdrawn",
+}
+
+
+def _ensure_appeal_schema():
+    global _APPEAL_SCHEMA_READY
+    if _APPEAL_SCHEMA_READY:
+        return
+    try:
+        query_db("""
+            CREATE TABLE IF NOT EXISTS moderation_appeals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                notification_id INTEGER,
+                user_id INTEGER NOT NULL,
+                username TEXT,
+                entity_type TEXT,
+                entity_id INTEGER,
+                entity_label TEXT,
+                decision TEXT,
+                message TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'open',
+                admin_note TEXT,
+                reviewed_by TEXT,
+                reviewed_at TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )
+        """)
+        query_db("CREATE INDEX IF NOT EXISTS idx_appeals_status ON moderation_appeals(status, id)")
+        query_db("CREATE INDEX IF NOT EXISTS idx_appeals_user ON moderation_appeals(user_id, id)")
+        _APPEAL_SCHEMA_READY = True
+    except Exception:
+        logger.warning("Could not prepare the appeals table", exc_info=True)
+
+
+def create_appeal(user, notification_id, entity_type, entity_id, entity_label, message):
+    """File one appeal. Returns ``(appeal, error)``."""
+    _ensure_appeal_schema()
+    if not user:
+        return None, "Sign in to appeal."
+    message = (message or "").strip()
+    if len(message) < 10:
+        return None, "Tell us why in at least 10 characters."
+    if len(message) > 800:
+        message = message[:800]
+    entity_type = (entity_type or "listing").strip().lower()[:40]
+    try:
+        entity_id = int(entity_id) if entity_id not in (None, "") else None
+    except (TypeError, ValueError):
+        entity_id = None
+    existing = query_db(
+        "SELECT id FROM moderation_appeals WHERE user_id = ? AND entity_type = ? "
+        "AND entity_id IS ? AND status = 'open' LIMIT 1",
+        (int(user["id"]), entity_type, entity_id), one=True,
+    )
+    if existing:
+        return None, "You already have an appeal waiting on this. We will answer it soon."
+    now = _listing_review_now()
+    decision = ""
+    if notification_id:
+        try:
+            note = query_db(
+                "SELECT title FROM notifications WHERE id = ? AND recipient_id = ?",
+                (int(notification_id), int(user["id"])), one=True,
+            )
+            decision = (note or {}).get("title") or ""
+        except Exception:
+            decision = ""
+    query_db(
+        "INSERT INTO moderation_appeals (notification_id, user_id, username, entity_type, entity_id, "
+        "entity_label, decision, message, status, created_at, updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,'open',?,?)",
+        (notification_id, int(user["id"]), user.get("username"), entity_type, entity_id,
+         (entity_label or "")[:180], decision[:180], message, now, now),
+    )
+    appeal = query_db(
+        "SELECT * FROM moderation_appeals WHERE user_id = ? ORDER BY id DESC LIMIT 1",
+        (int(user["id"]),), one=True,
+    )
+    try:
+        for admin_id in _listing_review_admin_ids():
+            create_notification(
+                admin_id, "listing", "New appeal from %s" % (user.get("username") or "a vendor"),
+                "%s appealed: %s" % (entity_label or "a decision", message[:300]),
+                "/admin#listing-review", channels=("inapp", "push", "email"),
+            )
+    except Exception:
+        logger.warning("Could not alert admins about appeal #%s", (appeal or {}).get("id"), exc_info=True)
+    log_admin_activity(
+        "Appeal filed", target_type=entity_type, target_id=entity_id,
+        target_label=entity_label or "", detail=message, actor=user.get("username"), group="report",
+    )
+    return appeal, None
+
+
+def appeal_snapshot(limit=60):
+    """Open appeals first, then the recent history."""
+    _ensure_appeal_schema()
+    rows = query_db(
+        "SELECT * FROM moderation_appeals ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, id DESC LIMIT ?",
+        (int(limit),),
+    ) or []
+    for row in rows:
+        row["when_label"] = _moderation_label(row.get("created_at"))
+        row["state_label"] = APPEAL_STATES.get(row.get("status") or "open", "Waiting for review")
+    return rows
+
+
+def resolve_appeal(appeal_id, status, admin_note, admin_username):
+    """Accept or decline an appeal and tell the vendor."""
+    _ensure_appeal_schema()
+    status = (status or "").strip().lower()
+    if status not in ("accepted", "declined"):
+        return None, "Choose accept or decline."
+    appeal = query_db("SELECT * FROM moderation_appeals WHERE id = ?", (int(appeal_id),), one=True)
+    if not appeal:
+        return None, "That appeal no longer exists."
+    if appeal.get("status") != "open":
+        return None, "That appeal has already been answered."
+    now = _listing_review_now()
+    query_db(
+        "UPDATE moderation_appeals SET status = ?, admin_note = ?, reviewed_by = ?, reviewed_at = ?, "
+        "updated_at = ? WHERE id = ?",
+        (status, (admin_note or "")[:600], admin_username, now, now, int(appeal_id)),
+    )
+    if status == "accepted" and appeal.get("entity_type") == "listing" and appeal.get("entity_id"):
+        try:
+            set_listing_review_state(
+                appeal["entity_id"], "approved", "Appeal accepted", admin_note or "", admin_username
+            )
+        except Exception:
+            logger.warning("Could not restore listing #%s after an appeal", appeal.get("entity_id"), exc_info=True)
+    try:
+        create_notification(
+            appeal["user_id"], "listing",
+            "Your appeal was %s" % ("accepted" if status == "accepted" else "declined"),
+            "%s %s. %s" % (
+                appeal.get("entity_label") or "Your listing",
+                "is back on the shelf." if status == "accepted" else "stays as it is.",
+                (admin_note or "").strip(),
+            ).strip(),
+            "/notifications", channels=("inapp", "push", "email", "sms"),
+        )
+    except Exception:
+        logger.warning("Could not notify appeal #%s", appeal_id, exc_info=True)
+    log_admin_activity(
+        "Appeal %s" % status, target_type=appeal.get("entity_type") or "listing",
+        target_id=appeal.get("entity_id"), target_label=appeal.get("entity_label") or "",
+        detail=admin_note or "", actor=admin_username, group="report",
+    )
+    return appeal, None
+
+# ==========================================================================
+# Loyalty programme — benefit ladder, streaks, ratings and leaderboards
+# ==========================================================================
+# The engine lives in its own module so the rules (tiers, caps, streak maths,
+# leaderboards) sit in one readable place instead of being scattered through
+# this file. It imports core lazily, so registering it here is safe.
+try:
+    import loyalty_engine
+
+    app.register_blueprint(loyalty_engine.loyalty_bp)
+    app.jinja_env.globals["loyalty_badge"] = loyalty_engine.badge_for
+
+    _LOYALTY_STREAK_TOUCH = {}
+
+    @app.before_request
+    def _loyalty_streak_touch():
+        """Re-check the signed-in member's streak, at most once every five minutes.
+
+        A streak is earned by paying, not by opening the app, so this only
+        decides *when* the award is noticed. The admin sweep covers members who
+        never come back, which is what makes the 300 points automatic.
+        """
+        username = session.get("username")
+        if not username:
+            return None
+        now = datetime.now(timezone.utc).timestamp()
+        if now - _LOYALTY_STREAK_TOUCH.get(username, 0) < 300:
+            return None
+        if len(_LOYALTY_STREAK_TOUCH) > 5000:
+            _LOYALTY_STREAK_TOUCH.clear()
+        _LOYALTY_STREAK_TOUCH[username] = now
+        try:
+            row = query_db("SELECT id FROM users WHERE username = ?", (username,), one=True)
+            if row:
+                loyalty_engine.refresh_streak(row["id"], notify=True)
+        except Exception:
+            logger.warning("Loyalty streak touch failed", exc_info=True)
+        return None
+except Exception:
+    logger.exception("Loyalty engine could not be registered")

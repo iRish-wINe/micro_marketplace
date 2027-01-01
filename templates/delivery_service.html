@@ -220,7 +220,8 @@
         </div>
         <div class="services-grid">
             {% for s in services %}
-            <div class="fleet-card" 
+            {% set _rec = loyalty_badge(s.username) %}
+            <div class="fleet-card" {% if _rec and _rec.badge == 'recommended' %}data-recommended="1"{% endif %}
                  data-id="{{ s.id }}"
                  data-name="{{ s.service_name }}"
                  data-username="{{ s.username }}"
@@ -241,12 +242,26 @@
                 {% endif %}
                 {% if s.logo_file %}<div class="fleet-logo-fallback" style="display:none">🚚</div>{% endif %}
                 <div class="fleet-name">{{ s.service_name }}</div>
+                {% if _rec and _rec.badge == 'recommended' %}<span class="fleet-rec" title="Recommended by BizHub">✓ Recommended</span>{% endif %}
                 <div class="fleet-user">@{{ s.username }}</div>
                 <div class="fleet-loc">📍 {{ s.operating_location }}</div>
             </div>
             {% else %}
             <div style="grid-column:1/-1;padding:40px;text-align:center;background:#fff;border-radius:16px;border:1px dashed #CCD0D5;">📭 No fleet found</div>
             {% endfor %}
+            <style>
+            .fleet-rec{display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:3px 9px;border-radius:999px;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 8px 18px -12px rgba(5,150,105,.95)}
+            .fleet-card[data-recommended="1"]{border-color:#A7F3D0;box-shadow:0 14px 30px -22px rgba(5,150,105,.85)}
+            </style>
+            <script>
+            (function(){
+              var grid=document.querySelector('.services-grid');
+              if(!grid)return;
+              var recs=Array.prototype.slice.call(grid.querySelectorAll('.fleet-card[data-recommended="1"]'));
+              if(!recs.length)return;
+              recs.reverse().forEach(function(card){grid.insertBefore(card,grid.firstElementChild);});
+            })();
+            </script>
             <div id="fleetEmpty" style="display:none;grid-column:1/-1;padding:36px 20px;text-align:center;background:#fff;border-radius:16px;border:1px dashed #CCD0D5;color:#65676B;font-weight:600;">No fleets match this filter. Try “All fleets”.</div>
         </div>
     </div>

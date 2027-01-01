@@ -843,6 +843,13 @@ def youtube_start_room():
     vendor = _current_vendor_for_ai()
     if not vendor:
         return {"error": "Sign in as a vendor."}, 401
+    live_block = active_publishing_block(vendor["id"], "live")
+    if live_block:
+        return {
+            "error": publishing_block_message(live_block, "live"),
+            "blocked": True,
+            "reason": live_block.get("reason") or "Policy violation",
+        }, 403
     if not subscription_status(vendor)["is_super"]:
         return {"error": "Go Live is available to active Super vendors."}, 403
     status = _youtube_live_status(vendor["id"], force=True)
@@ -905,6 +912,13 @@ def start_live_session():
     vendor = _current_vendor_for_ai()
     if not vendor:
         return {"error": "Sign in as a vendor to start a live session."}, 401
+    live_block = active_publishing_block(vendor["id"], "live")
+    if live_block:
+        return {
+            "error": publishing_block_message(live_block, "live"),
+            "blocked": True,
+            "reason": live_block.get("reason") or "Policy violation",
+        }, 403
     if not subscription_status(vendor)["is_super"]:
         return {"error": "Go Live is available to active Super vendors."}, 403
     if not AGORA_APP_ID or not AGORA_APP_CERTIFICATE:
@@ -1000,6 +1014,15 @@ def start_live_session():
                 item["final_price"], now.isoformat(),
             ),
         )
+        # A featured live item is a real listing, so it joins the same review
+        # queue and lands in the vendor's single card on the desk.
+        if product:
+            try:
+                _core.register_listing_for_review(product["id"], vendor, source="live")
+            except Exception:
+                logger.warning(
+                    "Live featured listing #%s not queued for review", product["id"], exc_info=True
+                )
     live_url = url_for("live_room", live_id=live["id"])
     notify_favorite_customers(
         vendor["id"], "live", f"{vendor.get('company_name') or vendor['username']} is going live",
@@ -1021,7 +1044,16 @@ def live_session_token(live_id):
     if live["status"] != "live" or not ends_at or ends_at <= now:
         if live["status"] == "live":
             query_db("UPDATE live_sessions SET status='ended', ended_at=? WHERE id=? AND status='live'", (now.isoformat(), live_id))
-        return {"error": "This live session has ended."}, 410
+        notice = live_moderation_notice(live)
+        payload = {"error": "This live session has ended."}
+        if notice:
+            payload.update({
+                "ended_by_admin": True,
+                "reason": notice["reason"],
+                "note": notice["note"],
+                "message": notice["message"],
+            })
+        return payload, 410
     account = query_db("SELECT id, username FROM users WHERE username=?", (session.get("username"),), one=True) if session.get("username") else None
     is_host = bool(account and account["id"] == live["vendor_id"])
     uid = int(live["vendor_id"]) if is_host else secrets.randbelow(2**31 - 1) + 1
@@ -1060,10 +1092,15 @@ def live_viewer_heartbeat(live_id):
     uid = str(data.get("uid") or "").strip()
     if not uid:
         return {"ok": False, "error": "Viewer id is required."}, 400
+    _core._ensure_moderation_schema()
+    viewer = None
+    if session.get("username"):
+        viewer = query_db("SELECT id FROM users WHERE username=?", (session["username"],), one=True)
     query_db(
-        "INSERT INTO live_viewers(live_session_id, uid, last_seen) VALUES (?,?,?) "
-        "ON CONFLICT(live_session_id, uid) DO UPDATE SET last_seen=excluded.last_seen",
-        (live_id, uid, datetime.now(timezone.utc).isoformat()),
+        "INSERT INTO live_viewers(live_session_id, uid, last_seen, user_id) VALUES (?,?,?,?) "
+        "ON CONFLICT(live_session_id, uid) DO UPDATE SET last_seen=excluded.last_seen, "
+        "user_id=COALESCE(excluded.user_id, live_viewers.user_id)",
+        (live_id, uid, datetime.now(timezone.utc).isoformat(), viewer["id"] if viewer else None),
     )
     return {"ok": True}
 
@@ -1076,6 +1113,39 @@ def live_viewers_count(live_id):
         (live_id, cutoff), one=True,
     )
     return {"count": int(row["count"] if row else 0)}
+
+
+@app.route("/api/live/<int:live_id>/status")
+def live_session_status(live_id):
+    """Tiny poll target for the live page and the admin control room.
+
+    Returns the moderation notice the moment an admin ends a live, so the
+    vendor's screen can say "Live ended by BizHub team" instead of freezing.
+    """
+    live = query_db("SELECT * FROM live_sessions WHERE id=?", (live_id,), one=True)
+    if not live:
+        return {"ok": False, "error": "Live session not found."}, 404
+    notice = live_moderation_notice(live)
+    is_host = False
+    if session.get("username"):
+        account = query_db("SELECT id FROM users WHERE username=?", (session["username"],), one=True)
+        is_host = bool(account and int(account["id"]) == int(live["vendor_id"]))
+    payload = {
+        "ok": True,
+        "id": live_id,
+        "status": live.get("status"),
+        "ended_by_admin": bool(notice),
+        "is_host": is_host,
+        "title": live.get("title") or "",
+    }
+    if notice:
+        payload.update({
+            "reason": notice["reason"],
+            "note": notice["note"],
+            "ended_at": notice["ended_at"],
+            "message": notice["message"],
+        })
+    return payload
 
 
 @app.route("/api/live/<int:live_id>/end", methods=["POST"])
@@ -1519,6 +1589,41 @@ def report_spark(spark_id):
     return {"reported": True}
 
 
+@app.route("/api/listings/<int:product_id>/report", methods=["POST"])
+def report_listing(product_id):
+    """A buyer flags one listing. It lands in the admin review desk."""
+    if not session.get("username"):
+        return {"error": "Sign in to report a listing."}, 401
+    product = query_db(
+        "SELECT p.id, p.title, p.seller, u.id AS vendor_id, u.username, u.role "
+        "FROM products p LEFT JOIN users u ON u.username = p.seller WHERE p.id = ?",
+        (product_id,), one=True,
+    )
+    reporter = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
+    if not product or not reporter:
+        return {"error": "This listing cannot be reported."}, 400
+    if product.get("vendor_id") and int(reporter["id"]) == int(product["vendor_id"]):
+        return {"error": "You cannot report your own listing."}, 400
+    body = (request.get_json(silent=True) or {}).get("reason", "")
+    body = body.strip() if isinstance(body, str) else ""
+    if len(body) < 5 or len(body) > 500:
+        return {"error": "Please provide a short reason (5–500 characters)."}, 400
+    try:
+        _core._ensure_listing_review_schema()
+    except Exception:
+        pass
+    query_db(
+        "INSERT INTO reports(reporter_id,target_user_id,target_username,target_role,category,"
+        "description,created_at,product_id) VALUES (?,?,?,?,?,?,?,?)",
+        (reporter["id"], product.get("vendor_id"),
+         product.get("username") or product.get("seller") or "vendor",
+         product.get("role") or "Vendor", "Listing",
+         "Listing #%s (%s): %s" % (product_id, product.get("title") or "item", body),
+         datetime.now(timezone.utc).isoformat(), product_id),
+    )
+    return {"reported": True}
+
+
 @app.route("/api/sparks/upload", methods=["POST"])
 def upload_spark_media():
     """Store Spark media on BizHub when Cloudinary is not configured."""
@@ -1590,6 +1695,13 @@ def sparks_api():
     vendor = _current_vendor_for_ai()
     if not vendor:
         return {"error": "Sign in as a vendor to publish a Spark."}, 401
+    spark_block = active_publishing_block(vendor["id"], "spark")
+    if spark_block:
+        return {
+            "error": publishing_block_message(spark_block, "spark"),
+            "blocked": True,
+            "reason": spark_block.get("reason") or "Policy violation",
+        }, 403
     vendor_subscription = subscription_status(vendor)
     if not vendor_subscription["is_super"]:
         return {"error": "Sparks are available to active Super vendors."}, 403
@@ -1689,6 +1801,14 @@ def publish_text_spark():
     is_admin_publisher = bool(is_admin() and publisher.get("role") == "Admin")
     if not is_admin_publisher and publisher.get("role") not in {"Vendor", "Fast Food"}:
         return {"error": "Only vendors and BizHub admins can publish text Sparks."}, 403
+    if not is_admin_publisher:
+        spark_block = active_publishing_block(publisher["id"], "spark")
+        if spark_block:
+            return {
+                "error": publishing_block_message(spark_block, "spark"),
+                "blocked": True,
+                "reason": spark_block.get("reason") or "Policy violation",
+            }, 403
     if not is_admin_publisher and not subscription_status(publisher)["is_super"]:
         return {"error": "Sparks are available to active Super vendors."}, 403
 
@@ -2329,7 +2449,7 @@ def api_search_suggestions():
     product_results = query_db("""
         SELECT id, title, price, seller, category, image_file, video_file
         FROM products
-        WHERE COALESCE(status, 'Available') != 'Sold'
+        WHERE COALESCE(status, 'Available') = 'Available'
           AND (lower(title) LIKE ? OR lower(category) LIKE ?)
         LIMIT 5
     """, (pattern, pattern)) or []
@@ -2546,3 +2666,17 @@ def api_live_vendors():
             "url": url,
         })
     return jsonify({"count": len(vendors), "vendors": vendors})
+
+@app.route("/api/notifications/details")
+def notification_details_api():
+    """The listing or Spark behind each recent notification, for the card view."""
+    if not session.get("username"):
+        return {"error": "Sign in to see your notifications."}, 401
+    user = query_db("SELECT id FROM users WHERE username = ?", (session["username"],), one=True)
+    if not user:
+        return {"error": "Sign in to see your notifications."}, 401
+    try:
+        rows = _core.notification_details(user["id"], limit=30)
+    except Exception:
+        return {"error": "Your notifications could not be loaded."}, 500
+    return {"notifications": rows}

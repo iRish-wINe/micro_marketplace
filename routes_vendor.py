@@ -4,6 +4,7 @@ Handlers register on the shared `app` object from core, so endpoint
 names are identical to the original single-file app.py.
 """
 from core import *  # noqa: F401,F403
+import core as _core
 from flask import abort
 from core import (  # noqa: F401
     _apply_cloudinary_video_trim,
@@ -183,6 +184,14 @@ def publish_product():
             "The listing could not be saved. Check the title, price and stock, then try again.",
             400,
         )
+    # Every new listing goes in front of the admins, grouped under this vendor.
+    try:
+        _core.register_listing_for_review(created_product["id"], vendor, source="store")
+    except Exception:
+        logger.warning(
+            "Listing #%s published but could not be queued for review",
+            created_product["id"], exc_info=True,
+        )
     return _publish_product_response(
         vendor["username"], product_id=created_product["id"]
     )
@@ -315,7 +324,20 @@ def edit_vendor_product(product_id):
 
     if not location:
         location = vendor.get("business_location") or "Accra"
-    new_status = "Available" if is_fast_food or stock_quantity > 0 else product.get("status", "Available")
+    # A listing that is under moderation keeps the visibility the admin gave it
+    # when the vendor saves a fix. It only comes back once an admin approves it.
+    review_state = ""
+    try:
+        review = _core.query_db(
+            "SELECT state FROM listing_reviews WHERE product_id = ?", (product_id,), one=True
+        )
+        review_state = (review.get("state") or "") if review else ""
+    except Exception:
+        logger.warning("Could not read the review state for listing #%s", product_id, exc_info=True)
+    if review_state in ("flagged", "hidden", "removed"):
+        new_status = product.get("status", "Available")
+    else:
+        new_status = "Available" if is_fast_food or stock_quantity > 0 else product.get("status", "Available")
     query_db(
         """UPDATE products SET title = ?, price = ?, description = ?, category = ?,
         menu_type = ?, served_with = ?, stock_quantity = ?, location = ?, image_file = ?,
@@ -327,6 +349,14 @@ def edit_vendor_product(product_id):
             product_id, session["username"],
         ),
     )
+    # A listing that was sent back for changes goes straight back into the
+    # review queue once the vendor saves the fix, so the admin sees the new
+    # version instead of the old decision.
+    if review_state in ("flagged", "hidden", "removed"):
+        try:
+            _core.register_listing_for_review(product_id, vendor, source="store")
+        except Exception:
+            logger.warning("Listing #%s edited but not re-queued for review", product_id, exc_info=True)
     return jsonify({"success": True, "product_id": product_id})
 
 
@@ -1201,10 +1231,32 @@ def vendor_profile(username):
     is_verified_brand = bool(vendor.get("is_verified_brand"))
     is_owner = bool(session.get("username") and session.get("username") == vendor["username"])
     now_iso = promotion_now_iso()
-    if vendor.get("role") == "Fast Food":
-        products = query_db("SELECT * FROM products WHERE seller = ? ORDER BY CASE menu_type WHEN 'Main Dishes' THEN 1 WHEN 'Sides' THEN 2 WHEN 'Drinks' THEN 3 WHEN 'Desserts' THEN 4 ELSE 5 END, id DESC", (username,)) or []
+    # Buyers only ever see what the review desk left on the shelf. The owner
+    # still sees every listing, badged with its review state, so a hidden or
+    # flagged item is never a mystery on their own store page.
+    if is_owner:
+        visibility_sql = ""
     else:
-        products = query_db("SELECT * FROM products WHERE seller = ? ORDER BY id DESC", (username,)) or []
+        visibility_sql = " AND COALESCE(status, 'Available') NOT IN ('Hidden', 'Removed')"
+    if vendor.get("role") == "Fast Food":
+        products = query_db("SELECT * FROM products WHERE seller = ?" + visibility_sql + " ORDER BY CASE menu_type WHEN 'Main Dishes' THEN 1 WHEN 'Sides' THEN 2 WHEN 'Drinks' THEN 3 WHEN 'Desserts' THEN 4 ELSE 5 END, id DESC", (username,)) or []
+    else:
+        products = query_db("SELECT * FROM products WHERE seller = ?" + visibility_sql + " ORDER BY id DESC", (username,)) or []
+    if is_owner and products:
+        try:
+            review_rows = query_db(
+                "SELECT product_id, state, reason FROM listing_reviews WHERE vendor_id = ?",
+                (vendor["id"],),
+            ) or []
+            review_map = {int(row["product_id"]): row for row in review_rows if row.get("product_id")}
+            for product in products:
+                review = review_map.get(int(product["id"]))
+                state = (review or {}).get("state") or ""
+                product["review_state"] = state
+                product["review_state_label"] = _core.LISTING_REVIEW_STATES.get(state, "")
+                product["review_reason"] = (review or {}).get("reason") or ""
+        except Exception:
+            logger.warning("Could not read the review states for %s", username, exc_info=True)
         
     product_promo_map = active_promos_for_products([product["id"] for product in products], now_iso)
     for product in products:
@@ -1249,6 +1301,13 @@ def vendor_profile(username):
     review_summary = query_db("SELECT AVG(rating) AS average_rating, COUNT(*) AS review_count FROM reviews WHERE vendor_id = ?", (vendor["id"],), one=True) or {"average_rating": None, "review_count": 0}
     categories = get_vendor_categories(vendor["id"])
     active_promos = query_db("SELECT * FROM promotions WHERE vendor_id = ? AND active = 1 AND replace(starts_at, 'T', ' ') <= ? AND replace(ends_at, 'T', ' ') >= ? ORDER BY id DESC", (vendor["id"], now_iso, now_iso)) or []
+    if not is_owner:
+        # A promotion for a hidden or removed listing must not advertise it.
+        visible_ids = {int(product["id"]) for product in products}
+        active_promos = [
+            promo for promo in active_promos
+            if not promo.get("product_id") or int(promo["product_id"]) in visible_ids
+        ]
     
     promo_product_ids = [int(p["product_id"]) for p in active_promos if p.get("product_id")]
     promo_products = {}
@@ -1761,3 +1820,39 @@ def sparks_watch(kind, item_id):
         flash("That spark is no longer available.", "error")
         return redirect("/sparks")
     return redirect("/sparks?open=spark-%d" % item_id)
+
+@app.route("/api/vendor/publishing-status")
+def vendor_publishing_status():
+    """Tell the vendor composer whether publishing is currently allowed.
+
+    The Sparks composer and the Go Live button call this before opening, so a
+    blocked vendor reads the reason instead of filling a form that will fail.
+    """
+    username = session.get("username")
+    if not username:
+        return {"signed_in": False, "can_publish_sparks": False, "can_go_live": False}, 401
+    user = query_db("SELECT id, username, role FROM users WHERE username=?", (username,), one=True)
+    if not user:
+        return {"signed_in": False, "can_publish_sparks": False, "can_go_live": False}, 401
+    spark_block = active_publishing_block(user["id"], "spark")
+    live_block = active_publishing_block(user["id"], "live")
+    return {
+        "signed_in": True,
+        "can_publish_sparks": spark_block is None,
+        "can_go_live": live_block is None,
+        "spark_notice": publishing_block_message(spark_block, "spark") if spark_block else "",
+        "live_notice": publishing_block_message(live_block, "live") if live_block else "",
+        "spark_reason": (spark_block or {}).get("reason") or "",
+        "live_reason": (live_block or {}).get("reason") or "",
+        "spark_expires_at": (spark_block or {}).get("expires_at") or "",
+        "live_expires_at": (live_block or {}).get("expires_at") or "",
+        # Where a blocked vendor takes a complaint or asks for help. The
+        # composer shows these next to the notice, so the vendor never has to
+        # hunt for an address while a restriction is in force.
+        "reviews_email": _core.REVIEWS_EMAIL,
+        "support_email": _core.SUPPORT_EMAIL,
+        "appeal_hint": (
+            "Complaints about this decision: %s. General help: %s."
+            % (_core.REVIEWS_EMAIL, _core.SUPPORT_EMAIL)
+        ) if (spark_block or live_block) else "",
+    }

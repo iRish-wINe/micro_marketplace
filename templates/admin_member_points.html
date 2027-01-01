@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member points · Admin</title>
+<style>
+  :root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--purple:#6D28D9;--green:#0F9D58;--amber:#B45309;--red:#B91C1C}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px}
+  .wrap{max-width:900px;margin:0 auto}
+  a.back{display:inline-block;margin-bottom:14px;font-size:12.5px;font-weight:800;color:var(--purple);text-decoration:none}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 16px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
+  .card span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tools input[type=search]{flex:1;min-width:180px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:13px;background:#fff}
+  .tools select{padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:12.5px;font-weight:700;background:#fff;color:var(--ink)}
+  .row{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;margin-bottom:9px}
+  .top{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .av{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:900;color:#fff;background:linear-gradient(135deg,#6D28D9,#4C1D95)}
+  .who{flex:1;min-width:120px}
+  .who b{display:block;font-size:13.5px;font-weight:900}
+  .who small{font-size:11px;color:var(--muted);font-weight:600}
+  .bal{text-align:right;flex:none}
+  .bal b{display:block;font-size:17px;font-weight:900;color:var(--purple);letter-spacing:-.02em}
+  .bal span{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+  .tag{font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:999px;background:#F1F5F9;color:#334155}
+  .tag.pos{background:#DCFCE7;color:#065F46}
+  .tag.neg{background:#FEE2E2;color:#991B1B}
+  .streak{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line)}
+  .streakHead{display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px}
+  .streakHead b{color:var(--purple)}
+  .track{height:8px;border-radius:999px;background:#EEF2F7;overflow:hidden}
+  .track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#8B5CF6,#6D28D9)}
+  .track i.off{background:#CBD5E1}
+  .adjust{margin-top:11px;padding-top:11px;border-top:1px dashed var(--line);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .adjust input[type=number]{width:78px;padding:8px 9px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px;font-weight:700}
+  .adjust input[type=text]{flex:1;min-width:150px;padding:8px 10px;border:1px solid #CBD5E1;border-radius:9px;font-size:12.5px}
+  .adjust button{padding:8px 12px;border:0;border-radius:9px;font-size:12px;font-weight:900;cursor:pointer}
+  .adjust .grant{background:var(--green);color:#fff}
+  .adjust .deduct{background:#FEE2E2;color:var(--red)}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted);font-size:13px}
+  .flash{background:#DCFCE7;color:#065F46;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:14px}
+  .flash.err{background:#FEE2E2;color:#991B1B}
+  .count{font-size:11.5px;font-weight:800;color:var(--muted);margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/admin">← Back to dashboard</a>
+  <h1>Member points</h1>
+  <p class="sub">Every member's balance, what earned it, and how far they are through the {{ target }}-day streak.</p>
+
+  {% if request.args.get('ok') %}<div class="flash">Points updated for member #{{ request.args.get('ok') }}. It is in their history now.</div>{% endif %}
+  {% if request.args.get('error') == 'amount' %}<div class="flash err">Enter a number of points before saving.</div>{% endif %}
+  {% if request.args.get('error') == 'missing' %}<div class="flash err">That member no longer exists.</div>{% endif %}
+
+  <div class="cards">
+    <div class="card"><span>Members</span><b>{{ totals.members }}</b></div>
+    <div class="card"><span>Points in circulation</span><b style="color:var(--purple)">{{ totals.points }}</b></div>
+    <div class="card"><span>On a streak now</span><b style="color:var(--green)">{{ totals.streaking }}</b></div>
+  </div>
+
+  <div class="tools">
+    <input type="search" id="mpSearch" placeholder="Search by name or username…" autocomplete="off">
+    <select id="mpRole">
+      <option value="">All roles</option>
+      {% for role in rows|map(attribute='role')|unique|list %}
+        {% if role %}<option value="{{ role }}">{{ role }}</option>{% endif %}
+      {% endfor %}
+    </select>
+    <select id="mpStreak">
+      <option value="">Any streak</option>
+      <option value="active">On a streak</option>
+      <option value="ended">Streak ended</option>
+      <option value="none">No streak</option>
+    </select>
+  </div>
+  <div class="count" id="mpCount">{{ rows|length }} members</div>
+
+  {% if rows %}
+    {% for r in rows %}
+    <div class="row" data-name="{{ (r.name ~ ' ' ~ r.username)|lower }}" data-role="{{ r.role or '' }}" data-streak="{% if r.streak_days > 0 and r.streak_active %}active{% elif r.streak_days > 0 %}ended{% else %}none{% endif %}">
+      <div class="top">
+        <div class="av">{{ (r.name[:2] or 'BH')|upper }}</div>
+        <div class="who">
+          <b>{{ r.name }}</b>
+          <small>{{ r.role or 'Member' }} · @{{ r.username }}</small>
+        </div>
+        <div class="bal"><b>{{ r.points }}</b><span>points</span></div>
+      </div>
+
+      {% if r.breakdown %}
+      <div class="tags">
+        {% for b in r.breakdown %}
+          <span class="tag {% if b.total > 0 %}pos{% elif b.total < 0 %}neg{% endif %}">{{ b.type }} {% if b.total > 0 %}+{% endif %}{{ b.total }}{% if b.count > 1 %} · {{ b.count }}×{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="tags"><span class="tag">No points earned yet</span></div>
+      {% endif %}
+
+      {% if r.streak_days > 0 %}
+      <div class="streak">
+        <div class="streakHead">
+          <span>{% if r.streak_active %}🔥 On a streak{% else %}Streak ended{% endif %}</span>
+          <b>{{ r.streak_days }}/{{ target }} days</b>
+        </div>
+        <div class="track"><i class="{% if not r.streak_active %}off{% endif %}" style="width:{{ (r.streak_days / target * 100)|round(0) }}%"></i></div>
+      </div>
+      {% endif %}
+
+      <form class="adjust" method="POST" action="{{ url_for('loyalty.admin_member_adjust', user_id=r.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="number" name="points" min="1" step="1" placeholder="Points" required>
+        <input type="text" name="reason" maxlength="200" placeholder="Reason (shows in their history)">
+        <button type="submit" name="action" value="grant" class="grant">Grant</button>
+        <button type="submit" name="action" value="deduct" class="deduct">Deduct</button>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No members yet.</div>
+  {% endif %}
+</div>
+<script>
+(function(){
+  var q=document.getElementById('mpSearch');
+  var role=document.getElementById('mpRole');
+  var streak=document.getElementById('mpStreak');
+  var count=document.getElementById('mpCount');
+  var rows=Array.prototype.slice.call(document.querySelectorAll('.row[data-name]'));
+  function apply(){
+    var term=(q.value||'').trim().toLowerCase();
+    var r=role.value, s=streak.value, shown=0;
+    rows.forEach(function(row){
+      var okName=!term||row.dataset.name.indexOf(term)>=0;
+      var okRole=!r||row.dataset.role===r;
+      var okStreak=!s||row.dataset.streak===s;
+      var show=okName&&okRole&&okStreak;
+      row.style.display=show?'':'none';
+      if(show) shown++;
+    });
+    count.textContent=shown+' member'+(shown===1?'':'s');
+  }
+  q.addEventListener('input',apply);
+  role.addEventListener('change',apply);
+  streak.addEventListener('change',apply);
+})();
+</script>
+</body>
+</html>

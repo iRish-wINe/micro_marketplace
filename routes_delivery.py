@@ -287,6 +287,20 @@ def rate_delivery(request_id):
     comment = request.form.get("comment", "").strip()
     
     query_db("INSERT INTO delivery_ratings (vendor_id, service_id, request_id, rating, comment, created_at) VALUES (?, ?, ?, ?, ?, ?)", (vendor["id"], delivery_req["service_id"], request_id, rating, comment, datetime.now(timezone.utc).isoformat()))
+
+    # A delivery service earns loyalty points for the ratings vendors leave it.
+    try:
+        import loyalty_engine
+        _service = query_db(
+            "SELECT user_id FROM delivery_services WHERE id = ?",
+            (delivery_req["service_id"],), one=True,
+        )
+        if _service:
+            loyalty_engine.record_rating_points(
+                _service["user_id"], "delivery_rating", request_id, rating
+            )
+    except Exception:
+        logger.warning("Delivery rating points failed", exc_info=True)
     
     # 🗓️ QUARTERLY AUTOMATED INSIGHTS GENERATION SYSTEM FOR COURIERS
     current_month = datetime.now(timezone.utc).month

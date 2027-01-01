@@ -723,20 +723,251 @@ def admin_promo_ad():
         return redirect(url_for("admin_dashboard", promo_error="Upload failed — check Cloudinary credentials."))
 
 
+def _referral_panel_counts():
+    """Unseen referrals and referrals still waiting for a reward."""
+    unseen = query_db(
+        "SELECT COUNT(*) AS total FROM referral_sources WHERE COALESCE(seen, 0) = 0",
+        one=True,
+    )
+    placeholders = ", ".join("?" for _ in REFERRAL_USER_SOURCES)
+    pending = query_db(
+        "SELECT COUNT(*) AS total FROM referral_sources r "
+        "JOIN users u ON lower(u.username) = lower(r.referrer) "
+        "WHERE COALESCE(r.rewarded, 0) = 0 "
+        "AND lower(COALESCE(r.source, '')) IN (" + placeholders + ")",
+        tuple(REFERRAL_USER_SOURCES),
+        one=True,
+    )
+    return int((unseen or {}).get("total") or 0), int((pending or {}).get("total") or 0)
+
+
 @app.route("/admin/referrals")
 def admin_referrals():
-    if session.get("role") != "Admin":
+    """Referral answers behind the “How customers found BizHub” panel."""
+    if not is_admin():
         return jsonify({"success": False, "error": "Admin only"}), 403
     _ensure_referral_table()
-    rows = query_db("SELECT source, COUNT(*) AS total FROM referral_sources GROUP BY source") or []
-    recent = query_db(
-        "SELECT username, source, referrer, created_at FROM referral_sources ORDER BY id DESC LIMIT 40"
+    rows = query_db(
+        "SELECT source, COUNT(*) AS total FROM referral_sources GROUP BY source"
     ) or []
+    rich_sql = (
+        "SELECT r.id, r.username, r.source, r.referrer, r.created_at, r.seen, r.rewarded, "
+        "r.reward_points, r.rewarded_at, r.referrer_user_id, "
+        "u.id AS referrer_id, u.username AS referrer_username, "
+        "u.company_name AS referrer_company, COALESCE(la.points, 0) AS referrer_points "
+        "FROM referral_sources r "
+        "LEFT JOIN users u ON lower(u.username) = lower(r.referrer) "
+        "LEFT JOIN loyalty_accounts la ON la.user_id = u.id "
+        "ORDER BY r.id DESC LIMIT 60"
+    )
+    try:
+        recent = query_db(rich_sql) or []
+    except Exception:
+        logger.warning("Referral join failed, using plain rows", exc_info=True)
+        recent = query_db(
+            "SELECT id, username, source, referrer, created_at, seen, rewarded, "
+            "reward_points, rewarded_at FROM referral_sources ORDER BY id DESC LIMIT 60"
+        ) or []
+    items = []
+    for row in recent:
+        item = dict(row)
+        source = str(item.get("source") or "").strip()
+        item["source_label"] = REFERRAL_SOURCE_LABELS.get(source, source.title() or "Other")
+        item["is_new"] = not int(item.get("seen") or 0)
+        item["rewarded"] = bool(int(item.get("rewarded") or 0))
+        item["reward_points"] = int(item.get("reward_points") or 0)
+        item["referrer_display"] = (
+            item.get("referrer_company")
+            or item.get("referrer_username")
+            or item.get("referrer")
+            or ""
+        )
+        item["rewardable"] = bool(
+            source in REFERRAL_USER_SOURCES
+            and str(item.get("referrer") or "").strip()
+            and item.get("referrer_id")
+            and not item["rewarded"]
+        )
+        items.append(item)
+    new_count, pending_rewards = _referral_panel_counts()
     return jsonify({
         "success": True,
         "totals": {r["source"]: r["total"] for r in rows},
-        "recent": [dict(r) for r in recent],
+        "labels": REFERRAL_SOURCE_LABELS,
+        "recent": items,
+        "new_count": new_count,
+        "pending_rewards": pending_rewards,
+        "reward_points": list(REFERRAL_REWARD_POINTS),
     })
+
+
+@app.route("/admin/referrals/<int:referral_id>/seen", methods=["POST"])
+def admin_referral_seen(referral_id):
+    """Opening a referral clears its purple NEW flag and lowers the counter."""
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only"}), 403
+    _ensure_referral_table()
+    row = query_db(
+        "SELECT id, seen FROM referral_sources WHERE id = ?", (referral_id,), one=True
+    )
+    if not row:
+        return jsonify({"success": False, "error": "That referral no longer exists."}), 404
+    if not int(row.get("seen") or 0):
+        query_db("UPDATE referral_sources SET seen = 1 WHERE id = ?", (referral_id,))
+    new_count, pending_rewards = _referral_panel_counts()
+    return jsonify({
+        "success": True,
+        "id": referral_id,
+        "new_count": new_count,
+        "pending_rewards": pending_rewards,
+    })
+
+
+@app.route("/admin/referrals/<int:referral_id>/reward", methods=["POST"])
+def admin_reward_referral(referral_id):
+    """Award loyalty points to the member who brought a new customer in.
+
+    The referrer is credited, both people are told in-app, by phone push and by
+    email, and the referral is stamped as rewarded so the button can never pay
+    the same referral twice.
+    """
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only"}), 403
+    _ensure_referral_table()
+    payload = request.get_json(silent=True) or request.form
+    try:
+        points = int(payload.get("points") or 0)
+    except (TypeError, ValueError):
+        points = 0
+    if points not in REFERRAL_REWARD_POINTS:
+        return jsonify({
+            "success": False,
+            "error": "Choose 10, 20, 30, 40 or 50 points.",
+        }), 400
+    referral = query_db(
+        "SELECT * FROM referral_sources WHERE id = ?", (referral_id,), one=True
+    )
+    if not referral:
+        return jsonify({"success": False, "error": "That referral no longer exists."}), 404
+    if int(referral.get("rewarded") or 0):
+        return jsonify({
+            "success": False,
+            "error": "This referral has already been rewarded.",
+        }), 400
+    source = str(referral.get("source") or "").strip()
+    if source not in REFERRAL_USER_SOURCES:
+        return jsonify({
+            "success": False,
+            "error": "Only a person who referred this customer can be rewarded.",
+        }), 400
+    referrer_name = str(referral.get("referrer") or "").strip().lstrip("@")
+    if not referrer_name:
+        return jsonify({
+            "success": False,
+            "error": "This answer has no referrer to reward.",
+        }), 400
+    referrer = query_db(
+        "SELECT id, username, company_name, email FROM users WHERE lower(username) = lower(?)",
+        (referrer_name,), one=True,
+    )
+    if not referrer:
+        return jsonify({
+            "success": False,
+            "error": "The referrer's account no longer exists.",
+        }), 404
+    referred = query_db(
+        "SELECT id, username FROM users WHERE lower(username) = lower(?)",
+        (str(referral.get("username") or ""),), one=True,
+    )
+    now = datetime.now(timezone.utc).isoformat()
+    query_db(
+        "INSERT OR IGNORE INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, 0, ?)",
+        (referrer["id"], now),
+    )
+    query_db(
+        "UPDATE loyalty_accounts SET points = COALESCE(points, 0) + ?, updated_at = ? "
+        "WHERE user_id = ?",
+        (points, now, referrer["id"]),
+    )
+    balance_row = query_db(
+        "SELECT points FROM loyalty_accounts WHERE user_id = ?", (referrer["id"],), one=True
+    )
+    balance = int((balance_row or {}).get("points") or 0)
+    try:
+        import time as _time
+        query_db(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+            "VALUES (?, ?, ?, 'Referral reward', ?)",
+            (referrer["id"], -int(_time.time() * 1000), points, now),
+        )
+    except Exception:
+        logger.warning(
+            "Could not record the referral reward for user %s", referrer["id"], exc_info=True
+        )
+    query_db(
+        "UPDATE referral_sources SET rewarded = 1, reward_points = ?, rewarded_at = ?, "
+        "rewarded_by = ?, seen = 1, referrer_user_id = ? WHERE id = ?",
+        (
+            points,
+            now,
+            session.get("admin_username") or session.get("username") or "Admin",
+            referrer["id"],
+            referral_id,
+        ),
+    )
+    gift_check = getattr(_core, "_loyalty_gift_check", None)
+    if callable(gift_check):
+        try:
+            gift_check(referrer["id"])
+        except Exception:
+            logger.debug("Loyalty gift check failed after a referral reward", exc_info=True)
+    # Referral milestones: 5, 10, 15 and 20 rewarded referrals pay a bonus on
+    # top of the per-referral points, up to the 500 the member is promised.
+    try:
+        import loyalty_engine
+        loyalty_engine.referral_bonus(referrer["id"])
+    except Exception:
+        logger.debug("Referral milestone bonus skipped", exc_info=True)
+    referrer_handle = referrer.get("username") or referrer_name
+    referred_handle = (referred or {}).get("username") or str(referral.get("username") or "")
+    loyalty_link = url_for("features") + "#loyalty-gifts"
+    _admin_notify_user(
+        referrer["id"],
+        f"You earned {points} loyalty points 🎉",
+        f"@{referred_handle} joined BizHub because you referred them. "
+        f"{points} loyalty points have been added to your balance — you now have {balance}. "
+        "Keep inviting people to BizHub and you will earn more points to spend on marketplace purchases.",
+        loyalty_link,
+        channels=("inapp", "push", "email"),
+    )
+    if referred:
+        _admin_notify_user(
+            referred["id"],
+            "Your referral earned a loyalty bonus 💜",
+            f"@{referrer_handle} earned {points} loyalty points for introducing you to BizHub. "
+            "Tell your friends and family about BizHub too — every person you bring earns you "
+            "loyalty points you can spend on marketplace purchases.",
+            loyalty_link,
+            channels=("inapp", "push", "email"),
+        )
+    new_count, pending_rewards = _referral_panel_counts()
+    message = (
+        f"{points} loyalty points added to @{referrer_handle}. "
+        f"Their balance is now {balance}."
+    )
+    if is_ajax_request():
+        return jsonify({
+            "success": True,
+            "message": message,
+            "id": referral_id,
+            "points": points,
+            "balance": balance,
+            "referrer": referrer_handle,
+            "new_count": new_count,
+            "pending_rewards": pending_rewards,
+        })
+    flash(message, "success")
+    return redirect(url_for("admin_dashboard") + "#refHub")
 
 
 @app.route("/admin/vendors/<int:vendor_id>/release-hold", methods=["POST"])
@@ -1363,12 +1594,11 @@ def admin_hive_bootstrap_owner():
         get_or_create_hive(existing["id"])
         return redirect(url_for("admin_hive_dashboard", owner="exists"))
     stamp = datetime.now(timezone.utc).isoformat()
-    slug = "".join(ch if ch.isalnum() else "." for ch in owner_username.lower()).strip(".") or "admin"
     query_db(
         """INSERT INTO users (username, email, password_hash, role, seller_type, company_name,
                plan, trial_started_at, subscription_expires_at, registered_at, account_status)
            VALUES (?, ?, ?, 'Admin', 'Individual', ?, 'super', ?, ?, ?, 'Active')""",
-        (owner_username, f"{slug}@bizhub.local",
+        (owner_username, _core.SUPPORT_EMAIL,
          generate_password_hash(secrets.token_urlsafe(32)), owner_username, stamp, stamp, stamp),
     )
     created = query_db("SELECT id FROM users WHERE username = ?", (owner_username,), one=True)
@@ -1837,7 +2067,61 @@ def admin_dashboard():
     )
     for spark in official_sparks:
         spark["caption"] = normalize_spark_caption(spark.get("caption"), spark)
-    return render_template("admin.html", official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, sponsor_price=SPONSOR_PRICE_GHS, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, loyalty_point_grants=loyalty_point_grants, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
+    # Sparks & Live control room. A failure here must never take the whole
+    # dashboard down, so the section degrades to an empty state instead.
+    try:
+        sparks_live = admin_sparks_live_snapshot()
+    except Exception:
+        logger.exception("Sparks & Live control room data unavailable")
+        sparks_live = {
+            "lives": [], "live_now": [], "sparks": [], "replays": [], "blocks": [], "activity": [],
+            "stats": {"lives_now": 0, "live_viewers": 0, "sparks_now": 0, "replays": 0, "blocked": 0},
+            "reasons": list(_core.LIVE_END_REASONS),
+            "scopes": _core.PUBLISHING_BLOCK_SCOPES,
+            "durations": {key: value[0] for key, value in _core.PUBLISHING_BLOCK_DURATIONS.items()},
+            "generated_label": "",
+        }
+    try:
+        listing_review = _core.listing_review_snapshot()
+    except Exception:
+        logger.exception("Could not build the listing review desk")
+        listing_review = {
+            "vendors": [], "feed": [], "stats": {}, "reasons": [], "states": {},
+            "vendors_pending": 0, "generated_label": "",
+        }
+    # A warning whose deadline passed is enforced the next time the console is
+    # opened, so nothing waits on a cron job that may not exist.
+    try:
+        _core.sweep_due_warnings()
+    except Exception:
+        logger.warning("Could not sweep the warning queue", exc_info=True)
+    try:
+        moderation_warnings = _core.moderation_warnings_snapshot("open")
+    except Exception:
+        logger.exception("Could not build the warning queue")
+        moderation_warnings = []
+    try:
+        moderation_trash = _core.moderation_trash_items(limit=60)
+    except Exception:
+        logger.exception("Could not read the recycle bin")
+        moderation_trash = []
+    try:
+        activity_log = _core.activity_log_entries(limit=120)
+        activity_counts = _core.activity_log_counts()
+        activity_actors = _core.activity_log_actors()
+    except Exception:
+        logger.exception("Could not build the activity log")
+        activity_log, activity_counts, activity_actors = [], {}, []
+    return render_template("admin.html", sparks_live=sparks_live, listing_review=listing_review,
+                           moderation_warnings=moderation_warnings, moderation_trash=moderation_trash,
+                           warning_channels=_core.MODERATION_WARNING_CHANNELS,
+                           warning_grace=_core.MODERATION_WARNING_GRACE,
+                           warning_actions=_core.MODERATION_WARNING_ACTIONS,
+                           warning_status=_core.MODERATION_WARNING_STATUS,
+                           activity_log=activity_log, activity_counts=activity_counts,
+                           activity_actors=activity_actors,
+                           activity_groups=_core.ACTIVITY_ACTION_GROUPS,
+                           official_sparks=official_sparks, users=users, subscription_status=subscription_status, listing_counts=listing_counts, ledger_entries=ledger_entries, subscription_receipts=subscription_receipts, reports=reports, verification_requests=verification_requests, disputes=disputes, admin_audit_logs=admin_audit_logs, total_revenue=total_revenue, pending_momo=pending_momo, verified_count=verified_count, top_brands_admin=top_brands_admin, top_brands_count=top_brands_count, delivery_services_count=delivery_services_count, delivery_requests_pending=delivery_requests_pending, bizride_pending_subs=bizride_pending_subs, bizride_drivers=bizride_drivers, bizride_stats=bizride_stats, sponsorships=sponsorships, featured_stats=featured_stats, publish_failures=publish_failures, vendors=vendors, sponsor_price=SPONSOR_PRICE_GHS, payment_holds=payment_holds, loyalty_gift_claims=loyalty_gift_claims, loyalty_point_grants=loyalty_point_grants, tozots_admin=tozots_admin, reconcile_log=reconcile_log, promotion_history=promotion_history, reconciled=request.args.get("reconciled") == "1", tozots_admin_email=TOZOTS_ADMIN_EMAIL, support_email=SUPPORT_EMAIL, reviews_email=_core.REVIEWS_EMAIL, review_signer=_core.REVIEW_TEAM_SIGNER, gift_paid=request.args.get("gift_paid") == "1", gift_error=request.args.get("gift_error"))
 
 
 @app.route("/admin/support-reset", methods=["GET","POST"])
@@ -1913,11 +2197,19 @@ def admin_adjust_points():
         return redirect(url_for("admin_dashboard"))
     existing = query_db("SELECT points FROM loyalty_accounts WHERE user_id = ?", (user_id,), one=True)
     previous_points = int(existing["points"] or 0) if existing else 0
-    if existing:
-        query_db("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?", (points, now, user_id))
-    else:
-        query_db("INSERT INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, ?, ?)", (user_id, points, now))
-    delta = points - previous_points
+    # Admin grants add to the balance, they never overwrite it. Every other
+    # source (orders, referrals, streaks, ratings) writes to the same table, so
+    # the balance stays one running total.
+    if points:
+        query_db(
+            "INSERT OR IGNORE INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, 0, ?)",
+            (user_id, now),
+        )
+        query_db(
+            "UPDATE loyalty_accounts SET points = COALESCE(points, 0) + ?, updated_at = ? WHERE user_id = ?",
+            (points, now, user_id),
+        )
+    delta = points
     if delta:
         try:
             import time as _time
@@ -2119,7 +2411,12 @@ def review_report(report_id):
         if action in {"Suspended", "Terminated"}:
             query_db("UPDATE delivery_services SET availability = 'Unavailable', updated_at = ? WHERE user_id = ?", (reviewed_at, report["target_user_id"]))
         notify_account_enforcement(report["target_user_id"], action, note)
-    create_notification(report["reporter_id"], "announcement", "Report reviewed", f"Your report about @{report['target_username']} was reviewed by BizHub. Outcome: {action}.", url_for("notifications"))
+    create_notification(
+        report["reporter_id"], "announcement", "Report reviewed",
+        f"Your report about @{report['target_username']} was reviewed by BizHub. Outcome: {action}."
+        + "\n\n" + _core.review_team_signature(session.get("admin_username")),
+        url_for("notifications"),
+    )
     if is_ajax_request():
         return jsonify({"success": True, "message": f"Report #{report_id} reviewed with outcome: {action}.", "report_id": report_id, "action": action})
     return redirect(url_for("admin_dashboard"))
@@ -2317,7 +2614,12 @@ def review_dispute(dispute_id):
     note = request.form.get("note", "").strip() or f"Dispute marked as {action} by administration."
     now = datetime.now(timezone.utc).isoformat()
     query_db("UPDATE disputes SET status = ?, resolution_note = ?, reviewed_at = ? WHERE id = ?", (action, note, now, dispute_id))
-    create_notification(dispute["reporter_id"], "announcement", f"Dispute #{dispute_id} Updated", f"Your dispute regarding '{dispute['subject']}' was reviewed. Status: {action}. Note: {note}", url_for("features"))
+    create_notification(
+        dispute["reporter_id"], "announcement", f"Dispute #{dispute_id} Updated",
+        f"Your dispute regarding '{dispute['subject']}' was reviewed. Status: {action}. Note: {note}"
+        + "\n\n" + _core.review_team_signature(session.get("admin_username")),
+        url_for("features"),
+    )
     query_db("INSERT INTO admin_audit_log (admin_username, action, target_username, details, created_at) VALUES (?, ?, ?, ?, ?)", (session.get("admin_username", "admin"), f"Dispute {action}", str(dispute["reporter_id"]), note, now))
     if is_ajax_request():
         return jsonify({"success": True, "message": f"Dispute #{dispute_id} updated to '{action}'.", "dispute_id": dispute_id, "status": action})
@@ -5467,3 +5769,1557 @@ def tozots_hive_admin_payments():
         "SELECT * FROM tozots_hive_payments ORDER BY created_at DESC LIMIT 100"
     )
     return {"payments": payments, "mode": HIVE_MODE, "paystack_enabled": bool(PAYSTACK_SECRET)}
+
+
+# ==========================================================================
+# 🛡️ SPARKS & LIVE CONTROL ROOM
+# --------------------------------------------------------------------------
+# The admin's single view of everything a vendor can broadcast. Every list is
+# built here so the page and the auto-refresh endpoint can never disagree.
+# ==========================================================================
+
+CONTROL_ROOM_ACTIVITY_ACTIONS = (
+    "Spark deleted",
+    "Live ended by admin",
+    "Live replay taken down",
+    "Recorded live deleted",
+    "Publishing blocked",
+    "Publishing block lifted",
+    "Vendor warned",
+)
+
+
+def _control_room_duration_label(started_at, ended_at=None):
+    """Human duration for a live: '1h 04m' while running, frozen once ended."""
+    start = _core._moderation_dt(started_at)
+    if not start:
+        return ""
+    end = _core._moderation_dt(ended_at) or datetime.now(timezone.utc)
+    seconds = max(0, int((end - start).total_seconds()))
+    hours, remainder = divmod(seconds, 3600)
+    minutes, secs = divmod(remainder, 60)
+    if hours:
+        return "%dh %02dm" % (hours, minutes)
+    if minutes:
+        return "%dm %02ds" % (minutes, secs)
+    return "%ds" % secs
+
+
+def _control_room_live_preview(live):
+    """What the admin card paints in its preview stage.
+
+    YouTube lives get a real muted embed, so the admin watches the actual
+    stream. Agora lives have no server-side frame grabber, so the card shows
+    the first featured item as a poster and the watch action opens the real
+    room in an overlay.
+    """
+    source = (live.get("stream_source") or "agora").strip().lower()
+    video_id = (live.get("youtube_video_id") or "").strip()
+    poster = ""
+    for item in live.get("featured") or []:
+        if item.get("image_url"):
+            try:
+                poster = _core.product_image_url(item["image_url"], 720, watermark=False)
+            except Exception:
+                poster = item["image_url"]
+            break
+    watch_url = "/live/%d" % int(live["id"])
+    if source == "youtube" and video_id:
+        return {
+            "kind": "youtube",
+            "embed": (
+                "https://www.youtube.com/embed/%s"
+                "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1" % video_id
+            ),
+            "poster": "https://i.ytimg.com/vi/%s/hqdefault.jpg" % video_id,
+            "watch_url": watch_url,
+        }
+    return {"kind": "agora", "embed": "", "poster": poster, "watch_url": watch_url}
+
+
+def _control_room_lives(now, limit=40):
+    cutoff = (now - timedelta(seconds=40)).isoformat()
+    rows = query_db(
+        """SELECT l.id, l.vendor_id, l.title, l.status, l.started_at, l.ends_at, l.ended_at,
+                  l.stream_source, l.replay_url, l.replay_status, l.moderation_state,
+                  l.ended_by, l.end_reason, l.end_note, l.channel_name, l.youtube_video_id,
+                  u.username, u.company_name, u.company_logo, u.role AS vendor_role,
+                  (SELECT COUNT(*) FROM live_viewers v
+                    WHERE v.live_session_id = l.id AND v.last_seen >= ?) AS viewers
+           FROM live_sessions l JOIN users u ON u.id = l.vendor_id
+           ORDER BY CASE WHEN l.status = 'live' THEN 0 ELSE 1 END, l.id DESC
+           LIMIT ?""",
+        (cutoff, limit),
+    ) or []
+    if not rows:
+        return []
+
+    ids = [int(row["id"]) for row in rows]
+    placeholders = ",".join("?" for _ in ids)
+
+    featured = {}
+    try:
+        for item in query_db(
+            "SELECT live_session_id, title, image_url, price, discount_percent, final_price "
+            "FROM live_featured_items WHERE live_session_id IN (" + placeholders + ") ORDER BY id",
+            tuple(ids),
+        ) or []:
+            featured.setdefault(int(item["live_session_id"]), []).append(item)
+    except Exception:
+        logger.warning("Featured live items unavailable in the control room", exc_info=True)
+
+    watchers = {}
+    try:
+        for viewer in query_db(
+            "SELECT v.live_session_id, v.uid, v.last_seen, u.username, u.company_name "
+            "FROM live_viewers v LEFT JOIN users u ON u.id = v.user_id "
+            "WHERE v.live_session_id IN (" + placeholders + ") AND v.last_seen >= ? "
+            "ORDER BY v.last_seen DESC",
+            tuple(ids) + (cutoff,),
+        ) or []:
+            watchers.setdefault(int(viewer["live_session_id"]), []).append(viewer)
+    except Exception:
+        logger.warning("Live watchers unavailable in the control room", exc_info=True)
+
+    lives = []
+    try:
+        badge_map = _core.spark_badge_map() or {}
+    except Exception:
+        badge_map = {}
+        logger.warning("Spark badges unavailable for the live cards", exc_info=True)
+    for row in rows:
+        item = dict(row)
+        live_id = int(item["id"])
+        item["is_live"] = (item.get("status") or "") == "live"
+        item["vendor_name"] = item.get("company_name") or item.get("username") or "Vendor"
+        item["badge"] = badge_map.get((item.get("username") or "").strip())
+        item["started_label"] = _core._moderation_label(item.get("started_at"))
+        item["ended_label"] = _core._moderation_label(item.get("ended_at") or item.get("ends_at"))
+        item["duration_label"] = _control_room_duration_label(
+            item.get("started_at"), None if item["is_live"] else (item.get("ended_at") or item.get("ends_at"))
+        )
+        item["featured"] = featured.get(live_id, [])
+        item["watchers"] = watchers.get(live_id, [])
+        item["watcher_names"] = [
+            (w.get("company_name") or w.get("username") or "Guest viewer")
+            for w in item["watchers"][:12]
+        ]
+        item["ended_by_admin"] = (item.get("moderation_state") or "") == "ended_by_admin"
+        item["has_replay"] = bool(item.get("replay_url")) and (item.get("replay_status") or "") == "ready"
+        item["preview"] = _control_room_live_preview(item)
+        lives.append(item)
+    return lives
+
+
+def _control_room_short_age(value, now):
+    """Compact age for a tile caption: '12m ago', '3h ago', '2d ago'."""
+    moment = _core._moderation_dt(value)
+    if not moment:
+        return ""
+    seconds = max(int((now - moment).total_seconds()), 0)
+    if seconds < 60:
+        return "just now"
+    minutes = seconds // 60
+    if minutes < 60:
+        return "%dm ago" % minutes
+    hours = minutes // 60
+    if hours < 24:
+        return "%dh ago" % hours
+    return "%dd ago" % (hours // 24)
+
+
+def _control_room_expiry_label(expires, now):
+    """How long an active Spark still has on the strip."""
+    if not expires:
+        return ""
+    seconds = int((expires - now).total_seconds())
+    if seconds <= 0:
+        return "Expired"
+    hours, minutes = seconds // 3600, (seconds % 3600) // 60
+    if hours:
+        return "%dh %02dm left" % (hours, minutes)
+    return "%dm left" % max(1, minutes)
+
+
+def _control_room_spark_media(row):
+    """Browser-ready source and poster for one Spark tile.
+
+    Cloudinary videos get a real first-frame poster so a video Spark never
+    paints a black box; local uploads return no poster and the template falls
+    back to the ``#t=0.1`` fragment, which makes the browser paint frame one
+    from metadata alone.
+    """
+    media_url = (row.get("media_url") or "").strip()
+    media_type = (row.get("media_type") or "").lower()
+    if not media_url or media_type == "text":
+        return "", ""
+    try:
+        src = _core.spark_media_url(media_url, media_type)
+    except Exception:
+        src = media_url
+    poster = ""
+    try:
+        if media_type == "video":
+            poster = _core.video_poster_url(media_url, 480)
+        else:
+            poster = _core.spark_thumb_url(media_url, media_type, 480)
+    except Exception:
+        poster = ""
+    return src, poster or ""
+
+
+def _control_room_sparks(now, limit=240):
+    """Active Sparks only, one box per vendor.
+
+    Expired Sparks are dropped here rather than in the template: the control
+    room is a moderation surface, so a Spark that already left the strip is
+    not something an admin can act on. Grouping by vendor keeps a store with
+    ten Sparks in one box instead of ten near-identical rows.
+    """
+    rows = query_db(
+        """SELECT s.id, s.vendor_id, s.media_url, s.media_type, s.caption, s.created_at, s.expires_at,
+                  s.text_background, s.text_color, s.text_font, s.badge_tier,
+                  COALESCE(s.is_official, 0) AS is_official,
+                  COALESCE(s.view_count, 0) AS view_count,
+                  u.username, u.company_name, u.company_logo, u.role AS vendor_role,
+                  (SELECT COUNT(*) FROM spark_likes l WHERE l.spark_id = s.id) AS likes,
+                  (SELECT COUNT(*) FROM spark_comments c WHERE c.spark_id = s.id) AS comments
+           FROM sparks s JOIN users u ON u.id = s.vendor_id
+           ORDER BY s.created_at DESC LIMIT ?""",
+        (limit,),
+    ) or []
+    try:
+        badge_map = _core.spark_badge_map() or {}
+    except Exception:
+        badge_map = {}
+        logger.warning("Spark badges unavailable in the control room", exc_info=True)
+
+    vendors = {}
+    for row in rows:
+        item = dict(row)
+        expires = _core._moderation_dt(item.get("expires_at"))
+        if expires and expires <= now:
+            continue  # Expired Sparks never reach the control room.
+        username = (item.get("username") or "").strip()
+        role = (item.get("vendor_role") or "").strip().lower()
+        is_official = (
+            bool(int(item.get("is_official") or 0))
+            or role in ("admin", "super admin")
+            or username.lower() == "bizhub_official"
+        )
+        item["is_official"] = is_official
+        vendor_id = int(item.get("vendor_id") or 0)
+        group = vendors.get(vendor_id)
+        if group is None:
+            logo = item.get("company_logo") or ""
+            if is_official:
+                logo = "/static/uploads/bizhub-app-icon.png"
+            elif logo:
+                try:
+                    logo = _core.product_image_url(logo, 96, watermark=False)
+                except Exception:
+                    logo = item.get("company_logo") or ""
+            group = {
+                "vendor_id": vendor_id,
+                "vendor_name": _core._spark_vendor_name(item),
+                "username": username,
+                "company_logo": logo,
+                "vendor_role": role,
+                "is_official": is_official,
+                "badge": badge_map.get(username),
+                "spark_count": 0,
+                "views": 0,
+                "likes": 0,
+                "comments": 0,
+                "latest_label": _core._moderation_label(item.get("created_at")),
+                "latest_at": item.get("created_at") or "",
+                "sparks": [],
+            }
+            vendors[vendor_id] = group
+        media_type = (item.get("media_type") or "").lower()
+        src, poster = _control_room_spark_media(item)
+        spark = {
+            "id": int(item["id"]),
+            "kind": {"text": "Text", "video": "Video", "image": "Picture"}.get(media_type, "Picture"),
+            "media_type": media_type,
+            "caption": item.get("caption") or "",
+            "text_background": item.get("text_background") or "#1F2C34",
+            "text_color": item.get("text_color") or "#FFFFFF",
+            "text_font": item.get("text_font") or "bold",
+            "src": src,
+            "poster": poster,
+            "is_video": media_type == "video",
+            "is_text": media_type == "text",
+            "is_official": is_official,
+            "view_count": int(item.get("view_count") or 0),
+            "likes": int(item.get("likes") or 0),
+            "comments": int(item.get("comments") or 0),
+            "published_label": _core._moderation_label(item.get("created_at")),
+            "published_short": _control_room_short_age(item.get("created_at"), now),
+            "expires_label": _core._moderation_label(item.get("expires_at")),
+            "expires_in_label": _control_room_expiry_label(expires, now),
+        }
+        group["sparks"].append(spark)
+        group["spark_count"] += 1
+        group["views"] += spark["view_count"]
+        group["likes"] += spark["likes"]
+        group["comments"] += spark["comments"]
+        if is_official:
+            group["is_official"] = True
+    groups = list(vendors.values())
+    # BizHub Official leads; every other box keeps the freshest-Spark order the
+    # query already produced (sort is stable).
+    groups.sort(key=lambda group: 0 if group["is_official"] else 1)
+    return groups
+
+
+def _control_room_replays(limit=60):
+    rows = query_db(
+        """SELECT l.id, l.vendor_id, l.title, l.started_at, l.ended_at, l.ends_at,
+                  l.replay_url, l.replay_status, l.moderation_state, l.end_reason,
+                  u.username, u.company_name, u.company_logo
+           FROM live_sessions l JOIN users u ON u.id = l.vendor_id
+           WHERE l.status != 'live' AND l.replay_url IS NOT NULL
+             AND l.replay_status IN ('ready', 'removed')
+           ORDER BY COALESCE(l.ended_at, l.ends_at) DESC LIMIT ?""",
+        (limit,),
+    ) or []
+    replays = []
+    try:
+        badge_map = _core.spark_badge_map() or {}
+    except Exception:
+        badge_map = {}
+    for row in rows:
+        item = dict(row)
+        item["vendor_name"] = item.get("company_name") or item.get("username") or "Vendor"
+        item["badge"] = badge_map.get((item.get("username") or "").strip())
+        item["ended_label"] = _core._moderation_label(item.get("ended_at") or item.get("ends_at"))
+        item["duration_label"] = _control_room_duration_label(
+            item.get("started_at"), item.get("ended_at") or item.get("ends_at")
+        )
+        # A taken-down replay keeps its file, so the admin can put it back.
+        item["is_removed"] = (item.get("replay_status") or "") == "removed"
+        replays.append(item)
+    return replays
+
+
+def _control_room_blocks(now, limit=60):
+    rows = query_db(
+        """SELECT b.*, u.username, u.company_name, u.company_logo, u.role
+           FROM publishing_blocks b JOIN users u ON u.id = b.user_id
+           WHERE b.lifted_at IS NULL
+           ORDER BY b.id DESC LIMIT ?""",
+        (limit,),
+    ) or []
+    blocks = []
+    for row in rows:
+        item = dict(row)
+        item["vendor_name"] = item.get("company_name") or item.get("username") or "User"
+        # publishing_blocks keys on user_id; the control room groups by vendor,
+        # so expose the same id under the name every other row uses.
+        item["vendor_id"] = item.get("user_id")
+        item["scope_label"] = _core.PUBLISHING_BLOCK_SCOPES.get(item.get("scope") or "both", "Sparks and live")
+        item["blocked_label"] = _core._moderation_label(item.get("created_at"))
+        expires = _core._moderation_dt(item.get("expires_at"))
+        item["expires_label"] = _core._moderation_label(item.get("expires_at")) if expires else "Permanent"
+        item["is_expired"] = bool(expires and expires <= now)
+        blocks.append(item)
+    return blocks
+
+
+def _control_room_activity(limit=30):
+    placeholders = ",".join("?" for _ in CONTROL_ROOM_ACTIVITY_ACTIONS)
+    rows = query_db(
+        "SELECT admin_username, action, target_username, details, created_at "
+        "FROM admin_audit_log WHERE action IN (" + placeholders + ") "
+        "ORDER BY id DESC LIMIT ?",
+        tuple(CONTROL_ROOM_ACTIVITY_ACTIONS) + (limit,),
+    ) or []
+    activity = []
+    for row in rows:
+        item = dict(row)
+        item["when_label"] = _core._moderation_label(item.get("created_at"))
+        activity.append(item)
+    return activity
+
+
+def admin_sparks_live_snapshot():
+    """Everything the control room renders, in one dict."""
+    _core._ensure_moderation_schema()
+    now = datetime.now(timezone.utc)
+    lives = _control_room_lives(now)
+    spark_vendors = _control_room_sparks(now)
+    spark_total = sum(vendor["spark_count"] for vendor in spark_vendors)
+    # Flat id -> Spark map for the full-screen viewer, so tapping a tile never
+    # needs a second round trip.
+    spark_viewer = {}
+    for vendor in spark_vendors:
+        for spark in vendor["sparks"]:
+            entry = dict(spark)
+            entry.update({
+                "vendor_id": vendor["vendor_id"],
+                "vendor_name": vendor["vendor_name"],
+                "username": vendor["username"],
+                "logo": vendor["company_logo"],
+                "badge": vendor["badge"],
+            })
+            spark_viewer[str(spark["id"])] = entry
+    # The Sparks tab opens on people, so the uploader sheet needs the identity
+    # and the numbers without a second round trip.
+    spark_vendors_index = {}
+    for vendor in spark_vendors:
+        spark_vendors_index[str(vendor["vendor_id"])] = {
+            "vendor_id": vendor["vendor_id"],
+            "name": vendor["vendor_name"],
+            "username": vendor["username"],
+            "logo": vendor["company_logo"],
+            "badge": vendor["badge"],
+            "is_official": vendor["is_official"],
+            "spark_count": vendor["spark_count"],
+            "views": vendor["views"],
+            "likes": vendor["likes"],
+            "comments": vendor["comments"],
+        }
+    replays = _control_room_replays()
+    blocks = _control_room_blocks(now)
+    activity = _control_room_activity()
+    live_now = [live for live in lives if live["is_live"]]
+    return {
+        "generated_at": now.isoformat(),
+        "generated_label": now.strftime("%d %b %Y, %I:%M:%S %p"),
+        "lives": lives,
+        "live_now": live_now,
+        "sparks": spark_vendors,
+        "spark_total": spark_total,
+        "spark_viewer": spark_viewer,
+        "spark_vendors": spark_vendors_index,
+        "replays": replays,
+        "blocks": blocks,
+        "activity": activity,
+        "stats": {
+            "lives_now": len(live_now),
+            "live_viewers": sum(int(live.get("viewers") or 0) for live in live_now),
+            "sparks_now": spark_total,
+            "spark_vendors": len(spark_vendors),
+            "replays": len(replays),
+            "blocked": len([block for block in blocks if not block["is_expired"]]),
+        },
+        "reasons": list(_core.LIVE_END_REASONS),
+        "scopes": _core.PUBLISHING_BLOCK_SCOPES,
+        "durations": {key: value[0] for key, value in _core.PUBLISHING_BLOCK_DURATIONS.items()},
+    }
+
+
+@app.route("/admin/sparks-live")
+def admin_sparks_live_room():
+    """Shareable entry point for the control room section of the dashboard."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    return redirect(url_for("admin_dashboard") + "#sparks-live-control")
+
+
+def _control_room_light():
+    """Counters only — the shape the 30-second poll actually needs.
+
+    The full snapshot joins every Spark to its likes and comments and builds a
+    media map for the viewer. That is the right shape for the first paint and
+    the wrong shape for a phone that only wants to know whether a number moved.
+    """
+    _core._ensure_moderation_schema()
+    now = datetime.now(timezone.utc)
+    lives = _control_room_lives(now)
+    live_now = [live for live in lives if live["is_live"]]
+
+    active_sparks = 0
+    for row in query_db("SELECT expires_at FROM sparks") or []:
+        expires = _core._moderation_dt(row["expires_at"])
+        if not expires or expires > now:
+            active_sparks += 1
+
+    replay_row = query_db(
+        "SELECT COUNT(*) AS n FROM live_sessions WHERE status != 'live' "
+        "AND replay_url IS NOT NULL AND replay_status IN ('ready', 'removed')",
+        one=True,
+    )
+    replays = min(int(replay_row["n"] or 0), 60) if replay_row else 0
+
+    blocked = 0
+    for row in query_db("SELECT expires_at FROM publishing_blocks WHERE lifted_at IS NULL") or []:
+        expires = _core._moderation_dt(row["expires_at"])
+        if not expires or expires > now:
+            blocked += 1
+
+    return {
+        "generated_label": now.strftime("%d %b %Y, %I:%M:%S %p"),
+        "stats": {
+            "lives_now": len(live_now),
+            "live_viewers": sum(int(live.get("viewers") or 0) for live in live_now),
+            "sparks_now": active_sparks,
+            "replays": replays,
+            "blocked": blocked,
+        },
+        "live_now": [{"id": live["id"], "viewers": live.get("viewers")} for live in live_now],
+    }
+
+
+@app.route("/api/admin/sparks-live/overview")
+def admin_sparks_live_overview():
+    """Auto-refresh feed for the control room.
+
+    ``?light=1`` returns counters and live viewer numbers only. The room polls
+    that shape, so a phone never re-downloads every Spark, its media URLs and
+    the audit trail just to keep six numbers honest.
+    """
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    try:
+        if request.args.get("light") == "1":
+            payload = {"success": True}
+            payload.update(_control_room_light())
+            return jsonify(payload)
+        snapshot = admin_sparks_live_snapshot()
+    except Exception:
+        logger.exception("Could not build the Sparks & Live control room snapshot")
+        return jsonify({"success": False, "error": "The control room could not be refreshed."}), 500
+    payload = {"success": True}
+    payload.update(snapshot)
+    return jsonify(payload)
+
+
+def _control_room_reason():
+    reason = (request.form.get("reason") or "").strip()
+    note = (request.form.get("note") or "").strip()
+    if reason.lower().startswith("other"):
+        reason = note or "Policy violation"
+    return reason or "Policy violation", note
+
+
+@app.route("/admin/sparks-live/live/<int:live_id>/end", methods=["POST"])
+def admin_control_end_live(live_id):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    reason, note = _control_room_reason()
+    live = _core.end_live_by_admin(live_id, reason, note, session.get("admin_username", "admin"))
+    if not live:
+        return _admin_action_response(False, "That live session no longer exists.", 404, anchor="sparks-live-control")
+    return _admin_action_response(
+        True,
+        "Live ended. The vendor was told why by in-app alert, push and email.",
+        anchor="sparks-live-control",
+        live_id=live_id,
+    )
+
+
+@app.route("/admin/sparks-live/live/<int:live_id>/replay/takedown", methods=["POST"])
+def admin_control_take_down_replay(live_id):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    reason, note = _control_room_reason()
+    live = _core.take_down_live_replay(live_id, reason, note, session.get("admin_username", "admin"))
+    if not live:
+        return _admin_action_response(False, "That recorded live no longer exists.", 404, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Replay removed from the public replay zone.", anchor="sparks-live-control", live_id=live_id
+    )
+
+
+@app.route("/admin/sparks-live/live/<int:live_id>/delete", methods=["POST"])
+def admin_control_delete_live(live_id):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    reason, note = _control_room_reason()
+    live = _core.delete_live_session(live_id, reason, note, session.get("admin_username", "admin"))
+    if not live:
+        return _admin_action_response(False, "That recorded live no longer exists.", 404, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Recorded live deleted.", anchor="sparks-live-control", live_id=live_id
+    )
+
+
+@app.route("/admin/sparks-live/spark/<int:spark_id>/delete", methods=["POST"])
+def admin_control_delete_spark(spark_id):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    reason, note = _control_room_reason()
+    spark = _core.delete_spark_by_admin(spark_id, reason, note, session.get("admin_username", "admin"))
+    if not spark:
+        return _admin_action_response(False, "That Spark no longer exists.", 404, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Spark deleted. It is in the recycle bin if you need it back.",
+        anchor="sparks-live-control", spark_id=spark_id
+    )
+
+
+@app.route("/admin/sparks-live/sparks/bulk-delete", methods=["POST"])
+def admin_control_bulk_delete_sparks():
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    raw = request.form.get("spark_ids") or ""
+    ids = []
+    for chunk in str(raw).replace(" ", "").split(","):
+        if chunk.isdigit():
+            ids.append(int(chunk))
+    ids = ids[:60]
+    if not ids:
+        return _admin_action_response(False, "Select at least one Spark first.", 400, anchor="sparks-live-control")
+    reason, note = _control_room_reason()
+    removed = 0
+    for spark_id in ids:
+        try:
+            if _core.delete_spark_by_admin(spark_id, reason, note, session.get("admin_username", "admin")):
+                removed += 1
+        except Exception:
+            logger.warning("Bulk Spark delete skipped #%s", spark_id, exc_info=True)
+    if not removed:
+        return _admin_action_response(False, "None of those Sparks could be deleted.", 400, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "%d Spark%s deleted." % (removed, "" if removed == 1 else "s"),
+        anchor="sparks-live-control", removed=removed,
+    )
+
+
+@app.route("/admin/sparks-live/block", methods=["POST"])
+def admin_control_block_publisher():
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    raw_user = (request.form.get("user_id") or "").strip()
+    username = (request.form.get("username") or "").strip()
+    user = None
+    if raw_user.isdigit():
+        user = query_db("SELECT * FROM users WHERE id = ?", (int(raw_user),), one=True)
+    if not user and username:
+        user = query_db("SELECT * FROM users WHERE username = ?", (username,), one=True)
+    if not user:
+        return _admin_action_response(False, "Choose the vendor you want to block.", 400, anchor="sparks-live-control")
+    scope = (request.form.get("scope") or "both").strip().lower()
+    if scope not in _core.PUBLISHING_BLOCK_SCOPES:
+        scope = "both"
+    duration = (request.form.get("duration") or "7d").strip().lower()
+    if duration not in _core.PUBLISHING_BLOCK_DURATIONS:
+        duration = "7d"
+    reason, note = _control_room_reason()
+    block, duration_label = _core.create_publishing_block(
+        user["id"], scope, reason, note, session.get("admin_username", "admin"), duration
+    )
+    _core._moderation_audit(
+        session.get("admin_username", "admin"), "Publishing blocked", user["id"],
+        "%s blocked from %s for %s. Reason: %s%s" % (
+            user.get("username"), _core.PUBLISHING_BLOCK_SCOPES.get(scope, scope),
+            duration_label, reason, (" - " + note) if note else ""
+        ),
+    )
+    _core.notify_publishing_block(user, block, "spark" if scope == "spark" else "live")
+    return _admin_action_response(
+        True,
+        "%s can no longer %s (%s)." % (
+            user.get("company_name") or user.get("username"),
+            "publish Sparks" if scope == "spark" else ("go live" if scope == "live" else "publish Sparks or go live"),
+            duration_label,
+        ),
+        anchor="sparks-live-control",
+        block_id=block["id"] if block else None,
+    )
+
+
+@app.route("/admin/sparks-live/block/<int:block_id>/lift", methods=["POST"])
+def admin_control_lift_block(block_id):
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    block = _core.lift_publishing_block(block_id, session.get("admin_username", "admin"))
+    if not block:
+        return _admin_action_response(False, "That block no longer exists.", 404, anchor="sparks-live-control")
+    user = query_db("SELECT * FROM users WHERE id = ?", (int(block["user_id"]),), one=True)
+    _core._moderation_audit(
+        session.get("admin_username", "admin"), "Publishing block lifted", block["user_id"],
+        "Publishing block #%s lifted for %s." % (block_id, (user or {}).get("username") or block["user_id"]),
+    )
+    if user:
+        try:
+            create_notification(
+                user["id"], "announcement", "You can publish again",
+                "The BizHub team lifted your publishing restriction. You can publish Sparks and go live again."
+                + "\n\n" + _core.review_team_signature(session.get("admin_username")),
+                "/notifications", channels=("inapp", "push", "email"),
+            )
+        except Exception:
+            logger.warning("Could not notify user %s about the lifted block", user.get("id"), exc_info=True)
+    return _admin_action_response(True, "Publishing block lifted.", anchor="sparks-live-control")
+
+
+@app.route("/admin/sparks-live/warn", methods=["POST"])
+def admin_control_warn_vendor():
+    """A formal warning that stops nothing but is on the record."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    raw_user = (request.form.get("user_id") or "").strip()
+    user = query_db("SELECT * FROM users WHERE id = ?", (int(raw_user),), one=True) if raw_user.isdigit() else None
+    if not user:
+        return _admin_action_response(False, "Choose the vendor you want to warn.", 400, anchor="sparks-live-control")
+    reason, note = _control_room_reason()
+    message = "The BizHub team reviewed your Sparks and live content. Reason: %s." % reason
+    if note:
+        message += " %s" % note
+    message += " This is a formal warning. Repeat issues can stop you publishing Sparks or going live."
+    message += "\n\n" + _core.review_team_signature(session.get("admin_username"))
+    try:
+        create_notification(
+            user["id"], "announcement", "Formal warning from BizHub",
+            message, "/notifications", channels=("inapp", "push", "email"),
+        )
+    except Exception:
+        logger.warning("Could not send the warning to user %s", user.get("id"), exc_info=True)
+    _core._moderation_audit(
+        session.get("admin_username", "admin"), "Vendor warned", user["id"],
+        "Warning sent to %s. Reason: %s%s" % (
+            user.get("username"), reason, (" - " + note) if note else ""
+        ),
+    )
+    return _admin_action_response(
+        True, "Warning sent to %s." % (user.get("company_name") or user.get("username")),
+        anchor="sparks-live-control",
+    )
+
+# --------------------------------------------------------------------------
+# Listing review desk
+# One card per vendor, every listing inside it, and a decision that reaches
+# the vendor on in-app, push, email and SMS.
+# --------------------------------------------------------------------------
+@app.route("/admin/listings")
+def admin_listing_review_room():
+    """Shareable entry point for the listing review desk."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    return redirect(url_for("admin_dashboard") + "#listing-review")
+
+
+@app.route("/api/admin/listings/overview")
+def admin_listing_review_overview():
+    """Live feed for the review desk: grouped vendors, counts and the strip.
+
+    ``?light=1`` returns the counters, the new-listing strip and a compact
+    vendor index, and nothing else. The desk polls that shape, so a phone
+    never re-downloads every listing description just to keep a badge honest.
+    """
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    from flask import request
+    try:
+        snapshot = _core.listing_review_snapshot()
+    except Exception:
+        logger.exception("Could not build the listing review snapshot")
+        return jsonify({"success": False, "error": "The review desk could not be refreshed."}), 500
+    if request.args.get("light"):
+        return jsonify({
+            "success": True,
+            "generated_label": snapshot.get("generated_label", ""),
+            "stats": snapshot.get("stats", {}),
+            "feed": snapshot.get("feed", []),
+            "vendors_pending": snapshot.get("vendors_pending", 0),
+            "total_listings": snapshot.get("total_listings", 0),
+            "reported_listings": snapshot.get("reported_listings", 0),
+            "vendor_index": [
+                {
+                    "id": group.get("vendor_id"),
+                    "name": group.get("vendor_name"),
+                    "handle": group.get("username"),
+                    "status": group.get("account_status"),
+                    "pending": group.get("pending_count", 0),
+                    "reported": (group.get("reported_count", 0) or 0) + (group.get("open_reports", 0) or 0),
+                    "hidden": group.get("hidden_count", 0),
+                    "total": group.get("total_count", 0),
+                }
+                for group in snapshot.get("vendors", [])
+            ],
+        })
+    payload = {"success": True}
+    payload.update(snapshot)
+    return jsonify(payload)
+
+
+@app.route("/admin/listings/<int:product_id>/history")
+def admin_listing_review_history(product_id):
+    """The audit trail for one listing."""
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    try:
+        events = _core.listing_review_events(product_id)
+    except Exception:
+        logger.exception("Could not read the review history for listing #%s", product_id)
+        return jsonify({"success": False, "error": "That history could not be loaded."}), 500
+    return jsonify({"success": True, "events": events})
+
+
+def _listing_review_decision():
+    """Read the action, reason and note from a review form."""
+    action = (request.form.get("action") or "").strip().lower()
+    reason = (request.form.get("reason") or "").strip()
+    note = (request.form.get("note") or "").strip()
+    if reason.lower().startswith("other"):
+        reason = note or "Policy violation"
+    return action, reason, note
+
+
+@app.route("/admin/listings/<int:product_id>/review", methods=["POST"])
+def admin_listing_review_action(product_id):
+    """Approve, flag, hide, remove or restore one listing."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    action, reason, note = _listing_review_decision()
+    if action not in _core.LISTING_REVIEW_STATES:
+        return _admin_action_response(
+            False, "Choose what to do with this listing.", 400, anchor="listing-review"
+        )
+    product, error = _core.set_listing_review_state(
+        product_id, action, reason, note, session.get("admin_username", "admin")
+    )
+    if error:
+        return _admin_action_response(False, error, 404, anchor="listing-review")
+    label = _core.LISTING_REVIEW_STATES.get(action, action)
+    return _admin_action_response(
+        True,
+        "\"%s\" is now %s. The vendor was told by in-app alert, push, email and SMS." % (
+            product.get("title") or "Listing", label.lower()
+        ),
+        anchor="listing-review",
+        product_id=product_id,
+        state=action,
+    )
+
+
+@app.route("/admin/listings/vendor/<int:vendor_id>/review", methods=["POST"])
+def admin_listing_review_vendor_action(vendor_id):
+    """Apply one decision to every waiting listing from a single vendor."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    action, reason, note = _listing_review_decision()
+    if action not in _core.LISTING_REVIEW_STATES:
+        return _admin_action_response(
+            False, "Choose what to do with these listings.", 400, anchor="listing-review"
+        )
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(vendor_id),), one=True)
+    if not vendor:
+        return _admin_action_response(
+            False, "That vendor account no longer exists.", 404, anchor="listing-review"
+        )
+    scope = (request.form.get("scope") or "pending").strip().lower()
+    if scope == "all":
+        rows = query_db(
+            "SELECT id AS product_id FROM products WHERE seller = ? ORDER BY id DESC LIMIT 200",
+            (vendor.get("username"),),
+        ) or []
+    else:
+        rows = query_db(
+            """SELECT r.product_id FROM listing_reviews r
+               WHERE r.vendor_id = ? AND r.state = 'pending' ORDER BY r.id DESC LIMIT 60""",
+            (int(vendor_id),),
+        ) or []
+    if not rows:
+        return _admin_action_response(
+            False, "Nothing is waiting for review from this vendor.", 400, anchor="listing-review"
+        )
+    done = 0
+    for row in rows:
+        try:
+            product, error = _core.set_listing_review_state(
+                row["product_id"], action, reason, note, session.get("admin_username", "admin")
+            )
+            if not error:
+                done += 1
+        except Exception:
+            logger.warning(
+                "Bulk listing review skipped #%s", row.get("product_id"), exc_info=True
+            )
+    if not done:
+        return _admin_action_response(
+            False, "None of those listings could be updated.", 400, anchor="listing-review"
+        )
+    label = _core.LISTING_REVIEW_STATES.get(action, action)
+    return _admin_action_response(
+        True,
+        "%d listing%s from %s %s now %s. The vendor was notified on every channel." % (
+            done, "" if done == 1 else "s",
+            vendor.get("company_name") or vendor.get("username"),
+            "is" if done == 1 else "are", label.lower(),
+        ),
+        anchor="listing-review",
+        vendor_id=vendor_id,
+        state=action,
+        updated=done,
+    )
+
+
+@app.route("/admin/listings/vendor/<int:vendor_id>/message", methods=["POST"])
+def admin_listing_review_message_vendor(vendor_id):
+    """Send the vendor a plain note without changing any listing."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(vendor_id),), one=True)
+    if not vendor:
+        return _admin_action_response(
+            False, "That vendor account no longer exists.", 404, anchor="listing-review"
+        )
+    message = (request.form.get("message") or "").strip()[:900]
+    if not message:
+        return _admin_action_response(
+            False, "Write the message you want the vendor to read.", 400, anchor="listing-review"
+        )
+    # The note is signed the same way a decision is, so a plain message still
+    # tells the vendor who sent it and where to take a complaint.
+    signed = message + "\n\n" + _core.review_team_signature(session.get("admin_username"))
+    try:
+        create_notification(
+            vendor["id"], "listing", "Message from the BizHub review team",
+            signed, "/notifications", channels=("inapp", "push", "email", "sms"),
+        )
+    except Exception:
+        logger.warning("Could not message vendor %s", vendor.get("id"), exc_info=True)
+        return _admin_action_response(
+            False, "The message could not be sent. Try again.", 500, anchor="listing-review"
+        )
+    _core._moderation_audit(
+        session.get("admin_username", "admin"), "Listing note sent", vendor["id"],
+        "Review desk message to %s: %s" % (vendor.get("username"), message[:200]),
+    )
+    return _admin_action_response(
+        True, "Message sent to %s." % (vendor.get("company_name") or vendor.get("username")),
+        anchor="listing-review",
+    )
+
+
+# --------------------------------------------------------------------------
+# Activity log
+# One readable history of every moderation action and every admin note.
+# --------------------------------------------------------------------------
+@app.route("/api/admin/activity")
+def admin_activity_feed():
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    group = (request.args.get("group") or "all").strip().lower()
+    actor = (request.args.get("actor") or "").strip()
+    search = (request.args.get("q") or "").strip()
+    try:
+        limit = max(20, min(int(request.args.get("limit") or 200), 400))
+    except (TypeError, ValueError):
+        limit = 200
+    try:
+        entries = _core.activity_log_entries(group=group, actor=actor, search=search, limit=limit)
+        counts = _core.activity_log_counts()
+        actors = _core.activity_log_actors()
+    except Exception:
+        logger.exception("Could not read the admin activity log")
+        return jsonify({"success": False, "error": "The activity log could not be loaded."}), 500
+    return jsonify({
+        "success": True,
+        "entries": entries,
+        "counts": counts,
+        "actors": actors,
+        "groups": _core.ACTIVITY_ACTION_GROUPS,
+    })
+
+
+@app.route("/admin/activity/note", methods=["POST"])
+def admin_activity_note():
+    """Write a free-text admin note into the same log as the actions."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    note = (request.form.get("note") or "").strip()[:900]
+    if not note:
+        return _admin_action_response(
+            False, "Write the note before saving it.", 400, anchor="activity-log"
+        )
+    target_label = (request.form.get("target_label") or "").strip()[:180]
+    target_type = (request.form.get("target_type") or "note").strip()[:40]
+    target_id = request.form.get("target_id") or None
+    ok = _core.log_admin_activity(
+        "Admin note", target_type=target_type, target_id=target_id,
+        target_label=target_label or "General note", detail=note, note=note,
+        actor=session.get("admin_username", "admin"), group="note",
+    )
+    if not ok:
+        return _admin_action_response(
+            False, "The note could not be saved. Try again.", 500, anchor="activity-log"
+        )
+    return _admin_action_response(
+        True, "Note saved to the activity log.", anchor="activity-log"
+    )
+
+
+# --------------------------------------------------------------------------
+# Store-level moderation
+# A reported store or kitchen is dealt with as a whole, not item by item.
+# --------------------------------------------------------------------------
+@app.route("/admin/listings/vendor/<int:vendor_id>/suspend", methods=["POST"])
+def admin_suspend_vendor_store(vendor_id):
+    """Suspend a store and take every one of its listings off the shelf."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(vendor_id),), one=True)
+    if not vendor:
+        return _admin_action_response(
+            False, "That vendor account no longer exists.", 404, anchor="listing-review"
+        )
+    reason = (request.form.get("reason") or "").strip()[:180] or "Policy violation"
+    note = (request.form.get("note") or "").strip()[:600]
+    admin_name = session.get("admin_username", "admin")
+    now = datetime.now(timezone.utc).isoformat()
+    query_db(
+        "UPDATE users SET account_status = 'Suspended', enforcement_reason = ?, suspended_until = NULL "
+        "WHERE id = ?",
+        (note or reason, int(vendor_id)),
+    )
+    try:
+        query_db(
+            "INSERT INTO enforcement_actions (user_id, action, reason, created_at) VALUES (?,?,?,?)",
+            (int(vendor_id), "Suspended", note or reason, now),
+        )
+    except Exception:
+        logger.warning("Could not record the suspension for vendor %s", vendor_id, exc_info=True)
+    hidden = 0
+    for row in query_db(
+        "SELECT id FROM products WHERE seller = ? ORDER BY id DESC LIMIT 300",
+        (vendor.get("username"),),
+    ) or []:
+        try:
+            _, error = _core.set_listing_review_state(
+                row["id"], "hidden", reason, note, admin_name
+            )
+            if not error:
+                hidden += 1
+        except Exception:
+            logger.warning("Could not hide listing #%s on suspension", row.get("id"), exc_info=True)
+    try:
+        notify_account_enforcement(int(vendor_id), "Suspended", note or reason)
+    except Exception:
+        logger.warning("Could not notify vendor %s of the suspension", vendor_id, exc_info=True)
+    _core.log_admin_activity(
+        "Store suspended", target_type="vendor", target_id=vendor_id,
+        target_label=vendor.get("company_name") or vendor.get("username"),
+        detail="Suspended the store and hid %d listing(s). Reason: %s" % (hidden, reason),
+        note=note, actor=admin_name, group="account",
+    )
+    return _admin_action_response(
+        True,
+        "%s is suspended and %d listing%s came off the shelf. The vendor was notified." % (
+            vendor.get("company_name") or vendor.get("username"),
+            hidden, "" if hidden == 1 else "s",
+        ),
+        anchor="listing-review",
+    )
+
+
+@app.route("/admin/listings/vendor/<int:vendor_id>/reinstate", methods=["POST"])
+def admin_reinstate_vendor_store(vendor_id):
+    """Lift a suspension and put the store's listings back on the shelf."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    vendor = query_db("SELECT * FROM users WHERE id = ?", (int(vendor_id),), one=True)
+    if not vendor:
+        return _admin_action_response(
+            False, "That vendor account no longer exists.", 404, anchor="listing-review"
+        )
+    note = (request.form.get("note") or "").strip()[:600]
+    admin_name = session.get("admin_username", "admin")
+    query_db(
+        "UPDATE users SET account_status = 'Active', enforcement_reason = NULL, suspended_until = NULL "
+        "WHERE id = ?",
+        (int(vendor_id),),
+    )
+    restored = 0
+    for row in query_db(
+        "SELECT id FROM products WHERE seller = ? ORDER BY id DESC LIMIT 300",
+        (vendor.get("username"),),
+    ) or []:
+        try:
+            _, error = _core.set_listing_review_state(
+                row["id"], "approved", "Store reinstated", note, admin_name
+            )
+            if not error:
+                restored += 1
+        except Exception:
+            logger.warning("Could not restore listing #%s", row.get("id"), exc_info=True)
+    try:
+        create_notification(
+            int(vendor_id), "announcement", "Your store is back on BizHub",
+            (note or "Your store has been reinstated. Your listings are visible again.")
+            + "\n\n" + _core.review_team_signature(admin_name),
+            "/vendor/dashboard", channels=("inapp", "push", "email", "sms"),
+        )
+    except Exception:
+        logger.warning("Could not notify vendor %s of the reinstatement", vendor_id, exc_info=True)
+    _core.log_admin_activity(
+        "Store reinstated", target_type="vendor", target_id=vendor_id,
+        target_label=vendor.get("company_name") or vendor.get("username"),
+        detail="Reinstated the store and restored %d listing(s)." % restored,
+        note=note, actor=admin_name, group="account",
+    )
+    return _admin_action_response(
+        True,
+        "%s is active again and %d listing%s are back on the shelf." % (
+            vendor.get("company_name") or vendor.get("username"),
+            restored, "" if restored == 1 else "s",
+        ),
+        anchor="listing-review",
+    )
+
+# ==========================================================================
+# Moderation detail, recycle bin and warnings
+# --------------------------------------------------------------------------
+# The count boxes on both desks used to be dead numbers. Each one now opens a
+# modal that answers three questions: what exactly is behind this number, when
+# did it happen, and what can I do about it from here.
+# ==========================================================================
+
+def _incident_listing_actions(listing):
+    """Buttons offered on one listing inside the detail modal."""
+    actions = []
+    state = (listing.get("state") or "").lower()
+    if state in ("flagged", "hidden", "removed"):
+        actions.append({
+            "label": "Restore",
+            "tone": "primary",
+            "url": "/admin/listings/%d/review" % int(listing["id"]),
+            "payload": {"action": "approved", "reason": "Restored by the team"},
+        })
+    actions.append({
+        "label": "Warn",
+        "tone": "ghost",
+        "kind": "warn",
+        "target_type": "listing",
+        "target_id": int(listing["id"]),
+        "target_label": listing.get("title") or "",
+        "vendor": listing.get("vendor_name") or "",
+    })
+    if state == "hidden":
+        actions.append({
+            "label": "Remove",
+            "tone": "danger",
+            "url": "/admin/listings/%d/review" % int(listing["id"]),
+            "payload": {"action": "removed", "reason": "Removed by the team"},
+        })
+    return actions
+
+
+def _incident_feed(scope, bucket, limit=80):
+    """Everything behind one count box, with the detail an admin needs."""
+    scope = (scope or "listings").strip().lower()
+    bucket = (bucket or "").strip().lower()
+    items = []
+    summary = ""
+    if scope == "listings":
+        snapshot = _core.listing_review_snapshot()
+        groups = snapshot.get("vendors", []) or []
+        if bucket == "vendors":
+            for group in groups:
+                if not group.get("pending_count"):
+                    continue
+                items.append({
+                    "id": group.get("vendor_id"),
+                    "headline": group.get("vendor_name") or "Vendor",
+                    "vendor": group.get("vendor_name") or "Vendor",
+                    "vendor_id": group.get("vendor_id"),
+                    "when_label": group.get("latest_short") or "",
+                    "detail": "%d waiting · %d total · %d hidden · %d reported" % (
+                        group.get("pending_count") or 0, group.get("total_count") or 0,
+                        group.get("hidden_count") or 0,
+                        (group.get("reported_count") or 0) + (group.get("open_reports") or 0),
+                    ),
+                    "reason": group.get("report_reasons") or "",
+                    "state": "pending",
+                    "state_label": "Vendors waiting",
+                    "target_type": "vendor",
+                    "target_id": group.get("vendor_id"),
+                    "actions": [{
+                        "label": "Open store", "tone": "ghost", "kind": "jump",
+                        "vendor_id": group.get("vendor_id"),
+                    }],
+                })
+            summary = "%d store%s with listings waiting for a decision." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+        else:
+            for group in groups:
+                for listing in group.get("listings", []) or []:
+                    if (listing.get("state") or "") != bucket:
+                        continue
+                    detail = "GH₵%.2f · %s · %d in stock · %d views" % (
+                        float(listing.get("price") or 0), listing.get("category") or "Other",
+                        int(listing.get("stock_quantity") or 0), int(listing.get("views") or 0),
+                    )
+                    items.append({
+                        "id": listing.get("id"),
+                        "headline": listing.get("title") or "Untitled listing",
+                        "vendor": listing.get("vendor_name") or "Vendor",
+                        "vendor_id": listing.get("vendor_id"),
+                        "when_label": listing.get("published_label") or "",
+                        "when_short": listing.get("published_short") or "",
+                        "detail": detail,
+                        "reason": listing.get("reason") or "",
+                        "note": listing.get("note") or "",
+                        "actor": listing.get("reviewed_by") or "",
+                        "reviewed_label": listing.get("reviewed_label") or "",
+                        "state": listing.get("state") or "",
+                        "state_label": listing.get("state_label") or "",
+                        "reported": bool(listing.get("reported")),
+                        "report_reasons": listing.get("report_reasons") or "",
+                        "target_type": "listing",
+                        "target_id": listing.get("id"),
+                        "actions": _incident_listing_actions(listing),
+                    })
+            labels = {
+                "pending": "listing%s waiting for a first decision",
+                "flagged": "listing%s sent back for changes",
+                "hidden": "listing%s hidden from buyers",
+                "removed": "listing%s removed from the catalogue",
+            }
+            template = labels.get(bucket, "listing%s in this state")
+            summary = template % ("" if len(items) == 1 else "s")
+            summary = summary[:1].upper() + summary[1:] + "."
+    elif scope == "sparks":
+        snapshot = admin_sparks_live_snapshot()
+        if bucket in ("lives", "viewers"):
+            lives = snapshot.get("live_now", []) or []
+            if bucket == "viewers":
+                lives = sorted(lives, key=lambda live: -int(live.get("viewers") or 0))
+            for live in lives:
+                items.append({
+                    "id": live.get("id"),
+                    "headline": live.get("title") or "Untitled live",
+                    "vendor": live.get("vendor_name") or "Vendor",
+                    "vendor_id": live.get("vendor_id"),
+                    "when_label": live.get("started_label") or "",
+                    "detail": "%s · %s · %d watching · %s" % (
+                        live.get("duration_label") or "just started",
+                        (live.get("stream_source") or "agora").upper(),
+                        int(live.get("viewers") or 0),
+                        "%d featured item(s)" % len(live.get("featured") or []),
+                    ),
+                    "reason": live.get("end_reason") or "",
+                    "state": "live",
+                    "state_label": "Live now",
+                    "target_type": "live",
+                    "target_id": live.get("id"),
+                    "actions": [
+                        {"label": "End live", "tone": "danger", "kind": "end-live",
+                         "target_id": live.get("id"), "vendor": live.get("vendor_name") or ""},
+                        {"label": "Warn", "tone": "ghost", "kind": "warn",
+                         "target_type": "live", "target_id": live.get("id"),
+                         "target_label": live.get("title") or "",
+                         "vendor": live.get("vendor_name") or ""},
+                        {"label": "Open", "tone": "ghost", "kind": "link",
+                         "url": "/live/%s" % live.get("id")},
+                    ],
+                })
+            summary = "%d live%s running right now, %d viewer%s watching." % (
+                len(items), "" if len(items) == 1 else "s",
+                sum(int(live.get("viewers") or 0) for live in lives),
+                "" if sum(int(live.get("viewers") or 0) for live in lives) == 1 else "s",
+            )
+        elif bucket == "sparks":
+            for vendor in snapshot.get("sparks", []) or []:
+                for spark in vendor.get("sparks", []) or []:
+                    items.append({
+                        "id": spark.get("id"),
+                        "headline": (spark.get("caption") or "%s Spark" % spark.get("kind"))[:120],
+                        "vendor": vendor.get("vendor_name") or "Vendor",
+                        "vendor_id": vendor.get("vendor_id"),
+                        "when_label": spark.get("published_label") or "",
+                        "when_short": spark.get("published_short") or "",
+                        "detail": "%s · %d views · %d likes · %d comments · %s" % (
+                            spark.get("kind") or "Spark", int(spark.get("view_count") or 0),
+                            int(spark.get("likes") or 0), int(spark.get("comments") or 0),
+                            spark.get("expires_in_label") or "no expiry",
+                        ),
+                        "state": "official" if spark.get("is_official") else "live",
+                        "state_label": "Official" if spark.get("is_official") else "On the strip",
+                        "target_type": "spark",
+                        "target_id": spark.get("id"),
+                        "actions": [
+                            {"label": "Delete", "tone": "danger", "kind": "delete-spark",
+                             "target_id": spark.get("id"), "vendor": vendor.get("vendor_name") or ""},
+                            {"label": "Warn", "tone": "ghost", "kind": "warn",
+                             "target_type": "spark", "target_id": spark.get("id"),
+                             "target_label": (spark.get("caption") or "Spark")[:80],
+                             "vendor": vendor.get("vendor_name") or ""},
+                        ],
+                    })
+            summary = "%d Spark%s live on the strip." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+        elif bucket == "replays":
+            for replay in snapshot.get("replays", []) or []:
+                items.append({
+                    "id": replay.get("id"),
+                    "headline": replay.get("title") or "Untitled live",
+                    "vendor": replay.get("vendor_name") or "Vendor",
+                    "vendor_id": replay.get("vendor_id"),
+                    "when_label": replay.get("ended_label") or "",
+                    "detail": "%s long · in the public replay zone" % (replay.get("duration_label") or "unknown"),
+                    "state": "replay",
+                    "state_label": "Replay ready",
+                    "target_type": "live",
+                    "target_id": replay.get("id"),
+                    "actions": [
+                        {"label": "Take down", "tone": "ghost", "kind": "takedown-replay",
+                         "target_id": replay.get("id"), "vendor": replay.get("vendor_name") or ""},
+                        {"label": "Delete", "tone": "danger", "kind": "delete-live",
+                         "target_id": replay.get("id"), "vendor": replay.get("vendor_name") or ""},
+                    ],
+                })
+            summary = "%d replay%s in the public zone." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+        elif bucket == "blocked":
+            for block in snapshot.get("blocks", []) or []:
+                items.append({
+                    "id": block.get("id"),
+                    "headline": block.get("vendor_name") or "Vendor",
+                    "vendor": block.get("vendor_name") or "Vendor",
+                    "vendor_id": block.get("user_id"),
+                    "when_label": block.get("blocked_label") or "",
+                    "detail": "%s · ends %s · blocked by %s" % (
+                        block.get("scope_label") or "Sparks and live",
+                        block.get("expires_label") or "never",
+                        block.get("blocked_by") or "admin",
+                    ),
+                    "reason": block.get("reason") or "",
+                    "note": block.get("note") or "",
+                    "state": "expired" if block.get("is_expired") else "blocked",
+                    "state_label": "Expired" if block.get("is_expired") else "Blocked",
+                    "target_type": "block",
+                    "target_id": block.get("id"),
+                    "actions": [{
+                        "label": "Lift block", "tone": "primary",
+                        "url": "/admin/sparks-live/block/%s/lift" % block.get("id"),
+                        "payload": {},
+                    }],
+                })
+            summary = "%d publisher%s stopped from posting." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+        elif bucket == "warnings":
+            for warning in _core.moderation_warnings_snapshot("open"):
+                items.append(_warning_incident_item(warning))
+            summary = "%d warning%s waiting on a vendor." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+        elif bucket == "trash":
+            for row in _core.moderation_trash_items(limit=80):
+                items.append(_trash_incident_item(row))
+            summary = "%d item%s in the recycle bin." % (
+                len(items), "" if len(items) == 1 else "s"
+            )
+    if scope == "listings" and bucket == "trash":
+        for row in _core.moderation_trash_items("listing", limit=80):
+            items.append(_trash_incident_item(row))
+        summary = "%d listing%s in the recycle bin." % (
+            len(items), "" if len(items) == 1 else "s"
+        )
+    if scope == "listings" and bucket == "warnings":
+        for warning in _core.moderation_warnings_snapshot("open"):
+            if (warning.get("target_type") or "") == "listing":
+                items.append(_warning_incident_item(warning))
+        summary = "%d listing warning%s waiting on a vendor." % (
+            len(items), "" if len(items) == 1 else "s"
+        )
+    return {
+        "scope": scope,
+        "bucket": bucket,
+        "summary": summary,
+        "total": len(items),
+        "items": items[:limit],
+    }
+
+
+def _warning_incident_item(warning):
+    """One warning, shaped like every other incident row."""
+    return {
+        "id": warning.get("id"),
+        "headline": warning.get("title") or "Warning",
+        "vendor": warning.get("vendor_name") or "Vendor",
+        "vendor_id": warning.get("vendor_id"),
+        "when_label": warning.get("issued_label") or "",
+        "detail": "%s · %s · %s" % (
+            warning.get("status_label") or "Open",
+            warning.get("remaining_label") or "no deadline",
+            ", ".join(warning.get("channels_list") or []) or "in-app only",
+        ),
+        "reason": warning.get("reason") or "",
+        "note": warning.get("note") or "",
+        "actor": warning.get("issued_by") or "",
+        "state": warning.get("status") or "open",
+        "state_label": warning.get("status_label") or "Open",
+        "target_type": warning.get("target_type") or "",
+        "target_id": warning.get("target_id"),
+        "actions": [
+            {"label": "Enforce now", "tone": "danger",
+             "url": "/admin/moderation/warnings/%s/enforce" % warning.get("id"), "payload": {}},
+            {"label": "Mark resolved", "tone": "ghost",
+             "url": "/admin/moderation/warnings/%s/close" % warning.get("id"), "payload": {}},
+        ],
+    }
+
+
+def _trash_incident_item(row):
+    """One recycle-bin row, shaped like every other incident row."""
+    return {
+        "id": row.get("id"),
+        "headline": row.get("title") or row.get("caption") or "Deleted item",
+        "vendor": row.get("vendor_name") or "Vendor",
+        "vendor_id": row.get("vendor_id"),
+        "when_label": row.get("deleted_label") or "",
+        "detail": "%s · deleted by %s" % (
+            row.get("kind_label") or "Item", row.get("deleted_by") or "admin"
+        ),
+        "reason": row.get("reason") or "",
+        "note": row.get("note") or "",
+        "state": "trash",
+        "state_label": row.get("kind_label") or "Deleted",
+        "target_type": row.get("kind") or "",
+        "target_id": row.get("target_id"),
+        "actions": [
+            {"label": "Restore", "tone": "primary",
+             "url": "/admin/moderation/trash/%s/restore" % row.get("id"), "payload": {}},
+            {"label": "Delete for good", "tone": "danger",
+             "url": "/admin/moderation/trash/%s/purge" % row.get("id"), "payload": {}},
+        ],
+    }
+
+
+@app.route("/api/admin/moderation/incidents")
+def admin_moderation_incidents():
+    """The detail behind one count box on either moderation desk."""
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    scope = (request.args.get("scope") or "listings").strip().lower()
+    bucket = (request.args.get("bucket") or "").strip().lower()
+    try:
+        payload = _incident_feed(scope, bucket)
+    except Exception:
+        logger.exception("Could not build the moderation detail feed")
+        return jsonify({"success": False, "error": "That detail could not be loaded."}), 500
+    payload["success"] = True
+    return jsonify(payload)
+
+
+@app.route("/api/admin/moderation/warnings")
+def admin_moderation_warning_list():
+    if not is_admin():
+        return jsonify({"success": False, "error": "Admin only."}), 403
+    status = (request.args.get("status") or "open").strip().lower()
+    try:
+        warnings = _core.moderation_warnings_snapshot(status)
+    except Exception:
+        logger.exception("Could not read the warning queue")
+        return jsonify({"success": False, "error": "The warning queue could not be loaded."}), 500
+    return jsonify({"success": True, "warnings": warnings})
+
+
+@app.route("/admin/moderation/trash/<int:trash_id>/restore", methods=["POST"])
+def admin_moderation_trash_restore(trash_id):
+    """Call a deleted Spark, recorded live or listing back."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    row, error = _core.restore_moderation_target(trash_id, session.get("admin_username", "admin"))
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    label = _core.MODERATION_TRASH_KINDS.get((row or {}).get("kind"), "Item")
+    return _admin_action_response(
+        True, "%s restored and live again." % label, anchor="sparks-live-control",
+        trash_id=trash_id,
+    )
+
+
+@app.route("/admin/moderation/trash/<int:trash_id>/purge", methods=["POST"])
+def admin_moderation_trash_purge(trash_id):
+    """Destroy an archived item and its media for good."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    row, error = _core.purge_moderation_target(trash_id, session.get("admin_username", "admin"))
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    label = _core.MODERATION_TRASH_KINDS.get((row or {}).get("kind"), "Item")
+    return _admin_action_response(
+        True, "%s deleted for good." % label, anchor="sparks-live-control", trash_id=trash_id
+    )
+
+
+@app.route("/admin/sparks-live/live/<int:live_id>/replay/restore", methods=["POST"])
+def admin_control_restore_replay(live_id):
+    """Put a taken-down replay back in the public replay zone."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    note = (request.form.get("note") or "").strip()[:600]
+    live, error = _core.restore_live_replay(live_id, session.get("admin_username", "admin"), note)
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Replay restored to the public replay zone.", anchor="sparks-live-control", live_id=live_id
+    )
+
+
+@app.route("/admin/moderation/warn", methods=["POST"])
+def admin_moderation_warn():
+    """Warn a vendor on every channel and start the enforcement clock."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    target_type = (request.form.get("target_type") or "").strip().lower()
+    target_id = (request.form.get("target_id") or "").strip()
+    reason = (request.form.get("reason") or "").strip()
+    note = (request.form.get("note") or "").strip()
+    grace = (request.form.get("grace") or "48h").strip().lower()
+    action = (request.form.get("action") or "").strip().lower()
+    channels = request.form.getlist("channels")
+    if not reason:
+        return _admin_action_response(
+            False, "Choose the reason for the warning.", 400, anchor="sparks-live-control"
+        )
+    warning, error = _core.issue_moderation_warning(
+        target_type, target_id, reason, note, channels, grace, action,
+        session.get("admin_username", "admin"),
+    )
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    sent = len((warning.get("channels") or "").split(","))
+    return _admin_action_response(
+        True,
+        "Warning sent on %d channel%s. Deadline: %s." % (
+            sent, "" if sent == 1 else "s", _core._warning_deadline_text(warning)
+        ),
+        anchor="sparks-live-control",
+        warning_id=warning.get("id"),
+    )
+
+
+@app.route("/admin/moderation/warnings/<int:warning_id>/enforce", methods=["POST"])
+def admin_moderation_warning_enforce(warning_id):
+    """Apply the action a warning promised, without waiting for the deadline."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    note = (request.form.get("note") or "").strip()[:600]
+    warning, error = _core.enforce_moderation_warning(
+        warning_id, session.get("admin_username", "admin"), "", note
+    )
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Warning enforced: %s." % _core._warning_action_label(
+            warning.get("target_type"), warning.get("enforced_action")
+        ),
+        anchor="sparks-live-control", warning_id=warning_id,
+    )
+
+
+@app.route("/admin/moderation/warnings/<int:warning_id>/close", methods=["POST"])
+def admin_moderation_warning_close(warning_id):
+    """Close a warning without enforcing it."""
+    if not is_admin():
+        return redirect(url_for("admin_login"))
+    note = (request.form.get("note") or "").strip()[:600]
+    warning, error = _core.close_moderation_warning(
+        warning_id, session.get("admin_username", "admin"), note, "resolved"
+    )
+    if error:
+        return _admin_action_response(False, error, 400, anchor="sparks-live-control")
+    return _admin_action_response(
+        True, "Warning closed.", anchor="sparks-live-control", warning_id=warning_id
+    )

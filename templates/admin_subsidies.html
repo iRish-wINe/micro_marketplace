@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BizHub subsidies · Admin</title>
+<style>
+  :root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--green:#0F9D58;--amber:#B45309;--purple:#6D28D9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px}
+  .wrap{max-width:1040px;margin:0 auto}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
+  .card span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);padding:10px 12px;background:#F8FAFC;border-bottom:1px solid var(--line)}
+  td{padding:12px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  .who b{display:block;font-weight:900}
+  .who small{color:var(--muted);font-size:11.5px;display:block}
+  .amt{font-weight:900;color:var(--purple)}
+  .pill{font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+  .pill.pending{background:#FEF3C7;color:var(--amber)}
+  .pill.settled{background:#DCFCE7;color:var(--green)}
+  form{display:flex;gap:6px;margin:0}
+  input[type=text]{padding:7px 9px;border:1px solid #CBD5E1;border-radius:8px;font-size:12px;width:130px}
+  button{padding:7px 11px;border:0;border-radius:8px;background:var(--purple);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+  .ref{font-size:11.5px;color:var(--muted);margin-top:4px}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted);font-size:13px}
+  .flash{background:#DCFCE7;color:#065F46;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:700;margin-bottom:14px}
+  a.back{display:inline-block;margin-bottom:14px;font-size:12.5px;font-weight:800;color:var(--purple);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/admin">← Back to dashboard</a>
+  <h1>BizHub subsidies</h1>
+  <p class="sub">Loyalty rewards are funded by BizHub. Pay each vendor by MoMo, then record the reference here — it shows on their earnings page instantly.</p>
+
+  {% if request.args.get('settled') %}<div class="flash">Order #{{ request.args.get('settled') }} marked as settled.</div>{% endif %}
+  {% if request.args.get('error') == 'reference' %}<div class="flash" style="background:#FEE2E2;color:#991B1B">Add the MoMo reference before marking as paid.</div>{% endif %}
+
+  <div class="cards">
+    <div class="card"><span>Owed now</span><b style="color:var(--amber)">GH₵{{ '%.2f'|format(totals.owed) }}</b></div>
+    <div class="card"><span>Settled</span><b style="color:var(--green)">GH₵{{ '%.2f'|format(totals.settled) }}</b></div>
+    <div class="card"><span>Platform {{ '%.0f'|format(commission) }}% on these orders</span><b>GH₵{{ '%.2f'|format(totals.platform) }}</b></div>
+  </div>
+
+  {% if rows %}
+  <table>
+    <thead>
+      <tr><th>Vendor</th><th>Order</th><th>Buyer paid</th><th>Full payout</th><th>BizHub owes</th><th>Platform {{ '%.0f'|format(commission) }}%</th><th>Status</th><th>Action</th></tr>
+    </thead>
+    <tbody>
+      {% for r in rows %}
+      <tr>
+        <td class="who">
+          <b>{{ r.vendor_username }}</b>
+          <small>{{ r.phone or 'no phone' }}</small>
+          <small>{{ r.email or 'no email' }}</small>
+        </td>
+        <td>#{{ r.id }}<br><small style="color:var(--muted)">{{ (r.created_at or '')[:10] }}</small></td>
+        <td>GH₵{{ '%.2f'|format(r.buyer_paid) }}</td>
+        <td>GH₵{{ '%.2f'|format(r.full_payout) }}</td>
+        <td class="amt">GH₵{{ '%.2f'|format(r.subsidy) }}</td>
+        <td>GH₵{{ '%.2f'|format(r.platform_fee) }}</td>
+        <td>
+          {% if r.settled %}<span class="pill settled">Settled</span>{% else %}<span class="pill pending">Owed</span>{% endif %}
+        </td>
+        <td>
+          {% if r.settled %}
+            <div class="ref">Ref <b>{{ r.momo_reference }}</b><br>{{ (r.settled_at or '')[:16]|replace('T',' ') }}</div>
+          {% else %}
+            <form method="POST" action="{{ url_for('loyalty.admin_subsidy_paid', order_id=r.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <input type="text" name="momo_reference" placeholder="MoMo ref" required>
+              <button type="submit">Mark as paid</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+    <div class="empty">No subsidies owed. Every loyalty reward has been settled.</div>
+  {% endif %}
+</div>
+</body>
+</html>

@@ -268,6 +268,7 @@ sweep(document)})();</script>
 .delivery-fee-note .dfn-ico{flex:0 0 auto;font-size:12px;line-height:1.2}
 .night-theme .delivery-fee-note{background:rgba(120,53,15,.28);border-color:rgba(245,158,11,.45);color:#FDE68A}
 .night-theme .delivery-fee-note b{color:#FEF3C7}
+.bh-ultra{display:inline-grid;place-items:center;width:14px;height:14px;border-radius:50%;background:#0B192C;color:#fff;font-size:8px;font-weight:900;line-height:1;border:1.5px solid #fff;box-shadow:0 0 0 1px #0B192C;flex:none}
 </style>
 <style id="bh-checkout-mobile-css">
 @media(max-width:640px){
@@ -304,7 +305,7 @@ sweep(document)})();</script>
 </div>
 </div>
 <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-{% if session.get('username') %}<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--yellow)"><span class="emoji-glass xs">👤</span> {{ session['username'] }}</span>{% else %}<a href="{{ url_for('login') }}" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}
+{% if session.get('username') %}<span style="display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--yellow)"><span class="emoji-glass xs">👤</span> {{ session['username'] }}{% set _ub = loyalty_badge(session.get('username')) %}{% if _ub and _ub.badge == 'ultra' %}<span class="bh-ultra" title="Ultra verified member">✓</span>{% endif %}</span>{% else %}<a href="{{ url_for('login') }}" style="color:#fff;font-size:12px;font-weight:700;text-decoration:none">Sign In</a>{% endif %}
 </div>
 </div>
 </div>

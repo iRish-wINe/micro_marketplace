@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnings · BizHub Market</title>
+<style>
+  :root{--ink:#0F172A;--muted:#64748B;--line:#E2E8F0;--bg:#F6F7FB;--green:#0F9D58;--amber:#B45309;--purple:#6D28D9}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:18px}
+  .wrap{max-width:960px;margin:0 auto}
+  h1{font-size:22px;font-weight:900;letter-spacing:-.02em;margin:0 0 4px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:18px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+  .card b{display:block;font-size:19px;font-weight:900;letter-spacing:-.02em}
+  .card span{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .row{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+  .row-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+  .oid{font-weight:900;font-size:14px}
+  .date{font-size:11.5px;color:var(--muted);font-weight:600}
+  .pill{font-size:10.5px;font-weight:900;padding:4px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
+  .pill.pending{background:#FEF3C7;color:var(--amber)}
+  .pill.settled{background:#DCFCE7;color:var(--green)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+  .cell span{display:block;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:2px}
+  .cell b{font-size:14px;font-weight:800}
+  .cell.hi b{color:var(--purple)}
+  .ref{margin-top:10px;font-size:12px;color:var(--muted);font-weight:600}
+  .ref b{color:var(--ink)}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:28px;text-align:center;color:var(--muted);font-size:13px}
+  a.back{display:inline-block;margin-bottom:14px;font-size:12.5px;font-weight:800;color:var(--purple);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/vendor/profile">← Back to profile</a>
+  <h1>Earnings</h1>
+  <p class="sub">Every order shows what the buyer paid, what BizHub covers, and what has been settled to your MoMo.</p>
+
+  <div class="cards">
+    <div class="card"><span>Buyer paid</span><b>GH₵{{ '%.2f'|format(totals.buyer_paid) }}</b></div>
+    <div class="card"><span>Your full payout</span><b>GH₵{{ '%.2f'|format(totals.full_payout) }}</b></div>
+    <div class="card"><span>BizHub subsidy</span><b>GH₵{{ '%.2f'|format(totals.subsidy) }}</b></div>
+    <div class="card"><span>Settled</span><b style="color:var(--green)">GH₵{{ '%.2f'|format(totals.settled) }}</b></div>
+    <div class="card"><span>Awaiting BizHub</span><b style="color:var(--amber)">GH₵{{ '%.2f'|format(totals.pending) }}</b></div>
+  </div>
+
+  {% if rows %}
+    {% for r in rows %}
+    <div class="row">
+      <div class="row-top">
+        <div>
+          <div class="oid">Order #{{ r.id }}</div>
+          <div class="date">{{ (r.created_at or '')[:16]|replace('T',' ') }} · {{ r.status or 'Pending' }}</div>
+        </div>
+        {% if r.settled %}
+          <span class="pill settled">Settled by BizHub</span>
+        {% else %}
+          <span class="pill pending">Subsidy pending</span>
+        {% endif %}
+      </div>
+      <div class="grid">
+        <div class="cell"><span>Buyer paid</span><b>GH₵{{ '%.2f'|format(r.buyer_paid) }}</b></div>
+        <div class="cell"><span>Your full payout</span><b>GH₵{{ '%.2f'|format(r.full_payout) }}</b></div>
+        <div class="cell hi"><span>BizHub covers</span><b>GH₵{{ '%.2f'|format(r.subsidy) }}</b></div>
+        <div class="cell"><span>Platform {{ '%.0f'|format(commission) }}%</span><b>GH₵{{ '%.2f'|format(r.platform_fee) }}</b></div>
+        <div class="cell"><span>Net to you</span><b>GH₵{{ '%.2f'|format(r.net_to_vendor) }}</b></div>
+      </div>
+      {% if r.settled %}
+        <div class="ref">Paid by MoMo · reference <b>{{ r.momo_reference }}</b> · {{ (r.settled_at or '')[:16]|replace('T',' ') }}</div>
+      {% else %}
+        <div class="ref">BizHub is covering GH₵{{ '%.2f'|format(r.subsidy) }} and will send it to your MoMo. You will see the reference here once it is paid.</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="empty">No loyalty subsidies on your orders yet. When a buyer uses a loyalty reward, the amount BizHub covers appears here.</div>
+  {% endif %}
+</div>
+</body>
+</html>
