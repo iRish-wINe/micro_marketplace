@@ -814,10 +814,21 @@ def cart_page():
                 buyer_lng = last_delivery.get("delivery_longitude")
         except Exception:
             buyer_address = ""
+    # Show the member's loyalty reward on the cart so the saving is visible
+    # before they pay, not only after the order is written.
+    loyalty_preview = None
+    try:
+        import loyalty_engine
+        if not is_guest and user and user.get("id") and cart_items:
+            loyalty_preview = loyalty_engine.preview_cart_discount(user["id"], cart_items)
+    except Exception:
+        logger.warning("Cart loyalty preview failed", exc_info=True)
+        loyalty_preview = None
     try:
         return render_template(
             "cart.html",
             is_guest=is_guest,
+            loyalty_preview=loyalty_preview,
             user=user,
             cart_items=cart_items,
             cart_total=cart_total,
@@ -2629,6 +2640,16 @@ def place_order():
         logger.warning("Loyalty preview failed", exc_info=True)
         loyalty_preview = None
         loyalty_target_id = None
+    for _col in ("seller_payout", "platform_subsidy"):
+        for _sql in (
+            f"ALTER TABLE orders ADD COLUMN IF NOT EXISTS {_col} REAL NOT NULL DEFAULT 0",
+            f"ALTER TABLE orders ADD COLUMN {_col} REAL NOT NULL DEFAULT 0",
+        ):
+            try:
+                query_db(_sql)
+                break
+            except Exception:
+                continue
     conn = open_db()
     try:
         conn.execute("BEGIN")
@@ -2698,6 +2719,9 @@ def place_order():
             ):
                 seller_loyalty = float(loyalty_preview.get("amount") or 0)
             seller_total = max(0.0, seller_subtotal - seller_discount - seller_loyalty) + seller_gift_fee
+            # The buyer pays the discounted total; the vendor is paid in full
+            # and BizHub settles the loyalty difference by MoMo.
+            seller_payout = max(0.0, seller_subtotal - seller_discount) + seller_gift_fee
             cur = conn.execute(
                 "INSERT INTO orders (customer_username, total, status, payment_status, coupon_code, discount_amount, created_at, delivery_address, delivery_latitude, delivery_longitude, delivery_region, delivery_town, vendor_username, approval_status, gift_wrap_fee, checkout_group) VALUES (?, ?, 'Pending', 'Unpaid', ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Awaiting vendor approval', ?, ?)",
                 (customer_username, round(seller_total, 2), active_coupon["code"] if active_coupon and seller_discount > 0 else None, round(seller_discount, 2), created_at, delivery_address, delivery_latitude, delivery_longitude, order_region, order_town, seller_username, round(seller_gift_fee, 2), checkout_group)
@@ -2706,8 +2730,8 @@ def place_order():
             created_order_ids.append(order_id)
             if seller_loyalty > 0:
                 conn.execute(
-                    "UPDATE orders SET loyalty_discount = ?, loyalty_token = ? WHERE id = ?",
-                    (round(seller_loyalty, 2), loyalty_preview.get("token"), order_id),
+                    "UPDATE orders SET loyalty_discount = ?, loyalty_token = ?, seller_payout = ?, platform_subsidy = ? WHERE id = ?",
+                    (round(seller_loyalty, 2), loyalty_preview.get("token"), round(seller_payout, 2), round(seller_loyalty, 2), order_id),
                 )
                 loyalty_order_id = order_id
             if is_first_order:
@@ -2773,6 +2797,15 @@ def place_order():
                     )
                 )
                 external_vendor_notifications.append((vendor["id"], "New order", message, order_id))
+                if seller_loyalty > 0:
+                    external_vendor_notifications.append((
+                        vendor["id"], "BizHub covers a loyalty discount",
+                        "Order #%s includes a GH\u20b5%.2f loyalty reward claimed by the buyer. "
+                        "You will still be paid the full GH\u20b5%.2f for this order \u2014 BizHub covers the "
+                        "GH\u20b5%.2f difference and settles it to your MoMo manually."
+                        % (order_id, seller_loyalty, seller_payout, seller_loyalty),
+                        order_id, ("inapp", "email"),
+                    ))
                 vendor_live_publishes.append((vendor["id"], created_at))
         if active_coupon and coupon_order_id:
             customer = conn.execute("SELECT id FROM users WHERE username = ?", (customer_username,)).fetchone()
@@ -2819,14 +2852,22 @@ def place_order():
             _core._live_publish_vendor_row(vendor_id, stamp)
         except Exception:
             logger.debug("Vendor live banner publish skipped", exc_info=True)
-    for recipient_id, title, message, order_id in external_vendor_notifications:
+    for entry in external_vendor_notifications:
         # Deep-link straight to the order so tapping the push or the in-app
         # alert lands the vendor on the exact order, not a generic list.
+        recipient_id, title, message, order_id = entry[0], entry[1], entry[2], entry[3]
+        channels = entry[4] if len(entry) > 4 else None
         vendor_link = url_for("order_history") + "?highlight_order=" + str(order_id)
-        dispatch_external_notifications(
-            query_db("SELECT * FROM users WHERE id = ?", (recipient_id,), one=True),
-            title, message, vendor_link,
-        )
+        vendor_user = query_db("SELECT * FROM users WHERE id = ?", (recipient_id,), one=True)
+        dispatch_external_notifications(vendor_user, title, message, vendor_link, channels)
+        if channels and "inapp" in channels:
+            try:
+                _core.create_notification(
+                    recipient_id, "order", title, message, vendor_link,
+                    channels=("inapp",),
+                )
+            except Exception:
+                logger.warning("Vendor in-app notice failed", exc_info=True)
     ordered_ids = {str(item["id"]) for item in items}
     remaining_cart = {
         str(k): v for k, v in (session.get("cart") or {}).items()

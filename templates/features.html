@@ -225,7 +225,7 @@ html,body{max-width:100vw;overflow-x:hidden}
       <span class="loy__eyebrow">BizHub loyalty</span>
       <span class="loy__role" id="loyRole">Member</span>
     </div>
-    <div class="loy__points"><b id="loyPoints">0</b><span>points</span></div>
+    <div class="loy__points"><b id="loyPoints">0</b><span>points</span><em id="loySpent" hidden style="display:block;font-style:normal;font-size:10.5px;font-weight:700;color:#DDD6FE;margin-top:2px"></em></div>
     <div class="loy__bar"><i id="loyBar" style="width:0%"></i></div>
     <p class="loy__next" id="loyNext">Loading your rewards…</p>
     <div class="loy__streak" id="loyStreak" hidden>
@@ -395,6 +395,7 @@ html,body{max-width:100vw;overflow-x:hidden}
   var root=document.getElementById('loyRoot');
   if(!root) return;
   var pointsEl=document.getElementById('loyPoints');
+  var spentEl=document.getElementById('loySpent');
   var barEl=document.getElementById('loyBar');
   var nextEl=document.getElementById('loyNext');
   var roleEl=document.getElementById('loyRole');
@@ -439,6 +440,13 @@ html,body{max-width:100vw;overflow-x:hidden}
   /* ---------- render ---------- */
   function renderHero(){
     pointsEl.textContent=String(state.points||0);
+    if(spentEl){
+      var spent=parseInt(state.spent_on_rewards,10)||0;
+      if(spent>0){
+        spentEl.hidden=false;
+        spentEl.textContent=spent+' spent on claimed rewards';
+      }else{spentEl.hidden=true;}
+    }
     roleEl.textContent=state.role_label||'Member';
     var tiers=state.tiers||[];
     var reached=0;
@@ -499,10 +507,15 @@ html,body{max-width:100vw;overflow-x:hidden}
     benefitsEl.innerHTML=rows.map(function(b){
       var status=b.status||'issued';
       var chipCls=status==='used'?' is-used':(status==='expired'?' is-expired':'');
+      var typeLabel={discount:'Discount',sponsor:'Free sponsorship',subscription:'Free subscription',bundle:'Bundle'}[b.benefit_type]||'Reward';
       var when='';
-      if(status==='issued'&&b.expires_at){when='Expires '+String(b.expires_at).slice(0,10);}
+      if(status==='issued'&&b.expires_at){
+        var daysLeft=Math.max(0,Math.ceil((new Date(b.expires_at).getTime()-Date.now())/86400000));
+        when='Not used yet · valid until '+String(b.expires_at).slice(0,10)+' ('+daysLeft+' day'+(daysLeft===1?'':'s')+' left)';
+      }
       else if(status==='used'&&b.order_id){when='Used on order #'+b.order_id;}
-      else if(status==='expired'){when='Expired';}
+      else if(status==='used'){when='Used';}
+      else if(status==='expired'){when='Expired — no longer valid';}
       var use='';
       if(status==='issued'&&b.benefit_type==='discount'){
         use='<button type="button" class="loy__use" data-use="'+esc(b.token)+'">Use at checkout</button>';
@@ -512,8 +525,10 @@ html,body{max-width:100vw;overflow-x:hidden}
         use='<button type="button" class="loy__use" data-sub="'+esc(b.token)+'">Activate free months</button>';
       }
       return '<div class="loy__benefit'+(status==='used'?' is-used':'')+'">'
-        +'<div class="loy__benefitMain"><b>'+esc(b.label)+'</b><small>'+esc(when)+'</small></div>'
-        +'<span class="loy__chip'+chipCls+'">'+esc(status)+'</span>'+use+'</div>';
+        +'<div class="loy__benefitMain"><b>'+esc(b.label)+'</b>'
+        +'<small style="display:block;font-weight:800;color:#6D28D9;margin-top:1px">'+esc(typeLabel)+'</small>'
+        +'<small>'+esc(when)+'</small></div>'
+        +'<span class="loy__chip'+chipCls+'">'+(status==='issued'?'Not used':esc(status))+'</span>'+use+'</div>';
     }).join('');
   }
   function render(){renderHero();renderMethods();renderTiers();renderBenefits();}
@@ -868,18 +883,20 @@ body.an-lock{overflow:hidden}
 </div>
 <input type="text" name="description" id="couponDescription" placeholder="Short description (e.g. New customer discount)" maxlength="200" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff">
 
-<!-- Responsive Grid: Stacks on mobile, side-by-side on desktop -->
-<div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:8px">
-<!-- Available quantity (0 = unlimited) -->
-<input type="number" name="max_redemptions" id="couponQty" placeholder="Enter available Qty" min="0" value="0" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+<label for="couponQty" style="display:flex;flex-direction:column;gap:5px">
+<span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Available quantity</span>
+<input type="number" name="max_redemptions" id="couponQty" placeholder="0 = unlimited" min="0" value="0" required style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+</label>
 
-<!-- Start date & time -->
-<label for="couponStarts" style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Starts</label>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
+<label for="couponStarts" style="display:flex;flex-direction:column;gap:5px">
+<span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Starts</span>
 <input type="datetime-local" name="starts_at" id="couponStarts" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
-
-<!-- End date & time -->
-<label for="couponExpiry" style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Ends</label>
+</label>
+<label for="couponExpiry" style="display:flex;flex-direction:column;gap:5px">
+<span style="font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">Ends</span>
 <input type="datetime-local" name="expires_at" id="couponExpiry" style="padding:10px;border-radius:10px;border:1px solid #CCD0D5;font-size:13px;background:#fff;width:100%">
+</label>
 </div>
 <p style="margin:0;font-size:11.5px;color:var(--muted);line-height:1.45">Next you'll choose whether this coupon covers all your listings or only the ones you pick, then whether everyone sees it or only your favourited customers.</p>
 <button type="submit" class="submit-btn" style="align-self:flex-start">+ Create Coupon</button>

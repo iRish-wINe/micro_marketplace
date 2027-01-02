@@ -494,8 +494,20 @@ def tier_state(user_id, role=None):
             ],
         })
     next_tier = next((t for t in TIER_POINTS if points < t), None)
+    spent_on_rewards = 0
+    try:
+        _spent = q(
+            "SELECT COALESCE(SUM(points), 0) AS spent FROM loyalty_transactions "
+            "WHERE user_id = ? AND transaction_type = 'Reward claimed'",
+            (user_id,), one=True,
+        ) or {}
+        spent_on_rewards = abs(int(_spent.get("spent") or 0))
+    except Exception:
+        spent_on_rewards = 0
     return {
         "points": points,
+        "spent_on_rewards": spent_on_rewards,
+        "lifetime_points": points + spent_on_rewards,
         "role": bucket,
         "role_label": role_label(bucket),
         "tiers": tiers,
@@ -542,6 +554,70 @@ def grant_badge(user_id, badge, days=None):
 # ---------------------------------------------------------------------------
 # Claiming a tier
 # ---------------------------------------------------------------------------
+
+def _ensure_note_column():
+    """Add loyalty_transactions.note once, on SQLite and Postgres alike."""
+    q = core().query_db
+    for sql in (
+        "ALTER TABLE loyalty_transactions ADD COLUMN IF NOT EXISTS note TEXT",
+        "ALTER TABLE loyalty_transactions ADD COLUMN note TEXT",
+    ):
+        try:
+            q(sql)
+            return True
+        except Exception:
+            continue
+    return False
+
+
+
+def _reconcile_claims(user_id):
+    """Charge points for any claim that was issued before claiming spent them.
+
+    Idempotent: it compares what the member's claims cost against what the
+    ledger already shows as spent, and only deducts the shortfall.
+    """
+    q = core().query_db
+    try:
+        claims = q(
+            "SELECT tier_points FROM loyalty_benefits WHERE user_id = ?", (user_id,)
+        ) or []
+    except Exception:
+        return 0
+    if not claims:
+        return 0
+    claimed_total = sum(int(c["tier_points"] or 0) for c in claims)
+    try:
+        spent_row = q(
+            "SELECT COALESCE(SUM(points), 0) AS spent FROM loyalty_transactions "
+            "WHERE user_id = ? AND transaction_type = 'Reward claimed'",
+            (user_id,), one=True,
+        ) or {}
+    except Exception:
+        return 0
+    spent_total = abs(int(spent_row.get("spent") or 0))
+    missing = claimed_total - spent_total
+    if missing <= 0:
+        return 0
+    now = _now().isoformat()
+    left = max(0, balance_of(user_id) - missing)
+    q("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?",
+      (left, now, user_id))
+    try:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, note, created_at) "
+            "VALUES (?, NULL, ?, 'Reward claimed', ?, ?)",
+            (user_id, -missing, "Points spent on rewards already claimed", now),
+        )
+    except Exception:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+            "VALUES (?, NULL, ?, 'Reward claimed', ?)",
+            (user_id, -missing, now),
+        )
+    return missing
+
+
 def claim_tier(user_id, tier_points, benefit_key=None):
     """Issue one benefit from a tier the member has actually reached."""
     ensure_schema()
@@ -558,11 +634,14 @@ def claim_tier(user_id, tier_points, benefit_key=None):
         return {"success": False,
                 "error": f"You need {tier_points - points} more points to unlock this reward."}
     existing = q(
-        "SELECT id FROM loyalty_benefits WHERE user_id = ? AND tier_points = ?",
+        "SELECT id, status FROM loyalty_benefits WHERE user_id = ? AND tier_points = ?",
         (user_id, tier_points), one=True,
     )
     if existing:
-        return {"success": False, "error": "You have already claimed this reward."}
+        if (existing.get("status") or "issued") in ("issued", "used"):
+            return {"success": False, "error": "You have already claimed this reward."}
+        # An expired claim was refunded, so the tier is claimable again.
+        q("DELETE FROM loyalty_benefits WHERE id = ?", (existing["id"],))
     options = TIER_BENEFITS[tier_points].get(bucket) or TIER_BENEFITS[tier_points]["customer"]
     chosen = None
     if benefit_key:
@@ -589,6 +668,26 @@ def claim_tier(user_id, tier_points, benefit_key=None):
             token, now.isoformat(), expires.isoformat(), json.dumps(chosen),
         ),
     )
+    # Claiming spends the points, so the balance falls the moment the reward
+    # is issued. The ledger row is what the member sees in their history.
+    # Postgres has no scalar MAX(), so the floor is applied in Python.
+    _left = max(0, balance_of(user_id) - tier_points)
+    q(
+        "UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?",
+        (_left, now.isoformat(), user_id),
+    )
+    try:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, note, created_at) "
+            "VALUES (?, NULL, ?, 'Reward claimed', ?, ?)",
+            (user_id, -tier_points, chosen["label"], now.isoformat()),
+        )
+    except Exception:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+            "VALUES (?, NULL, ?, 'Reward claimed', ?)",
+            (user_id, -tier_points, now.isoformat()),
+        )
     granted = []
     # Bonuses that come with the top tier are applied immediately.
     if tier_points == 3000:
@@ -617,10 +716,44 @@ def claim_tier(user_id, tier_points, benefit_key=None):
     }
 
 
+def _refund_claim(user_id, tier, label):
+    """Give the points back when a claimed reward expires without being used."""
+    tier = int(tier or 0)
+    if tier <= 0:
+        return
+    q = core().query_db
+    now = _iso()
+    q("UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?",
+      (balance_of(user_id) + tier, now, user_id))
+    try:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, note, created_at) "
+            "VALUES (?, NULL, ?, 'Reward refunded', ?, ?)",
+            (user_id, tier, f"{label or 'Reward'} expired unused", now),
+        )
+    except Exception:
+        q(
+            "INSERT INTO loyalty_transactions (user_id, order_id, points, transaction_type, created_at) "
+            "VALUES (?, NULL, ?, 'Reward refunded', ?)",
+            (user_id, tier, now),
+        )
+
+
 def expire_stale_benefits(user_id=None):
     """Flip anything past its expiry date so the UI never shows a dead reward."""
     ensure_schema()
     now = _iso()
+    try:
+        _sql = ("SELECT id, user_id, tier_points, label FROM loyalty_benefits "
+                "WHERE status = 'issued' AND expires_at IS NOT NULL AND expires_at < ?")
+        _args = [now]
+        if user_id:
+            _sql += " AND user_id = ?"
+            _args.append(user_id)
+        for _row in core().query_db(_sql, tuple(_args)) or []:
+            _refund_claim(_row["user_id"], _row["tier_points"], _row["label"])
+    except Exception:
+        core().logger.warning("Benefit refund sweep failed", exc_info=True)
     sql = ("UPDATE loyalty_benefits SET status = 'expired' "
            "WHERE status = 'issued' AND expires_at IS NOT NULL AND expires_at < ?")
     args = [now]
@@ -1116,7 +1249,7 @@ def quarterly_standings(quarter=None, limit=20):
             "FROM order_items oi JOIN orders o ON o.id = oi.order_id "
             "LEFT JOIN users u ON lower(u.username) = lower(oi.seller) "
             "WHERE o.payment_status = 'Paid' AND o.created_at >= ? AND o.created_at < ? "
-            "GROUP BY oi.seller ORDER BY sales DESC LIMIT ?",
+            "GROUP BY oi.seller, u.company_name ORDER BY sales DESC LIMIT ?",
             (start.isoformat(), end.isoformat(), limit),
         ) or []
     except Exception:
@@ -1238,6 +1371,7 @@ def loyalty_overview():
     if not user:
         return jsonify({"success": False, "error": "Sign in first."}), 401
     refresh_streak(user["id"], notify=False)
+    _reconcile_claims(user["id"])
     state = tier_state(user["id"], user.get("role"))
     state["success"] = True
     state["methods"] = earning_methods(state["role"])
@@ -1756,7 +1890,8 @@ def _streak_board(limit=50):
         "SELECT e.user_id, MAX(e.day_count) AS days, MAX(e.created_at) AS last_at, "
         "u.username, u.company_name, u.bio_photo, u.role "
         "FROM loyalty_streak_events e LEFT JOIN users u ON u.id = e.user_id "
-        "GROUP BY e.user_id ORDER BY days DESC, last_at DESC LIMIT ?",
+        "GROUP BY e.user_id, u.username, u.company_name, u.bio_photo, u.role "
+        "ORDER BY days DESC, last_at DESC LIMIT ?",
         (limit,),
     ) or []
     best = {}
@@ -1805,11 +1940,20 @@ def loyalty_history():
     member = c.query_db("SELECT id, username FROM users WHERE username = ?", (username,), one=True)
     if not member:
         return redirect("/")
-    rows = c.query_db(
-        "SELECT points, transaction_type, order_id, created_at, note FROM loyalty_transactions "
-        "WHERE user_id = ? ORDER BY id DESC LIMIT 300",
-        (member["id"],),
-    ) or []
+    _ensure_note_column()
+    _reconcile_claims(member["id"])
+    try:
+        rows = c.query_db(
+            "SELECT points, transaction_type, order_id, created_at, note FROM loyalty_transactions "
+            "WHERE user_id = ? ORDER BY id DESC LIMIT 300",
+            (member["id"],),
+        ) or []
+    except Exception:
+        rows = c.query_db(
+            "SELECT points, transaction_type, order_id, created_at FROM loyalty_transactions "
+            "WHERE user_id = ? ORDER BY id DESC LIMIT 300",
+            (member["id"],),
+        ) or []
     balance = balance_of(member["id"])
     entries = []
     running = balance
@@ -1918,10 +2062,14 @@ def admin_member_adjust(user_id):
         "INSERT OR IGNORE INTO loyalty_accounts (user_id, points, updated_at) VALUES (?, 0, ?)",
         (user_id, now),
     )
+    _cur = c.query_db(
+        "SELECT COALESCE(points, 0) AS p FROM loyalty_accounts WHERE user_id = ?",
+        (user_id,), one=True,
+    ) or {}
+    _new = max(0, int(_cur.get("p") or 0) + amount)
     c.query_db(
-        "UPDATE loyalty_accounts SET points = MAX(0, COALESCE(points, 0) + ?), updated_at = ? "
-        "WHERE user_id = ?",
-        (amount, now, user_id),
+        "UPDATE loyalty_accounts SET points = ?, updated_at = ? WHERE user_id = ?",
+        (_new, now, user_id),
     )
     label = "Admin grant" if amount > 0 else "Admin deduction"
     try:

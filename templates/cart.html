@@ -402,7 +402,13 @@ sweep(document)})();</script>
 <div id="cartSummaryBody" style="{% if not cart_items %}display:none{% endif %}">
 <div style="display:flex;justify-content:space-between;margin-bottom:10px;font-size:14px"><span>Items (<span class="cart-summary-count">{{ cart_count }}</span>)</span><strong class="cart-summary-count">{{ cart_count }}</strong></div>
 <div class="cart-coupon-savings" style="display:{% if active_coupon %}flex{% else %}none{% endif %};justify-content:space-between;margin-bottom:10px;font-size:13px;color:#067647"><span>Coupon savings</span><strong>-GH₵{{ "%.2f"|format(discount_total or 0) }}</strong></div>
-<div style="display:flex;justify-content:space-between;border-top:1px solid #d5d9d9;padding-top:12px;margin-top:12px;font-size:18px;font-weight:900"><span>Total</span><span class="cart-summary-total">GH₵{{ "%.2f"|format(cart_total) }}</span></div>
+{% if loyalty_preview and loyalty_preview.amount and loyalty_preview.amount > 0 %}
+<div class="cart-loyalty-savings" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding:9px 11px;border-radius:10px;background:#F5F3FF;border:1px solid #DDD6FE;font-size:12.5px;color:#5B21B6">
+  <span style="font-weight:800">🎁 {{ loyalty_preview.label }}{% if loyalty_preview.item_title %} · {{ loyalty_preview.item_title }}{% endif %}</span>
+  <strong style="white-space:nowrap">-GH₵{{ "%.2f"|format(loyalty_preview.amount) }}</strong>
+</div>
+{% endif %}
+<div style="display:flex;justify-content:space-between;border-top:1px solid #d5d9d9;padding-top:12px;margin-top:12px;font-size:18px;font-weight:900"><span>Total</span><span class="cart-summary-total">GH₵{{ "%.2f"|format(cart_total - (loyalty_preview.amount if loyalty_preview and loyalty_preview.amount else 0)) }}</span></div>
 <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding:10px 12px;border-radius:12px;background:#ECFDF5;border:1px solid #A7F3D0;font-size:12px">
   <span style="color:#065F46;font-weight:800">👛 Wallet balance</span>
   <strong id="walletBalanceValue" style="color:#065F46">GH₵{{ "%.2f"|format(wallet_balance or 0) }}</strong>
